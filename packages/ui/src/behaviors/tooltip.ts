@@ -68,6 +68,7 @@ function connectTooltip(trigger: HTMLElement, positioner: HTMLElement, content: 
   let cleanTrigger = () => {};
   let cleanPositioner = () => {};
   let cleanContent = () => {};
+  let pendingFocus: ReturnType<typeof setTimeout> | undefined;
 
   // Escape clipping ancestors; return the node before Svelte unmounts it.
   overlayHost(trigger).append(positioner);
@@ -113,13 +114,17 @@ function connectTooltip(trigger: HTMLElement, positioner: HTMLElement, content: 
         // the one it left after this one has asked to open, and that close
         // clears the shared tooltip record, closing this one too. Ask once
         // the departure has settled, if focus is still here.
-        setTimeout(() => { if (trigger.contains(doc.activeElement)) triggerProps.onfocusin?.(event); });
+        clearTimeout(pendingFocus);
+        pendingFocus = setTimeout(() => { if (trigger.contains(doc.activeElement)) triggerProps.onfocusin?.(event); });
       },
       onclick(event: MouseEvent) {
         // A name stays true after the control is chosen. Keyboard activation
         // (arrows on a radio, Enter or Space) clicks with no detail; keep the
         // name in view there, so each segment reached by arrow shows its own.
         if (!options.describes && event.detail === 0) return;
+        // A click that closes the tooltip also cancels a focus-open still
+        // waiting from the same focus change, so it does not reopen.
+        clearTimeout(pendingFocus);
         triggerProps.onclick?.(event);
       },
       onpointerleave(event: PointerEvent) {
@@ -172,6 +177,7 @@ function connectTooltip(trigger: HTMLElement, positioner: HTMLElement, content: 
       if (api.open) api.reposition({ placement: options.placement });
     },
     destroy() {
+      clearTimeout(pendingFocus);
       stopOwnerDismiss();
       motion.destroy();
       unsubscribe();
