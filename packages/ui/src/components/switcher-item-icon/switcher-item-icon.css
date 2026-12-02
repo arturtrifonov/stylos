@@ -1,4 +1,5 @@
 @import "../switcher-item/switcher-item.css";
+@import "../tooltip/tooltip.css";
 /* Switcher Item Icon — docs/components/registry/switcher-item-icon.yaml.
  * The text segment's surface, states and icon ramp in a square: the side
  * equals the segment height and the centred Icon has no optical overhang. */

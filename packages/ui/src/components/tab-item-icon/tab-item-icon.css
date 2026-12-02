@@ -1,4 +1,5 @@
 @import "../tab-item/tab-item.css";
+@import "../tooltip/tooltip.css";
 /* Tab Item Icon — docs/components/registry/tab-item-icon.yaml. The tab's
  * states and icon ramp. Padding and the icon–badge gap are half the free
  * height, so the tab is square without a badge and widens with one. */

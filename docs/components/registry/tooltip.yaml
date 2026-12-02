@@ -174,6 +174,7 @@ api:
 limitations:
   - "There is no arrow, and none is planned. The tooltip is a plain slab placed beside what it describes; the connection is made by proximity and by the fact that it appeared when the reader arrived, not by a tail."
   - "The wrapping form uses the consumer's content width, with auto imposing no chosen width. The available viewport width limits it; there is no fixed system minimum or maximum."
+  - "The tooltip leaves its trigger's own data-state, data-value and dir alone, so a Button or a tab keeps its state styling and its value under it. When focus moves straight from one tooltip's trigger to another's, the second opens once the first has closed (2026-12-02)."
   - "The content is text-only, receives no focus and cannot be pinned open. The component manages open and closed states and dismisses on Escape; content with actions or a persistent open state belongs in a Popover."
   - "Both tones are neutral by construction. There is no way to make a tooltip carry severity, which is deliberate: a coloured tooltip is a message wearing a description's clothes."
   - "The inverted tone measures 4.55:1 between its text and its surface in light mode, clearing 4.5:1 by less than rounding. Any move of surface/bold/base/default or text/inverted is a contrast change, not a colour change."

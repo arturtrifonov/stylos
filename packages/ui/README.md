@@ -272,7 +272,9 @@ indicator. Text Area suppresses its validation in read-only and disabled modes.
 Switcher composes native radios sharing one name and the group's size/tone.
 Arrow navigation, fieldset disabling, form data and reset retain native semantics.
 Use Switcher Item within its group, or Switcher Item Icon for an icon-only
-choice with a required `accessibleName`. Each segment is a label and its radio;
+choice with a required `accessibleName`, which the segment also shows as a
+tooltip on hover and keyboard focus — do not wrap it in Tooltip (amended
+2026-12-02). Each segment is a label and its radio;
 selection styling follows `:checked`, so static HTML needs no script. Pass one
 `Icon` per snippet; it renders without a wrapper. With CSS anchor positioning
 the group's own pseudo-element carries the selected surface, anchored to the
@@ -281,7 +283,8 @@ checked segment. It slides where the browser animates anchor changes
 Without anchor positioning the segment changes in place. Keyboard focus
 is drawn on the group, which is the tab stop, with the field focus effect;
 the focused radio is the checked segment. Medium is the default size. Tabs Horizontal instead composes Tab Item
-and Tab Item Icon buttons in `tabsSlot` (unique non-empty values), with automatic
+and Tab Item Icon buttons in `tabsSlot` (unique non-empty values; Tab Item Icon
+shows its `accessibleName` as a tooltip, like Switcher Item Icon), with automatic
 arrow/Home/End activation and a single tab stop. It skips disabled tabs and
 handles RTL. The consumer supplies `panelsSlot`, panel IDs, `role="tabpanel"`,
 `aria-labelledby` and `hidden` bound to the current value; panels render after
@@ -952,7 +955,8 @@ The DOM behaviour uses Zag.js's vanilla adapter, independently of Svelte.
 It links the trigger and text using `aria-describedby`, preserving existing
 descriptions and the trigger's id and event handlers. It opens on hover and
 keyboard focus, retains the surface while hovered, and closes on Escape,
-blur, click and scroll. The body-level overlay avoids clipping ancestors and
+blur, click and scroll. It leaves the trigger's own `data-state`, `data-value`
+and `dir` alone, so a control styled or read by them keeps working under it. The body-level overlay avoids clipping ancestors and
 appears below the trigger by default with a `gap/g-0_500` separation, and
 flips or shifts at viewport edges. Do not put focusable content in the text.
 
