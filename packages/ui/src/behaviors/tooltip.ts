@@ -3,7 +3,14 @@ import { surfaceMotion } from "./surface-motion.js";
 import * as tooltip from "@zag-js/tooltip";
 import { VanillaMachine, normalizeProps, spreadProps } from "@zag-js/vanilla";
 
-type Options = { id: string; placement: "top" | "bottom" | "left" | "right" };
+type Placement = "top" | "bottom" | "left" | "right";
+type Options = { id: string; placement: Placement };
+type Size = "extra small" | "small" | "medium" | "large" | "extra large";
+
+// Zag's state and value marks for the trigger. The trigger is the consumer's
+// own control, which may style its own data-state (Button, Tab Item Icon) or
+// be read by its value (Tabs); the tooltip leaves them alone.
+const ownedByTrigger = new Set(["data-state", "data-value", "data-current", "data-expanded", "dir"]);
 
 // The Svelte wrapper supplies elements and lifecycle; Zag owns interaction.
 export function tooltipBehavior(root: HTMLElement, options: Options) {
@@ -13,13 +20,55 @@ export function tooltipBehavior(root: HTMLElement, options: Options) {
   if (!trigger || trigger === positioner || root.children.length !== 2) {
     throw new Error("Tooltip needs one trigger element as its child.");
   }
+  return connectTooltip(trigger, positioner, content, { ...options, describes: true }, () => root.append(positioner));
+}
 
-  const doc = root.ownerDocument;
+/**
+ * A control's own accessible name, shown on hover and keyboard focus — for an
+ * icon-only control, whose name nobody can otherwise see. The text is the
+ * name, so it is not linked as a description and is hidden from assistive
+ * technology: a screen reader already reads it once, from the name. Empty
+ * text shows nothing.
+ */
+export function nameTooltip(trigger: HTMLElement, initial: { id: string; text: string; size: Size }) {
+  const doc = trigger.ownerDocument;
+  const positioner = doc.createElement("span");
+  positioner.className = "stylos-tooltip-positioner";
+  const content = doc.createElement("span");
+  content.className = "stylos-tooltip";
+  Object.entries({ "data-surface-layer": "2", "data-surface-attachment": "control", "data-type": "string",
+    "data-tone": "base", "data-state": "closed", "aria-hidden": "true" })
+    .forEach(([key, value]) => content.setAttribute(key, value));
+  positioner.append(content);
+  let connection: ReturnType<typeof connectTooltip> | undefined;
+  function apply(next: typeof initial) {
+    content.dataset.size = next.size;
+    content.textContent = next.text;
+    if (next.text && !connection) {
+      connection = connectTooltip(trigger, positioner, content, { id: next.id, placement: "bottom", describes: false },
+        () => positioner.remove());
+    } else if (!next.text && connection) {
+      connection.destroy();
+      connection = undefined;
+    }
+  }
+  apply(initial);
+  return {
+    update: apply,
+    destroy() { connection?.destroy(); },
+  };
+}
+
+function connectTooltip(trigger: HTMLElement, positioner: HTMLElement, content: HTMLElement,
+  initial: Options & { describes: boolean }, restore: () => void) {
+  let options = initial;
+  const doc = trigger.ownerDocument;
   const contentId = `stylos-tooltip-${options.id}`;
   const originalAttributes = new Map<string, string | null>();
   let cleanTrigger = () => {};
   let cleanPositioner = () => {};
   let cleanContent = () => {};
+  let pendingFocus: ReturnType<typeof setTimeout> | undefined;
 
   // Escape clipping ancestors; return the node before Svelte unmounts it.
   overlayHost(trigger).append(positioner);
@@ -44,7 +93,8 @@ export function tooltipBehavior(root: HTMLElement, options: Options) {
 
   function render() {
     const api = tooltip.connect(machine.service, normalizeProps);
-    const triggerProps = api.getTriggerProps();
+    const triggerProps = Object.fromEntries(Object.entries(api.getTriggerProps())
+      .filter(([key]) => !ownedByTrigger.has(key))) as ReturnType<typeof api.getTriggerProps>;
     for (const key of Object.keys(triggerProps)) {
       if (!key.startsWith("on") && !originalAttributes.has(key)) {
         originalAttributes.set(key, trigger.getAttribute(key));
@@ -55,10 +105,28 @@ export function tooltipBehavior(root: HTMLElement, options: Options) {
     }
     const descriptions = (trigger.getAttribute("aria-describedby") ?? "")
       .split(/\s+/).filter((id) => id && id !== contentId);
-    if (api.open) descriptions.push(contentId);
+    if (api.open && options.describes) descriptions.push(contentId);
     cleanTrigger = spreadProps(trigger, {
       ...triggerProps,
       "aria-describedby": descriptions.join(" ") || undefined,
+      onfocusin(event: FocusEvent) {
+        // When focus moves between two triggers, Zag processes the close of
+        // the one it left after this one has asked to open, and that close
+        // clears the shared tooltip record, closing this one too. Ask once
+        // the departure has settled, if focus is still here.
+        clearTimeout(pendingFocus);
+        pendingFocus = setTimeout(() => { if (trigger.contains(doc.activeElement)) triggerProps.onfocusin?.(event); });
+      },
+      onclick(event: MouseEvent) {
+        // A name stays true after the control is chosen. Keyboard activation
+        // (arrows on a radio, Enter or Space) clicks with no detail; keep the
+        // name in view there, so each segment reached by arrow shows its own.
+        if (!options.describes && event.detail === 0) return;
+        // A click that closes the tooltip also cancels a focus-open still
+        // waiting from the same focus change, so it does not reopen.
+        clearTimeout(pendingFocus);
+        triggerProps.onclick?.(event);
+      },
       onpointerleave(event: PointerEvent) {
         // Pointer departure must not remove a keyboard-focused description.
         if (!trigger.contains(doc.activeElement)) triggerProps.onpointerleave?.(event);
@@ -79,7 +147,7 @@ export function tooltipBehavior(root: HTMLElement, options: Options) {
       ...contentProps,
       // Keep the surface mounted so CSS can reverse interrupted fades.
       hidden: false,
-      "aria-hidden": !api.open,
+      "aria-hidden": !api.open || !options.describes,
       style: { pointerEvents: api.open ? "auto" : "none" },
       onpointerleave(event: PointerEvent) {
         if (!trigger.contains(doc.activeElement)) contentProps.onpointerleave?.(event);
@@ -103,12 +171,13 @@ export function tooltipBehavior(root: HTMLElement, options: Options) {
 
   return {
     update(next: Options) {
-      options = next;
+      options = { ...next, describes: options.describes };
       machine.updateProps(machineProps);
       const api = tooltip.connect(machine.service, normalizeProps);
       if (api.open) api.reposition({ placement: options.placement });
     },
     destroy() {
+      clearTimeout(pendingFocus);
       stopOwnerDismiss();
       motion.destroy();
       unsubscribe();
@@ -121,7 +190,7 @@ export function tooltipBehavior(root: HTMLElement, options: Options) {
         if (value === null) trigger.removeAttribute(key);
         else trigger.setAttribute(key, value);
       }
-      root.append(positioner);
+      restore();
     },
   };
 }

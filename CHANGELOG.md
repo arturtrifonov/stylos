@@ -21,6 +21,15 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Fixed
 
+- **Switcher Item Icon and Tab Item Icon show their name as a tooltip.** Owner
+  decision of 2026-12-02: an icon-only segment or tab shows its
+  `accessibleName` on hover and keyboard focus, and keeps it in view while the
+  arrows move the selection. The name is written once and is not read twice by
+  a screen reader. Wrapping either in Tooltip hid the selected segment and the
+  group's focus ring; remove such a wrapper. (#109)
+- Tooltip no longer overwrites its trigger's `data-state`, `data-value` and
+  `dir`, which a disabled Button and Tabs rely on, and opens when keyboard focus
+  moves straight from another tooltip's trigger.
 - A closed Tooltip no longer catches clicks. Its positioner stayed where the
   tooltip last stood, at full size, and covered the controls underneath; it now
   takes no pointer itself, and an open tooltip stays hoverable. (#95)

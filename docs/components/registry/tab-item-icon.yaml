@@ -50,7 +50,7 @@ api:
   -
     name: "accessible name"
     kind: "text"
-    description: "Required name of the tab for aria-label, such as Calendar. It names the view rather than the glyph and labels the tab in the overflow menu."
+    description: "Required name of the tab for aria-label, such as Calendar. It names the view rather than the glyph, labels the tab in the overflow menu, and is shown as a tooltip on hover and keyboard focus."
     values:
       -
         value: "Calendar"
@@ -125,20 +125,20 @@ sizing_model:
 a11y:
   -
     status: "requires"
-    note: "Supply a non-empty accessible name for each tab; the decorative icon contributes no name. Make the name available to sighted readers too, normally through a surrounding Tooltip."
+    note: "Supply a non-empty accessible name for each tab; the decorative icon contributes no name. The tab shows the same name to sighted readers as a tooltip on hover and keyboard focus. The tooltip is not linked as a description and is hidden from assistive technology, so a screen reader reads the name once."
 figma:
   file_key: "WUc07ZBtjRvypXtsOlbVut"
   node_id: "4848:4130"
   last_verified: "2026-10-26"
 limitations:
   - "Whole-release Chrome/Orca, contrast and two-theme accessibility acceptance remain in packages/ui/verification/0.3.0.md; this component review does not close those gates."
-  - "Use inside Tabs Horizontal, which draws the band, the selection indicator and keyboard focus."
+  - "Use inside Tabs Horizontal, which draws the band, the selection indicator and keyboard focus. Do not wrap the tab in Tooltip or any other element: the tablist finds its tabs as its direct children, and the tab already shows its name. The name tooltip is Tooltip's base tone, string type and the tab's size, placed below; it stays open while arrows move the selection, so each tab reached shows its own name."
   - "The icon snippet should render one Icon. The tab sets its footprint; it does not wrap or hide arbitrary content."
 figma_notes:
   - "Figma hover and active are drawing states; the web derives them from the browser. Figma is focused on the item is exploratory and not implemented."
   - "The Badge follows the tab size and takes the primary tone when selected, base when not and disabled when the tab is disabled. The overflow menu repeats the icon and name, not the badge."
   - "Figma's icon is a Placeholder instance swap with no web default; consumers provide snippets and documentation samples select active-set icons."
-notes: "Added at the owner's direction on 2026-10-26 to match the separate Figma set, alongside the Tab Item alignment, and approved as ready the same day after the owner's badge fix. Scoped evidence: packages/ui/verification/tabs-2026-10-26.md."
+notes: "Added at the owner's direction on 2026-10-26 to match the separate Figma set, alongside the Tab Item alignment, and approved as ready the same day after the owner's badge fix. Scoped evidence: packages/ui/verification/tabs-2026-10-26.md. Amended 2026-12-02 — owner decision: an icon-only segment shows its own accessible name as a tooltip on hover and keyboard focus, so the name is written once and is always visible; the consumer no longer wraps it in Tooltip, and a wrapper is not supported (issue #109)."
 children:
   - "Icon"
 parents:
