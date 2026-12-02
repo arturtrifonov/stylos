@@ -85,11 +85,22 @@ api:
     default: true
     controls:
       - "undo button text"
+      - "undo button state"
   -
     name: "undo button text"
     kind: "text"
     description: "Label for the undo action."
     default: "Undo"
+  -
+    name: "undo button state"
+    kind: "variant"
+    description: "Whether the action can be used now, as Button's state. disabled holds it until it can mean something, such as an Abort that waits a few seconds so it is not pressed by mistake; the notice and its timer are unchanged."
+    default: "default"
+    values:
+      -
+        value: "default"
+      -
+        value: "disabled"
   -
     name: "onundoclick"
     kind: "event"
@@ -226,6 +237,7 @@ family: "Alert"
 figma_notes:
   - "The current set exposes size, heading text, content slot and the has content/close button/undo button/timer counter switches. Its timer text is a drawing sample; the web accepts numeric duration and remaining time in seconds, derives progress, and appends only an explicitly supplied time unit. It has no semantic type or has heading property."
   - "The counter uses matching-size text/emphasis typography, tabular lining figures and surface/subtle/base/default without a stroke. The heading uses normal-family emphasis with string line height: 14/16/18/22/26."
+  - "undo button state is a web property, added 2026-12-02 at the owner's direction (issue #106). In Figma the Undo button is a nested Button Outline instance that the set does not expose, so a mockup reaches its disabled state only by overriding the nested instance; exposing that instance would give Figma the same choice."
   - "The web reuses Button Outline, Button Inner and Progress Bar. Close and its icon footprint run from 24 to 56; Progress Bar stays 8 high with no visible label. Figma's legacy gap/g-12 (XS) is represented by canonical gap/g-1_500 in code."
 parents:
   - "Accordion"
