@@ -601,7 +601,14 @@ presets; external dimension overrides are not part of this contract.
 Independent HTML uses `.stylos-button-icon` plus `.stylos-button-base`,
 `.stylos-button-outline` or `.stylos-button-ghost`, with the same data attributes
 as Button and the decorative Icon SVG as its direct child. Link tokens, fonts
-and `@stylos/ui/css/button-icon.css`; this export includes its Button dependency.
+and `@stylos/ui/css/button-icon.css`; this export includes its Button dependency
+and Tooltip's CSS. The name tooltip is behaviour: import `nameTooltip` from
+`@stylos/ui/behaviors/tooltip`, attach it to the button with
+`nameTooltip(button, { id, text, size })` — a unique `id`, the button's
+`aria-label` as `text` and its `data-size` as `size` — call `update` with the
+same object when the name or size changes, and `destroy` on removal. The same
+call serves Switcher Item Icon (attach to its label) and Tab Item Icon. The
+Svelte components attach it themselves.
 
 ### Surface profiles
 
