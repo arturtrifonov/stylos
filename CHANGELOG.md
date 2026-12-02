@@ -6,6 +6,12 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Changed
 
+- **Button Icon shows its name as a tooltip.** Owner decision of 2026-12-02,
+  as for Switcher Item Icon and Tab Item Icon: the button shows its
+  `accessibleName` on hover and keyboard focus, written once and read once by a
+  screen reader. Remove any Tooltip wrapped around a Button Icon, or two
+  tooltips show.
+
 - **Colors is decided to become a standalone editor.** Owner decision of
   2026-11-25, recorded in `PLAN.md` §4.4 with its work order: Stylos becomes one
   project among several, a project's structure is inferred from an import such as

@@ -586,8 +586,9 @@ heights as Button. Targets are square: 24/32/40/48/56 units with centred
 
 Supply a configured icon snippet and a non-empty `accessibleName` describing the
 action. The component supplies no default icon or action name. The icon is
-hidden from assistive technology; compose a surrounding Tooltip when the action
-needs a visible explanation. Default and Icons playground use add/Add item as
+hidden from assistive technology; the button shows `accessibleName` as a tooltip
+on hover and keyboard focus, so do not wrap it in Tooltip (amended 2026-12-02,
+as for Switcher Item Icon and Tab Item Icon). Default and Icons playground use add/Add item as
 sample content, and the playground can select any registered icon.
 
 Native hover, press, keyboard focus, disabled fieldsets and form properties work

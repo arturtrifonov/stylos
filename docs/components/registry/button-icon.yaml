@@ -58,7 +58,7 @@ a11y:
     note: "Supply a non-empty accessible name describing the action through aria-label; the decorative icon contributes no name."
   -
     status: "requires"
-    note: "Make the action name available to sighted readers too, normally through a surrounding Tooltip that appears on hover and focus. The consumer composes that Tooltip separately."
+    note: "The button shows the same action name to sighted readers as a tooltip on hover and keyboard focus. The tooltip is not linked as a description and is hidden from assistive technology, so a screen reader reads the name once. Do not wrap the button in Tooltip: two tooltips would show."
   -
     status: "requires"
     note: "Ghost has no surface at rest. The consumer verifies the icon contrast against the surrounding background."
@@ -189,7 +189,7 @@ api:
   -
     name: "accessible name"
     kind: "text"
-    description: "Required consumer-supplied action name for aria-label, such as Add item or Open filters. It describes the action rather than the glyph."
+    description: "Required consumer-supplied action name for aria-label, such as Add item or Open filters. It describes the action rather than the glyph, and the button shows it as a tooltip on hover and keyboard focus."
     values:
       -
         value: "Add item"
@@ -226,7 +226,8 @@ limitations:
   - "No visible label or persistent selection. Supply both the configured icon and a non-empty action name."
   - "The component uses fixed presets on both axes; external width or height overrides are not part of its contract."
   - "An unassigned icon renders no slot. The underlying native button and its configured action name remain."
-  - "Tooltip integration and contrast against the surrounding surface require verification by the consumer."
+  - "The name tooltip is Tooltip's base tone, string type and the button's size, placed below. A mouse click closes it; Enter or Space keeps it in view while focus stays. A tooltip that says more than the name has no place here: the name is the tooltip."
+  - "Contrast against the surrounding surface requires verification by the consumer."
 figma_notes:
   - "Verified 2026-10-10 on Button page 0:1: all three authored sets contain 100 size/tone/state variants each. Their fills, strokes, effects and corner radii match the corresponding Button sets in all 300 variants."
   - "Five square targets use size/s-3_000 through size/s-7_000. Icons use size/s-2_000, size/s-2_500, size/s-3_000, size/s-3_500 and size/s-4_000, centred without the labelled Button optical overhang."
@@ -255,7 +256,7 @@ figma:
       file_key: "WUc07ZBtjRvypXtsOlbVut"
       node_id: "4710-27803"
       last_verified: "2026-10-10"
-notes: "Base and Outline declare level 1; Ghost declares level 0, all with in-layout attachment under FND-LAYERS-01 and FND-LAYERS-02. Button shared CSS consumes the selected elevation. Reuse Button treatment CSS, native focus and disabled semantics, and duration/micro with easing/linear under FND-MOTION-06. Surface changes reverse from their current colour when interrupted and become immediate with reduced motion. Native button activation, names, form behaviour and contextual Tooltip composition require consumer verification."
+notes: "Base and Outline declare level 1; Ghost declares level 0, all with in-layout attachment under FND-LAYERS-01 and FND-LAYERS-02. Button shared CSS consumes the selected elevation. Reuse Button treatment CSS, native focus and disabled semantics, and duration/micro with easing/linear under FND-MOTION-06. Surface changes reverse from their current colour when interrupted and become immediate with reduced motion. Native button activation, names and form behaviour require consumer verification. Amended 2026-12-02 — owner decision: Button Icon shows its own accessible name as a tooltip on hover and keyboard focus, as Switcher Item Icon and Tab Item Icon do, so the name is written once and is always visible; the consumer no longer wraps it in Tooltip."
 import:
   batch: 1
   ready: true

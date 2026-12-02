@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nameTooltip } from "../../behaviors/tooltip.ts";
   import "./button-icon.css";
   import type { ButtonIconProps } from "./props.ts";
 
@@ -7,6 +8,7 @@
     accessibleName = "", type = "button", id, name = "", value = "", form = "",
     descriptionIds = "", onclick,
   }: ButtonIconProps = $props();
+  const tooltipId = $props.id();
 </script>
 
 <button
@@ -26,4 +28,5 @@
   data-size={size}
   data-state={state}
   disabled={state === "disabled"}
+  use:nameTooltip={{ id: tooltipId, text: accessibleName, size }}
 >{@render icon?.()}</button>
