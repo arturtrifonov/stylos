@@ -21,6 +21,12 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Fixed
 
+- A closed Tooltip no longer catches clicks. Its positioner stayed where the
+  tooltip last stood, at full size, and covered the controls underneath; it now
+  takes no pointer itself, and an open tooltip stays hoverable. (#95)
+- A Tag's long label ends in an ellipsis instead of running out of the tag. A
+  static Tag no longer grows past its container; a short label is unchanged, and
+  Tag Interactive keeps its label whole, as its contract says. (#96)
 - Restore published color loading in the Figma plugin after enabling the Colors
   API: its proxy no longer duplicates the API's CORS header, which browsers reject.
 

@@ -41,8 +41,14 @@
   display: contents;
 }
 
+/* The surface stays mounted after it closes so an interrupted fade can
+ * reverse, and the positioner keeps its last place and size with it. It
+ * takes no pointer itself; the surface sets pointer-events: auto while open,
+ * which keeps an open tooltip hoverable and lets a closed one stop catching
+ * clicks meant for what lies underneath. */
 .stylos-tooltip-positioner {
   z-index: 1;
+  pointer-events: none;
 }
 
 .stylos-tooltip[data-type="text"] {
