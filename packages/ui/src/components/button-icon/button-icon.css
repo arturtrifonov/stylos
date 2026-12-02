@@ -1,4 +1,5 @@
 @import "../button/button.css";
+@import "../tooltip/tooltip.css";
 
 /* Figma Button Icon reuses Button's treatments, target height, states and
  * icon run. Its square target centres the Icon directly, without overhang.

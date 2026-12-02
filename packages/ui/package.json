@@ -63,6 +63,10 @@
     "./behaviors/switcher": {
       "types": "./dist/package/behaviors/switcher.d.ts",
       "default": "./dist/package/behaviors/switcher.js"
+    },
+    "./behaviors/tooltip": {
+      "types": "./dist/package/behaviors/tooltip.d.ts",
+      "default": "./dist/package/behaviors/tooltip.js"
     }
   },
   "peerDependencies": {

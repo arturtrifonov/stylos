@@ -586,8 +586,9 @@ heights as Button. Targets are square: 24/32/40/48/56 units with centred
 
 Supply a configured icon snippet and a non-empty `accessibleName` describing the
 action. The component supplies no default icon or action name. The icon is
-hidden from assistive technology; compose a surrounding Tooltip when the action
-needs a visible explanation. Default and Icons playground use add/Add item as
+hidden from assistive technology; the button shows `accessibleName` as a tooltip
+on hover and keyboard focus, so do not wrap it in Tooltip (amended 2026-12-02,
+as for Switcher Item Icon and Tab Item Icon). Default and Icons playground use add/Add item as
 sample content, and the playground can select any registered icon.
 
 Native hover, press, keyboard focus, disabled fieldsets and form properties work
@@ -600,7 +601,14 @@ presets; external dimension overrides are not part of this contract.
 Independent HTML uses `.stylos-button-icon` plus `.stylos-button-base`,
 `.stylos-button-outline` or `.stylos-button-ghost`, with the same data attributes
 as Button and the decorative Icon SVG as its direct child. Link tokens, fonts
-and `@stylos/ui/css/button-icon.css`; this export includes its Button dependency.
+and `@stylos/ui/css/button-icon.css`; this export includes its Button dependency
+and Tooltip's CSS. The name tooltip is behaviour: import `nameTooltip` from
+`@stylos/ui/behaviors/tooltip`, attach it to the button with
+`nameTooltip(button, { id, text, size })` — a unique `id`, the button's
+`aria-label` as `text` and its `data-size` as `size` — call `update` with the
+same object when the name or size changes, and `destroy` on removal. The same
+call serves Switcher Item Icon (attach to its label) and Tab Item Icon. The
+Svelte components attach it themselves.
 
 ### Surface profiles
 
