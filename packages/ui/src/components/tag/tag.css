@@ -1,5 +1,28 @@
 @import "../../behaviors/tag.css";
 
+/* A static tag hugs its label, but never grows past the room it is given:
+ * its container's width, or in a flex row what its siblings leave. When that
+ * is narrower than the label, the label ends in an ellipsis instead of running
+ * out of the band on both sides; the icons keep their size. Only
+ * the inline axis clips, so a trimmed label line keeps its ascenders and
+ * descenders. Tag Interactive keeps its own contract: its label widens the
+ * band and does not truncate.
+ *
+ * The shared behaviour sheet is imported again by Tag Interactive and may land
+ * after this one, so these rules carry the .stylos-tag class as well: they
+ * override its flex: none whatever order the sheets load in. */
+.stylos-tag:is(.stylos-tag-fill, .stylos-tag-outline) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100%);
+}
+
+.stylos-tag:is(.stylos-tag-fill, .stylos-tag-outline) > .stylos-tag-label {
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
 .stylos-tag-fill {
   color: var(--stylos-color-text-inverted);
 }
