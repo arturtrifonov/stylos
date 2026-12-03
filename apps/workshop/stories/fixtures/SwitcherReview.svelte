@@ -32,7 +32,13 @@
           </Switcher>
           <Switcher {size} {tone} state="disabled" accessibleName={`${tone} ${size} disabled`}>
             <SwitcherItem value="one" labelText="Option 1" />
-            <SwitcherItem value="two" labelText="Option 2" />
+            <SwitcherItem value="two" labelText="Option 2" hasBadge numberText="2" />
+          </Switcher>
+          <Switcher {size} {tone} value="open" accessibleName={`${tone} ${size} counts`}>
+            <SwitcherItem value="open" labelText="Open" hasBadge numberText="9" />
+            <SwitcherItem value="answered" labelText="Answered" hasBadge numberText="2"
+              hasTrailingIcon trailingIcon={forward} />
+            <SwitcherItem value="settled" labelText="Settled" state="disabled" hasBadge numberText="17" />
           </Switcher>
         </div>
       {/each}
