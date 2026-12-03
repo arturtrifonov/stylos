@@ -175,6 +175,13 @@ test("Switcher previews keep native segments without wrappers or mirrored select
     "has trailing icon": true, "trailing icon": "arrow_forward", "label text": "A <b>" });
   assert.deepEqual(elements(both).map(node => node.tagName), ["input", "svg", "svg"]);
   assert.match(both, /data-leading-icon data-trailing-icon><input[^>]*><svg[^>]*data-name="check"[\s\S]*<\/svg>A &lt;b&gt;<svg[^>]*data-name="arrow_forward"/);
+  // The Badge sits after the label and before a trailing icon, in the label's colour role.
+  for (const [tone, state, expected] of [["base", "default", "base"], ["primary", "default", "primary"], ["primary", "disabled", "disabled"]]) {
+    const counted = sampleHtml(item, { ...defaultAssignment(item), tone, state, size: "large", "has badge": true, "number text": "9",
+      "has trailing icon": true, "trailing icon": "arrow_forward" });
+    assert.deepEqual(elements(counted).map(node => node.tagName), ["input", "span", "svg"]);
+    assert.match(counted, new RegExp(`<span class="stylos-badge" data-tone="${expected}" data-size="large">9</span>`));
+  }
 
   const iconItem = entries.find(entry => entry.id === "Switcher Item Icon");
   const square = sampleHtml(iconItem, { ...defaultAssignment(iconItem), "accessible name": "Calendar view" });

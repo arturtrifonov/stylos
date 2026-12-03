@@ -46,17 +46,21 @@ export function startingSetPreview(entry, props, { cls, attr, esc, icon, button 
     const progress = startingSetPreview({ id: "Progress Bar" }, { value: unknown ? "unknown" : String(total > 0 ? remaining / total * 100 : 0), "has label": false }, { cls: "stylos-progress-bar", attr: "", esc, icon, button });
     return `<section class="stylos-alert ${cls}"${attr} data-surface-layer="4" data-surface-attachment="free"${props["is open"] === false ? " hidden" : ""}><div class="stylos-alert-body"><div class="stylos-alert-heading-row">${counter}${heading}${undo}${close}</div>${content}</div><div class="stylos-alert-timer-progress" aria-hidden="true">${progress}</div></section>`;
   }
-  // Selection is the native checked radio; label text and icons are direct children.
+  // Selection is the native checked radio; label text, icons and the Badge are
+  // direct children. The Badge follows the label colour.
   const mark = name => typeof name === "string" && name ? icon(name) : "";
-  const segment = (label, checked = false, { leading = "", trailing = "", glyph } = {}) => {
+  const segment = (label, checked = false, { leading = "", trailing = "", badge = "", glyph } = {}) => {
     const only = glyph !== undefined;
+    const tone = props.state === "disabled" ? "disabled" : checked ? "inverted" : (props.tone ?? "base");
+    const count = badge ? `<span class="stylos-badge" data-tone="${esc(tone)}" data-size="${esc(size)}">${esc(badge)}</span>` : "";
     const flags = `${leading ? " data-leading-icon" : ""}${trailing ? " data-trailing-icon" : ""}`;
     const name = only ? ` aria-label="${esc(label)}"` : "";
-    return `<label class="stylos-switcher-item${only ? " stylos-switcher-item-icon" : ""}" data-size="${esc(size)}" data-tone="${esc(props.tone ?? "base")}" data-state="${esc(props.state ?? "default")}"${flags}><input type="radio" name="${id}" value="${esc(label)}"${checked ? " checked" : ""}${name}${disabled}>${only ? glyph : `${leading}${esc(label)}${trailing}`}</label>`;
+    return `<label class="stylos-switcher-item${only ? " stylos-switcher-item-icon" : ""}" data-size="${esc(size)}" data-tone="${esc(props.tone ?? "base")}" data-state="${esc(props.state ?? "default")}"${flags}><input type="radio" name="${id}" value="${esc(label)}"${checked ? " checked" : ""}${name}${disabled}>${only ? glyph : `${leading}${esc(label)}${count}${trailing}`}</label>`;
   };
   if (entry.id === "Switcher Item") return segment(props["label text"] ?? "Option", false, {
     leading: props["has leading icon"] ? mark(props["leading icon"]) : "",
-    trailing: props["has trailing icon"] ? mark(props["trailing icon"]) : "" });
+    trailing: props["has trailing icon"] ? mark(props["trailing icon"]) : "",
+    badge: props["has badge"] ? String(props["number text"] ?? "1") : "" });
   if (entry.id === "Switcher Item Icon") return segment(props["accessible name"] || "Option", false, { glyph: mark(props.icon) });
   if (entry.id === "Switcher") return `<fieldset class="${cls}"${attr} aria-label="${esc(props["accessible name"] || "Options")}"${disabled}>${props["content slot"] || ["Option 1", "Option 2", "Option 3", "Option 4"].map((s,i) => segment(s, i === 0)).join("")}</fieldset>`;
   // A tab is its button: label text, Icon and Badge are direct children. The
