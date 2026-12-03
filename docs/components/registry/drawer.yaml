@@ -259,7 +259,7 @@ api:
   -
     name: "width"
     kind: "string"
-    description: "Optional CSS width override on the contract's adjustable axis. The viewport caps it."
+    description: "Any CSS width, set from outside whatever the size (720px, 48rem, 60vw); the size's width is only the default. Size keeps the spacing, heading and button size. The viewport caps it."
   -
     name: "close accessible name"
     kind: "text"
@@ -271,6 +271,56 @@ api:
     default: "Confirm"
     description: "Localized primary action label."
   -
+    name: "primary button tone"
+    kind: "variant"
+    default: "primary"
+    description: "Tone of the primary Button Base in the footer, from Button's tone; primary by default, warning or danger for an answer that loses or removes something (issue #105). Added 2026-12-03 (owner decision)."
+    values:
+      -
+        value: "base"
+      -
+        value: "primary"
+      -
+        value: "warning"
+      -
+        value: "danger"
+      -
+        value: "success"
+  -
+    name: "primary button state"
+    kind: "variant"
+    default: "default"
+    description: "State of the primary button: disabled holds the action until it can mean something, such as a form that is not yet valid. Added 2026-12-03 (owner decision)."
+    values:
+      -
+        value: "default"
+      -
+        value: "disabled"
+  -
+    name: "has primary button leading icon"
+    kind: "boolean"
+    default: false
+    description: "Shows a mark before the primary button's label, as Button's has leading icon. Added 2026-12-03 (owner decision)."
+    controls:
+      - "primary button leading icon"
+  -
+    name: "primary button leading icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon snippet before the primary button's label."
+  -
+    name: "has primary button trailing icon"
+    kind: "boolean"
+    default: false
+    description: "Shows a mark after the primary button's label, as Button's has trailing icon. Added 2026-12-03 (owner decision)."
+    controls:
+      - "primary button trailing icon"
+  -
+    name: "primary button trailing icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon snippet after the primary button's label."
+  -
     name: "onprimaryclick"
     kind: "event"
     description: "Native click on the primary Button. The owner handles the action and controls is open."
@@ -280,6 +330,56 @@ api:
     default: "Cancel"
     description: "Localized secondary action label."
   -
+    name: "secondary button tone"
+    kind: "variant"
+    default: "base"
+    description: "Tone of the secondary Button Outline in the footer, from Button's tone; base by default, a coloured way out is rare; the tone is there because the nested Button has it. Added 2026-12-03 (owner decision)."
+    values:
+      -
+        value: "base"
+      -
+        value: "primary"
+      -
+        value: "warning"
+      -
+        value: "danger"
+      -
+        value: "success"
+  -
+    name: "secondary button state"
+    kind: "variant"
+    default: "default"
+    description: "State of the secondary button: disabled holds the action until it can mean something, such as a form that is not yet valid. Added 2026-12-03 (owner decision)."
+    values:
+      -
+        value: "default"
+      -
+        value: "disabled"
+  -
+    name: "has secondary button leading icon"
+    kind: "boolean"
+    default: false
+    description: "Shows a mark before the secondary button's label, as Button's has leading icon. Added 2026-12-03 (owner decision)."
+    controls:
+      - "secondary button leading icon"
+  -
+    name: "secondary button leading icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon snippet before the secondary button's label."
+  -
+    name: "has secondary button trailing icon"
+    kind: "boolean"
+    default: false
+    description: "Shows a mark after the secondary button's label, as Button's has trailing icon. Added 2026-12-03 (owner decision)."
+    controls:
+      - "secondary button trailing icon"
+  -
+    name: "secondary button trailing icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon snippet after the secondary button's label."
+  -
     name: "onsecondaryclick"
     kind: "event"
     description: "Native click on the secondary Button. Cancel closes the window unless the handler prevents default."
@@ -288,6 +388,56 @@ api:
     kind: "text"
     default: "Alternative"
     description: "Localized tertiary action label."
+  -
+    name: "tertiary button tone"
+    kind: "variant"
+    default: "base"
+    description: "Tone of the tertiary Button Ghost in the footer, from Button's tone; base by default, a coloured way out is rare; the tone is there because the nested Button has it. Added 2026-12-03 (owner decision)."
+    values:
+      -
+        value: "base"
+      -
+        value: "primary"
+      -
+        value: "warning"
+      -
+        value: "danger"
+      -
+        value: "success"
+  -
+    name: "tertiary button state"
+    kind: "variant"
+    default: "default"
+    description: "State of the tertiary button: disabled holds the action until it can mean something, such as a form that is not yet valid. Added 2026-12-03 (owner decision)."
+    values:
+      -
+        value: "default"
+      -
+        value: "disabled"
+  -
+    name: "has tertiary button leading icon"
+    kind: "boolean"
+    default: false
+    description: "Shows a mark before the tertiary button's label, as Button's has leading icon. Added 2026-12-03 (owner decision)."
+    controls:
+      - "tertiary button leading icon"
+  -
+    name: "tertiary button leading icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon snippet before the tertiary button's label."
+  -
+    name: "has tertiary button trailing icon"
+    kind: "boolean"
+    default: false
+    description: "Shows a mark after the tertiary button's label, as Button's has trailing icon. Added 2026-12-03 (owner decision)."
+    controls:
+      - "tertiary button trailing icon"
+  -
+    name: "tertiary button trailing icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon snippet after the tertiary button's label."
   -
     name: "ontertiaryclick"
     kind: "event"
@@ -304,6 +454,7 @@ limitations:
   - "The footer holds at most three buttons and their order is fixed."
   - "The widths are not tokens and are not meant to become them. The dimension scale is built for the inside of components and reaches nothing near a panel."
 figma_notes:
+  - "Amended 2026-12-03 (owner decision): the three footer buttons are exposed instances in Figma, each with tone, state, label and leading and trailing icons. The web gives each the same as flat properties — primary button tone, primary button state, has primary button leading icon and the rest — and keeps their treatment, order and size. This closes issue #105."
   - "Owner confirmed 2026-10-12: when all three action buttons are disabled by their visibility flags, the whole footer band is absent, including padding and divider."
   - "The scrollbar instance is medium/absolute at all window sizes. Web overflow selects its presence; no has scrollbar prop is exposed. Its geometry keeps the accepted browser-CSS differences."
   - "Owner confirmed level 5 on 2026-10-12 despite the current Figma elevation-6 effect. Web shadow follows level 5; geometry follows the verified drawing."

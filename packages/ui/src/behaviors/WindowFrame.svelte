@@ -6,6 +6,12 @@
   let { kind, headingId, dismiss, size = "medium", headingText = "", children,
     hasPrimaryButton = true, hasSecondaryButton = true, hasTertiaryButton = false,
     primaryButtonText = "Confirm", secondaryButtonText = "Cancel", tertiaryButtonText = "Alternative",
+    primaryButtonTone = "primary", primaryButtonState = "default",
+    hasPrimaryButtonLeadingIcon = false, primaryButtonLeadingIcon, hasPrimaryButtonTrailingIcon = false, primaryButtonTrailingIcon,
+    secondaryButtonTone = "base", secondaryButtonState = "default",
+    hasSecondaryButtonLeadingIcon = false, secondaryButtonLeadingIcon, hasSecondaryButtonTrailingIcon = false, secondaryButtonTrailingIcon,
+    tertiaryButtonTone = "base", tertiaryButtonState = "default",
+    hasTertiaryButtonLeadingIcon = false, tertiaryButtonLeadingIcon, hasTertiaryButtonTrailingIcon = false, tertiaryButtonTrailingIcon,
     closeAccessibleName = "Close", width, onprimaryclick, onsecondaryclick, ontertiaryclick, position = "right" }:
     ModalProps & { kind: "modal" | "drawer"; headingId: string; dismiss: () => void; position?: "left" | "right" } = $props();
   // The Drawer's overflow region is a tab stop only while it holds nothing
@@ -46,6 +52,9 @@
 <div class="stylos-window stylos-{kind}" data-size={size} data-position={position}
   data-state="closed" data-surface-layer={kind === "modal" ? "6" : "5"}
   data-surface-attachment={kind === "modal" ? "free" : "window-edge"} data-surface-edge={position}
+  data-primary-button-tone={primaryButtonTone} data-primary-button-state={primaryButtonState}
+  data-secondary-button-tone={secondaryButtonTone} data-secondary-button-state={secondaryButtonState}
+  data-tertiary-button-tone={tertiaryButtonTone} data-tertiary-button-state={tertiaryButtonState}
   style:--stylos-window-width={width || undefined}>
   <div class="stylos-window-header">
     <h2 class="stylos-window-heading" id={headingId}>{headingText || (kind === "modal" ? "Modal heading" : "Drawer heading")}</h2>
@@ -61,9 +70,15 @@
   </div>
   {#if hasPrimaryButton || hasSecondaryButton || hasTertiaryButton}
   <div class="stylos-window-footer">
-    {#if hasTertiaryButton}<Button {size} variant="ghost" tone="base" labelText={tertiaryButtonText} onclick={ontertiaryclick} />{/if}
-    {#if hasSecondaryButton}<Button {size} variant="outline" tone="base" labelText={secondaryButtonText} onclick={cancel} />{/if}
-    {#if hasPrimaryButton}<Button {size} tone="primary" labelText={primaryButtonText} onclick={onprimaryclick} />{/if}
+    {#if hasTertiaryButton}<Button {size} variant="ghost" tone={tertiaryButtonTone} state={tertiaryButtonState}
+      labelText={tertiaryButtonText} hasLeadingIcon={hasTertiaryButtonLeadingIcon} leadingIcon={tertiaryButtonLeadingIcon}
+      hasTrailingIcon={hasTertiaryButtonTrailingIcon} trailingIcon={tertiaryButtonTrailingIcon} onclick={ontertiaryclick} />{/if}
+    {#if hasSecondaryButton}<Button {size} variant="outline" tone={secondaryButtonTone} state={secondaryButtonState}
+      labelText={secondaryButtonText} hasLeadingIcon={hasSecondaryButtonLeadingIcon} leadingIcon={secondaryButtonLeadingIcon}
+      hasTrailingIcon={hasSecondaryButtonTrailingIcon} trailingIcon={secondaryButtonTrailingIcon} onclick={cancel} />{/if}
+    {#if hasPrimaryButton}<Button {size} tone={primaryButtonTone} state={primaryButtonState}
+      labelText={primaryButtonText} hasLeadingIcon={hasPrimaryButtonLeadingIcon} leadingIcon={primaryButtonLeadingIcon}
+      hasTrailingIcon={hasPrimaryButtonTrailingIcon} trailingIcon={primaryButtonTrailingIcon} onclick={onprimaryclick} />{/if}
   </div>
   {/if}
 </div>
