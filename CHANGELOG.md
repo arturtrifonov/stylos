@@ -47,6 +47,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Alert Popup Timer can wait without an end.** `progress="unknown"` gives
+  the notice Progress Bar's moving stripes instead of a countdown, and draws no
+  counter; `duration` and `remainingTime` are not read then. The default,
+  `remaining`, is unchanged. (#107)
 - **Switcher Item shows a count.** `hasBadge` and `numberText` put a Badge after
   the label, as on Tab Item (#108). It takes the segment size, and its tone
   follows the label: inverted when selected, the group tone when not, disabled

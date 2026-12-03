@@ -106,9 +106,20 @@ api:
     kind: "event"
     description: "Native click; restoring product state belongs to the consumer."
   -
+    name: "progress"
+    kind: "variant"
+    description: "What the bar shows. remaining derives it from remaining time and duration; unknown is a wait with no known end, drawn as Progress Bar's moving stripes, and draws no counter. Added 2026-12-03 (owner decision, issue #107)."
+    default: "remaining"
+    values:
+      -
+        value: "remaining"
+      -
+        value: "unknown"
+        note: "duration and remaining time are not read, and the counter is not drawn even when has timer counter is on: there is no number to show."
+  -
     name: "has timer counter"
     kind: "boolean"
-    description: "Show the rounded remaining seconds and optional unit."
+    description: "Show the rounded remaining seconds and optional unit. Not drawn when progress is unknown."
     default: true
     controls:
       - "time unit"
@@ -120,12 +131,12 @@ api:
   -
     name: "duration"
     kind: "number"
-    description: "Total duration in seconds. Non-finite or negative values normalize to 0. Zero duration displays 0 with an empty progress track. The host owns the clock and expiry."
+    description: "Total duration in seconds. Non-finite or negative values normalize to 0. Zero duration displays 0 with an empty progress track. The host owns the clock and expiry. Not read when progress is unknown."
     default: 3
   -
     name: "remaining time"
     kind: "number"
-    description: "Remaining seconds, including fractions. Clamped to 0 through duration; invalid values become 0. The count rounds up to a whole second while progress follows the precise remaining fraction. The component does not start a clock or dismiss itself."
+    description: "Remaining seconds, including fractions. Clamped to 0 through duration; invalid values become 0. The count rounds up to a whole second while progress follows the precise remaining fraction. The component does not start a clock or dismiss itself. Not read when progress is unknown."
     default: 3
 sizing_model:
   horizontal: "fill"
@@ -133,7 +144,7 @@ sizing_model:
   adjustable:
     horizontal: true
     vertical: false
-  intent: "Five Timer densities. Width fills the host and height hugs the content. Counter, heading and Undo form a cluster with its own gap; Close is separated by the outer padding. Counter and Close boxes match the size of Undo. The header-to-content gap is 8/8/10/12/14 and the content stack is 8/10/12/16/20 for XS through XL. The heading has 5 units of block padding. The 8-unit Progress Bar is separated from the body by the outer padding. Background/base, border/default and shadow/elevation 4 follow the independent-notification role (FND-LAYERS-01). Progress is derived from remaining time / duration. Placement, stacking, clock and expiry belong to the host."
+  intent: "Five Timer densities. Width fills the host and height hugs the content. Counter, heading and Undo form a cluster with its own gap; Close is separated by the outer padding. Counter and Close boxes match the size of Undo. The header-to-content gap is 8/8/10/12/14 and the content stack is 8/10/12/16/20 for XS through XL. The heading has 5 units of block padding. The 8-unit Progress Bar is separated from the body by the outer padding. Background/base, border/default and shadow/elevation 4 follow the independent-notification role (FND-LAYERS-01). Progress is derived from remaining time / duration, or is indeterminate when progress is unknown. Placement, stacking, clock and expiry belong to the host."
   sizes:
     -
       size: "extra small"
@@ -238,6 +249,7 @@ figma_notes:
   - "The current set exposes size, heading text, content slot and the has content/close button/undo button/timer counter switches. Its timer text is a drawing sample; the web accepts numeric duration and remaining time in seconds, derives progress, and appends only an explicitly supplied time unit. It has no semantic type or has heading property."
   - "The counter uses matching-size text/emphasis typography, tabular lining figures and surface/subtle/base/default without a stroke. The heading uses normal-family emphasis with string line height: 14/16/18/22/26."
   - "undo button state is a web property, added 2026-12-02 at the owner's direction (issue #106). In Figma the Undo button is a nested Button Outline instance that the set does not expose, so a mockup reaches its disabled state only by overriding the nested instance; exposing that instance would give Figma the same choice."
+  - "Amended 2026-12-03 (owner decision, issue #107): Figma draws a wait with no known end by setting the nested Progress Bar's value to unknown; the web names it progress=unknown on the Timer itself, and the counter is not drawn then."
   - "The web reuses Button Outline, Button Inner and Progress Bar. Close and its icon footprint run from 24 to 56; Progress Bar stays 8 high with no visible label. Figma's legacy gap/g-12 (XS) is represented by canonical gap/g-1_500 in code."
 parents:
   - "Accordion"
