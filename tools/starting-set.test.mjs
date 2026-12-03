@@ -113,6 +113,10 @@ test("timer count and progress derive from numeric remaining seconds", () => {
   }
   const unit = sampleHtml(entry, { ...defaultAssignment(entry), "time unit": "s" });
   assert.match(unit, /class="stylos-alert-timer-count">3s<\/span>/);
+  // An unknown wait draws an indeterminate bar and no counter.
+  const unknown = sampleHtml(entry, { ...defaultAssignment(entry), progress: "unknown", duration: 10, "remaining time": 7 });
+  assert.match(unknown, /<progress max="100" aria-label/);
+  assert.doesNotMatch(unknown, /stylos-alert-timer-count/);
   const zero = sampleHtml(entry, { ...defaultAssignment(entry), duration: 0 });
   assert.match(zero, /<progress[^>]* value="0"/);
   assert.match(zero, /class="stylos-alert-timer-count">0<\/span>/);

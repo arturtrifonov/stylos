@@ -365,6 +365,9 @@ Content follows the matching body-text size. Progress Bar stays 8 high, with its
 label hidden from assistive technology. Counter, heading, Undo and Close share
 one row; Close takes the larger outer spacing as its start margin in every state.
 Heading padding is applied directly to the text.
+`progress="unknown"` is a wait with no known end (amended 2026-12-03): the bar
+takes Progress Bar's moving stripes, `duration` and `remainingTime` are not
+read, and no counter is drawn; the default `remaining` keeps the countdown.
 The single **default** story is a user-started countdown with editable duration,
 Start, Pause/Resume and Reset. Controls configure the same component. There is no
 autoplay: expiry stays visible at 0, Undo stops the countdown, and Close dismisses

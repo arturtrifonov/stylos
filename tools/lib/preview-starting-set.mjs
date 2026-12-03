@@ -41,8 +41,9 @@ export function startingSetPreview(entry, props, { cls, attr, esc, icon, button 
     const undo = props["has undo button"] ? button(props["undo button text"] || "Undo", "outline", size, props["undo button state"] ?? "default") : "";
     const total = Number.isFinite(props.duration) ? Math.max(0, props.duration) : 0;
     const remaining = Number.isFinite(props["remaining time"]) ? Math.min(total, Math.max(0, props["remaining time"])) : 0;
-    const counter = props["has timer counter"] ? `<span class="stylos-alert-timer-count">${Math.ceil(remaining)}${esc(props["time unit"] ?? "")}</span>` : "";
-    const progress = startingSetPreview({ id: "Progress Bar" }, { value: String(total > 0 ? remaining / total * 100 : 0), "has label": false }, { cls: "stylos-progress-bar", attr: "", esc, icon, button });
+    const unknown = props.progress === "unknown";
+    const counter = props["has timer counter"] && !unknown ? `<span class="stylos-alert-timer-count">${Math.ceil(remaining)}${esc(props["time unit"] ?? "")}</span>` : "";
+    const progress = startingSetPreview({ id: "Progress Bar" }, { value: unknown ? "unknown" : String(total > 0 ? remaining / total * 100 : 0), "has label": false }, { cls: "stylos-progress-bar", attr: "", esc, icon, button });
     return `<section class="stylos-alert ${cls}"${attr} data-surface-layer="4" data-surface-attachment="free"${props["is open"] === false ? " hidden" : ""}><div class="stylos-alert-body"><div class="stylos-alert-heading-row">${counter}${heading}${undo}${close}</div>${content}</div><div class="stylos-alert-timer-progress" aria-hidden="true">${progress}</div></section>`;
   }
   // Selection is the native checked radio; label text and icons are direct children.
