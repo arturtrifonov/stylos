@@ -329,7 +329,8 @@ callbacks, and consumer-selected announcement urgency. Their host owns
 placement, stacking and focus after dismissal. Popup is non-modal. Timer takes
 `duration` and `remainingTime` in seconds from its host: the component does not start a clock,
 dismiss automatically, or decide when undo expires. Only Timer exposes a separate
-Undo action and callback. Each alert's section is its live region; a closed
+Undo action and callback; `undoButtonState="disabled"` holds that action until it
+can be used, as Button's state does, while the timer keeps running. Each alert's section is its live region; a closed
 alert stays in the DOM, empty and visually hidden, so the content it opens with
 is announced. Timer's counter is `aria-live="off"` so second-by-second updates
 do not repeat the notification. When Close or Undo removes the focused control,

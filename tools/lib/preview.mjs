@@ -148,8 +148,8 @@ export function sampleHtml(entry, props = {}) {
 
   if (startingSetIds.has(entry.id)) return startingSetPreview(entry, props, { cls, attr, esc,
     icon: name => sampleHtml({ id: "Icon", api: [{ name: "name", kind: "string" }] }, { name }),
-    button: (label, variant, size) => {
-      const args = { "label text": label, variant, size, tone: variant === "base" ? "primary" : "base", state: "default", type: "button" };
+    button: (label, variant, size, state = "default") => {
+      const args = { "label text": label, variant, size, tone: variant === "base" ? "primary" : "base", state, type: "button" };
       const api = Object.entries(args).map(([name, value]) => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value }] }));
       return sampleHtml({ id: "Button", api }, args);
     },
