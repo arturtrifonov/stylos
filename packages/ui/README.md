@@ -274,7 +274,8 @@ Arrow navigation, fieldset disabling, form data and reset retain native semantic
 Use Switcher Item within its group, or Switcher Item Icon for an icon-only
 choice with a required `accessibleName`, which the segment also shows as a
 tooltip on hover and keyboard focus — do not wrap it in Tooltip (amended
-2026-12-02). Each segment is a label and its radio;
+2026-12-02). Switcher Item can show a count in a Badge (`hasBadge`,
+`numberText`), as Tab Item does. Each segment is a label and its radio;
 selection styling follows `:checked`, so static HTML needs no script. Pass one
 `Icon` per snippet; it renders without a wrapper. With CSS anchor positioning
 the group's own pseudo-element carries the selected surface, anchored to the

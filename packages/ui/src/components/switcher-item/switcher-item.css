@@ -1,7 +1,8 @@
 @import "../../behaviors/selection.css";
+@import "../badge/badge.css";
 /* Switcher Item — docs/components/registry/switcher-item.yaml.
  * The label is the segment and the transparent native radio covers it. Label
- * text is a bare text node and a supplied Icon renders directly, so selection
+ * text is a bare text node and a supplied Icon and the Badge render directly, so selection
  * follows the native :checked state without mirrored attributes or slots. */
 .stylos-switcher-item {
   --stylos-icon-footprint: var(--_stylos-switcher-icon);

@@ -13,6 +13,7 @@ export interface SelectionContext {
   value: () => string;
   size: () => "extra small" | "small" | "medium" | "large" | "extra large";
   tone?: () => "base" | "primary";
+  disabled?: () => boolean;
   name?: () => string;
   form?: () => string | undefined;
   initialValue: string;

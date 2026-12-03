@@ -47,6 +47,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Switcher Item shows a count.** `hasBadge` and `numberText` put a Badge after
+  the label, as on Tab Item (#108). It takes the segment size, and its tone
+  follows the label: inverted when selected, the group tone when not, disabled
+  with the segment or a disabled Switcher.
 - **Colors assigns roles and sets the special scale.** A semantic role can move
   to any palette step, separately in light and dark. The eleven lines of the
   special scale are editable, and every hue follows them at once. Both travel in

@@ -9,7 +9,8 @@
   const instanceId = $props.id();
   const initialValue = untrack(() => value);
   setContext<SelectionContext>(switcherContext, { value: () => value, size: () => size, tone: () => tone,
-    name: () => name ?? `switcher-${instanceId}`, form: () => form, initialValue,
+    disabled: () => state === "disabled", name: () => name ?? `switcher-${instanceId}`,
+    form: () => form, initialValue,
     select: (next, event) => { if (next !== value) { value = next; onchange?.(event); } } });
 </script>
 

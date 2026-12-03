@@ -63,6 +63,18 @@ api:
     description: "Visible and accessible name."
     default: "Option"
   -
+    name: "has badge"
+    kind: "boolean"
+    description: "Show the configured count in a Badge after the label, following the segment size and selection (added 2026-12-03, issue #108)."
+    default: false
+    controls:
+      - "number text"
+  -
+    name: "number text"
+    kind: "text"
+    description: "Badge count. It is read as part of the segment's name, so the label should say what is counted."
+    default: "1"
+  -
     name: "has leading icon"
     kind: "boolean"
     description: "Show the configured leading mark."
@@ -84,7 +96,7 @@ api:
   -
     name: "trailing icon"
     kind: "instance"
-    description: "Decorative Icon snippet rendered directly after the label text, without a wrapper."
+    description: "Decorative Icon snippet rendered directly after the label text and badge, without a wrapper."
     svelte_type: "snippet"
 sizing_model:
   horizontal: "hug"
@@ -152,8 +164,10 @@ figma_notes:
   - "Figma hover and active are drawing states; the web derives them from the browser. is selected follows the native radio's checked state."
   - "Inside Switcher, where anchor positioning is supported, the group paints the selected surface as one indicator; it travels where the browser animates anchor changes (see Switcher). The segment keeps its inverted text and paints the surface itself elsewhere."
   - "Figma draws each icon in a container gap/g-0_250 narrower than the icon, overhanging outwards. The web keeps the full Icon footprint and reduces the padding on that side instead."
+  - "Amended 2026-12-03 (issue #108): Figma's has badge shows a nested Badge after the label, at the segment size. Its tone follows the label colour: inverted when selected, base or primary with the group tone when not, disabled with the segment or a disabled Switcher. The count is edited on the nested Badge, as in Tab Item."
 notes: "Owner approved as ready on 2026-10-26 after alignment with the updated Figma set: state colours for both tones, icon sizes and overhang, and a two-element segment. Scoped evidence: packages/ui/verification/switcher-2026-10-26.md."
 children:
   - "Icon"
+  - "Badge"
 parents:
   - "Switcher"

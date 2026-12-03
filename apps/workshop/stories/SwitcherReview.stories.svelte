@@ -61,8 +61,8 @@
   for (const section of canvasElement.querySelectorAll<HTMLElement>(".switcher-tone")) {
     const primary = section.dataset.tone === "primary";
     for (const [index, row] of [...section.querySelectorAll<HTMLElement>(".switcher-row")].entries()) {
-      const [texts, withIcons, squares, disabled] = row.querySelectorAll<HTMLFieldSetElement>(".stylos-switcher");
-      for (const group of [texts, withIcons, squares, disabled]) {
+      const [texts, withIcons, squares, disabled, counts] = row.querySelectorAll<HTMLFieldSetElement>(".stylos-switcher");
+      for (const group of [texts, withIcons, squares, disabled, counts]) {
         const style = getComputedStyle(group);
         const items = [...group.querySelectorAll<HTMLElement>(":scope > label")];
         const border = parseFloat(style.borderTopWidth);
@@ -113,6 +113,22 @@
       const lockedSelection = disabled.querySelector<HTMLElement>(":scope > label")!;
       await expect(disabled.disabled).toBe(true);
       await expect(getComputedStyle(lockedSelection).color).toBe(token.color("text-disabled"));
+      // A disabled Switcher disables the Badge with its segments.
+      await expect(disabled.querySelector<HTMLElement>(".stylos-badge")!.dataset.tone).toBe("disabled");
+
+      // The Badge follows the segment size, sits after the label and before a
+      // trailing icon, and takes the label's colour role.
+      const [open, answered, settled] = [...counts.querySelectorAll<HTMLElement>(":scope > label")];
+      await expect([...answered.children].map(child => child.tagName)).toEqual(["INPUT", "SPAN", "svg"]);
+      const tones = [open, answered, settled].map(item => {
+        const badge = item.querySelector<HTMLElement>(":scope > .stylos-badge")!;
+        return [badge.dataset.size, badge.dataset.tone];
+      });
+      await expect(tones).toEqual([
+        [row.dataset.size, "inverted"],
+        [row.dataset.size, primary ? "primary" : "base"],
+        [row.dataset.size, "disabled"],
+      ]);
     }
   }
   token.done();
