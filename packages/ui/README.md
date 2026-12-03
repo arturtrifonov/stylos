@@ -1314,8 +1314,10 @@ and Table under Table Row Body with real sorting and filter clearing.
 Both share five size profiles and a `medium` default. `Modal` uses native
 `showModal()` and level-6 free entry; `Drawer` uses non-modal `show()`, level 5
 and physical `position="left|right"` edge travel. Window widths are the contract's
-400/500/600/700/800 px exceptions above the dimension scale; `width` accepts an
-optional CSS length override, capped by the viewport.
+400/500/600/700/800 px exceptions above the dimension scale. They are only
+defaults: `width` sets any CSS width from outside (`width="720px"`, `"48rem"`,
+`"60vw"`) whatever the `size`, and only the viewport caps it; `size` keeps the
+spacing, heading and button size (amended 2026-12-03).
 
 ```svelte
 <script>
@@ -1333,7 +1335,14 @@ optional CSS length override, capped by the viewport.
 `hasPrimaryButton`, `hasSecondaryButton` and `hasTertiaryButton` retain Figma's
 fixed action order. When all three flags are false, the whole footer is absent.
 Their `*ButtonText` labels and `closeAccessibleName` are
-localizable. Named `onprimaryclick`, `onsecondaryclick` and `ontertiaryclick`
+localizable. Each footer button is configurable as its Figma instance is
+(amended 2026-12-03, owner decision): `primaryButtonTone`, `primaryButtonState`,
+`hasPrimaryButtonLeadingIcon` with `primaryButtonLeadingIcon`, and
+`hasPrimaryButtonTrailingIcon` with `primaryButtonTrailingIcon`, and the same for
+`secondary…` and `tertiary…`. Tone takes Button's five tones — `warning` or
+`danger` for an answer that loses or removes something — and `disabled` holds a
+button until it can mean something. The treatments (filled, outline, ghost),
+order and size stay the window's. Named `onprimaryclick`, `onsecondaryclick` and `ontertiaryclick`
 handlers receive the native Button click. Cancel closes unless its handler
 prevents default. Primary and tertiary handlers decide when the task completes.
 The close control remains present. `onclose` receives the native close event
@@ -1365,4 +1374,6 @@ Independent CSS: `@stylos/ui/css/modal.css` and `drawer.css`; native HTML owners
 can use `@stylos/ui/behaviors/window` with the same dialog/panel markup and
 `WindowBehaviorOptions`. Static previews show only the frame (the Drawer
 preview supplies its own illustrative viewport height). Storybook retains
-Default and one Form example per window, including Select and nested confirmation.
+Default and one Form example per window, including Select and nested confirmation;
+Modal's Footer and width example shows a warning answer with an icon, an answer
+disabled until valid and a 720 px window at `size="small"`.

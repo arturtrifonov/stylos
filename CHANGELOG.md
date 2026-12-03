@@ -47,6 +47,12 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Modal and Drawer buttons are configurable.** Each footer button takes a
+  tone, a state and leading and trailing icons, as its Figma instance does:
+  `primaryButtonTone="warning"` for an answer that loses something (#105),
+  `primaryButtonState="disabled"` until a form is valid. Treatment, order and
+  size stay the window's. `width` is shown and documented as what it is: any
+  CSS width, whatever the `size`.
 - **Alert Popup Timer can wait without an end.** `progress="unknown"` gives
   the notice Progress Bar's moving stripes instead of a countdown, and draws no
   counter; `duration` and `remainingTime` are not read then. The default,

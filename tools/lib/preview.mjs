@@ -399,7 +399,8 @@ function windowPanelHtml(entry, props, attr) {
   const icon = sampleHtml({ id: "Icon", api: [{ name: "name", kind: "string" }] }, { name: "close" });
   const action = (kind, variant, tone, fallback) => {
     if (!(props[`has ${kind} button`] ?? kind !== "tertiary")) return "";
-    const values = { size: props.size ?? "medium", variant, tone, state: "default", "label text": props[`${kind} button text`] ?? fallback };
+    const values = { size: props.size ?? "medium", variant, tone: props[`${kind} button tone`] ?? tone,
+      state: props[`${kind} button state`] ?? "default", "label text": props[`${kind} button text`] ?? fallback };
     return sampleHtml({ id: "Button", api: Object.keys(values).map(name => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value: values[name] }] })) }, values);
   };
   const hasActions = (props["has primary button"] ?? true) || (props["has secondary button"] ?? true) || (props["has tertiary button"] ?? false);
