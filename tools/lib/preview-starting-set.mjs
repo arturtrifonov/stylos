@@ -38,7 +38,7 @@ export function startingSetPreview(entry, props, { cls, attr, esc, icon, button 
       const actions = props["has buttons"] ? `<div class="stylos-alert-actions">${button(props["primary button text"] || "Accept", "base", size)}${button(props["secondary button text"] || "Cancel", "outline", size)}</div>` : "";
       return `<section class="stylos-alert ${cls}"${attr} data-surface-layer="${inline ? 1 : 4}" data-surface-attachment="${inline ? "in-layout" : "free"}"${props["is open"] === false ? " hidden" : ""}><div class="stylos-alert-body">${heading}${content}${actions}</div>${close}</section>`;
     }
-    const undo = props["has undo button"] ? button(props["undo button text"] || "Undo", "outline", size) : "";
+    const undo = props["has undo button"] ? button(props["undo button text"] || "Undo", "outline", size, props["undo button state"] ?? "default") : "";
     const total = Number.isFinite(props.duration) ? Math.max(0, props.duration) : 0;
     const remaining = Number.isFinite(props["remaining time"]) ? Math.min(total, Math.max(0, props["remaining time"])) : 0;
     const counter = props["has timer counter"] ? `<span class="stylos-alert-timer-count">${Math.ceil(remaining)}${esc(props["time unit"] ?? "")}</span>` : "";

@@ -93,6 +93,10 @@ test("timer previews compose matching-size controls and controlled progress outs
     assert.equal(read("stylos-alert-timer-progress", "aria-hidden"), "true");
     assert.match(sampleHtml(entry, { ...defaultAssignment(entry), size, duration: 10, "remaining time": 7 }), /<progress[^>]* value="70"/);
   }
+  // The Undo state reaches the nested Button, not only the alert root.
+  const locked = markupReader(sampleHtml(entry, { ...defaultAssignment(entry), "undo button state": "disabled" }));
+  assert.equal(locked("stylos-button-outline", "data-state"), "disabled");
+  assert.ok(locked("stylos-button-outline").attrs.some(attr => attr.name === "disabled"));
   const minimal = markupReader(sampleHtml(entry, { ...defaultAssignment(entry),
     "has timer counter": false, "has undo button": false }));
   assert.ok(minimal("stylos-alert-heading"));
