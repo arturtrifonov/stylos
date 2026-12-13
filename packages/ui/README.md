@@ -832,7 +832,7 @@ Scrollbar or a ScrollArea.
 
 Browser differences are intentional: the native gutter may occupy layout space
 instead of overlaying content, and Firefox chooses the thickness and individual
-thumb states. The Figma illustration's fixed thumb length is not imposed on
+thumb states. The thumb length a Figma instance sets by hand is not imposed on
 real content. See [Chrome's scrollbar styling guide](https://developer.chrome.com/docs/css-ui/scrollbar-styling)
 for the native CSS limitations. The independent Dropdown stylesheet includes
 these rules; importing the standalone scrollbar stylesheet is only needed for
