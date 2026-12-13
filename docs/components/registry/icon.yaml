@@ -19,6 +19,9 @@ do_not_use_when:
     text: "The picture is content rather than vocabulary — a photograph, a logo, an illustration a product owns. Those carry their own meaning, do not take the system's colour, and are not chosen from a set."
     instead: "Image"
   -
+    text: "An icon slot needs a shape the product owns, such as the logo of a service an action works with. It is not a system mark and is not registered as one (FND-ICONS-15)."
+    instead: "Mark"
+  -
     text: "The mark is not in the preset's catalogue. Every catalogue mark is already available — import it from @stylos/ui/icons and register it; tracing or importing a shape from elsewhere to fill a gap is how a set stops being a set."
     instead: null
 parents:

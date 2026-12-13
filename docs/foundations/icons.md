@@ -42,6 +42,14 @@ Serves: PRN-01.
 
 Why: the icon set is a vocabulary with one visual treatment. A logo has an owner and a specification of its own, and an illustration carries meaning that the set cannot normalise.
 
+### FND-ICONS-15 — A product's own shape takes an icon slot through Mark
+
+**MUST.** Put a shape the product owns, such as a service's logo, into a component's icon slot with Mark. Do not register it as an icon or give it the Icon class yourself.
+
+Why: a registered logo becomes a name in the system's icon vocabulary, which FND-ICONS-04 keeps it out of, and it is repainted in the text colour even when its colours are what it is. Mark fits the slot as an Icon does, keeps the shape out of the set, and says whether it takes the text colour or keeps its own.
+
+Added 2026-12-13 (owner decision, after issue #101).
+
 ## The set
 
 ### FND-ICONS-05 — A set has one declared visual preset

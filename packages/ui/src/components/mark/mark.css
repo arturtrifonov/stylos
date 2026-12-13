@@ -1,0 +1,22 @@
+@import "../icon/icon.css";
+/* Mark — docs/components/registry/mark.yaml.
+ *
+ * Size, footprint and the inherited text colour come from .stylos-icon, which
+ * this file imports so the standalone CSS export carries them too. What Mark
+ * adds is the colour choice. Inherit paints every filled or stroked part of
+ * the drawing in currentColor, so a logo exported with its own black fill
+ * still takes the colour of the text around it. The paint may be a
+ * presentation attribute or an inline style; !important is what lets the
+ * stylesheet beat an inline style. A part painted none stays unpainted. Own
+ * leaves the drawing's colours alone: the root's currentColor fill reaches
+ * only parts that set none.
+ */
+
+.stylos-mark[data-color="inherit"] :where(
+  [fill]:not([fill="none"]),
+  [style*="fill"]:not([fill="none"], [style*="fill:none"], [style*="fill: none"])
+) { fill: currentColor !important; }
+.stylos-mark[data-color="inherit"] :where(
+  [stroke]:not([stroke="none"]),
+  [style*="stroke"]:not([stroke="none"], [style*="stroke:none"], [style*="stroke: none"])
+) { stroke: currentColor !important; }
