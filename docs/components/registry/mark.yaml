@@ -1,0 +1,60 @@
+id: "Mark"
+name: "Mark"
+family: "Icon"
+level: "primitive"
+role: "content"
+html: "<svg viewBox=\"0 0 24 24\"><path d=\"…\"></path></svg>"
+status: "draft"
+version: "0.3.0"
+summary: "A product's own shape in a place made for an icon."
+purpose: "A product sometimes needs a shape the system set does not and should not have: the logo of a service an action writes to, a product's own symbol. Logos and product shapes are content, not system icons (FND-ICONS-04), so they do not belong in the icon set. They still have to fit the place an icon takes in a button, a tab or a menu row. Mark draws the product's own SVG in that place, at the size the component gives an icon, either in the colour of the text beside it or in the shape's own colours."
+use_when:
+  - "An icon slot needs a shape the product owns, such as the logo of a service an action works with or a symbol only this product uses."
+do_not_use_when:
+  -
+    text: "The system set has a mark for the meaning. A product shape in its place makes two vocabularies on one screen."
+    instead: "Icon"
+  -
+    text: "The picture stands on its own as content, such as a photograph, an illustration or a logo shown at its own size."
+    instead: "Image"
+api:
+  -
+    name: "color"
+    kind: "variant"
+    description: "Inherit paints the whole shape in the colour of the text around it, as an Icon is painted, whatever fills the drawing carries. Own keeps the drawing's own fills and strokes, for a shape whose colours are part of what it is."
+    default: "inherit"
+    values:
+      -
+        value: "inherit"
+      -
+        value: "own"
+  -
+    name: "view box"
+    kind: "string"
+    description: "The SVG viewBox of the drawing. The drawing is scaled to fit the icon footprint and centred; a shape that is not square keeps its proportions."
+    default: "0 0 24 24"
+  -
+    name: "shape slot"
+    kind: "slot"
+    description: "The drawing: SVG elements such as path, circle or g, written as the inside of an svg element. The component supplies the svg element, its size and its hiding from assistive technology."
+sizing_model:
+  horizontal: "fixed"
+  vertical: "fixed"
+  adjustable:
+    horizontal: true
+    vertical: true
+  intent: "The same square footprint as Icon, size/s-3_000 by default. A component with a size run sets the icon footprint and a Mark follows it exactly as an Icon does, so it can stand in any icon slot. The drawing is scaled into the square by its view box."
+  footprint: "size/s-3_000"
+a11y:
+  -
+    status: "requires"
+    note: "A Mark is always hidden from assistive technology, like an Icon. When the shape is the only thing that says what a control does, as in an icon-only button, the control needs an accessible name; the name says what the action does, such as Open on GitHub, not what the logo is."
+  -
+    status: "warning"
+    criterion: "WCAG 2.2 SC 1.4.11"
+    note: "With own colours the shape does not follow the theme or the control's state. A shape whose colours do not reach 3:1 against the surface in both themes needs inherit, or a version drawn for that theme."
+limitations:
+  - "The drawing is not checked against the icon preset's stroke, weight or optical size; matching the set is the product's job, and a logo keeps its own design."
+  - "No state drawing. A disabled control dims an inherited Mark with its text colour; an own-colour Mark keeps its colours."
+  - "No Figma component. In Figma a product swaps its own component into the icon slot."
+notes: "Added 2026-12-13 after issue #101 was declined. Owner decisions the same day: the GitHub mark is a logo and does not enter the icon set; a product adds its own shapes through a separate primitive, Mark, which fits any icon slot, rather than through Icon or by registering the shape as an icon; Figma is out of scope."

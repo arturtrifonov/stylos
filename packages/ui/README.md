@@ -164,6 +164,20 @@ rendering. An unregistered name renders nothing (FND-ICONS-13). `IconName` is
 the union of catalogue names, for code that wants the check. `resolveIcon`
 returns a registered drawing for code that renders marks itself.
 
+A shape the product owns — a service's logo, a symbol only this product uses —
+is not an icon and is not registered as one (FND-ICONS-15). `Mark` puts it in
+any icon slot at the icon footprint. `color="inherit"` (the default) paints it
+in the surrounding text colour, as an Icon is painted, whatever fills it
+carries; `color="own"` keeps its colours. It is always hidden from assistive
+technology, so an icon-only control still needs its accessible name.
+
+```svelte
+{#snippet service()}
+  <Mark viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Z" /></Mark>
+{/snippet}
+<Button labelText="Open the pull request" hasLeadingIcon leadingIcon={service} />
+```
+
 Static HTML uses the SVG file of the same name, `@stylos/ui/icons/<name>.svg`.
 It carries geometry only — `currentColor`, no size, no ARIA (FND-ICONS-09) — so
 size it with the icon footprint token and hide it from assistive technology

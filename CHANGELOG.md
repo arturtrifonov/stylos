@@ -52,6 +52,9 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Mark.** A product's own shape, such as a service's logo, in any icon slot:
+  the icon footprint, in the text colour or its own colours, hidden from
+  assistive technology. Logos stay out of the icon set (FND-ICONS-15).
 - **Divider.** A line that stands between two things and belongs to neither:
   a native `<hr>` in `border/secondary`, horizontal by default or vertical in a
   row, with no margin of its own. (#99)

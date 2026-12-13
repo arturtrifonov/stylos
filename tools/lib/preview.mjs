@@ -120,6 +120,8 @@ export function sampleHtml(entry, props = {}) {
         // Native attributes are written by the button branch below.
       } else if (entry.id === "Button Inner" && ["id", "description ids"].includes(name)) {
         // Native attributes are written by the local-action button below.
+      } else if (entry.id === "Mark" && name === "view box") {
+        // The view box is written on the svg by the Mark branch below.
       } else if (entry.id === "Link" && name === "href") {
         // The native destination is written by the Link branch below.
       } else if (entry.id !== "Icon" || name !== "name") {
@@ -167,6 +169,12 @@ export function sampleHtml(entry, props = {}) {
     return `<tr class="stylos-table-row ${cls}"${attr}>${cells}</tr>`;
   }
 
+  if (entry.id === "Mark") {
+    // A product drawing in the icon footprint; the sample shape stands in for
+    // whatever the consumer draws.
+    const shape = props["shape slot"] || '<path d="M12 2 22 12 12 22 2 12Z"></path>';
+    return `<svg class="stylos-icon ${cls}"${attr} viewBox="${esc(props["view box"] ?? "0 0 24 24")}" aria-hidden="true" focusable="false">${shape}</svg>`;
+  }
   if (entry.id === "Divider") {
     const vertical = props.orientation === "vertical";
     const rule = `<hr class="${cls}"${attr}${vertical ? ' aria-orientation="vertical"' : ""}>`;

@@ -15,6 +15,9 @@ export type { IndicatorStatusProps } from "./components/indicator-status/props.t
 export { default as Label } from "./components/label/Label.svelte";
 export type { LabelProps } from "./components/label/props.ts";
 
+export { default as Mark } from "./components/mark/Mark.svelte";
+export type { MarkProps } from "./components/mark/props.ts";
+
 export { default as InputText } from "./components/input-text/InputText.svelte";
 export type { InputTextProps } from "./components/input-text/props.ts";
 export { inputTextBehavior } from "./behaviors/input-text.ts";
