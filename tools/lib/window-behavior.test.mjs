@@ -79,14 +79,19 @@ function environment() {
   }
   return { doc, create, preference, timers,
     flush() { const pending = [...timers.values()]; timers.clear(); pending.forEach(handler => handler()); },
-    // A press read in the window's capture phase, then the click on its target.
-    press(from, to = from) {
+    // A press and its release read in the window's capture phase, then the
+    // click, which the browser targets at the press's and release's nearest
+    // common ancestor.
+    press(from, to = from, clicked = to) {
       const down = new Event("pointerdown");
       Object.defineProperties(down, { target: { value: from }, button: { value: 0 } });
       view.dispatchEvent(down);
+      const up = new Event("pointerup");
+      Object.defineProperty(up, "target", { value: to });
+      view.dispatchEvent(up);
       const click = new Event("click");
-      Object.defineProperty(click, "target", { value: to });
-      to.dispatchEvent(click);
+      Object.defineProperty(click, "target", { value: clicked });
+      clicked.dispatchEvent(click);
     },
     escape(prevent = false) {
       const event = new Event("keydown", { cancelable: true }); event.key = "Escape";
@@ -156,6 +161,7 @@ test("unmount removes a portalled window even when its original placeholder is g
 test("a press that starts and ends on the modal backdrop closes it, unless turned off", () => {
   const e = environment(), w = e.create(); w.open();
   e.press(w.panel, w.root); assert.equal(w.panel.dataset.state, "open", "a press dragged out of the panel");
+  e.press(w.root, w.panel, w.root); assert.equal(w.panel.dataset.state, "open", "a press dragged into the panel clicks the dialog");
   e.press(w.root); assert.equal(w.panel.dataset.state, "closed");
   e.flush(); w.behavior.destroy();
 

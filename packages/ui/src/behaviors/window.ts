@@ -131,7 +131,10 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
   // text selection dragged out of a field does not — and only for the top
   // window with no anchored child open, which takes that press for itself.
   // The press is read in the capture phase on the window, before an anchored
-  // child's own outside-press handling has closed it.
+  // child's own outside-press handling has closed it. Its release is read too:
+  // a press dragged from the backdrop into the panel clicks their common
+  // ancestor, which is the dialog itself, so the click's target alone cannot
+  // tell where the press ended.
   let backdropPress = false;
   function childOpen() {
     return [...root.children].some(child => child !== panel && child.localName !== "dialog"
@@ -140,6 +143,9 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
   function onPointerDown(event: PointerEvent) {
     backdropPress = modal && event.target === root && event.button === 0 && requestedOpen
       && options.closeOnBackdropClick !== false && topWindow() === entry && !childOpen();
+  }
+  function onPointerUp(event: PointerEvent) {
+    if (event.target !== root) backdropPress = false;
   }
   function onClick(event: MouseEvent) {
     const press = backdropPress;
@@ -167,6 +173,7 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
   root.addEventListener("cancel", onCancel);
   root.addEventListener("close", onClose);
   view.addEventListener("pointerdown", onPointerDown, true);
+  view.addEventListener("pointerup", onPointerUp, true);
   root.addEventListener("click", onClick);
   doc.addEventListener("keydown", onKey);
   reduced.addEventListener("change", onReduced);
@@ -179,6 +186,7 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
       root.removeEventListener("cancel", onCancel);
       root.removeEventListener("close", onClose);
       view.removeEventListener("pointerdown", onPointerDown, true);
+      view.removeEventListener("pointerup", onPointerUp, true);
       root.removeEventListener("click", onClick);
       doc.removeEventListener("keydown", onKey);
       reduced.removeEventListener("change", onReduced);
