@@ -41,7 +41,8 @@ function environment() {
   }
   doc.body = new Element(); doc.documentElement = new Element();
   doc.createComment = () => new Element();
-  doc.defaultView = {
+  const view = new EventTarget();
+  doc.defaultView = Object.assign(view, {
     HTMLElement: Element, matchMedia: () => preference,
     setTimeout(handler) { timers.set(++timerId, handler); return timerId; },
     clearTimeout(id) { timers.delete(id); },
@@ -56,8 +57,8 @@ function environment() {
           "--_stylos-surface-exit-easing": "ease-in" }[name] ?? "";
       },
     }; },
-  };
-  function create({ modal = true, parent = doc.body } = {}) {
+  });
+  function create({ modal = true, parent = doc.body, closeOnBackdropClick } = {}) {
     const trigger = new Element(); parent.append(trigger); trigger.focus();
     const root = new Element(); root.host = true; root.open = false;
     root.classList = { contains: name => name === "stylos-modal-root" && modal };
@@ -71,13 +72,27 @@ function environment() {
     root.close = () => { if (!root.open) return; root.open = false; closed++; root.dispatchEvent(new Event("close")); };
     parent.append(root);
     let behavior;
-    const options = open => ({ isOpen: open, onOpenChange: value => behavior.update(options(value)) });
+    const options = open => ({ isOpen: open, closeOnBackdropClick, onOpenChange: value => behavior.update(options(value)) });
     behavior = windowBehavior(root, options(false));
     return { root, panel, close, trigger, behavior, open: () => behavior.update(options(true)),
       dismiss: () => behavior.update(options(false)), counts: () => ({ opened, closed }) };
   }
   return { doc, create, preference, timers,
     flush() { const pending = [...timers.values()]; timers.clear(); pending.forEach(handler => handler()); },
+    // A press and its release read in the window's capture phase, then the
+    // click, which the browser targets at the press's and release's nearest
+    // common ancestor.
+    press(from, to = from, clicked = to) {
+      const down = new Event("pointerdown");
+      Object.defineProperties(down, { target: { value: from }, button: { value: 0 } });
+      view.dispatchEvent(down);
+      const up = new Event("pointerup");
+      Object.defineProperty(up, "target", { value: to });
+      view.dispatchEvent(up);
+      const click = new Event("click");
+      Object.defineProperty(click, "target", { value: clicked });
+      clicked.dispatchEvent(click);
+    },
     escape(prevent = false) {
       const event = new Event("keydown", { cancelable: true }); event.key = "Escape";
       if (prevent) event.preventDefault(); doc.dispatchEvent(event); return event;
@@ -141,4 +156,29 @@ test("unmount removes a portalled window even when its original placeholder is g
   assert.equal(w.root.parentNode, null);
   assert.equal(e.doc.documentElement.style.overflow, "");
   assert.equal(e.timers.size, 0);
+});
+
+test("a press that starts and ends on the modal backdrop closes it, unless turned off", () => {
+  const e = environment(), w = e.create(); w.open();
+  e.press(w.panel, w.root); assert.equal(w.panel.dataset.state, "open", "a press dragged out of the panel");
+  e.press(w.root, w.panel, w.root); assert.equal(w.panel.dataset.state, "open", "a press dragged into the panel clicks the dialog");
+  e.press(w.root); assert.equal(w.panel.dataset.state, "closed");
+  e.flush(); w.behavior.destroy();
+
+  const form = e.create({ closeOnBackdropClick: false }); form.open();
+  e.press(form.root); assert.equal(form.panel.dataset.state, "open");
+  form.behavior.destroy();
+
+  const drawer = e.create({ modal: false }); drawer.open();
+  e.press(drawer.root); assert.equal(drawer.panel.dataset.state, "open", "a drawer has no backdrop");
+  drawer.behavior.destroy();
+});
+
+test("a backdrop press closes only the top modal", () => {
+  const e = environment(), first = e.create(); first.open();
+  const child = e.create({ parent: first.panel }); child.open();
+  e.press(first.root); assert.equal(first.panel.dataset.state, "open");
+  e.press(child.root); assert.equal(child.panel.dataset.state, "closed");
+  assert.equal(first.panel.dataset.state, "open");
+  e.flush(); child.behavior.destroy(); first.behavior.destroy();
 });

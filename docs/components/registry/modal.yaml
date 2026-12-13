@@ -126,7 +126,7 @@ a11y:
     note: "Escape has to close it, and closing by Escape has to be the same act as pressing the close control — same cleanup, same returned focus. A dialog that can only be left with the mouse traps anyone who is not using one."
   -
     status: "requires"
-    note: "The native modal makes the rest of its document inert and locks page scrolling until dismissal completes. Figma supplies no dimming style; the web backdrop is transparent unless the owner supplies --stylos-window-backdrop."
+    note: "The native modal makes the rest of its document inert and locks page scrolling until dismissal completes. The page behind is dimmed with the colour role shadow/backdrop (amended 2026-12-03, issue #102)."
   -
     status: "requires"
     note: "The heading names the dialog, so it has to be present and has to say what is being asked. It is the only text the component guarantees, and it is what assistive technology announces on open."
@@ -234,6 +234,11 @@ api:
     kind: "boolean"
     default: false
     description: "Bindable visibility. Close and Escape update it; the owner opens the window and closes it after successful actions."
+  -
+    name: "close on backdrop click"
+    kind: "boolean"
+    default: true
+    description: "A press that starts and ends on the dimmed page behind the dialog closes it, as Close and Escape do. Turn it off for a dialog where a stray click would lose what was typed. Added 2026-12-03 (owner decision, issue #102)."
   -
     name: "id"
     kind: "string"
@@ -430,7 +435,7 @@ api:
     description: "Native dialog close event after dismissal completes."
 limitations:
   - "Figma has no state variant. The web is open property is bindable; the owner opens the window and resolves primary/tertiary actions. Close, Cancel and Escape request dismissal. Surface motion follows FND-MOTION-19."
-  - "The drawing contains the panel only. Web modality is native; a custom backdrop colour belongs to the owner because no dimming style is defined in Figma."
+  - "Web modality is native. Amended 2026-12-03 (owner decision, issue #102): the page behind a Modal is dimmed with the colour role shadow/backdrop, fading with the panel, and a press that starts and ends on it closes the dialog unless close on backdrop click is off. Figma's set is still the panel alone; shadow/backdrop is the colour to draw behind it."
   - "The close control cannot be turned off. A dialog that cannot be dismissed is a dialog that has taken the screen hostage, and the system does not offer one."
   - "The content band hugs its content. On a small viewport the window host can scroll the whole panel as a fallback; long tasks still belong in Drawer or a page."
   - "The footer holds at most three buttons and their order is fixed. A dialog needing a fourth is asking more than one question."

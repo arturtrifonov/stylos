@@ -23,7 +23,8 @@
   <p class="stylos-text-base-extra-small" style:margin="0">Your edits to the description are replaced.</p>
 </Modal>
 
-<Modal bind:isOpen={rename} size="small" {width} headingText="Rename workspace"
+<!-- A form: a stray click on the backdrop must not lose what was typed. -->
+<Modal bind:isOpen={rename} size="small" {width} closeOnBackdropClick={false} headingText="Rename workspace"
   primaryButtonText="Rename" primaryButtonState={name.trim() ? "default" : "disabled"}
   hasTertiaryButton tertiaryButtonText="Naming rules" hasTertiaryButtonTrailingIcon tertiaryButtonTrailingIcon={forward}
   onprimaryclick={() => { rename = false; }}>

@@ -234,12 +234,12 @@ test("the generated family is emitted in both scopes for every hue but mono", ()
 // --- §4.3 and §4.4, the two scopes and the switch --------------------------
 
 // §8.6 — the light and dark scopes declare the same names.
-test("both scopes declare all 319 roles, complete both times", () => {
+test("both scopes declare all 320 roles, complete both times", () => {
   const light = [...declarations(scope(built.css, ":root {\n  color-scheme: light;")).keys()];
   const dark = [...declarations(scope(built.css, '[data-theme="dark"] {')).keys()];
 
   assert.deepEqual(light, dark);
-  assert.equal(light.filter((n) => n.startsWith("--stylos-color-")).length, 319);
+  assert.equal(light.filter((n) => n.startsWith("--stylos-color-")).length, 320);
 });
 
 test("a role that does not vary is still declared in dark, so an override cannot inherit into it", () => {
@@ -369,13 +369,13 @@ test("refuses to run when the canonical set does not check out, and writes nothi
   assert.equal(existsSync(path.join(empty, "dist")), false);
 });
 
-// Counted against the real set: 77 recorded roles name what they paint and may
+// Counted against the real set: 78 recorded roles name what they paint and may
 // land anywhere; 242 generated ones are eleven roles for each of 22 hues, and
-// all but the 44 disabled ones name a hue and must land on it — 319 in all.
+// all but the 44 disabled ones name a hue and must land on it — 320 in all.
 test("only the hue-named roles carry a claim about their hue", () => {
   const color = collections.find((c) => c.name === "color");
   const claimed = [...color.tokens.keys()].filter((p) => claimedGroup(p) !== null);
   assert.equal(claimed.length, 198);
   assert.equal([...color.tokens.values()].filter((t) => t.generated).length, 242);
-  assert.equal(color.tokens.size, 319);
+  assert.equal(color.tokens.size, 320);
 });

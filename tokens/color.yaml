@@ -644,3 +644,11 @@ tokens:
     alpha:
       light: 0.04
       dark: 0.24
+  "shadow/backdrop":
+    type: "color"
+    id: "VariableID:2852:2"
+    ref:
+      default: "palette/mono/black"
+    alpha:
+      light: 0.32
+      dark: 0.64

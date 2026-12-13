@@ -1354,15 +1354,19 @@ otherwise Close receives it. Modal contains focus and locks page scrolling
 until exit finishes; locks survive nested modals and restore the prior styles.
 Drawer keeps the page and its tab order operable, returning focus when dismissed
 from within the drawer and preserving focus already moved to a page task.
-Neither window dismisses through an outside click. Set `isOpen=false` for the
+A press that starts and ends on Modal's backdrop closes it, as Close does, when no
+Dropdown or Select of it is open; `closeOnBackdropClick={false}` turns that off for
+a form where a stray click would lose input (amended 2026-12-03). Drawer does not
+dismiss through an outside click. Set `isOpen=false` for the
 animated close path; direct native `dialog.close()` remains an immediate close.
 
 Drawer fills the viewport, fixing its header/footer around a named, focusable
 scrolling content region. Its medium/absolute scrollbar follows Figma and the
 accepted native-browser CSS differences. Modal's content hugs its task; the
 host can scroll the whole panel on a small viewport as a fallback. Heading
-Vertical trim stays off. Figma supplies no backdrop colour, so the modal's
-native backdrop is transparent; a product can supply `--stylos-window-backdrop`.
+Vertical trim stays off. Modal dims the page with the colour role
+`shadow/backdrop`, fading in and out with the panel. Drawer does not dim the
+page.
 
 Dropdown, Select and Tooltip adapters keep their portals inside the owning
 window's full-viewport host, outside its clipped panel, and dismiss with it.
