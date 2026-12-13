@@ -18,8 +18,26 @@
   overflow: visible;
 }
 .stylos-window-root[open] { display: flex; }
-/* Figma supplies the panel, not a dimming style. The owner can provide one. */
-.stylos-window-root::backdrop { background: var(--stylos-window-backdrop, transparent); }
+/* Only a Modal dims the page (issue #102), with the colour role
+ * shadow/backdrop. A Drawer keeps the page usable and does not dim it. The dimming fades with the panel
+ * (FND-MOTION-11): in from the hidden starting style, out while the panel's
+ * data-state is closed and the dialog is still open. */
+.stylos-window-root::backdrop { background: transparent; }
+.stylos-modal-root::backdrop {
+  background: var(--stylos-color-shadow-backdrop);
+  opacity: 1;
+  transition: opacity var(--stylos-motion-duration-medium-enter) var(--stylos-motion-easing-enter);
+}
+.stylos-modal-root:has(> .stylos-window[data-state="closed"])::backdrop {
+  opacity: 0;
+  transition: opacity var(--stylos-motion-duration-medium-exit) var(--stylos-motion-easing-exit);
+}
+@starting-style {
+  .stylos-modal-root[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stylos-modal-root::backdrop { transition: none; }
+}
 .stylos-modal-root {
   padding: var(--stylos-dimension-gap-g-2_500);
   overflow: auto;

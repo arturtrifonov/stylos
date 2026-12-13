@@ -47,6 +47,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Modal dims the page and closes on a click outside.** A new colour
+  role, `shadow/backdrop`, dims the page behind a Modal and fades with it. A press that starts and ends on it closes
+  the Modal, unless `closeOnBackdropClick={false}`. Drawer keeps no dimming.
+  (#102)
 - **Modal and Drawer buttons are configurable.** Each footer button takes a
   tone, a state and leading and trailing icons, as its Figma instance does:
   `primaryButtonTone="warning"` for an answer that loses something (#105),

@@ -1,7 +1,12 @@
 import { overlayHost } from "./overlay-host.ts";
 import { surfaceMotion } from "./surface-motion.ts";
 
-export type WindowBehaviorOptions = { isOpen: boolean; onOpenChange: (open: boolean) => void };
+export type WindowBehaviorOptions = {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Modal only: a press that starts and ends on the backdrop closes the window. Default true. */
+  closeOnBackdropClick?: boolean;
+};
 type Entry = { root: HTMLDialogElement; modal: boolean; requestClose: () => void };
 const windows = new WeakMap<Document, Entry[]>();
 const scrollLocks = new WeakMap<Document, { count: number; overflow: string; gutter: string }>();
@@ -121,6 +126,26 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
     event.preventDefault();
     entry.requestClose();
   }
+  // The modal host covers the viewport, so a press outside the panel lands on
+  // the dialog itself. It closes only when it both starts and ends there — a
+  // text selection dragged out of a field does not — and only for the top
+  // window with no anchored child open, which takes that press for itself.
+  // The press is read in the capture phase on the window, before an anchored
+  // child's own outside-press handling has closed it.
+  let backdropPress = false;
+  function childOpen() {
+    return [...root.children].some(child => child !== panel && child.localName !== "dialog"
+      && (child.matches("[data-state='open']") || child.querySelector("[data-state='open']") !== null));
+  }
+  function onPointerDown(event: PointerEvent) {
+    backdropPress = modal && event.target === root && event.button === 0 && requestedOpen
+      && options.closeOnBackdropClick !== false && topWindow() === entry && !childOpen();
+  }
+  function onClick(event: MouseEvent) {
+    const press = backdropPress;
+    backdropPress = false;
+    if (press && event.target === root && requestedOpen) entry.requestClose();
+  }
   function onClose() {
     view.clearTimeout(closing);
     closing = undefined;
@@ -141,6 +166,8 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
   }
   root.addEventListener("cancel", onCancel);
   root.addEventListener("close", onClose);
+  view.addEventListener("pointerdown", onPointerDown, true);
+  root.addEventListener("click", onClick);
   doc.addEventListener("keydown", onKey);
   reduced.addEventListener("change", onReduced);
   update(initial);
@@ -151,6 +178,8 @@ export function windowBehavior(root: HTMLDialogElement, initial: WindowBehaviorO
       view.clearTimeout(closing);
       root.removeEventListener("cancel", onCancel);
       root.removeEventListener("close", onClose);
+      view.removeEventListener("pointerdown", onPointerDown, true);
+      root.removeEventListener("click", onClick);
       doc.removeEventListener("keydown", onKey);
       reduced.removeEventListener("change", onReduced);
       motion.destroy();

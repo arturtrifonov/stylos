@@ -75,6 +75,8 @@ The semantic layer is cut first by **what a colour paints**. Inside an area that
 
 Besides these, `text` has four roles of its own: `inverted`, `static-light`, `static-dark` and `disabled`. Disabled is the one place where a tone is dropped instead of made paler. `surface/bold/danger/disabled` is neutral, because a disabled control cannot be used, whatever it would have meant when enabled.
 
+`shadow` has one role of its own too: `backdrop`, what a Modal casts over the whole page under it. Like the other shadows it is a palette step and an opacity per mode (FND-COLOR-09), so the page is dimmed from the colour system and not from a number in a component. Added 2026-12-06 (owner decision, issue #102).
+
 ### FND-COLOR-06 — A role is named for what it paints
 
 **MUST.** A role's name states the area it paints and, inside it, its intensity, tone, prominence or state — never the hue or the step it resolves to.
