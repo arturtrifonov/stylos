@@ -6,6 +6,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Changed
 
+- **Figma: a scrollbar's thumb can show the share in view.** The thumb no
+  longer stops at 80 units. Hide the Spacer in a Scrollbar instance and set
+  the bar's start and end padding to place the thumb and set its length.
+  Scrollbar / Horizontal now mirrors the vertical set: two misnamed disabled
+  variants and three over-thick absolute variants are corrected. (#100)
 - **Button Icon shows its name as a tooltip.** Owner decision of 2026-12-02,
   as for Switcher Item Icon and Tab Item Icon: the button shows its
   `accessibleName` on hover and keyboard focus, written once and read once by a

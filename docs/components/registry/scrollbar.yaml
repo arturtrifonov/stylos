@@ -22,6 +22,9 @@ parents:
   - "Modal"
   - "Drawer"
   - "Side Panel Menu"
+figma_notes:
+  - "Scrollbar / Vertical and Scrollbar / Horizontal are one drawing on two axes, with the same size, state and position variants. Amended 2026-12-13 (issue #100): the horizontal set's two absolute disabled variants were named active, and three of its absolute variants were drawn thicker than the vertical ones, two of them with a background; they now mirror the vertical set, as the CSS already did."
+  - "The thumb (Track) and the Spacer after it share the bar, so a default instance shows the thumb at half the bar; there is no maximum. To show the share of content in view, hide the Spacer in the instance and set the bar's start and end padding: the thumb fills what is between them, so the start padding places it and the end padding sets its length. Figma does not let an instance resize a nested layer, which is why the length is set by padding. Added 2026-12-13 (issue #100)."
 notes: "Native scrollbar CSS is implemented at packages/ui/src/behaviors/scrollbar.css from Figma Vertical 4816:17212 and Horizontal 4817:17790, verified 2026-10-11. The owner chose browser styling with platform differences accepted. It is not a separately rendered Svelte component: the browser owns overflow, thumb length and interaction. Dropdown uses the small/absolute treatment; native gutters need not overlay content. Standard CSS falls back to thin thickness and token colours; Chromium/WebKit expose thumb hover/active geometry."
 import:
   batch: 1
