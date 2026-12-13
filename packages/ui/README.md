@@ -236,6 +236,9 @@ finished Figma set and approved as **ready** on 2026-10-26
 wrappers across the core without changing rendering. Builds and examples do not
 promote readiness. The [alert and progress review](verification/alerts-progress-2026-10-25.md)
 records the documentation and DOM audit, fixes and outstanding release checks.
+**Divider** joined the starting set as a draft on 2026-12-13 (issue #99): a
+native `<hr>` in `border/secondary`, horizontal by default, vertical inside a
+flex row, with no margin or inset of its own.
 
 Import components from `@stylos/ui` and the usual tokens/fonts. Each has an
 independent CSS export, for example `@stylos/ui/css/text-area.css`. Generated

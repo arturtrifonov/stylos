@@ -167,6 +167,12 @@ export function sampleHtml(entry, props = {}) {
     return `<tr class="stylos-table-row ${cls}"${attr}>${cells}</tr>`;
   }
 
+  if (entry.id === "Divider") {
+    const vertical = props.orientation === "vertical";
+    const rule = `<hr class="${cls}"${attr}${vertical ? ' aria-orientation="vertical"' : ""}>`;
+    // A vertical divider fills the height of the row it stands in.
+    return vertical ? `<div style="display:flex;block-size:var(--stylos-dimension-size-s-4_000)">${rule}</div>` : rule;
+  }
   if (entry.id === "Dropdown") {
     const band = (slot, className) => props[slot] ? `<div class="stylos-dropdown-${className}">${props[slot]}</div>` : "";
     const name = props["accessible name"] ? ` aria-label="${esc(props["accessible name"])}"` : "";
