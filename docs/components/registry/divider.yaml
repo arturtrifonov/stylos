@@ -1,0 +1,55 @@
+id: "Divider"
+name: "Divider"
+level: "primitive"
+role: "content"
+html: "<hr>"
+status: "draft"
+version: "0.3.0"
+summary: "A thin line that stands between two things and belongs to neither."
+purpose: "Lists, form groups and the parts of a panel need a line between neighbours. Drawn as a border on each item, the line belongs to the item: it moves, disappears or doubles with it, and every product draws it a little differently. Divider is the line itself, placed between the things it separates, in the same colour and weight as the dividers inside Stylos components."
+use_when:
+  - "Neighbouring rows of a list, groups of a form or parts of a panel need a visible line between them."
+  - "Items in a toolbar or an inline group need a line between clusters (vertical orientation)."
+do_not_use_when:
+  -
+    text: "The line is the edge of one object, such as a card, a field or a window. An edge belongs to its object, not between two of them."
+    instead: null
+  -
+    text: "Space alone already separates the groups. A line adds weight where the layout needs none."
+    instead: null
+  -
+    text: "Rows of a table need rules. The table draws its own rows and columns."
+    instead: "Table Row Body"
+api:
+  -
+    name: "orientation"
+    kind: "variant"
+    description: "Horizontal stands between stacked items and fills its container's width; vertical stands between items in a row and fills the row's height."
+    default: "horizontal"
+    values:
+      -
+        value: "horizontal"
+      -
+        value: "vertical"
+sizing_model:
+  horizontal: "fill"
+  vertical: "fixed"
+  adjustable:
+    horizontal: false
+    vertical: false
+  intent: "Horizontal: fills the container's width and is border/width/normal thick, in border/secondary — the colour and weight of the dividers inside Accordion, Modal and Drawer. Vertical swaps the axes: border/width/normal wide, filling the row's height. There is no inset and no margin; spacing around the line belongs to the container that places it."
+a11y:
+  -
+    status: "requires"
+    note: "A divider is a separator to assistive technology. Use it only where the line marks a real boundary between groups; a purely decorative line between items that are not grouped differently adds a separator a screen reader announces for nothing."
+limitations:
+  - "One colour and one weight. There is no tone, no thickness and no inset; a line that has to stop short of a list's padding is placed inside a container with that padding."
+  - "No label. A divider with text in the middle is not part of this component."
+  - "A vertical divider takes its height from a flex row that stretches its items; outside one it has no height to fill."
+figma_notes:
+  - "Each variant draws the line as a one-sided inside stroke, bound to border/secondary and border width/normal, on a frame as thick as the line: 240 wide for horizontal and 40 tall for vertical. An instance is set to fill its container's width (horizontal) or height (vertical); the drawn length is not part of the contract."
+figma:
+  file_key: "WUc07ZBtjRvypXtsOlbVut"
+  node_id: "5673:5"
+  last_verified: "2026-12-13"
+notes: "Added 2026-12-13 for issue #99, from Design Ops Studio's redesign, where a local DOS / Divider drew the line between list rows. Owner decisions the same day: the line is border/secondary, as every divider inside Stylos components, not border/default as the issue suggested; it has horizontal and vertical orientations; there is no inset."

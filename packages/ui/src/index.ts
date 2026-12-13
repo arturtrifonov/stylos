@@ -20,6 +20,9 @@ export type { InputTextProps } from "./components/input-text/props.ts";
 export { inputTextBehavior } from "./behaviors/input-text.ts";
 export { default as Loader } from "./components/loader/Loader.svelte";
 export type { LoaderProps } from "./components/loader/props.ts";
+
+export { default as Divider } from "./components/divider/Divider.svelte";
+export type { DividerProps } from "./components/divider/props.ts";
 export { default as Tooltip } from "./components/tooltip/Tooltip.svelte";
 export type { TooltipProps } from "./components/tooltip/props.ts";
 export { default as CheckboxInput } from "./components/checkbox-input/CheckboxInput.svelte";

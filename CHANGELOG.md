@@ -47,6 +47,9 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Divider.** A line that stands between two things and belongs to neither:
+  a native `<hr>` in `border/secondary`, horizontal by default or vertical in a
+  row, with no margin of its own. (#99)
 - **Modal dims the page and closes on a click outside.** A new colour
   role, `shadow/backdrop`, dims the page behind a Modal and fades with it. A press that starts and ends on it closes
   the Modal, unless `closeOnBackdropClick={false}`. Drawer keeps no dimming.
