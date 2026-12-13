@@ -4,8 +4,9 @@
 
 <!-- A product's own shapes. Not a real service's logo: two made-up drawings. -->
 {#snippet service()}
-  <!-- Exported with its own black fill; inherit repaints it in the text colour. -->
-  <Mark viewBox="0 0 16 16"><path fill="#000" d="M8 1 15 8 8 15 1 8Z" /></Mark>
+  <!-- Exported with its own black paint, as an attribute and as an inline
+       style; inherit repaints both in the text colour and leaves none alone. -->
+  <Mark viewBox="0 0 16 16"><path fill="#000" d="M8 1 15 8 8 15 1 8Z" /><circle style="fill: #000" cx="8" cy="8" r="2" /><circle fill="none" style="stroke:#000" cx="8" cy="8" r="4" /></Mark>
 {/snippet}
 {#snippet brand()}
   <Mark color="own" viewBox="0 0 32 16"><circle cx="8" cy="8" r="7" fill="#f97316" /><rect x="18" y="1" width="14" height="14" rx="3" fill="#2563eb" /></Mark>

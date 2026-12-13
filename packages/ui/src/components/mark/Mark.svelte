@@ -5,7 +5,6 @@
   // footprint, so a Mark fits every slot an Icon fits without either knowing
   // the other. Always aria-hidden: naming the control is the consumer's job,
   // as for an Icon.
-  import "../icon/icon.css";
   import "./mark.css";
   import type { MarkProps } from "./props.ts";
   let { color = "inherit", viewBox = "0 0 24 24", children }: MarkProps = $props();

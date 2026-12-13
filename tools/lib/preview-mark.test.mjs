@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { loadRegistry } from "./registry.mjs";
 import { defaultAssignment, sampleHtml } from "./preview.mjs";
+import { componentCss } from "./component-css.mjs";
 
-const entries = loadRegistry(fileURLToPath(new URL("../..", import.meta.url)));
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const entries = loadRegistry(root);
 const entry = entries.find(item => item.id === "Mark");
 
 test("Mark previews as a hidden svg in the icon footprint, in the text colour by default", () => {
@@ -17,4 +19,11 @@ test("Mark writes the consumer's view box, colour choice and drawing", () => {
   const html = sampleHtml(entry, { color: "own", "view box": "0 0 32 16", "shape slot": '<circle cx="8" cy="8" r="7" fill="#f97316"></circle>' });
   assert.match(html, /data-color="own" viewBox="0 0 32 16"/);
   assert.match(html, /<circle cx="8" cy="8" r="7" fill="#f97316"><\/circle><\/svg>$/);
+});
+
+test("Mark's standalone CSS carries the icon footprint and colour, not only the Svelte wrapper", () => {
+  const css = componentCss(root, "mark");
+  assert.match(css, /\.stylos-icon \{[^}]*width: var\(--stylos-icon-footprint/);
+  assert.match(css, /fill: currentColor;/);
+  assert.match(css, /\[style\*="fill"\]/);
 });

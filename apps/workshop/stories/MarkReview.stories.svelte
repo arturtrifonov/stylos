@@ -19,7 +19,13 @@
   await expect(inherit.getBoundingClientRect().width).toBeCloseTo(icon.getBoundingClientRect().width, 1);
   await expect(inherit.getBoundingClientRect().height).toBeCloseTo(icon.getBoundingClientRect().height, 1);
   // Inherit repaints the drawing's own black fill in the button's text colour.
-  await expect(getComputedStyle(inherit.querySelector("path")!).fill).toBe(getComputedStyle(button).color);
+  const text = getComputedStyle(button).color;
+  await expect(getComputedStyle(inherit.querySelector("path")!).fill).toBe(text);
+  // Paint set by an inline style is repainted too, and a part painted none stays unpainted.
+  const [dot, ring] = inherit.querySelectorAll("circle");
+  await expect(getComputedStyle(dot).fill).toBe(text);
+  await expect(getComputedStyle(ring).stroke).toBe(text);
+  await expect(getComputedStyle(ring).fill).toBe("none");
   // Own keeps the drawing's colours.
   await expect(getComputedStyle(own.querySelector("circle")!).fill).toBe("rgb(249, 115, 22)");
   await expect(getComputedStyle(own.querySelector("rect")!).fill).toBe("rgb(37, 99, 235)");
