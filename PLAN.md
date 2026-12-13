@@ -72,7 +72,7 @@ warning. Never fabricate or hand-edit an export to make a release pass.
 
 ### `0.3.0`
 
-Complete every outstanding Stage 5 check against the expanded 50-entry core,
+Complete every outstanding Stage 5 check against the expanded 51-entry core,
 including the draft additions. The complete hand-off is
 [0.3.0 acceptance](packages/ui/verification/0.3.0.md). Retain these original gates:
 
@@ -157,7 +157,7 @@ The `0.1` milestone's checklist, and the membership record for every entry the w
 | 4 | Input | Input Text, Select, Dropdown Item Default / Parent / Checkbox / Toggle, Dropdown | a toolbar and filters above that table | 1 wk |
 | 5 | The Button family | Button, Button Icon | every action on the screen | 2 wk |
 | 6 | The shell | Modal, Drawer, Tooltip | the Stage 6 proof screen, composed | 1 wk |
-| 7 | Urgent product dependencies | Accordion, Accordion Header, Alert Inline, Alert Popup, Alert Popup Timer, Input Search, Progress Bar, Switcher, Switcher Item, Switcher Item Icon, Tabs Horizontal, Tab Item, Tab Item Icon, Text Area, Divider, Mark | the first product consumes provisional library components rather than inventing replacements | immediate |
+| 7 | Urgent product dependencies | Accordion, Accordion Header, Alert Inline, Alert Popup, Alert Popup Timer, Input Search, Progress Bar, Switcher, Switcher Item, Switcher Item Icon, Tabs Horizontal, Tab Item, Tab Item Icon, Text Area, Divider, Mark, Uploader | the first product consumes provisional library components rather than inventing replacements | immediate |
 
 *Amended 2026-10-17 — urgent starting-set expansion, explicitly requested by the owner.*
 Wave 7 is the immediate implementation priority, ahead of finishing Stage 5
@@ -198,6 +198,13 @@ as a draft primitive: a product's own shape, such as a service's logo, in any
 icon slot, without entering the icon set (FND-ICONS-15). It is code only; in
 Figma a product swaps its own component into the slot. The expanded core has
 50 entries.
+
+*Amended 2026-12-13 — owner decisions for issue #104.* **Uploader** joins wave
+7 as a draft widget: Design Ops Studio draws its own drop zone. It is the zone
+only, without a file list; `has button` switches between a link inside the line
+and a Button under it, as in Figma; the component checks files against
+`accept`, `max size` and `max count` and shows its own error. Code only; the
+older Figma set is redrawn separately. The expanded core has 51 entries.
 
 *Amended 2026-09-07:* **Tooltip was built out of order**, ahead of the seven elements still open in wave 1 and the rest of wave 2 — the owner chose it explicitly. The table is a sequence rather than a gate, and nothing in it depends on the order being kept: the waves are grouped by what a screen needs next, not by what compiles after what. Wave 6's other two entries, Modal and Drawer, are untouched.
 

@@ -6,8 +6,152 @@ id: "Uploader"
 name: "Uploader"
 level: "widget"
 role: "input"
-flow_behavior:
-  - "fill"
+html: "<label><input type=\"file\"> Drag and drop or choose files</label>"
+status: "draft"
+version: "0.3.0"
+summary: "A zone that takes files dropped on it or chosen in the file picker."
+purpose: "Adding files is two gestures people expect to work in the same place: dropping files from the desktop and choosing them in the system picker. Uploader is that place. It says which files it takes, checks what it receives against the same rules, gives the product only the files that pass, and says why the others were not added. What happens to the files next — a list, thumbnails, an upload — is the product's."
+use_when:
+  - "A form or a page lets a person add one or more files, by dropping them or by choosing them."
+do_not_use_when:
+  -
+    text: "The files that were added need to be shown, removed or tracked while they upload. Uploader only takes them; the list is the product's."
+    instead: null
+  -
+    text: "There is no room for a zone, such as a toolbar or a table row. A button that opens the picker is enough there."
+    instead: "Button"
+api:
+  -
+    name: "state"
+    kind: "variant"
+    description: "Native availability. Hover, pressing and a file dragged over the zone are drawn by the component; disabled takes no drop and opens no picker."
+    default: "default"
+    values:
+      -
+        value: "default"
+      -
+        value: "disabled"
+  -
+    name: "validation"
+    kind: "variant"
+    description: "A result the product reports, such as a server refusing a file. Error shows the error text in place of the description and marks the field invalid. The component reports files it rejects itself, whatever this is set to."
+    default: "off"
+    values:
+      -
+        value: "off"
+      -
+        value: "error"
+  -
+    name: "has button"
+    kind: "boolean"
+    description: "Off: the browse text is a link inside the line, and the whole zone opens the picker. On: the line stands alone and a Button under it, labelled with the browse text, opens the picker; the zone still takes drops."
+    default: false
+  -
+    name: "has icon"
+    kind: "boolean"
+    description: "Show a mark above the text."
+    default: true
+    controls:
+      - "icon"
+  -
+    name: "icon"
+    kind: "instance"
+    svelte_type: "snippet"
+    description: "Decorative Icon or Mark snippet. Without one, the zone shows the attach_file mark."
+    values:
+      -
+        value: "attach_file"
+        note: "The mark shown when no snippet is supplied."
+  -
+    name: "drop text"
+    kind: "text"
+    description: "The line that invites a drop, ending where the browse link follows, such as Drag and drop or. With a button it is the whole line, such as Drag and drop files here."
+    default: "Drag and drop or"
+  -
+    name: "browse text"
+    kind: "text"
+    description: "The link that opens the picker, or the Button's label with has button."
+    default: "choose files"
+  -
+    name: "description text"
+    kind: "text"
+    description: "What the zone takes, under the line, such as PNG, JPEG, WebP or GIF, up to 10 MB. Write it from the same rules as accept, max size and max count, so the line and the checks agree. Empty hides it."
+    default: "PNG, JPEG, WebP or GIF"
+  -
+    name: "error text"
+    kind: "text"
+    description: "The product's error, shown with validation error."
+    default: ""
+  -
+    name: "type error text"
+    kind: "text"
+    description: "Shown when a file was not added because its type is not in accept."
+    default: "Some files were not added: this type is not accepted."
+  -
+    name: "size error text"
+    kind: "text"
+    description: "Shown when a file was not added because it is larger than max size."
+    default: "Some files were not added: they are larger than the limit."
+  -
+    name: "count error text"
+    kind: "text"
+    description: "Shown when files were not added because there were more than max count."
+    default: "Some files were not added: there were too many."
+  -
+    name: "accept"
+    kind: "string"
+    description: "The native accept list: MIME types, type families such as image/*, and extensions such as .webp, separated by commas. The picker offers these, and dropped files are checked against the same list. Empty takes any type."
+    default: ""
+  -
+    name: "max size"
+    kind: "number"
+    description: "The largest file taken, in bytes. 0 sets no limit."
+    default: 0
+  -
+    name: "max count"
+    kind: "number"
+    description: "How many files one drop or one choice may add. 1 takes a single file and the picker allows one; 0 sets no limit. Files past the limit are not added."
+    default: 0
+  -
+    name: "id"
+    kind: "string"
+    description: "Native id of the file input."
+  -
+    name: "name"
+    kind: "string"
+    description: "Form field name. The input holds the accepted files, dropped or chosen, so a form submits them."
+  -
+    name: "form"
+    kind: "string"
+    description: "ID of an associated form outside the component."
+  -
+    name: "onchange"
+    kind: "event"
+    description: "After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected."
+sizing_model:
+  horizontal: "fill"
+  vertical: "hug"
+  adjustable:
+    horizontal: true
+    vertical: false
+  intent: "Fills its container's width and hugs its content: gap/g-3_000 padding, gap/g-2_500 between the mark, the text and the button, and gap/g-0_500 between the line and the description. The mark is size/s-3_000. The border is a border/width/normal dashed line with radius large, solid while a file is dragged over."
+a11y:
+  -
+    status: "requires"
+    note: "The file input carries the zone's line as its name and the description or the error as its description. Write the drop and browse text so that together they say what the field is for when the product needs more than adding files, such as Drag and drop or choose a cover image."
+  -
+    status: "warning"
+    criterion: "WCAG 2.2 SC 2.5.7"
+    note: "Dragging is never the only way: the picker adds the same files from the keyboard or with one pointer press."
+limitations:
+  - "No file list, preview, removal or upload progress. The product shows what was added."
+  - "Checking reads the file's type as the browser reports it and its extension; it does not open the file. A server must still check what it receives."
+  - "No size run: one size, on the scale of Input Text medium."
+figma_notes:
+  - "The Figma set is an older drawing, on legacy variables, with Static, Hover, Active, Drag Hover and Disabled states and no error. The web draws hover, pressing and drag-over itself, adds the error, and uses the current tokens. Its line is split around the link (Drag and drop or · choose files · to upload); the web keeps one drop text before the link."
+children:
+  - "Button"
+  - "Icon"
 parents:
   - "Accordion"
   - "Bottom Sheet"
@@ -17,7 +161,7 @@ parents:
   - "Modal"
   - "Drawer"
   - "Side Panel Menu"
-notes: ""
+notes: "Contract written 2026-12-13 for issue #104, from Design Ops Studio, which drew its own zone. Owner decisions the same day: Uploader is the zone only, without a file list; has button switches between the link inside the line and a Button under it, as in Figma; the component checks files against accept, max size and max count and shows its own error; code only, Figma is redrawn separately."
 import:
   batch: 2
   ready: false

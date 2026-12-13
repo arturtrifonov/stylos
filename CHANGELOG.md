@@ -52,6 +52,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
+- **Uploader.** A zone that takes files dropped on it or chosen in the picker,
+  as a link inside its line or a button under it. It checks every file against
+  `accept`, `maxSize` and `maxCount`, gives the product only the files that
+  pass, and says why the others were not added. (#104)
 - **Mark.** A product's own shape, such as a service's logo, in any icon slot:
   the icon footprint, in the text colour or its own colours, hidden from
   assistive technology. Logos stay out of the icon set (FND-ICONS-15).

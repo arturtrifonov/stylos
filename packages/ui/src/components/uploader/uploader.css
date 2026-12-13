@@ -1,0 +1,111 @@
+@import "../icon/icon.css";
+@import "../button/button.css";
+/* Uploader — docs/components/registry/uploader.yaml.
+ *
+ * One zone on current tokens: a dashed border/secondary line with radius
+ * large on background/base, the mark, the line and the description centred.
+ * Hover and pressing apply only where the zone itself opens the picker (no
+ * button); a file dragged over turns the line solid and primary in both
+ * forms. The error recolours the border and the message. Keyboard focus is on
+ * the hidden input, so the zone draws the ring while the input has it.
+ */
+
+.stylos-uploader {
+  --_stylos-uploader-border: var(--stylos-color-border-secondary);
+  --_stylos-uploader-surface: var(--stylos-color-background-base);
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stylos-dimension-gap-g-2_500);
+  inline-size: 100%;
+  padding: var(--stylos-dimension-gap-g-3_000);
+  border: var(--stylos-border-width-normal) dashed var(--_stylos-uploader-border);
+  border-radius: var(--stylos-radius-large);
+  background: var(--_stylos-uploader-surface);
+  color: var(--stylos-color-text-base);
+  text-align: center;
+  --stylos-icon-footprint: var(--stylos-dimension-size-s-3_000);
+  transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    border-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-uploader[data-has-button="false"]:not([data-state="disabled"]) { cursor: pointer; }
+.stylos-uploader[data-has-button="false"]:not([data-state="disabled"]):hover {
+  --_stylos-uploader-border: var(--stylos-color-border-primary);
+  --_stylos-uploader-surface: var(--stylos-color-background-secondary);
+}
+.stylos-uploader[data-has-button="false"]:not([data-state="disabled"]):active {
+  --_stylos-uploader-surface: var(--stylos-color-surface-subtle-base-hover);
+}
+.stylos-uploader[data-drag-over="true"] {
+  --_stylos-uploader-border: var(--stylos-color-border-primary);
+  border-style: solid;
+}
+.stylos-uploader[data-invalid="true"] { --_stylos-uploader-border: var(--stylos-color-border-danger); }
+
+.stylos-uploader:has(> .stylos-uploader-input:focus-visible) {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-border-width-thick);
+}
+
+/* Visually hidden, still focusable and still a form control. */
+.stylos-uploader-input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* Button aligns to the start of a column by default; here it stands under the centred line. */
+.stylos-uploader > .stylos-button { align-self: center; }
+
+.stylos-uploader-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stylos-dimension-gap-g-0_500);
+  min-inline-size: 0;
+}
+
+.stylos-uploader-line,
+.stylos-uploader-message {
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-base);
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+}
+.stylos-uploader-line {
+  font-size: var(--stylos-font-size-1_000);
+  line-height: var(--stylos-font-line-height-text-1_000);
+}
+.stylos-uploader-message {
+  font-size: var(--stylos-font-size-0_875);
+  line-height: var(--stylos-font-line-height-text-0_875);
+}
+
+.stylos-uploader-browse {
+  color: var(--stylos-color-text-primary);
+  font-weight: var(--stylos-font-weight-emphasis);
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+
+.stylos-uploader-message { color: var(--stylos-color-text-secondary); }
+.stylos-uploader-message[data-invalid="true"] { color: var(--stylos-color-text-danger); }
+
+.stylos-uploader[data-state="disabled"],
+.stylos-uploader[data-state="disabled"] :is(.stylos-uploader-browse, .stylos-uploader-message) {
+  color: var(--stylos-color-text-disabled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stylos-uploader { transition: none; }
+}

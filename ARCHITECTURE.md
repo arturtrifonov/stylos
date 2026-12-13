@@ -121,6 +121,8 @@ Divider joined on 2026-12-13 by owner decision (issue #99) as a draft primitive,
 because a product was already drawing its own line between list rows.
 Mark joined the same day (FND-ICONS-15): a product's own shape in an icon slot,
 kept out of the icon set, with no Figma component.
+Uploader joined the same day (issue #104): a native file input in a drop zone
+that checks dropped and chosen files against one set of rules.
 
 **Amended 2026-10-12 — Modal and Drawer together, selected by the owner.** The two layouts compose one private window frame with the verified five size profiles and native Button/Button Inner controls. Their native dialog adapter owns bindable visibility, interrupted Motion, Escape, focus restoration and modal scroll locks. Modal uses the browser top layer and level-6 free motion; Drawer is non-modal with physical left/right edge travel and owner-confirmed elevation 5. Drawer scrolls only its content, using the verified medium/absolute scrollbar. Anchored adapters portal into the owning dialog outside its clipped panel and close with that owner. Explicit window action callbacks retain native click events. No dimming colour is invented for the absent Figma backdrop.
 

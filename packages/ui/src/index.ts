@@ -140,6 +140,11 @@ export type { TabItemProps } from "./components/tab-item/props.ts";
 export { default as TabItemIcon } from "./components/tab-item-icon/TabItemIcon.svelte";
 export type { TabItemIconProps } from "./components/tab-item-icon/props.ts";
 
+export { default as Uploader } from "./components/uploader/Uploader.svelte";
+export type { UploaderProps } from "./components/uploader/props.ts";
+export { acceptsFile, checkFiles } from "./behaviors/uploader.ts";
+export type { UploaderRejection, UploaderRules } from "./behaviors/uploader.ts";
+
 export { default as TextArea } from "./components/text-area/TextArea.svelte";
 export type { TextAreaProps } from "./components/text-area/props.ts";
 export { tabsBehavior } from "./behaviors/tabs.ts";
