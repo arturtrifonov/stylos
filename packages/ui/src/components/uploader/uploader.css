@@ -53,8 +53,9 @@
 /* Visually hidden, still focusable and still a form control. */
 .stylos-uploader-input {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  inline-size: var(--stylos-border-width-normal);
+  block-size: var(--stylos-border-width-normal);
+  border: 0;
   margin: 0;
   padding: 0;
   overflow: hidden;
