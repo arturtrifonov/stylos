@@ -11,7 +11,8 @@ import { oklch } from '../huetone/shared/colorFuncs/colorModels.mjs'
 
 const NUMBER = /^\d+(?:\.\d+)?$/
 const STATES = ['default', 'rest', 'hover', 'hovered', 'active', 'pressed', 'focus', 'focused', 'selected', 'checked', 'visited', 'disabled']
-const SCOPE_KINDS = { TEXT_FILL: 'text', STROKE_COLOR: 'border', EFFECT_COLOR: 'shadow', FRAME_FILL: 'surface', SHAPE_FILL: 'surface', ALL_FILLS: 'surface' }
+// `STROKE` is not in Figma's documented scope list but appears in real exports.
+const SCOPE_KINDS = { TEXT_FILL: 'text', STROKE_COLOR: 'border', STROKE: 'border', EFFECT_COLOR: 'shadow', FRAME_FILL: 'surface', SHAPE_FILL: 'surface', ALL_FILLS: 'surface' }
 const NAME_KINDS = [
   ['shadow', /^(shadow|elevation|scrim)$/],
   ['border', /^(border|stroke|outline|divider|separator)(-.*)?$/],
@@ -152,6 +153,8 @@ function analysePalette(file) {
 /** @param {string} path @param {string[]|null} scopes */
 function kindOf(path, scopes) {
   const fromScopes = new Set((scopes ?? []).map(scope => SCOPE_KINDS[scope]).filter(Boolean))
+  // Text colours are commonly also allowed on shapes (icons); text decides.
+  if (fromScopes.has('text') && [...fromScopes].every(kind => kind === 'text' || kind === 'surface')) return { kind: 'text', source: 'scope' }
   if (fromScopes.size === 1) return { kind: [...fromScopes][0], source: 'scope' }
   const segments = path.toLowerCase().split('/').reverse()
   for (const segment of segments) for (const [kind, pattern] of NAME_KINDS) if (pattern.test(segment)) return { kind, source: 'name' }
@@ -209,7 +212,14 @@ export function recognise(/** @type {TokenFile[]} */ files) {
           if (!next) break
           found = next
         }
-        if (!found) { unresolved++; issues.push({ level: 'error', message: `${path} (${file.mode}) refers to ${token.alias.collection ? token.alias.collection + ':' : ''}${token.alias.path}, which the import does not contain.` }); continue }
+        if (!found) {
+          unresolved++
+          const missing = token.alias.collection && !byName.has(token.alias.collection)
+          issues.push({ level: 'error', message: missing
+            ? `${path} (${file.mode}) refers to ${token.alias.path} in collection ${token.alias.collection}, which is not in the import; add that collection's export.`
+            : `${path} (${file.mode}) refers to ${token.alias.collection ? token.alias.collection + ':' : ''}${token.alias.path}, which the import does not contain.` })
+          continue
+        }
         if (!bindings.has(path)) bindings.set(path, {})
         bindings.get(path)[file.mode ?? file.name] = { collection: found.collection.id, path: found.path, file: found.file }
         if (found.file) count(counts, found.file)
@@ -225,6 +235,10 @@ export function recognise(/** @type {TokenFile[]} */ files) {
     const owners = new Set(themes.map(theme => theme.palette))
     const arrangement = themes.length < 2 ? 'single' : sources.size === 1 ? 'shared' : owners.size === 1 ? 'modes' : 'parallel'
 
+    // A prefix every role shares (`ui/…`) is a namespace, not an area.
+    const firsts = new Set(tokens.map(path => path.split('/')[0]))
+    const namespace = firsts.size === 1 && tokens.every(path => path.split('/').length > 2) ? [...firsts][0] : null
+    const described = tokens.filter(path => collection.files[0].tokens.get(path).description).length
     /** @type {Map<string, number>} */
     const areas = new Map()
     /** @type {Map<string, Set<string>>} */
@@ -233,7 +247,7 @@ export function recognise(/** @type {TokenFile[]} */ files) {
     const kinds = new Map()
     const stateWords = new Set()
     for (const path of tokens) {
-      count(areas, path.split('/')[0])
+      count(areas, path.split('/')[namespace ? 1 : 0])
       const state = last(path)
       if (STATES.includes(state)) {
         stateWords.add(state)
@@ -273,7 +287,7 @@ export function recognise(/** @type {TokenFile[]} */ files) {
     const coveredHues = new Set(perHue.filter(t => t.consistent).flatMap(t => t.hues))
     if (unresolved) issues.push({ level: 'error', message: `${collection.id}: ${unresolved} binding(s) do not resolve.` })
     return {
-      id: collection.id, modes: collection.modes, count: tokens.length, literal, chained, themes, arrangement,
+      id: collection.id, modes: collection.modes, count: tokens.length, literal, chained, themes, arrangement, namespace, described,
       areas: Object.fromEntries(areas), stateWords: [...stateWords], stateFamilies: stateFamilies.length,
       kinds: Object.fromEntries(kinds), perHue: perHue.sort((a, b) => a.template.localeCompare(b.template)),
       excludedHues: perHue.some(t => t.consistent) ? [...hues].filter(hue => !coveredHues.has(hue)) : [],

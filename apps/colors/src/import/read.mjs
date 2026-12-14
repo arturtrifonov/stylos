@@ -8,7 +8,7 @@
 // are Stylos's, not the editor's.
 
 /** @typedef {{collection:string|null, path:string}} Alias */
-/** @typedef {{type:string, hex:string|null, alpha:number, colorSpace:string|null, alias:Alias|null, opacity:number|null, scopes:string[]|null}} Token */
+/** @typedef {{type:string, hex:string|null, alpha:number, colorSpace:string|null, alias:Alias|null, opacity:number|null, scopes:string[]|null, description:string|null}} Token */
 /** @typedef {{name:string, mode:string|null, tokens:Map<string,Token>}} TokenFile */
 
 const HEX = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i
@@ -69,6 +69,7 @@ export function readDocument(document, name = 'document') {
         alias,
         opacity,
         scopes: extensions['com.figma.scopes'] ?? null,
+        description: typeof value.$description === 'string' && value.$description ? value.$description : null,
       })
     }
   }

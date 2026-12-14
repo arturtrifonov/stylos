@@ -72,6 +72,28 @@ test('Stylos: parallel palette collections and the eleven lines of the special s
   assert.deepEqual(result.issues, [])
 })
 
+test('a product theme over a palette library, as a real export arrives', () => {
+  const result = run('library-consumer')
+  assert.deepEqual(kinds(result), ['palette', 'palette', 'roles'])
+  assert.deepEqual(result.palettes.map(p => p.ramps.length), [7, 7])
+  const [roles] = result.roles
+  assert.equal(roles.arrangement, 'parallel')
+  assert.deepEqual(roles.themes.map(t => [t.mode, t.palette]), [['Light Mode', 'palette.light'], ['Dark Mode', 'palette.dark']])
+  assert.equal(roles.namespace, 'app')
+  assert.deepEqual(Object.keys(roles.areas), ['background', 'foreground', 'border'])
+  assert.equal(roles.chained, 6, 'roles that reference roles resolve through them in both themes')
+  assert.equal(roles.kinds['text (scope)'], 7, 'TEXT_FILL with SHAPE_FILL is text')
+  assert.equal(roles.kinds['border (scope)'], 2, 'the undocumented STROKE scope is a border')
+  assert.equal(roles.described, 5)
+  assert.deepEqual(result.issues, [])
+})
+
+test('a theme exported without its palette library asks for the library', () => {
+  const [, , light] = SAMPLES['library-consumer']()
+  const result = recognise(readDocuments([light]))
+  assert(result.issues.some(issue => issue.message.includes("collection palette.light, which is not in the import; add that collection's export")))
+})
+
 test('plain DTCG references and hex strings read without Figma extensions', () => {
   const palette = readDocument({ blue: { 100: { $type: 'color', $value: '#dbeafe' }, 500: { $type: 'color', $value: '#3b82f6' }, 900: { $type: 'color', $value: '#1e3a8a' } } }, 'palette.json')
   const roles = readDocument({ accent: { $type: 'color', $value: '{blue.500}' } }, 'roles.json')

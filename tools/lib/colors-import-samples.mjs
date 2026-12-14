@@ -122,6 +122,49 @@ function scales() {
   return [scalesDoc('Light'), scalesDoc('Dark'), semantic('Light'), semantic('Dark'), radius]
 }
 
+/** A product theme over a separately published palette library, the way a real
+ * export of one arrived on 2026-12-14 (anonymised, values generated): parallel
+ * palette collections whose single modes carry the collection names, extra
+ * brand ramps, a semantic collection exported as "Light Mode"/"Dark Mode" under
+ * one namespace, roles that reference other roles in plain DTCG syntax, the
+ * undocumented `STROKE` scope, text roles also scoped to shapes, descriptions. */
+function libraryConsumer() {
+  const steps = [25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950, 975]
+  const hues = { zinc: [285, 0.01], blue: [255, 0.16], teal: [185, 0.1], purple: [300, 0.17], 'brand-blue': [240, 0.12], 'brand-red': [30, 0.18], 'brand-green': [140, 0.15] }
+  const palettes = { 'palette.light': { 'mono/white': '#ffffff', 'mono/black': '#000000' }, 'palette.dark': { 'mono/white': '#ffffff', 'mono/black': '#000000' } }
+  for (const [hue, [h, c]] of Object.entries(hues)) steps.forEach((step, i) => {
+    palettes['palette.light'][`${hue}/${step}`] = hexOf(98 - i * 6.5, c * Math.sin(Math.PI * (i + 1) / 14), h)
+    palettes['palette.dark'][`${hue}/${step}`] = hexOf(16 + i * 6.5, c * Math.sin(Math.PI * (i + 1) / 14), h)
+  })
+  const library = name => documentOf(name, Object.entries(palettes[name]).map(([p, hex]) => [p, {
+    $type: 'color', $value: value(hex), $extensions: { 'com.figma.hiddenFromPublishing': true },
+  }]))
+  const roles = [
+    ['app/background/canvas', 'zinc/100', 'zinc/900', FILL, 'Window background.'], ['app/background/panel', 'zinc/50', 'zinc/800', FILL, 'Nested panels.'],
+    ['app/background/editor', 'mono/white', 'zinc/950', FILL, null],
+    ['app/background/selection/selected', 'brand-blue/50', 'brand-blue/900', ALL, 'Selected row.'],
+    ['app/foreground/default', 'mono/black', 'mono/white', ['SHAPE_FILL', 'TEXT_FILL'], 'Body text.'],
+    ['app/foreground/secondary', 'zinc/700', 'zinc/300', ['SHAPE_FILL', 'TEXT_FILL'], null],
+    ['app/foreground/disabled', 'zinc/400', 'zinc/600', ['SHAPE_FILL', 'TEXT_FILL'], null],
+    ['app/foreground/accent', 'brand-blue/600', 'brand-blue/400', ['SHAPE_FILL', 'TEXT_FILL'], null],
+    ['app/foreground/status/danger', 'brand-red/600', 'brand-red/400', ['SHAPE_FILL', 'TEXT_FILL'], null],
+    ['app/foreground/status/positive', 'brand-green/600', 'brand-green/400', ['SHAPE_FILL', 'TEXT_FILL'], null],
+    ['app/foreground/status/tip', 'teal/500', 'teal/400', ['SHAPE_FILL', 'TEXT_FILL'], null],
+    ['app/border/outline', 'zinc/100', 'zinc/800', ['STROKE'], null], ['app/border/divider', 'zinc/300', 'zinc/700', ['STROKE'], null],
+  ]
+  const theme = (mode, paletteName) => documentOf(mode, [
+    ...roles.map(([role, light, dark, scopes, description]) => {
+      const token = bound(palettes[paletteName], paletteName, paletteName === 'palette.light' ? light : dark, scopes)
+      token.$extensions['com.figma.aliasData'].targetVariableSetId = 'VariableCollectionId:library/-1:-1'
+      return [role, description ? { ...token, $description: description } : token]
+    }),
+    ['app/background/selection/default', { $type: 'color', $value: '{app.background.editor}', $description: 'Unselected row.', $extensions: { 'com.figma.scopes': ALL } }],
+    ['app/foreground/selection/default', { $type: 'color', $value: '{app.foreground.default}', $extensions: { 'com.figma.scopes': ALL } }],
+    ['app/foreground/selection/disabled', { $type: 'color', $value: '{app.foreground.disabled}', $extensions: { 'com.figma.scopes': ALL } }],
+  ])
+  return [library('palette.light'), library('palette.dark'), theme('Light Mode', 'palette.light'), theme('Dark Mode', 'palette.dark')]
+}
+
 function stylos() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
   const snapshot = buildColorsSnapshot(root)
@@ -132,5 +175,6 @@ export const SAMPLES = {
   'shared-primitives': sharedPrimitives,
   tonal,
   scales,
+  'library-consumer': libraryConsumer,
   stylos,
 }

@@ -471,8 +471,24 @@ step 1:
 - Per-hue role families are a general pattern, not a Stylos one, so the special
   scale becomes a general project rule.
 
-Still owed: real Figma exports — Stylos / Styles through Variables → Export, and
-at least one outside system — run through the report before step 3.
+**Real export, 2026-12-14.** The owner supplied a Figma export of another
+system: a product theme over a separately published palette library (parallel
+`palette.light`/`palette.dark` with four extra brand ramps, and a semantic
+collection exported as "Light Mode"/"Dark Mode"). The report recognised it
+without changes to its logic: both palettes, 26 ramps, each theme matched to its
+palette, roles that reference other roles. It added four facts, now handled and
+covered by an anonymised `library-consumer` sample (the export itself stays out
+of the repository):
+
+- Roles may reference other roles in plain DTCG syntax (`{ui.background.editor}`)
+  inside a Figma export, with no alias extension.
+- Real exports use the undocumented scope `STROKE`, and text roles are commonly
+  scoped to `TEXT_FILL` with `SHAPE_FILL`; both now read as their kinds.
+- All role paths may sit under one namespace (`ui/`), which is not an area.
+- Every role carried a `$description`. The project model keeps descriptions.
+
+A theme exported without its library names the missing collection and asks for
+its export. Still owed: a real export of Stylos / Styles itself before step 3.
 
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
