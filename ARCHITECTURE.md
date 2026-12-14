@@ -254,9 +254,13 @@ infers a project's structure from an import (Figma's variable export first),
 keeps several projects, and reaches them through a pluggable storage layer whose
 hosted instance serves the owner only. Figma stays an import source and export
 target, never a synchronised source of truth, and the canonical `tokens/` path
-above is unchanged. Everything described above remains what is built until the
-work order in [`PLAN.md`](PLAN.md) §4.4 lands; that section holds the decision
-in full.
+above is unchanged. The work order is in [`PLAN.md`](PLAN.md) §4.4, which holds
+the decision in full. *Step 1 built, 2026-12-14:* the editor holds a general
+`colors-project` document (`apps/colors/src/project.mjs`) — any number of themes,
+a themed or shared palette, roles bound to colours, roles or values, hue-family
+rules — and Stylos is read into it and written back in its own draft format, so
+everything above still holds for Stylos. A project file opens as its own browser
+session. Several projects, server storage and import are not yet built.
 
 ### 2.2 Components
 

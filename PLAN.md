@@ -526,7 +526,18 @@ change), and the components read the project rather than the snapshot. Stylos's
 draft format is read and written only at the edges — browser storage, draft
 files, the server and the Figma transfers — and every state is checked as a
 Stylos draft before it enters history. Behaviour is unchanged; the interface
-still shows two themes. Next slice: the interface for any number of themes.
+still shows two themes.
+
+**Step 1, third slice — any number of themes, 2026-12-14. Step 1 is built.** An
+editing session takes its project from a source (`source.mjs`): Stylos keeps its
+draft format, server workspace and Figma export; any other `colors-project` file
+opened with Open JSON becomes its own session, kept in the browser beside the
+project it was opened as, saved as the whole project, and closed with Back to
+Stylos. The theme switcher, role inspector, hue-family table and changes view
+follow the project's themes; a shared palette is edited once for all of them; a
+role that follows another role or keeps its own value says so. The Changes view
+reads the difference between projects. Projects beyond one in the browser are
+step 2.
 
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
