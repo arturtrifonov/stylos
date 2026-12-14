@@ -51,18 +51,19 @@ function colorOf(value) {
 export function readDocument(document, name = 'document') {
   /** @type {Map<string, Token>} */
   const tokens = new Map()
-  const walk = (node, prefix) => {
+  // DTCG lets a group declare `$type` for every token below it.
+  const walk = (node, prefix, inherited) => {
     for (const [key, value] of Object.entries(node)) {
       if (key.startsWith('$') || value === null || typeof value !== 'object') continue
       const segments = [...prefix, key]
-      if (!('$value' in value)) { walk(value, segments); continue }
+      if (!('$value' in value)) { walk(value, segments, value.$type ?? inherited); continue }
       const extensions = value.$extensions ?? {}
       let { alias, opacity } = bindingOf(extensions)
       const reference = typeof value.$value === 'string' ? REFERENCE.exec(value.$value) : null
       if (!alias && reference) alias = { collection: null, path: reference[1].split('.').join('/') }
       const color = colorOf(value.$value)
       tokens.set(segments.join('/'), {
-        type: value.$type ?? (color ? 'color' : 'unknown'),
+        type: value.$type ?? inherited ?? (color ? 'color' : 'unknown'),
         hex: color?.hex ?? null,
         alpha: color?.alpha ?? 1,
         colorSpace: color?.colorSpace ?? null,
@@ -73,7 +74,7 @@ export function readDocument(document, name = 'document') {
       })
     }
   }
-  walk(document, [])
+  walk(document, [], document?.$type ?? null)
   return { name, mode: document?.$extensions?.['com.figma.modeName'] ?? null, tokens }
 }
 

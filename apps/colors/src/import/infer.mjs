@@ -176,14 +176,21 @@ export function recognise(/** @type {TokenFile[]} */ files) {
 
   /** Which collection and mode a reference lands in, matched by value when the target has modes.
    * @param {import('./read.mjs').Token} token */
-  function target(token) {
+  /** The mode is taken, in order, from the referring file itself (a reference
+   * inside its own collection), a file of the target with the same mode name,
+   * the only file, or the file whose value matches the resolved one. A plain
+   * DTCG reference carries no value, so value matching alone cannot place it.
+   * @param {Token} token @param {TokenFile} origin @param {string|null} hex */
+  function target(token, origin, hex) {
     const alias = token.alias
     const collection = alias.collection ? byName.get(alias.collection)
       : collections.find(c => c.files[0].tokens.has(alias.path))
     if (!collection) return null
-    const file = collection.files.length === 1 ? collection.files[0]
-      : collection.files.find(candidate => token.hex && candidate.tokens.get(alias.path)?.hex === token.hex) ?? null
-    return { collection, file, path: alias.path, token: collection.files[0].tokens.get(alias.path) ?? null }
+    const file = collection.files.includes(origin) ? origin
+      : collection.files.find(candidate => origin.mode && candidate.mode === origin.mode)
+      ?? (collection.files.length === 1 ? collection.files[0] : null)
+      ?? collection.files.find(candidate => hex && candidate.tokens.get(alias.path)?.hex === hex) ?? null
+    return { collection, file, path: alias.path, token: (file ?? collection.files[0]).tokens.get(alias.path) ?? null }
   }
 
   const palettes = collections.filter(c => c.kind === 'palette').map(collection => ({ id: collection.id, modes: collection.modes, ...analysePalette(collection.files[0]) }))
@@ -205,12 +212,26 @@ export function recognise(/** @type {TokenFile[]} */ files) {
       for (const path of tokens) {
         const token = file.tokens.get(path)
         if (!token?.alias) { literal++; continue }
-        let found = target(token)
-        for (let hops = 0; found?.token?.alias && hops < 5; hops++) {
+        let found = target(token, file, token.hex)
+        const visited = new Set([`${fileOwner.get(file).id}:${path}`])
+        let broken = null
+        while (found?.token?.alias) {
+          const key = `${found.collection.id}:${found.path}`
+          if (visited.has(key)) { broken = 'cycle'; break }
+          if (visited.size > 16) { broken = 'depth'; break }
+          visited.add(key)
           chained++
-          const next = target({ ...found.token, hex: token.hex })
-          if (!next) break
+          const next = target(found.token, found.file ?? file, token.hex)
+          if (!next) { broken = 'missing'; break }
           found = next
+        }
+        if (broken) {
+          unresolved++
+          issues.push({ level: 'error', message: broken === 'cycle'
+            ? `${path} (${file.mode}) is part of an alias cycle through ${found.path}.`
+            : broken === 'depth' ? `${path} (${file.mode}) passes through more than 16 aliases.`
+            : `${path} (${file.mode}) passes through ${found.path}, whose target the import does not contain.` })
+          continue
         }
         if (!found) {
           unresolved++

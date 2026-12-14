@@ -94,6 +94,31 @@ test('a theme exported without its palette library asks for the library', () => 
   assert(result.issues.some(issue => issue.message.includes("collection palette.light, which is not in the import; add that collection's export")))
 })
 
+test('a role referencing a role resolves in its own theme, not the first one', () => {
+  const inputs = SAMPLES['library-consumer']()
+  for (const { document } of inputs.slice(2)) {
+    document.app.extra = {}
+    for (let i = 0; i < 30; i++) document.app.extra[`r${i}`] = { $type: 'color', $value: '{app.foreground.accent}' }
+  }
+  const [roles] = recognise(readDocuments(inputs)).roles
+  assert.equal(roles.arrangement, 'parallel')
+  assert.deepEqual(roles.themes.map(t => t.palette), ['palette.light', 'palette.dark'])
+})
+
+test('a type declared on a group reaches the references below it', () => {
+  const file = readDocument({ $type: 'color', base: { 1: { $value: '#ffffff' }, 2: { $value: '#888888' }, 3: { $value: '#000000' } }, role: { $value: '{base.1}' } })
+  assert.equal(file.tokens.get('role').type, 'color')
+  const pair = [readDocument({ $type: 'color', base: { 1: { $value: '#ffffff' }, 2: { $value: '#888888' }, 3: { $value: '#000000' } } }, 'p.json'),
+    readDocument({ ink: { $type: 'color', text: { $value: '{base.3}' } } }, 'r.json')]
+  assert.deepEqual(kinds(recognise(pair)), ['palette', 'roles'])
+})
+
+test('alias cycles are reported, not taken as a palette', () => {
+  const result = recognise([readDocument({ $type: 'color', a: { $value: '{b}' }, b: { $value: '{a}' } }, 'cycle.json')])
+  assert(result.issues.some(issue => issue.level === 'error' && issue.message.includes('alias cycle')))
+  assert.equal(result.roles[0].themes[0].palette, null)
+})
+
 test('plain DTCG references and hex strings read without Figma extensions', () => {
   const palette = readDocument({ blue: { 100: { $type: 'color', $value: '#dbeafe' }, 500: { $type: 'color', $value: '#3b82f6' }, 900: { $type: 'color', $value: '#1e3a8a' } } }, 'palette.json')
   const roles = readDocument({ accent: { $type: 'color', $value: '{blue.500}' } }, 'roles.json')
