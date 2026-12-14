@@ -52,11 +52,14 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Added
 
-- **Colors opens any colour project.** Open JSON accepts a `colors-project`
+- **Colors keeps several projects.** Open JSON accepts a `colors-project`
   file: any number of themes, a palette per theme or one for all, roles that
-  follow other roles or keep their own value, and hue families. It opens as its
-  own session, is kept in this browser, saves as the whole project and closes
-  with Back to Stylos. Stylos itself edits exactly as before.
+  follow other roles or keep their own value, and hue families. Each project
+  is kept in this browser (IndexedDB) beside Stylos and chosen from the project
+  list; its draft is kept on every edit, Save records it as a revision, and
+  Duplicate copies what is open, Stylos included, as a new project. A project
+  opened by the previous build moves in with its unsaved edits. Stylos itself
+  edits exactly as before.
 - **Uploader.** A zone that takes files dropped on it or chosen in the picker,
   as a link inside its line or a button under it. It checks every file against
   `accept`, `maxSize` and `maxCount`, gives the product only the files that
@@ -198,11 +201,6 @@ remains private and UNLICENSED, consumed as a git dependency.
 
 ### Added
 
-- **Colors opens any colour project.** Open JSON accepts a `colors-project`
-  file: any number of themes, a palette per theme or one for all, roles that
-  follow other roles or keep their own value, and hue families. It opens as its
-  own session, is kept in this browser, saves as the whole project and closes
-  with Back to Stylos. Stylos itself edits exactly as before.
 - **Tab Item Icon**, an icon-only tab matching its own Figma set: a
   square tab named by a required `accessibleName`, with the Tab Item states
   and an optional Badge that widens it.
@@ -1320,11 +1318,6 @@ Both were invented in SPEC 0002 rather than derived from how the system works, a
 
 ### Added
 
-- **Colors opens any colour project.** Open JSON accepts a `colors-project`
-  file: any number of themes, a palette per theme or one for all, roles that
-  follow other roles or keep their own value, and hue families. It opens as its
-  own session, is kept in this browser, saves as the whole project and closes
-  with Back to Stylos. Stylos itself edits exactly as before.
 - Initial repository structure: `docs/`, `figma/`, `skills/`, `tools/`.
 - First native Figma Variables snapshot stored at `figma/variables/exports/2026-02-22.json`.
 - Modular skill sources under `skills/src/`, one directory per skill.

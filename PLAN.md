@@ -539,6 +539,31 @@ role that follows another role or keeps its own value says so. The Changes view
 reads the difference between projects. Projects beyond one in the browser are
 step 2.
 
+**Step 2, first slice — the storage layer and browser projects, 2026-12-14.**
+Stated in the implementation session before it was built (`CLAUDE.md`, amendment
+of 2026-09-06):
+
+1. Step 2 lands in two slices: this one, the storage interface and projects in
+   the browser; the next, server projects with per-project history and published
+   address, and the move of the Stylos records into them.
+2. A kept project has a saved revision and a draft. The draft is kept on every
+   edit; Save records it as a new revision against the one it was opened at, and
+   the Changes view reads the difference from the last revision. The browser
+   keeps a project's last 50 revisions.
+3. The browser's projects live in IndexedDB. Where it is unavailable, projects
+   last until the page closes and the editor says so. The single project the
+   step 1 editor kept moves in on startup, with its unsaved edits as its draft.
+4. Stylos stays a built-in entry of the project list, with its own draft,
+   server workspace and Figma export. Duplicate copies what is open — Stylos
+   included — as a new, general project.
+5. The interface is the least that lets several projects be kept: a project
+   list, Save, Download, Duplicate and Delete. The project list proper, an empty
+   new project and revision browsing are step 5.
+
+The interface is `ProjectStore` in `apps/colors/src/storage.mjs` — list, open,
+create, keep a draft, save against a revision, history, a revision, remove — and
+the editor reaches kept projects only through it.
+
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
 and the storage layer have cut its ties to `tools/`, and until then the Stylos

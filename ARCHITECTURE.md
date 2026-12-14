@@ -259,8 +259,11 @@ the decision in full. *Step 1 built, 2026-12-14:* the editor holds a general
 `colors-project` document (`apps/colors/src/project.mjs`) — any number of themes,
 a themed or shared palette, roles bound to colours, roles or values, hue-family
 rules — and Stylos is read into it and written back in its own draft format, so
-everything above still holds for Stylos. A project file opens as its own browser
-session. Several projects, server storage and import are not yet built.
+everything above still holds for Stylos. A project file opens as its own
+session. *Step 2, first slice, 2026-12-14:* the editor reaches kept projects only
+through a storage interface (`apps/colors/src/storage.mjs`); the browser keeps
+several projects in IndexedDB, each with a draft and saved revisions, beside the
+built-in Stylos entry. Server projects and import are not yet built.
 
 ### 2.2 Components
 
