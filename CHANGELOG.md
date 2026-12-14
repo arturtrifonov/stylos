@@ -60,6 +60,13 @@ All notable changes to the Stylos Design System project (foundations, components
   Duplicate copies what is open, Stylos included, as a new project. A project
   opened by the previous build moves in with its unsaved edits. Stylos itself
   edits exactly as before.
+- **Colors keeps projects on the owner's server.** Signed in, server projects
+  appear in the project list beside the browser's, each with its draft on the
+  server, every saved revision and Publish, which serves the saved revision at
+  its own public address, `/projects/<id>.json`. Copy to server keeps a browser
+  project there. The Stylos working copy and publication move into the
+  server's `stylos` project; `/api/stylos` and `/stylos-colors.figma.json`
+  answer as before, so the Figma plugin is unchanged.
 - **Uploader.** A zone that takes files dropped on it or chosen in the picker,
   as a link inside its line or a button under it. It checks every file against
   `accept`, `maxSize` and `maxCount`, gives the product only the files that

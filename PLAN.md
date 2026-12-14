@@ -564,6 +564,32 @@ The interface is `ProjectStore` in `apps/colors/src/storage.mjs` — list, open,
 create, keep a draft, save against a revision, history, a revision, remove — and
 the editor reaches kept projects only through it.
 
+**Step 2, second slice — server projects, 2026-12-14. Step 2 is built.** Stated
+in the implementation session before it was built (`CLAUDE.md`, amendment of
+2026-09-06):
+
+1. A server project is what a browser project is — a saved revision and a draft
+   — and the draft is kept on the server too, so it follows the owner to any
+   device. The server keeps every revision. Data lives in
+   `data/projects/<id>/`: `project.json`, `history/` and `published.json`.
+2. Each project has its own public address, `/projects/<id>.json`, which
+   serves its published revision to anyone. Only a saved revision is published.
+3. The single-instance Stylos records move into the project `stylos` the first
+   time it is read; `working.json` and `published.json` stay in place as a
+   backup. `/api/stylos` and `/stylos-colors.figma.json` keep their formats and
+   read that project, every save of which is checked as a Stylos draft. Records
+   made against older tokens are not moved; they stay for review, and the
+   published transfer answers that it needs review, as it did before.
+4. The Stylos project cannot be deleted, and it is not in the client's list of
+   server projects: the built-in Stylos entry and its server workspace are it.
+5. Signed in, the client lists server projects beside the browser's, marked
+   `· server`, with Save and Publish; Copy to server keeps a browser project on
+   the server with its revision and draft.
+
+The server's project routes are its storage protocol, documented in
+`apps/colors-server/README.md`; `apps/colors/src/server-store.mjs` is the same
+`ProjectStore` over them.
+
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
 and the storage layer have cut its ties to `tools/`, and until then the Stylos
