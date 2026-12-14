@@ -1,8 +1,8 @@
 // Validate a complete editor draft through the same pipeline as a system build.
 // No writes: the result can be reviewed or passed to a separate authoring step.
 import { buildColorsSnapshot } from '../build-colors-data.mjs';
-import { MODES, importAssignments, importChanges, exportChanges, scaleRef, withDraftRoles, resolveRole } from '../../apps/colors/src/model.mjs';
-import { validateProjections, projectCoordinate } from '../../apps/colors/src/projection.mjs';
+import { MODES, importAssignments, importChanges, exportChanges, scaleRef, withDraftRoles, resolveRole } from './color-changes/model.mjs';
+import { validateProjections, projectCoordinate } from './color-changes/projection.mjs';
 import { loadCanonical } from './tokens.mjs';
 import { loadSpecialScale, validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
 import { verifyCanonical } from './verify.mjs';

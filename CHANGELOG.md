@@ -25,6 +25,12 @@ All notable changes to the Stylos Design System project (foundations, components
   Colors moves to its own repository after the second step of that work order.
   Nothing of it is built yet.
 
+- **`@stylos/ui` installs from git.** CI keeps the built package on the
+  `ui-package` branch, one added commit per change on master, so a project
+  outside this repository installs it pinned to a commit. Colors, moving to
+  `arturtrifonov/colors`, is the first; `colors:review` reads Colors drafts
+  through its own copy of the format.
+
 - Text Area takes Input Text's size scale: body text is 12/14/16/20/24 with the
   taller text line height, and the block padding is derived so that a one-line
   Text Area is exactly as tall as Input Text. The initial three-line height
