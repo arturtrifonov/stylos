@@ -38,4 +38,9 @@ test('a project source keeps the opened project beside the current one', () => {
   broken.roles['text/base'].bindings = { '*': { palette: 'nowhere/1' } }
   assert.throws(() => source.check(broken), /nowhere\/1/)
   assert.throws(() => projectSource({ format: 'colors-project', version: 1 }), /./)
+  const empty = { ...structuredClone(base), palette: { themed: true, groups: [], colors: {} }, roles: { 'text/x': { bindings: { '*': { value: '#000000' } } } }, rules: [] }
+  assert.throws(() => projectSource(empty), /at least one colour/, 'a valid project the editor cannot show is refused before it is kept')
+  assert.throws(() => source.open(empty), /at least one colour/)
+  const editedToEmpty = structuredClone(empty)
+  assert.throws(() => source.check(editedToEmpty), /at least one colour/, 'an edit cannot empty the palette either')
 })

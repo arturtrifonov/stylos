@@ -58,24 +58,32 @@ const slug = (/** @type {string} */ name) => name.toLowerCase().replace(/[^a-z0-
 
 /** Any Colors project. Its browser draft keeps the opened project beside the
  * current one, so changes survive a reload. */
+/** The editor edits a palette: a project with no colour is valid, but not editable here.
+ * @param {Project} project */
+function editable(project) {
+  assertValid(project)
+  if (!project.palette.groups.some(group => group.members.length)) throw new Error('A project needs at least one colour to edit.')
+  return project
+}
+
 /** @param {Project} base @returns {Source} */
 export function projectSource(base) {
-  assertValid(base)
+  editable(base)
   return {
     kind: 'project', name: base.name, base, storageKey: PROJECT_STORAGE, draftName: `${slug(base.name)}.colors.json`, snapshot: null,
-    check: project => { assertValid(project) },
+    check: project => { editable(project) },
     serialize: project => ({ base, project }),
     file: project => project,
-    restore: saved => assertValid(/** @type {{project: Project}} */ (saved).project),
-    open: data => /** @type {{format?: string}|null} */ (data)?.format === FORMAT ? assertValid(/** @type {Project} */ (data)) : null,
+    restore: saved => editable(/** @type {{project: Project}} */ (saved).project),
+    open: data => /** @type {{format?: string}|null} */ (data)?.format === FORMAT ? editable(/** @type {Project} */ (data)) : null,
   }
 }
 
-/** The project left open in this browser, if any. */
-/** @returns {Source|null} */
+/** The project left open in this browser, if any. Throws when one is kept but
+ * no longer opens, so the app can close it and say so.
+ * @returns {Source|null} */
 export function savedProjectSource() {
-  try {
-    const saved = /** @type {{base: Project}|null} */ (JSON.parse(localStorage.getItem(PROJECT_STORAGE) ?? 'null'))
-    return saved?.base ? projectSource(saved.base) : null
-  } catch { return null }
+  let saved = null
+  try { saved = /** @type {{base: Project}|null} */ (JSON.parse(localStorage.getItem(PROJECT_STORAGE) ?? 'null')) } catch { return null }
+  return saved ? projectSource(saved.base) : null
 }

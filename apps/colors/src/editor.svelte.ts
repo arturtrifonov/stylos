@@ -116,7 +116,8 @@ export class Editor {
   coordinateOf = (path: string, theme: string = this.theme) => coordinateOf(this.project, path, theme)
   colorChanged = (path: string, theme: string = this.theme) => this.colorOf(path, theme) !== this.baseColorOf(path, theme) ||
     JSON.stringify(this.coordinateOf(path, theme)) !== JSON.stringify(coordinateOf(this.base, path, theme))
-  groupOf = (path: string) => groupOf(this.project, path)?.id ?? ''
+  /** The id of a colour's group, or null; `''` is a valid id. */
+  groupOf = (path: string): string | null => groupOf(this.project, path)?.id ?? null
   membersOf = (group: string) => groupById(this.project, group)?.members ?? []
   isNewGroup = (group: string) => !groupById(this.base, group)
   resolve = (path: string, theme: string = this.theme) => resolveRole(this.project, path, theme, this.roleMap)

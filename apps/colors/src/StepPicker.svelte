@@ -10,7 +10,7 @@
   } = $props()
   // A role that follows another role or keeps its own value has no step yet.
   const path = $derived(value)
-  const hue = $derived(editor.groupOf(path) || editor.project.palette.groups[0].id)
+  const hue = $derived(editor.groupOf(path) ?? editor.project.palette.groups[0].id)
   const paths = $derived(editor.membersOf(hue))
 
   // A new hue keeps the step where it can, so changing hue keeps the tone.

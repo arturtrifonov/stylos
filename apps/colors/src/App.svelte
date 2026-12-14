@@ -21,12 +21,26 @@
     next.onProject = openProject
     return next
   }
-  let editor = $state.raw(start(untrack(() => savedProjectSource() ?? stylosSource(snapshot))))
+  /** A project kept in this browser that no longer opens must not lock Stylos out. */
+  function first() {
+    try {
+      const saved = savedProjectSource()
+      if (saved) return start(saved)
+    } catch (error) {
+      try { localStorage.removeItem(PROJECT_STORAGE) } catch { /* nothing kept */ }
+      const fallback = start(stylosSource(untrack(() => snapshot)))
+      fallback.notice = `The project kept in this browser could not be opened and was closed: ${(error as Error).message}`
+      return fallback
+    }
+    return start(stylosSource(untrack(() => snapshot)))
+  }
+  let editor = $state.raw(first())
   function openProject(project: Project) {
     try {
-      const source = projectSource(project)
+      // The session must open before it replaces the one kept in this browser.
+      const next = start(projectSource(project))
       try { localStorage.setItem(PROJECT_STORAGE, JSON.stringify({ base: project, project })) } catch { /* the session still opens */ }
-      editor = start(source)
+      editor = next
       editor.notice = `${project.name} opened. Its draft is kept in this browser; Save draft downloads it.`
     } catch (error) { editor.notice = `This project cannot be opened: ${(error as Error).message}` }
   }
