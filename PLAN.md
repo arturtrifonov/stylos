@@ -203,8 +203,9 @@ Figma a product swaps its own component into the slot. The expanded core has
 7 as a draft widget: Design Ops Studio draws its own drop zone. It is the zone
 only, without a file list; `has button` switches between a link inside the line
 and a Button under it, as in Figma; the component checks files against
-`accept`, `max size` and `max count` and shows its own error. Code only; the
-older Figma set is redrawn separately. The expanded core has 51 entries.
+`accept`, `max size` and `max count` and shows its own error. Its older Figma
+set was redrawn on current tokens in the same change. The expanded core has 51
+entries.
 
 *Amended 2026-09-07:* **Tooltip was built out of order**, ahead of the seven elements still open in wave 1 and the rest of wave 2 — the owner chose it explicitly. The table is a sequence rather than a gate, and nothing in it depends on the order being kept: the waves are grouped by what a screen needs next, not by what compiles after what. Wave 6's other two entries, Modal and Drawer, are untouched.
 

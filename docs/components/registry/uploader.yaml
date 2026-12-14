@@ -148,7 +148,14 @@ limitations:
   - "Checking reads the file's type as the browser reports it and its extension; it does not open the file. A server must still check what it receives."
   - "No size run: one size, on the scale of Input Text medium."
 figma_notes:
-  - "The Figma set is an older drawing, on legacy variables, with Static, Hover, Active, Drag Hover and Disabled states and no error. The web draws hover, pressing and drag-over itself, adds the error, and uses the current tokens. Its line is split around the link (Drag and drop or · choose files · to upload); the web keeps one drop text before the link."
+  - "Redrawn 2026-12-13 on current variables, text styles, Icon and Button Outline, as one set with the contract's names. state has drawing values the browser decides on the web: hover and active exist only without a button, where the zone itself opens the picker, and drag over is drawn for both. validation error is drawn with the default state."
+  - "has button is a variant in Figma, not a boolean: it swaps the link in the line for a Button under it, and a boolean can only show or hide layers together. The Button is an exposed instance, so its label is set from the Uploader instance."
+  - "The browse link is drawn as text in text/emphasis/medium, text/primary and underlined, as the web draws it: the zone is the control, not a separate Link. error text is its own layer, shown in place of the description in the error variants."
+  - "The line's text is one property for both forms, so a with-button instance usually rewrites drop text, such as Drag and drop files here."
+figma:
+  file_key: "WUc07ZBtjRvypXtsOlbVut"
+  node_id: "873:144513"
+  last_verified: "2026-12-13"
 children:
   - "Button"
   - "Icon"
@@ -161,7 +168,7 @@ parents:
   - "Modal"
   - "Drawer"
   - "Side Panel Menu"
-notes: "Contract written 2026-12-13 for issue #104, from Design Ops Studio, which drew its own zone. Owner decisions the same day: Uploader is the zone only, without a file list; has button switches between the link inside the line and a Button under it, as in Figma; the component checks files against accept, max size and max count and shows its own error; code only, Figma is redrawn separately."
+notes: "Contract written 2026-12-13 for issue #104, from Design Ops Studio, which drew its own zone. Owner decisions the same day: Uploader is the zone only, without a file list; has button switches between the link inside the line and a Button under it, as in Figma; the component checks files against accept, max size and max count and shows its own error; code only, Figma is redrawn separately. Amended the same day at the owner's request: the Figma set was redrawn on current tokens in the same change."
 import:
   batch: 2
   ready: false
