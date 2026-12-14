@@ -83,6 +83,10 @@ All notable changes to the Stylos Design System project (foundations, components
 - Alert Popup Timer's action takes a state: `undoButtonState="disabled"` holds
   it until it can mean something, such as an Abort that waits a few seconds so
   it is not pressed by mistake. Default is unchanged. (#106)
+- **Colors recognises a token export (spike).** `npm run colors:import-report`
+  reads Figma's native variable export or plain DTCG and reports the palette,
+  themes, ramps, roles, states and per-hue role families it finds. Run on Stylos,
+  it finds the special scale's eleven lines by itself. Not yet part of the editor.
 - **Colors assigns roles and sets the special scale.** A semantic role can move
   to any palette step, separately in light and dark. The eleven lines of the
   special scale are editable, and every hue follows them at once. Both travel in
