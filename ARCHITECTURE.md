@@ -267,7 +267,12 @@ built-in Stylos entry. *Step 2, second slice:* the owner's server keeps
 projects the same way, each with every revision and its own public address
 (`/projects/<id>.json`); the Stylos records live in its `stylos` project behind
 the unchanged `/api/stylos` and `/stylos-colors.figma.json`. Import is not yet
-built.
+built. *Moving out, 2026-12-14:* Colors and its plugin move to
+`arturtrifonov/colors` (`PLAN.md` §4.4, how the move is made). What stays here
+is the Stylos side of the contract: the snapshot at `/colors/stylos.json`, the
+`@stylos/ui` package on the `ui-package` branch that Colors installs from git,
+and `colors:review`, which reads a Colors draft through its own copy of the
+format in `tools/lib/color-changes/`.
 
 ### 2.2 Components
 

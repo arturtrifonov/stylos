@@ -608,6 +608,32 @@ Steps 3–6 are built there. Before the move, settle how Colors consumes
 `@stylos/ui`, which is private and unpublished: a published package (for
 instance GitHub Packages), a git dependency, or a temporary copy (§6).
 
+**How the move is made — owner decisions, 2026-12-14.** Three answer the
+questions the move left open; the last two were stated in the implementation
+session before they were built (`CLAUDE.md`, amendment of 2026-09-06):
+
+1. **Colors consumes `@stylos/ui` as a git dependency.** CI builds the package
+   on every master push and commits it, as a package root, to the branch
+   `ui-package` (`tools/package-ui-branch.mjs`); commits there are added, never
+   rewritten, so Colors pins one by its hash and updates by moving the pin.
+2. **The repository is `arturtrifonov/colors`, public**, like this one, with
+   the history of the paths it takes.
+3. **Stylos publishes its snapshot and Colors reads it.** The snapshot stays at
+   `https://stylos.arturtrifonov.com/colors/stylos.json`, built from `tokens/`
+   by `tools/build-colors-data.mjs` here; it is Stylos's contract with Colors.
+   Colors fetches it when it is built, so neither the editor nor its server
+   depends on this site being up while they run.
+4. **Stylos keeps its own reader of the `stylos-color-changes` format.**
+   `colors:review` stays here and reads a Colors draft through
+   `tools/lib/color-changes/`, copied from Colors with the Huetone colour math
+   it needs, so this repository does not depend on Colors; the format is
+   versioned, so a change to it shows in both.
+5. **The move is three changes:** this repository is prepared (the package
+   branch, the reader); `arturtrifonov/colors` is made from the moved paths
+   and deployed from there; then the moved paths, their scripts, tests and CI
+   steps, and the editor bundle under `build/colors/` leave this repository,
+   which keeps building the snapshot at the same address.
+
 ## 5. Schedule
 
 At 5–10 h/week, from 2026-09-06:
@@ -638,7 +664,7 @@ Do **not** pull: the consumer skill or `registry.json` — requirement 2 of the 
 | Evidence for WCAG 2.2 AA across complete pages and processes | component evidence in Stage 5; full-interface assessment of the Stage 6 proof, combining automated checks and human evaluation |
 | Component-specific token depth | provisional "none" (SPEC 0007 §9) until a component needs one |
 | Licence, and the distribution channel that depends on it | alpha |
-| How standalone Colors consumes `@stylos/ui` once it has its own repository | owner, before the move after step 2 of the standalone Colors work order (§4.4); 2026-11-25: the owner decided the move itself |
+| How standalone Colors consumes `@stylos/ui` once it has its own repository | answered 2026-12-14 by the owner: a git dependency on the `ui-package` branch (§4.4, how the move is made) |
 
 **The guideline set is a list of open questions with a file each.** SPEC 0013 created `docs/behavior/`, `docs/patterns/` and `docs/content/` complete and empty, plus nine more foundations; every file marked *Yet to fill* is something the system has not decided. They are not listed one by one here — the directory indexes are the list, and `npm run validate:rules` counts them. Filling one is per-topic work, scheduled when a component or a screen needs the answer, and the migration of the eight written foundations to the rule grammar is sequenced in that spec's §7.
 
