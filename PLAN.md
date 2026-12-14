@@ -491,6 +491,35 @@ A theme exported without its library names the missing collection and asks for
 its export. The Stylos sample needs no separate real export: its format is the
 one `tokens:import` already reads from real Stylos exports.
 
+**Step 1, first slice — the project document, 2026-12-14.** Stated in the
+implementation session before it was built (`CLAUDE.md`, amendment of
+2026-09-06): the general model is a versioned document, `colors-project`
+version 1, in `apps/colors/src/project.mjs`.
+
+1. A project is a complete document: an ordered list of themes, a palette,
+   roles and rules. Changes are the difference between two projects, the one
+   opened and the current one; the general model has no fingerprint.
+2. A palette is either themed (a value per theme) or shared by every theme (one
+   value, keyed `*`). A colour holds its HEX values, alpha, LCH coordinates per
+   theme and a description. Groups are ramps, with their steps in explicit order
+   and any step names, or loose colours; a ramp may be an alpha ramp or a variant
+   of another.
+3. A role binds, per theme or `*` for all, to a palette colour, another role or
+   its own value, and carries opacity per theme, a preview kind and a
+   description.
+4. A `hue-family` rule is the general form of the special scale: lines with
+   `{hue}`, a target per theme, excluded groups. Its roles are derived, never
+   stored.
+5. Only broken references and malformed values are errors; ramps with different
+   steps are a warning.
+
+Stylos reads in through `stylos-project.mjs`, which also writes the
+`stylos-color-changes` draft back, so the server, `colors:review` and the plugin
+keep their formats until step 2; Stylos's own invariants (two themes, every
+source token kept, FND-COLOR-08) stay checked there. Every Stylos role resolves
+to the same colour, opacity and step through both models. Next slices: the
+editor's state on the project, then the interface for any number of themes.
+
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
 and the storage layer have cut its ties to `tools/`, and until then the Stylos
