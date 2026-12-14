@@ -517,8 +517,16 @@ Stylos reads in through `stylos-project.mjs`, which also writes the
 `stylos-color-changes` draft back, so the server, `colors:review` and the plugin
 keep their formats until step 2; Stylos's own invariants (two themes, every
 source token kept, FND-COLOR-08) stay checked there. Every Stylos role resolves
-to the same colour, opacity and step through both models. Next slices: the
-editor's state on the project, then the interface for any number of themes.
+to the same colour, opacity and step through both models.
+
+**Step 1, second slice — the editor on the project, 2026-12-14.** The editor's
+state and history hold the project; every edit is a project edit
+(`session.mjs` keeps a change moved back to its base form from counting as a
+change), and the components read the project rather than the snapshot. Stylos's
+draft format is read and written only at the edges — browser storage, draft
+files, the server and the Figma transfers — and every state is checked as a
+Stylos draft before it enters history. Behaviour is unchanged; the interface
+still shows two themes. Next slice: the interface for any number of themes.
 
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
