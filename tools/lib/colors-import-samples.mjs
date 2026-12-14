@@ -5,8 +5,9 @@
 // The three generic samples are synthetic. Their layouts follow widespread
 // ways of building a palette, not any one product, and every value is
 // generated from OKLCH here. `stylos` is the real Stylos token set, written by
-// Colors' own native export, which reproduces Figma's syntax but names modes
-// after collections; a real Figma export of Stylos / Styles is still owed.
+// Colors' own native export, which reproduces the Figma export format that
+// `tokens:import` reads from real Stylos exports, palette modes named after
+// their collections as real Figma exports name them.
 
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

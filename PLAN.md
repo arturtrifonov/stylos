@@ -488,7 +488,8 @@ of the repository):
 - Every role carried a `$description`. The project model keeps descriptions.
 
 A theme exported without its library names the missing collection and asks for
-its export. Still owed: a real export of Stylos / Styles itself before step 3.
+its export. The Stylos sample needs no separate real export: its format is the
+one `tokens:import` already reads from real Stylos exports.
 
 **Its own repository, after step 2 — owner decision, 2026-11-25.** Colors
 leaves this repository once steps 1 and 2 are merged: by then the general model
