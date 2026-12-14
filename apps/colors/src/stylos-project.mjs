@@ -94,6 +94,25 @@ export function projectFromStylosState(snapshot, palette, coordinates, assignmen
 export function stylosStateFromProject(snapshot, project) {
   const ids = project.themes.map(theme => theme.id)
   if (!project.palette.themed || ids.length !== 2 || !MODES.every(mode => ids.includes(mode))) throw new Error('A Stylos project has a light and a dark palette.')
+  // The draft format records values, coordinates and bindings. Anything else a
+  // project can change would be dropped on export, so it is refused instead.
+  for (const [path, color] of Object.entries(project.palette.colors)) {
+    if ((color.alpha ?? 1) !== 1) throw new Error(`A Stylos palette colour is opaque: ${path}.`)
+    if (color.description) throw new Error(`A Stylos draft records no colour descriptions: ${path}.`)
+  }
+  const sourceRoles = new Map(snapshot.roles.filter(item => !item.generated).map(role => [role.path, role]))
+  for (const [path, role] of Object.entries(project.roles)) {
+    const source = sourceRoles.get(path)
+    if (!source) throw new Error(`A Stylos draft cannot add a role: ${path}.`)
+    for (const mode of MODES) if ((role.opacity?.[mode] ?? 1) !== source.alpha[mode]) throw new Error(`A Stylos draft cannot change a role's opacity: ${path} (${mode}).`)
+    if (role.description || (role.kind ?? null) !== kindOf(path)) throw new Error(`A Stylos draft records no role descriptions or kinds: ${path}.`)
+  }
+  const rules = project.rules.filter(item => item.id === SPECIAL)
+  const scale = /** @type {{exclude:string[], roles:Record<string,Record<string,string>>}} */ (snapshot.specialScale)
+  if (project.rules.length !== 1 || rules.length !== 1 || rules[0].type !== 'hue-family') throw new Error('A Stylos project has exactly its special scale as a rule.')
+  if (JSON.stringify([...rules[0].exclude].sort()) !== JSON.stringify([...scale.exclude].sort())) throw new Error('A Stylos draft cannot change which hues the special scale excludes.')
+  const templates = Object.keys(rules[0].lines)
+  if (templates.length !== Object.keys(scale.roles).length || templates.some(template => !scale.roles[template])) throw new Error('A Stylos draft cannot add or remove special scale lines.')
   /** @type {StylosPalette} */
   const palette = {}
   /** @type {StylosCoordinates} */

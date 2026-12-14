@@ -92,6 +92,38 @@ test('Stylos invariants stay enforced by the adapter', () => {
   assert.throws(() => stylosChangesFromProject(snapshot, literal), /palette step in Stylos/)
 })
 
+test('a Stylos draft refuses what it cannot record instead of dropping it', () => {
+  const edit = change => { const project = structuredClone(stylos); change(project); return project }
+  const cases = [
+    [p => { p.roles['text/base'].opacity = { light: 0.2, dark: 1 } }, /opacity/],
+    [p => { p.palette.colors['slate/50'].alpha = 0.5 }, /opaque/],
+    [p => { p.roles['text/new'] = { bindings: { '*': { palette: 'slate/50' } } } }, /add a role/],
+    [p => { delete p.rules[0].lines['text/special/{hue}'] }, /special scale lines/],
+    [p => { p.rules[0].exclude.push('slate') }, /excludes/],
+    [p => { p.roles['text/base'].description = 'Body text.' }, /descriptions or kinds/],
+    [p => { p.roles['text/base'].kind = 'surface' }, /descriptions or kinds/],
+    [p => { p.palette.colors['slate/50'].description = 'Page.' }, /colour descriptions/],
+  ]
+  for (const [change, message] of cases) assert.throws(() => stylosChangesFromProject(snapshot, edit(change)), message)
+
+})
+
+test('every modelled property is a change, including removals', () => {
+  const edit = change => { const project = structuredClone(stylos); change(project); return project }
+  const removedLine = diffProjects(stylos, edit(p => { delete p.rules[0].lines['text/special/{hue}'] }))
+  assert(removedLine.some(c => c.type === 'rule' && c.template === 'text/special/{hue}' && c.after === null))
+  const opacity = diffProjects(stylos, edit(p => { p.roles['text/base'].opacity = { light: 0.2, dark: 0.3 } }))
+  assert(opacity.some(c => c.type === 'property' && c.of === 'role' && c.property === 'opacity'))
+  const alpha = diffProjects(stylos, edit(p => { p.palette.colors['slate/50'].alpha = 0.5 }))
+  assert(alpha.some(c => c.type === 'property' && c.of === 'color' && c.property === 'alpha'))
+  const theme = diffProjects(stylos, edit(p => { p.themes[1].name = 'Night' }))
+  assert(theme.some(c => c.type === 'property' && c.of === 'theme' && c.id === 'dark' && c.after === 'Night'))
+  const order = diffProjects(stylos, edit(p => { p.palette.groups[0].members.reverse() }))
+  assert(order.some(c => c.type === 'property' && c.of === 'group' && c.property === 'members'))
+  const exclude = diffProjects(stylos, edit(p => { p.rules[0].exclude.push('slate') }))
+  assert(exclude.some(c => c.type === 'property' && c.of === 'rule' && c.property === 'exclude'))
+})
+
 test('changes are the difference between two projects', () => {
   let project = setColor(stylos, 'slate/50', 'light', '#f0f0f0')
   project = bindRole(project, 'text/base', 'light', { palette: 'slate/800' })

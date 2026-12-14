@@ -247,46 +247,69 @@ export function removeColors(project, paths) {
   return next
 }
 
-// Changes are the difference between two projects, not a patch format.
+// Changes are the difference between two projects, not a patch format. Every
+// modelled property counts: an edit that changes no HEX value or binding, such
+// as an opacity, is still a change.
 
 /** @typedef {{type:'color', path:string, key:string, before:string|null, after:string|null}|
  *   {type:'coordinate', path:string, key:string}|
  *   {type:'role', path:string, theme:string, before:Binding|null, after:Binding|null}|
  *   {type:'rule', rule:string, template:string, theme:string, before:string|null, after:string|null}|
- *   {type:'group', id:string, change:'added'|'removed'}} Change */
+ *   {type:'group', id:string, change:'added'|'removed'}|
+ *   {type:'property', of:'project'|'theme'|'group'|'color'|'role'|'rule', id:string, property:string, before:unknown, after:unknown}} Change */
 
-const sameBinding = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+const json = value => JSON.stringify(value ?? null)
+const union = (a, b) => new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])
+const byId = list => Object.fromEntries((list ?? []).map(item => [item.id, item]))
 
 /** @param {Project} base @param {Project} next @returns {Change[]} */
 export function diffProjects(base, next) {
   /** @type {Change[]} */
   const changes = []
-  const baseGroups = new Set(base.palette.groups.map(group => group.id))
-  const nextGroups = new Set(next.palette.groups.map(group => group.id))
-  for (const id of nextGroups) if (!baseGroups.has(id)) changes.push({ type: 'group', id, change: 'added' })
-  for (const id of baseGroups) if (!nextGroups.has(id)) changes.push({ type: 'group', id, change: 'removed' })
-  for (const path of new Set([...Object.keys(base.palette.colors), ...Object.keys(next.palette.colors)])) {
+  /** Report every property of two records but the ones handled in detail. */
+  const properties = (of, id, a, b, skip = []) => {
+    for (const property of union(a, b)) {
+      if (skip.includes(property) || json(a?.[property]) === json(b?.[property])) continue
+      changes.push({ type: 'property', of, id, property, before: a?.[property] ?? null, after: b?.[property] ?? null })
+    }
+  }
+  properties('project', '', { name: base.name, themed: base.palette.themed }, { name: next.name, themed: next.palette.themed })
+  const baseThemes = byId(base.themes), nextThemes = byId(next.themes)
+  properties('project', '', { themes: base.themes.map(t => t.id) }, { themes: next.themes.map(t => t.id) })
+  for (const id of union(baseThemes, nextThemes)) properties('theme', id, baseThemes[id], nextThemes[id], ['id'])
+
+  const baseGroups = byId(base.palette.groups), nextGroups = byId(next.palette.groups)
+  for (const id of union(baseGroups, nextGroups)) {
+    if (!baseGroups[id]) changes.push({ type: 'group', id, change: 'added' })
+    else if (!nextGroups[id]) changes.push({ type: 'group', id, change: 'removed' })
+    else properties('group', id, baseGroups[id], nextGroups[id], ['id'])
+  }
+  for (const path of union(base.palette.colors, next.palette.colors)) {
     const before = base.palette.colors[path], after = next.palette.colors[path]
-    for (const key of new Set([...Object.keys(before?.values ?? {}), ...Object.keys(after?.values ?? {})])) {
+    for (const key of union(before?.values, after?.values)) {
       const a = before?.values[key] ?? null, b = after?.values[key] ?? null
       if (a !== b) changes.push({ type: 'color', path, key, before: a, after: b })
     }
-    for (const key of new Set([...Object.keys(before?.coordinates ?? {}), ...Object.keys(after?.coordinates ?? {})])) {
-      if (JSON.stringify(before?.coordinates?.[key] ?? null) !== JSON.stringify(after?.coordinates?.[key] ?? null)) changes.push({ type: 'coordinate', path, key })
+    for (const key of union(before?.coordinates, after?.coordinates)) {
+      if (json(before?.coordinates?.[key]) !== json(after?.coordinates?.[key])) changes.push({ type: 'coordinate', path, key })
     }
+    if (before && after) properties('color', path, before, after, ['values', 'coordinates'])
   }
-  for (const path of new Set([...Object.keys(base.roles), ...Object.keys(next.roles)])) {
-    const before = base.roles[path]?.bindings ?? {}, after = next.roles[path]?.bindings ?? {}
-    for (const theme of new Set([...Object.keys(before), ...Object.keys(after)])) {
-      if (!sameBinding(before[theme], after[theme])) changes.push({ type: 'role', path, theme, before: before[theme] ?? null, after: after[theme] ?? null })
+  for (const path of union(base.roles, next.roles)) {
+    const before = base.roles[path], after = next.roles[path]
+    for (const theme of union(before?.bindings, after?.bindings)) {
+      if (json(before?.bindings[theme]) !== json(after?.bindings[theme])) changes.push({ type: 'role', path, theme, before: before?.bindings[theme] ?? null, after: after?.bindings[theme] ?? null })
     }
+    properties('role', path, before ?? {}, after ?? {}, ['bindings'])
   }
-  for (const rule of next.rules) {
-    const baseRule = base.rules.find(item => item.id === rule.id)
-    for (const [template, targets] of Object.entries(rule.lines)) for (const [theme, target] of Object.entries(targets)) {
-      const before = baseRule?.lines[template]?.[theme] ?? null
-      if (before !== target) changes.push({ type: 'rule', rule: rule.id, template, theme, before, after: target })
+  const baseRules = byId(base.rules), nextRules = byId(next.rules)
+  for (const id of union(baseRules, nextRules)) {
+    const before = baseRules[id], after = nextRules[id]
+    for (const template of union(before?.lines, after?.lines)) for (const theme of union(before?.lines?.[template], after?.lines?.[template])) {
+      const a = before?.lines?.[template]?.[theme] ?? null, b = after?.lines?.[template]?.[theme] ?? null
+      if (a !== b) changes.push({ type: 'rule', rule: id, template, theme, before: a, after: b })
     }
+    properties('rule', id, before ?? {}, after ?? {}, ['id', 'lines'])
   }
   return changes
 }
