@@ -253,6 +253,13 @@ records the documentation and DOM audit, fixes and outstanding release checks.
 **Divider** joined the starting set as a draft on 2026-12-13 (issue #99): a
 native `<hr>` in `border/secondary`, horizontal by default, vertical inside a
 flex row, with no margin or inset of its own.
+**Uploader** joined the same day as a draft (issue #104): a native file input
+in a drop zone. Without `hasButton` the zone is the input's label; with it, a
+small outline Button opens the picker. Dropped and chosen files pass the same
+`checkFiles` rules — `accept`, `maxSize` in bytes, `maxCount` — and the input
+keeps only the accepted files, so `onchange` reads them from
+`event.currentTarget.files` and a form submits them. A rejection shows its
+reason in place of the description. The zone does not list files.
 
 Import components from `@stylos/ui` and the usual tokens/fonts. Each has an
 independent CSS export, for example `@stylos/ui/css/text-area.css`. Generated

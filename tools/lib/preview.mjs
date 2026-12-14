@@ -120,6 +120,8 @@ export function sampleHtml(entry, props = {}) {
         // Native attributes are written by the button branch below.
       } else if (entry.id === "Button Inner" && ["id", "description ids"].includes(name)) {
         // Native attributes are written by the local-action button below.
+      } else if (entry.id === "Uploader" && ["accept", "id", "name", "form"].includes(name)) {
+        // Native file-input attributes are written by the Uploader branch below.
       } else if (entry.id === "Mark" && name === "view box") {
         // The view box is written on the svg by the Mark branch below.
       } else if (entry.id === "Link" && name === "href") {
@@ -169,6 +171,23 @@ export function sampleHtml(entry, props = {}) {
     return `<tr class="stylos-table-row ${cls}"${attr}>${cells}</tr>`;
   }
 
+  if (entry.id === "Uploader") {
+    const text = (name, fallback) => esc(props[name] ?? fallback);
+    const disabled = props.state === "disabled";
+    const error = props.validation === "error" && props["error text"];
+    const message = error ? props["error text"] : props["description text"] ?? "PNG, JPEG, WebP or GIF";
+    const withButton = props["has button"] === true;
+    const iconHtml = props["has icon"] === false ? "" : sampleHtml({ id: "Icon", api: [{ name: "name", kind: "string" }] }, { name: "attach_file" });
+    const input = `<input class="stylos-uploader-input" type="file"${props.accept ? ` accept="${esc(props.accept)}"` : ""}${props["max count"] === 1 ? "" : " multiple"}${disabled ? " disabled" : ""}${withButton ? ' tabindex="-1" aria-hidden="true"' : ""}>`;
+    const line = `<span class="stylos-uploader-line">${text("drop text", "Drag and drop or")}${withButton ? "" : ` <span class="stylos-uploader-browse">${text("browse text", "choose files")}</span>`}</span>`;
+    const body = `${input}${iconHtml}<span class="stylos-uploader-text">${line}${message ? `<span class="stylos-uploader-message" data-invalid="${Boolean(error)}">${esc(message)}</span>` : ""}</span>`;
+    const zone = `data-has-button="${withButton}" data-invalid="${Boolean(error)}" data-drag-over="false"`;
+    if (!withButton) return `<label class="${cls}"${attr} ${zone}>${body}</label>`;
+    const args = { "label text": props["browse text"] ?? "choose files", variant: "outline", tone: "base", size: "small", state: disabled ? "disabled" : "default", type: "button" };
+    const api = Object.entries(args).map(([name, value]) => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value }] }));
+    const button = sampleHtml({ id: "Button", api }, args);
+    return `<div class="${cls}"${attr} ${zone} role="group">${body}${button}</div>`;
+  }
   if (entry.id === "Mark") {
     // A product drawing in the icon footprint; the sample shape stands in for
     // whatever the consumer draws.
