@@ -51,7 +51,11 @@ import { assertValid } from './project.mjs'
  * @property {(table: 'projects'|'revisions', key: string, value: unknown) => Promise<void>} put
  * @property {(table: 'projects'|'revisions', key: string) => Promise<void>} delete
  * @property {(table: 'projects'|'revisions') => Promise<any[]>} all
+ * @property {(key: string, change: (current: ProjectRecord|undefined) => Commit) => Promise<ProjectRecord>} commit
+ *   Reads a project, decides what to write and writes it in one transaction, so
+ *   no other write lands in between. `change` runs synchronously; its throw writes nothing.
  */
+/** @typedef {{record: ProjectRecord, revision?: object}} Commit A project and, when it is a new revision, that revision's entry. */
 
 /** How many revisions the browser keeps for each project. */
 export const BROWSER_HISTORY = 50
@@ -78,12 +82,11 @@ export function createBrowserStore(kv, { label = 'This browser', lasting = true 
   }
   /** Newest first. @param {string} key */
   const revisionsOf = async key => (await kv.all('revisions')).filter(item => item.id === key).sort((a, b) => b.sequence - a.sequence)
-  /** @param {ProjectRecord} next */
-  async function remember(next) {
-    await kv.put('revisions', `${next.id}/${next.revision}`, { id: next.id, revision: next.revision, sequence: next.sequence, updatedAt: next.updatedAt, name: next.name, project: next.saved })
-    await kv.put('projects', next.id, next)
-    const old = (await revisionsOf(next.id)).slice(BROWSER_HISTORY)
-    for (const item of old) await kv.delete('revisions', `${item.id}/${item.revision}`)
+  /** A record that is a new revision, with that revision's history entry. @param {ProjectRecord} next @returns {Commit} */
+  const revised = next => ({ record: next, revision: { id: next.id, revision: next.revision, sequence: next.sequence, updatedAt: next.updatedAt, name: next.name, project: next.saved } })
+  /** History beyond the limit goes; a failure here loses nothing that matters. @param {string} key */
+  async function prune(key) {
+    for (const item of (await revisionsOf(key)).slice(BROWSER_HISTORY)) await kv.delete('revisions', `${item.id}/${item.revision}`)
   }
   return {
     label, lasting,
@@ -96,21 +99,27 @@ export function createBrowserStore(kv, { label = 'This browser', lasting = true 
       const saved = checked(project)
       /** @type {ProjectRecord} */
       const next = { id: id(), name: saved.name, revision: id(), updatedAt: now(), sequence: 1, saved, draft: draft ? checked(draft) : null }
-      await remember(next)
-      return structuredClone(next)
+      return kv.commit(next.id, current => {
+        if (current) throw new Error('A project with this identifier is already kept.')
+        return revised(next)
+      })
     },
     async keepDraft(key, draft) {
-      const current = await record(key)
-      await kv.put('projects', key, { ...current, draft: draft ? structuredClone(draft) : null })
+      const kept = draft ? structuredClone(draft) : null
+      await kv.commit(key, current => {
+        if (!current) throw new Error('This project is no longer kept here.')
+        return { record: { ...current, draft: kept } }
+      })
     },
     async save(key, project, expected) {
-      const current = await record(key)
-      if (current.revision !== expected) throw new StoreConflict('This project was saved elsewhere since it was opened. Open it again before saving.')
       const saved = checked(project)
-      /** @type {ProjectRecord} */
-      const next = { ...current, name: saved.name, revision: id(), updatedAt: now(), sequence: current.sequence + 1, saved, draft: null }
-      await remember(next)
-      return structuredClone(next)
+      const next = await kv.commit(key, current => {
+        if (!current) throw new Error('This project is no longer kept here.')
+        if (current.revision !== expected) throw new StoreConflict('This project was saved elsewhere since it was opened. Open it again before saving.')
+        return revised({ ...current, name: saved.name, revision: id(), updatedAt: now(), sequence: current.sequence + 1, saved, draft: null })
+      })
+      await prune(key)
+      return next
     },
     async history(key) {
       return (await revisionsOf(key)).map(({ revision, sequence, updatedAt, name }) => ({ revision, sequence, updatedAt, name }))
@@ -137,6 +146,13 @@ export function memoryKeyValue() {
     put: async (table, key, value) => { tables[table].set(key, structuredClone(value)) },
     delete: async (table, key) => { tables[table].delete(key) },
     all: async table => [...tables[table].values()].map(value => structuredClone(value)),
+    // Nothing awaits between the read and the writes, so nothing else runs between them.
+    commit: async (key, change) => {
+      const { record, revision } = change(structuredClone(/** @type {any} */ (tables.projects.get(key))))
+      if (revision) tables.revisions.set(`${record.id}/${/** @type {any} */ (revision).revision}`, structuredClone(revision))
+      tables.projects.set(key, structuredClone(record))
+      return structuredClone(record)
+    },
   }
 }
 
@@ -165,6 +181,24 @@ export function indexedDbKeyValue(name = 'colors') {
         put: async (table, key, value) => { await run(table, 'readwrite', store => store.put(value, key)) },
         delete: async (table, key) => { await run(table, 'readwrite', store => store.delete(key)) },
         all: (table) => run(table, 'readonly', store => store.getAll()),
+        commit: (key, change) => new Promise((done, fail) => {
+          const transaction = db.transaction(['projects', 'revisions'], 'readwrite')
+          /** @type {unknown} */
+          let refused = null
+          /** @type {ProjectRecord|null} */
+          let written = null
+          const read = transaction.objectStore('projects').get(key)
+          read.onsuccess = () => {
+            try {
+              const { record, revision } = change(read.result)
+              if (revision) transaction.objectStore('revisions').put(revision, `${record.id}/${/** @type {any} */ (revision).revision}`)
+              transaction.objectStore('projects').put(record, key)
+              written = record
+            } catch (error) { refused = error; transaction.abort() }
+          }
+          transaction.oncomplete = () => done(structuredClone(/** @type {ProjectRecord} */ (written)))
+          transaction.onabort = () => fail(refused ?? transaction.error ?? new Error('Browser storage refused the write.'))
+        }),
       })
     }
   })

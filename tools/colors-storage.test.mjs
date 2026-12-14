@@ -78,3 +78,19 @@ test('the single project of step 1 moves into the store with its unsaved edits',
   assert.equal(await migrateSingleProject(store, storage(broken)), null)
   assert.equal(broken.has('colors.project.v1'), false, 'an unreadable one is dropped, as step 1 did')
 })
+
+test('saves and drafts racing each other cannot both win', async () => {
+  const store = createBrowserStore(memoryKeyValue())
+  const record = await store.create(project('Race'))
+  const one = setColor(record.saved, 'gray/1', SHARED, '#111111')
+  const two = setColor(record.saved, 'gray/1', SHARED, '#222222')
+  const results = await Promise.allSettled([store.save(record.id, one, record.revision), store.save(record.id, two, record.revision)])
+  assert.deepEqual(results.map(result => result.status).sort(), ['fulfilled', 'rejected'], 'one save wins and the other is told')
+  assert.ok(results.some(result => result.status === 'rejected' && result.reason instanceof StoreConflict))
+  assert.deepEqual((await store.history(record.id)).map(item => item.sequence), [2, 1])
+
+  const current = await store.open(record.id)
+  const draft = setColor(current.saved, 'gray/2', SHARED, '#333333')
+  const [, saved] = await Promise.all([store.keepDraft(record.id, draft), store.save(record.id, draft, current.revision)])
+  assert.equal((await store.open(record.id)).revision, saved.revision, 'a draft written beside a save never brings back the older revision')
+})

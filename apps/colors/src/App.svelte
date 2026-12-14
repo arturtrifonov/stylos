@@ -78,10 +78,13 @@
     const record = editor.source.record
     if (!record) return
     await settle()
-    const saved = await store.save(record.id, editor.project, record.revision)
+    const project = editor.project
+    const saved = await store.save(record.id, project, record.revision)
     await refresh()
-    openRecord(saved, editor)
-    editor.notice = `${saved.name} saved as a new revision.`
+    // Edits made while the save was under way stay as the new revision's draft.
+    const later = editor.project
+    openRecord(later === project ? saved : { ...saved, draft: later }, editor)
+    editor.notice = `${saved.name} saved as a new revision.${later === project ? '' : ' Edits made since are kept as its draft.'}`
   })
   function duplicate() {
     const copy = structuredClone(editor.project)
