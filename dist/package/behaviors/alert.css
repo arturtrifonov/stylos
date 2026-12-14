@@ -1,0 +1,61 @@
+@import "./surface.css";
+@import "../components/button/button.css";
+@import "../components/button-inner/button-inner.css";
+
+.stylos-alert {
+  --_stylos-alert-padding: var(--stylos-dimension-gap-g-2_500);
+  --_stylos-alert-gap: var(--stylos-dimension-gap-g-2_500);
+  --_stylos-alert-icon: var(--stylos-dimension-size-s-3_000);
+  --_stylos-alert-stack: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-alert-font: var(--stylos-font-size-0_750);
+  --_stylos-alert-line: var(--stylos-font-line-height-text-0_750);
+  box-sizing: border-box;
+  align-items: flex-start;
+  gap: var(--_stylos-alert-gap);
+  min-width: 0;
+  padding: var(--_stylos-alert-padding);
+  border: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary);
+  border-radius: var(--stylos-radius-large);
+  background: var(--stylos-color-background-base);
+  color: var(--stylos-color-text-base);
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-base);
+  font-size: var(--_stylos-alert-font);
+  line-height: var(--_stylos-alert-line);
+}
+.stylos-alert:not([hidden], [data-is-open="false"]) { display: flex; }
+/* A closed alert stays in the DOM, empty, so its announcer exists before the
+ * alert opens: text inserted into a present live region is announced, a region
+ * that appears already filled is not (verification/orca-2026-11-03.md). Static
+ * HTML, which announces nothing, closes with hidden. */
+.stylos-alert[data-is-open="false"],
+.stylos-alert-announcer {
+  position: absolute;
+  width: var(--stylos-border-width-normal);
+  height: var(--stylos-border-width-normal);
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+/* The spoken copy of the heading and content (AlertAnnouncer.svelte) stays out of layout. */
+.stylos-alert-announcer { white-space: nowrap; }
+:is(.stylos-alert-popup,.stylos-alert-popup-timer) { box-shadow: var(--_stylos-surface-shadow); }
+.stylos-alert-popup { border-color: var(--stylos-color-border-default); }
+.stylos-alert-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--_stylos-alert-stack); }
+.stylos-alert-heading-row { display: flex; align-items: center; gap: var(--stylos-dimension-gap-g-1_250); min-width: 0; }
+.stylos-alert-heading { flex: 1; min-width: 0; margin: 0; font-size: var(--stylos-font-size-0_875); line-height: var(--stylos-font-line-height-string-0_875); font-weight: var(--stylos-font-weight-emphasis); }
+.stylos-alert-content { min-width: 0; overflow-wrap: anywhere; }
+.stylos-alert-content > :first-child { margin-block-start: 0; }
+.stylos-alert-content > :last-child { margin-block-end: 0; }
+.stylos-alert-actions { display: flex; flex-wrap: wrap; gap: var(--_stylos-alert-stack); }
+/* A supplied icon renders directly as the alert's first child. */
+.stylos-alert > :first-child:not(.stylos-alert-body) { --stylos-icon-footprint: var(--_stylos-alert-icon); flex: none; color: var(--_stylos-alert-accent, var(--stylos-color-text-base)); }
+/* An SVG keeps an author colour in forced colours; take the alert's system colour instead. */
+@media (forced-colors: active) {
+  .stylos-alert > :first-child:not(.stylos-alert-body) { color: inherit; }
+}
+.stylos-alert > .stylos-button-inner { --stylos-button-inner-footprint: var(--_stylos-alert-icon); }
+.stylos-alert[data-type="warning"] { --_stylos-alert-accent: var(--stylos-color-text-warning); }
+.stylos-alert[data-type="danger"] { --_stylos-alert-accent: var(--stylos-color-text-danger); }
+.stylos-alert[data-type="success"] { --_stylos-alert-accent: var(--stylos-color-text-success); }

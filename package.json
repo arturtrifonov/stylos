@@ -1,0 +1,77 @@
+{
+  "name": "@stylos/ui",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Stylos Design System — Svelte 5 component package. Built to docs/specs/0009-stylos-ui-package.md.",
+  "type": "module",
+  "svelte": "./src/index.ts",
+  "exports": {
+    ".": {
+      "svelte": "./src/index.ts"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./fonts.css": "./dist/fonts.css",
+    "./text.css": "./dist/text.css",
+    "./prose.css": "./dist/prose.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./css": "./dist/css/stylos.css",
+    "./css/*.css": "./dist/css/*.css",
+    "./registry.json": "./dist/registry.json",
+    "./registry/*.json": "./dist/registry/*.json",
+    "./icons/*.svg": "./dist/icons/*.svg",
+    "./icons/*": {
+      "types": "./dist/icons/*.d.ts",
+      "default": "./dist/icons/*.js"
+    },
+    "./behaviors/input-search": {
+      "types": "./dist/package/behaviors/input-search.d.ts",
+      "default": "./dist/package/behaviors/input-search.js"
+    },
+    "./behaviors/input-text": {
+      "types": "./dist/package/behaviors/input-text.d.ts",
+      "default": "./dist/package/behaviors/input-text.js"
+    },
+    "./stylelint": "./stylelint.config.js",
+    "./skill": "./skill/SKILL.md",
+    "./package.json": "./package.json",
+    "./behaviors/dropdown": {
+      "types": "./dist/package/behaviors/dropdown.d.ts",
+      "default": "./dist/package/behaviors/dropdown.js"
+    },
+    "./scrollbar.css": "./dist/package/behaviors/scrollbar.css",
+    "./behaviors/dropdown-controls": {
+      "types": "./dist/package/behaviors/dropdown-controls.d.ts",
+      "default": "./dist/package/behaviors/dropdown-controls.js"
+    },
+    "./behaviors/dropdown-navigation": {
+      "types": "./dist/package/behaviors/dropdown-navigation.d.ts",
+      "default": "./dist/package/behaviors/dropdown-navigation.js"
+    },
+    "./behaviors/window": {
+      "types": "./dist/package/behaviors/window.d.ts",
+      "default": "./dist/package/behaviors/window.js"
+    },
+    "./behaviors/tabs": {
+      "types": "./dist/package/behaviors/tabs.d.ts",
+      "default": "./dist/package/behaviors/tabs.js"
+    },
+    "./behaviors/switcher": {
+      "types": "./dist/package/behaviors/switcher.d.ts",
+      "default": "./dist/package/behaviors/switcher.js"
+    },
+    "./behaviors/tooltip": {
+      "types": "./dist/package/behaviors/tooltip.d.ts",
+      "default": "./dist/package/behaviors/tooltip.js"
+    }
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@zag-js/popover": "^1.45.0",
+    "@zag-js/select": "^1.45.0",
+    "@zag-js/tooltip": "^1.45.0",
+    "@zag-js/vanilla": "^1.45.0"
+  }
+}

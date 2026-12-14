@@ -1,0 +1,127 @@
+/* Native input supplies interaction; the same surface supports static samples.
+ * The root span is the surface: the invisible input covers it and the mark is
+ * its pseudo-element. Stroke stays inside the fixed circle. Marks retain
+ * Figma's exact SVG bounds.
+ */
+.stylos-radio-input {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-radio-border: var(--stylos-color-border-primary);
+  --_stylos-radio-mark: var(--stylos-color-text-inverted);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: var(--_stylos-radio-size);
+  height: var(--_stylos-radio-size);
+  border-radius: var(--stylos-radius-round);
+  background-color: var(--_stylos-radio-empty);
+  box-shadow: inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-radio-border);
+  cursor: pointer;
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    box-shadow var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-radio-input > input {
+  position: absolute;
+  inset: 0;
+  width: var(--_stylos-radio-size);
+  height: var(--_stylos-radio-size);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.stylos-radio-input[data-is-checked="true"]:not(:has(> input)),
+.stylos-radio-input:has(> input:checked) {
+  background-color: var(--_stylos-radio-selected);
+  box-shadow: none;
+  &::after {
+    /* `content: "" / ""` gives this decorative box empty alternative text, so
+     * Chrome does not expose it to Orca as an unnamed object. It is below the
+     * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+     * declaration and keeps the plain `content: ""` before it, as before. */
+    content: "";
+    content: "" / "";
+    display: block;
+    width: var(--_stylos-radio-size);
+    height: var(--_stylos-radio-size);
+    background-color: var(--_stylos-radio-mark);
+    mask-image: var(--_stylos-radio-check);
+    mask-position: center;
+    mask-repeat: no-repeat;
+    pointer-events: none;
+    transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+  }
+}
+
+.stylos-radio-input:has(> input:enabled):hover {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+
+.stylos-radio-input:has(> input:enabled:active) {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+.stylos-radio-input[data-state="disabled"],
+.stylos-radio-input:has(> input:disabled) {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-disabled);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-disabled);
+  --_stylos-radio-border: var(--stylos-color-border-default);
+  cursor: default;
+}
+
+.stylos-radio-input:has(> input:focus-visible) {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-dimension-gap-g-0_250);
+}
+
+/* The native control draws itself; the custom surface steps aside. */
+@media (forced-colors: active) {
+  .stylos-radio-input {
+    visibility: hidden;
+  }
+  .stylos-radio-input > input {
+    visibility: visible;
+    opacity: 1;
+    appearance: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The mark's own selectors too: their :has() and :not() outrank a plain ::after. */
+  .stylos-radio-input,
+  .stylos-radio-input::after,
+  .stylos-radio-input[data-is-checked="true"]:not(:has(> input))::after,
+  .stylos-radio-input:has(> input:checked)::after {
+    transition: none;
+  }
+}
+
+.stylos-radio-input[data-size="extra small"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-2_000);
+  --_stylos-radio-check: url("./assets/check-extra-small.svg");
+}
+
+.stylos-radio-input[data-size="small"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-2_500);
+  --_stylos-radio-check: url("./assets/check-small.svg");
+}
+
+.stylos-radio-input[data-size="medium"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-3_000);
+  --_stylos-radio-check: url("./assets/check-medium.svg");
+}
+
+.stylos-radio-input[data-size="large"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-3_500);
+  --_stylos-radio-check: url("./assets/check-large.svg");
+}
+
+.stylos-radio-input[data-size="extra large"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-4_000);
+  --_stylos-radio-check: url("./assets/check-extra-large.svg");
+}

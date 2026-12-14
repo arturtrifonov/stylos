@@ -1,0 +1,239 @@
+/* Track proportions and thumb bounds follow Figma. Native input owns state.
+ * The root span is the track: the invisible input covers it and the thumb is
+ * its pseudo-element, which lets pointer input through to the input. */
+.stylos-toggle-input {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-toggle-border: var(--stylos-color-border-primary);
+  --_stylos-toggle-off-thumb: var(--stylos-color-text-primary);
+  --_stylos-toggle-on-thumb: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-toggle-width: calc(var(--_stylos-toggle-height) * 3 / 2);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: var(--_stylos-toggle-width);
+  height: var(--_stylos-toggle-height);
+  border-radius: var(--stylos-radius-round);
+  background-color: var(--_stylos-toggle-empty);
+  box-shadow: inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-toggle-border);
+  cursor: pointer;
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    box-shadow var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-toggle-input > input {
+  position: absolute;
+  inset: 0;
+  width: var(--_stylos-toggle-width);
+  height: var(--_stylos-toggle-height);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.stylos-toggle-input::after {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset-block-start: var(--_stylos-toggle-inset);
+  inset-inline-start: var(--_stylos-toggle-inset);
+  width: var(--_stylos-toggle-thumb);
+  height: var(--_stylos-toggle-thumb);
+  background-color: var(--_stylos-toggle-off-thumb);
+  mask-image: var(--_stylos-toggle-thumb-image);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+  transform: translateX(0);
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    transform var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-toggle-input[data-is-checked="true"]:not(:has(> input)),
+.stylos-toggle-input:has(> input:checked) {
+  background-color: var(--_stylos-toggle-selected);
+  box-shadow: none;
+  &::after {
+    background-color: var(--_stylos-toggle-on-thumb);
+    transform: translateX(calc(var(--_stylos-toggle-height) / 2));
+  }
+}
+
+.stylos-toggle-input:dir(rtl):is([data-is-checked="true"]:not(:has(> input)), :has(> input:checked))::after {
+  transform: translateX(calc(var(--_stylos-toggle-height) / -2));
+}
+
+.stylos-toggle-input:has(> input:enabled):hover {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+
+.stylos-toggle-input:has(> input:enabled:active) {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+.stylos-toggle-input[data-state="disabled"],
+.stylos-toggle-input:has(> input:disabled) {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-disabled);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-base-disabled);
+  --_stylos-toggle-border: var(--stylos-color-border-default);
+  --_stylos-toggle-off-thumb: var(--stylos-color-text-disabled);
+  --_stylos-toggle-on-thumb: var(--stylos-color-text-inverted);
+  cursor: default;
+}
+
+.stylos-toggle-input:has(> input:focus-visible) {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-dimension-gap-g-0_250);
+}
+
+/* The native control draws itself; the custom track steps aside. */
+@media (forced-colors: active) {
+  .stylos-toggle-input {
+    visibility: hidden;
+  }
+  .stylos-toggle-input > input {
+    visibility: visible;
+    opacity: 1;
+    appearance: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stylos-toggle-input,
+  .stylos-toggle-input::after {
+    transition: none;
+  }
+}
+
+.stylos-toggle-input[data-size="extra small"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-2_000);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-1_500);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%226%22%20cy%3D%226%22%20r%3D%226%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="small"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-2_500);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-1_750);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%227%22%20cy%3D%227%22%20r%3D%227%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="medium"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-2_000);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%228%22%20cy%3D%228%22%20r%3D%228%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="large"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-3_500);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-2_250);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%229%22%20cy%3D%229%22%20r%3D%229%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="extra large"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-2_500);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%2210%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+/* Shared option layout; Toggle Input retains selection and interaction. */
+:is(.stylos-toggle-label, .stylos-toggle-text) {
+  gap: var(--_stylos-toggle-gap);
+  font-family: var(--stylos-font-family-normal);
+  font-size: var(--_stylos-toggle-font);
+  font-stretch: normal;
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  color: var(--stylos-color-text-base);
+  cursor: pointer;
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text):has(input:enabled):hover > .stylos-toggle-input {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text):has(input:enabled):active > .stylos-toggle-input {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text):is([data-state="disabled"], :has(input:disabled)) {
+  color: var(--stylos-color-text-disabled);
+  cursor: default;
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text)[data-size="extra small"] {
+  --_stylos-toggle-box: var(--stylos-dimension-size-s-2_000);
+  --_stylos-toggle-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-toggle-font: var(--stylos-font-size-0_750);
+  --_stylos-toggle-string-line: var(--stylos-font-line-height-string-0_750);
+  --_stylos-toggle-text-line: var(--stylos-font-line-height-text-0_750);
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text)[data-size="small"] {
+  --_stylos-toggle-box: var(--stylos-dimension-size-s-2_500);
+  --_stylos-toggle-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-toggle-font: var(--stylos-font-size-0_875);
+  --_stylos-toggle-string-line: var(--stylos-font-line-height-string-0_875);
+  --_stylos-toggle-text-line: var(--stylos-font-line-height-text-0_875);
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text)[data-size="medium"] {
+  --_stylos-toggle-box: var(--stylos-dimension-size-s-3_000);
+  --_stylos-toggle-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-toggle-font: var(--stylos-font-size-1_000);
+  --_stylos-toggle-string-line: var(--stylos-font-line-height-string-1_000);
+  --_stylos-toggle-text-line: var(--stylos-font-line-height-text-1_000);
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text)[data-size="large"] {
+  --_stylos-toggle-box: var(--stylos-dimension-size-s-3_500);
+  --_stylos-toggle-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-toggle-font: var(--stylos-font-size-1_250);
+  --_stylos-toggle-string-line: var(--stylos-font-line-height-string-1_250);
+  --_stylos-toggle-text-line: var(--stylos-font-line-height-text-1_250);
+}
+
+:is(.stylos-toggle-label, .stylos-toggle-text)[data-size="extra large"] {
+  --_stylos-toggle-box: var(--stylos-dimension-size-s-4_000);
+  --_stylos-toggle-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-toggle-font: var(--stylos-font-size-1_500);
+  --_stylos-toggle-string-line: var(--stylos-font-line-height-string-1_500);
+  --_stylos-toggle-text-line: var(--stylos-font-line-height-text-1_500);
+}
+
+
+/* Inline for the reason given in toggle-label.css. The start padding reserves the
+ * control's place and the control hangs into it, so wrapped lines align with
+ * the first. */
+.stylos-toggle-text {
+  display: block;
+  box-sizing: border-box;
+  /* Intrinsic hug/fill sizing, not an authored dimension. */
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value */
+  width: 100%;
+  padding-inline-start: calc(calc(var(--_stylos-toggle-box) * 3 / 2) + var(--_stylos-toggle-gap));
+  font-weight: var(--stylos-font-weight-base);
+  line-height: var(--_stylos-toggle-text-line);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stylos-toggle-text > .stylos-toggle-input {
+  vertical-align: top;
+  margin-block-start: calc((var(--_stylos-toggle-text-line) - var(--_stylos-toggle-box)) / 2);
+  margin-inline: calc(-1 * (calc(var(--_stylos-toggle-box) * 3 / 2) + var(--_stylos-toggle-gap))) var(--_stylos-toggle-gap);
+}

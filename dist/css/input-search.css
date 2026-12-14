@@ -1,0 +1,680 @@
+/* Shared web profiles implementing FND-LAYERS-04.
+ * Reset private profiles on every surface so nested surfaces do not inherit
+ * their owner's elevation or motion. Components compose the selected shadow
+ * with their inside stroke/focus treatment; this sheet does not paint it.
+ */
+[data-surface-layer] {
+  --_stylos-surface-shadow: none;
+  --_stylos-surface-enter-transform: none;
+  --_stylos-surface-exit-transform: none;
+  --_stylos-surface-enter-duration: var(--stylos-motion-duration-medium-enter);
+  --_stylos-surface-exit-duration: var(--stylos-motion-duration-medium-exit);
+  --_stylos-surface-enter-easing: var(--stylos-motion-easing-enter);
+  --_stylos-surface-exit-easing: var(--stylos-motion-easing-exit);
+}
+
+[data-surface-layer="1"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-1); }
+[data-surface-layer="2"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-2); }
+[data-surface-layer="3"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-3); }
+[data-surface-layer="4"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-4); }
+[data-surface-layer="5"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-5); }
+[data-surface-layer="6"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-6); }
+
+/* FND-MOTION-19: depth supplies intensity; attachment selects the treatment. */
+:is([data-surface-attachment="control"], [data-surface-attachment="free"]) {
+  transform-origin: var(--transform-origin, center);
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="2"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-2-shift)) scale(var(--stylos-motion-surface-layer-2-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="3"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-3-shift)) scale(var(--stylos-motion-surface-layer-3-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="4"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-4-shift)) scale(var(--stylos-motion-surface-layer-4-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="5"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-5-shift)) scale(var(--stylos-motion-surface-layer-5-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="6"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-6-shift)) scale(var(--stylos-motion-surface-layer-6-scale));
+}
+
+/* FND-MOTION-18: edge travel uses the panel extent and never scales content. */
+[data-surface-attachment="window-edge"] {
+  --_stylos-surface-exit-transform: var(--_stylos-surface-enter-transform);
+  --_stylos-surface-enter-duration: var(--stylos-motion-duration-long-enter);
+  --_stylos-surface-exit-duration: var(--stylos-motion-duration-long-exit);
+}
+[data-surface-attachment="window-edge"][data-surface-edge="left"] { --_stylos-surface-enter-transform: translateX(-100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="right"] { --_stylos-surface-enter-transform: translateX(100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="top"] { --_stylos-surface-enter-transform: translateY(-100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="bottom"] { --_stylos-surface-enter-transform: translateY(100%); }
+
+/* Label — docs/components/registry/label.yaml.
+ *
+ * Selectors are keyed on the data attributes that carry the contract's values
+ * (ADR 0002). The element is the semantic <label>; the name is its bare text,
+ * or a span[data-label-text] when a field names itself from it by
+ * aria-labelledby; the required marker is a span[aria-hidden] beside it —
+ * presentational, the requiredness itself lives on the control — and the
+ * supporting line is the span with neither. Height is the sum of what is switched on: the supporting
+ * line is a block with the size's gap above it, and nothing here reserves
+ * space around the label.
+ *
+ * Who decides what: whether the marker and the line exist in the DOM is the
+ * consumer's (the wrapper renders the line when validation is not off or
+ * `has additional text` asks for it); how they draw is this file's. Under
+ * state=disabled the marker is hidden and every run takes the disabled text
+ * role — those rules come last, because disabled beats validation at equal
+ * specificity, which is the contract's "the two do not combine".
+ *
+ * The name and the supporting line are separate type runs stepping at
+ * different rates — the sizing rows are the entry's table verbatim, and the
+ * repeats (supporting measure across xs/s and again across m/l) are the
+ * decision, not a gap.
+ */
+
+.stylos-label {
+  box-sizing: border-box;
+  display: block;
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-emphasis);
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  color: var(--stylos-color-text-base);
+}
+
+/* the required marker — the name's run, in the primary text role */
+
+.stylos-label > span[aria-hidden] {
+  color: var(--stylos-color-text-primary);
+}
+
+/* the supporting line — a quieter block under the name */
+
+.stylos-label > span:not([aria-hidden], [data-label-text]) {
+  display: block;
+  font-weight: var(--stylos-font-weight-base);
+  color: var(--stylos-color-text-secondary);
+}
+
+/* sizes — the two runs and the gap step together, at different rates */
+
+.stylos-label[data-size="extra small"] {
+  font-size: var(--stylos-font-size-0_750);
+  line-height: var(--stylos-font-line-height-string-0_750);
+}
+
+.stylos-label[data-size="extra small"] > span:not([aria-hidden], [data-label-text]) {
+  font-size: var(--stylos-font-size-0_625);
+  line-height: var(--stylos-font-line-height-string-0_625);
+  margin-block-start: var(--stylos-dimension-gap-g-0_125);
+}
+
+.stylos-label[data-size="small"] {
+  font-size: var(--stylos-font-size-0_875);
+  line-height: var(--stylos-font-line-height-string-0_875);
+}
+
+.stylos-label[data-size="small"] > span:not([aria-hidden], [data-label-text]) {
+  font-size: var(--stylos-font-size-0_625);
+  line-height: var(--stylos-font-line-height-string-0_625);
+  margin-block-start: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-label[data-size="medium"] {
+  font-size: var(--stylos-font-size-1_000);
+  line-height: var(--stylos-font-line-height-string-1_000);
+}
+
+.stylos-label[data-size="medium"] > span:not([aria-hidden], [data-label-text]) {
+  font-size: var(--stylos-font-size-0_750);
+  line-height: var(--stylos-font-line-height-string-0_750);
+  margin-block-start: var(--stylos-dimension-gap-g-0_375);
+}
+
+.stylos-label[data-size="large"] {
+  font-size: var(--stylos-font-size-1_125);
+  line-height: var(--stylos-font-line-height-string-1_125);
+}
+
+.stylos-label[data-size="large"] > span:not([aria-hidden], [data-label-text]) {
+  font-size: var(--stylos-font-size-0_750);
+  line-height: var(--stylos-font-line-height-string-0_750);
+  margin-block-start: var(--stylos-dimension-gap-g-0_500);
+}
+
+.stylos-label[data-size="extra large"] {
+  font-size: var(--stylos-font-size-1_250);
+  line-height: var(--stylos-font-line-height-string-1_250);
+}
+
+.stylos-label[data-size="extra large"] > span:not([aria-hidden], [data-label-text]) {
+  font-size: var(--stylos-font-size-0_875);
+  line-height: var(--stylos-font-line-height-string-0_875);
+  margin-block-start: var(--stylos-dimension-gap-g-0_500);
+}
+
+/* validation — recolours the supporting line and nothing else */
+
+.stylos-label[data-validation="error"] > span:not([aria-hidden], [data-label-text]) {
+  color: var(--stylos-color-text-danger);
+}
+
+.stylos-label[data-validation="warning"] > span:not([aria-hidden], [data-label-text]) {
+  color: var(--stylos-color-text-warning);
+}
+
+.stylos-label[data-validation="success"] > span:not([aria-hidden], [data-label-text]) {
+  color: var(--stylos-color-text-success);
+}
+
+/* disabled — last, so it beats validation: the two do not combine */
+
+.stylos-label[data-state="disabled"] {
+  color: var(--stylos-color-text-disabled);
+}
+
+.stylos-label[data-state="disabled"] > span:not([aria-hidden], [data-label-text]) {
+  color: var(--stylos-color-text-disabled);
+}
+
+.stylos-label[data-state="disabled"] > span[aria-hidden] {
+  display: none;
+}
+
+/* Icon — docs/components/registry/icon.yaml.
+ *
+ * The element is the <svg> itself, which is what the contract's `html` says,
+ * so there is no wrapper to size separately: the footprint is the element.
+ *
+ * One square footprint, adjustable by whatever holds the icon — a parent that
+ * has a size run of its own (Button Icon, the inputs, the table cells) sets
+ * --stylos-icon-footprint and the icon follows, rather than resizing the
+ * drawing. That is the decoupling the entry's sizing model asks for, and the
+ * reason the set is authored at one size rather than in a run.
+ *
+ * The token is the var()'s fallback rather than a declaration on this rule,
+ * and the difference is the whole adjustability: a value declared here would
+ * be the element's own and would beat the one it inherits, so a parent could
+ * set the property and nothing would move.
+ *
+ * Colour is inherited rather than declared. The contract binds the mark to a
+ * text colour role, and in composition the role it should take is whichever
+ * one the text beside it already carries — a mark in a danger button is
+ * danger because the button is, not because the icon was told twice. `fill:
+ * currentColor` is that rule; it also makes forced-colors mode correct with
+ * no special case.
+ */
+
+.stylos-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  height: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  fill: currentColor;
+}
+
+
+/* Figma Input Text (4392:6011) and Select (4804:9784) share density,
+ * adornment geometry and surface effects. Full-field controls reserve measured
+ * adornment widths; compact-field.css positions the side groups. Icon overhang
+ * comes from the same local collection as Button.
+ */
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area) {
+  --_stylos-input-optical: var(--stylos-dimension-gap-g-0_250);
+  display: flex;
+  flex-direction: column;
+  gap: var(--_stylos-input-stack-gap);
+  min-width: 0;
+}
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area) > .stylos-label {
+  padding-inline: var(--stylos-dimension-gap-g-0_250);
+}
+
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) {
+  position: relative;
+  isolation: isolate;
+  height: var(--_stylos-input-height);
+  min-width: 0;
+}
+
+/* Crossfade complete effects; their geometry never interpolates. The field
+ * control paints above these layers and keeps the entire pointer hit area. */
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::before,
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::after {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--stylos-radius-medium);
+  pointer-events: none;
+  transition: opacity var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::before {
+  box-shadow: var(--_stylos-surface-shadow);
+  opacity: 1;
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::after {
+  box-shadow: var(--stylos-focus-base);
+  opacity: 0;
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):focus)::before { opacity: 0; }
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):focus)::after { opacity: 1; }
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):is(:disabled, [readonly], [aria-readonly="true"]))::before,
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):is(:disabled, [readonly], [aria-readonly="true"]))::after { opacity: 0; }
+
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger) {
+  display: block;
+  min-width: 0;
+  width: calc(100%);
+  height: calc(100%);
+  box-sizing: border-box;
+  margin: 0;
+  padding-block: 0;
+  /* An inside Figma stroke does not increase the measured content inset. */
+  padding-inline-start: calc(var(--_stylos-input-padding) - var(--stylos-border-width-normal) + var(--_stylos-input-leading-reserve, 0rem));
+  padding-inline-end: calc(var(--_stylos-input-padding) - var(--stylos-border-width-normal) + var(--_stylos-input-trailing-reserve, 0rem));
+  border: var(--stylos-border-width-normal) solid var(--_stylos-input-border, var(--stylos-color-border-default));
+  border-radius: var(--stylos-radius-medium);
+  appearance: none;
+  background-color: var(--stylos-color-background-base);
+  color: var(--stylos-color-text-base);
+  font-family: var(--stylos-font-family-normal);
+  font-size: var(--_stylos-input-font-size);
+  line-height: var(--_stylos-input-line-height);
+  font-weight: var(--stylos-font-weight-emphasis);
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  text-overflow: ellipsis;
+  transition: border-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+:is(.stylos-input-text-leading, .stylos-select-leading, .stylos-input-search-leading, .stylos-text-area-leading, .stylos-input-text-trailing, .stylos-select-trailing, .stylos-input-search-trailing, .stylos-text-area-trailing) {
+  display: flex;
+  align-items: center;
+  gap: var(--_stylos-input-gap);
+  min-width: 0;
+}
+
+/* Fixed icon reserves also work before the measurement adapter mounts. */
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-leading, .stylos-select-leading, .stylos-input-search-leading, .stylos-text-area-leading) > *) {
+  --_stylos-input-leading-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-gap));
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-icon[data-position="trailing"], .stylos-text-area-icon[data-position="trailing"], .stylos-select-trailing > .stylos-icon)) {
+  --_stylos-input-trailing-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-gap));
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation)) {
+  --_stylos-input-trailing-reserve: calc(var(--_stylos-input-validation-size) - var(--stylos-dimension-gap-g-0_250) + var(--_stylos-input-gap));
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation)):has(:is(.stylos-input-text-icon[data-position="trailing"], .stylos-text-area-icon[data-position="trailing"], .stylos-select-trailing > .stylos-icon)) {
+  --_stylos-input-trailing-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-validation-size) - var(--stylos-dimension-gap-g-0_250) + 2 * var(--_stylos-input-gap));
+}
+
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):focus { text-overflow: clip; }
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger)::placeholder { color: var(--stylos-color-text-tertiary); opacity: 1; }
+
+:is(.stylos-input-text-suffix, .stylos-select-suffix, .stylos-input-search-suffix, .stylos-text-area-suffix) {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-base);
+  font-size: var(--_stylos-input-suffix-size);
+  line-height: var(--_stylos-input-suffix-line);
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  color: var(--stylos-color-text-secondary);
+}
+
+:is(.stylos-input-text-icon, .stylos-text-area-icon) {
+  --stylos-icon-footprint: var(--_stylos-input-icon-size);
+  position: relative;
+  flex: none;
+  width: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical));
+  height: var(--_stylos-input-icon-size);
+}
+
+:is(.stylos-input-text-icon, .stylos-text-area-icon) > * {
+  position: absolute;
+  top: 0;
+  width: var(--_stylos-input-icon-size);
+  height: var(--_stylos-input-icon-size);
+}
+:is(.stylos-input-text-icon, .stylos-text-area-icon)[data-position="trailing"] > * { inset-inline-start: 0; }
+
+:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation) {
+  --stylos-icon-footprint: var(--_stylos-input-validation-size);
+  position: relative;
+  flex: none;
+  width: calc(var(--_stylos-input-validation-size) - var(--stylos-dimension-gap-g-0_250));
+  height: var(--_stylos-input-validation-size);
+  color: var(--_stylos-input-border);
+}
+
+:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation)::before {
+  content: "";
+  content: "" / "";
+  position: absolute;
+  top: calc((var(--_stylos-input-validation-size) - var(--_stylos-input-icon-size)) / 2);
+  inset-inline-start: calc((var(--_stylos-input-validation-size) - var(--_stylos-input-icon-size)) / 2);
+  width: var(--_stylos-input-icon-size);
+  height: var(--_stylos-input-icon-size);
+  background-color: var(--_stylos-input-validation-background);
+  border-radius: var(--stylos-radius-round);
+}
+:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation) > .stylos-icon { position: relative; display: block; }
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area)[data-validation="error"] {
+  --_stylos-input-border: var(--stylos-color-border-danger);
+  --_stylos-input-validation-background: var(--stylos-color-background-danger);
+}
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area)[data-validation="warning"] {
+  --_stylos-input-border: var(--stylos-color-border-warning);
+  --_stylos-input-validation-background: var(--stylos-color-background-warning);
+}
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area)[data-validation="success"] {
+  --_stylos-input-border: var(--stylos-color-border-success);
+  --_stylos-input-validation-background: var(--stylos-color-background-success);
+}
+
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):hover {
+  border-color: var(--stylos-color-border-primary);
+}
+
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):focus {
+  border-color: var(--stylos-color-border-primary);
+  outline: none;
+}
+
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):is(:disabled, [readonly], [aria-readonly="true"]) {
+  border-color: var(--stylos-color-border-secondary);
+  background-color: var(--stylos-color-background-secondary);
+  box-shadow: none;
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):disabled,
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):disabled) :is(.stylos-input-text-suffix, .stylos-select-suffix, .stylos-input-search-suffix, .stylos-text-area-suffix),
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):disabled::placeholder {
+  color: var(--stylos-color-text-disabled);
+}
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):disabled { cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger),
+  :is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::before,
+  :is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::after { transition: none; }
+}
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="extra small"] {
+  --_stylos-input-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-input-padding: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-input-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-input-stack-gap: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-input-font-size: var(--stylos-font-size-0_750);
+  --_stylos-input-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-input-suffix-size: var(--stylos-font-size-0_625);
+  --_stylos-input-suffix-line: var(--stylos-font-line-height-string-0_625);
+  --_stylos-input-icon-size: var(--stylos-dimension-size-s-2_000);
+  --_stylos-input-validation-size: var(--stylos-dimension-size-s-1_500);
+}
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="small"] {
+  --_stylos-input-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-input-padding: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-input-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-input-stack-gap: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-input-font-size: var(--stylos-font-size-0_875);
+  --_stylos-input-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-input-suffix-size: var(--stylos-font-size-0_625);
+  --_stylos-input-suffix-line: var(--stylos-font-line-height-string-0_625);
+  --_stylos-input-icon-size: var(--stylos-dimension-size-s-2_500);
+  --_stylos-input-validation-size: var(--stylos-dimension-size-s-1_750);
+}
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="medium"] {
+  --_stylos-input-height: var(--stylos-dimension-size-s-5_000);
+  --_stylos-input-padding: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-input-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-input-stack-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-input-font-size: var(--stylos-font-size-1_000);
+  --_stylos-input-line-height: var(--stylos-font-line-height-string-1_000);
+  --_stylos-input-suffix-size: var(--stylos-font-size-0_750);
+  --_stylos-input-suffix-line: var(--stylos-font-line-height-string-0_750);
+  --_stylos-input-icon-size: var(--stylos-dimension-size-s-3_000);
+  --_stylos-input-validation-size: var(--stylos-dimension-size-s-2_000);
+}
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="large"] {
+  --_stylos-input-height: var(--stylos-dimension-size-s-6_000);
+  --_stylos-input-padding: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-input-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-input-stack-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-input-font-size: var(--stylos-font-size-1_250);
+  --_stylos-input-line-height: var(--stylos-font-line-height-string-1_250);
+  --_stylos-input-suffix-size: var(--stylos-font-size-0_750);
+  --_stylos-input-suffix-line: var(--stylos-font-line-height-string-0_750);
+  --_stylos-input-icon-size: var(--stylos-dimension-size-s-3_500);
+  --_stylos-input-validation-size: var(--stylos-dimension-size-s-2_250);
+  --_stylos-input-optical: var(--stylos-dimension-gap-g-0_375);
+}
+
+:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="extra large"] {
+  --_stylos-input-height: var(--stylos-dimension-size-s-7_000);
+  --_stylos-input-padding: var(--stylos-dimension-gap-g-2_500);
+  --_stylos-input-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-input-stack-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-input-font-size: var(--stylos-font-size-1_500);
+  --_stylos-input-line-height: var(--stylos-font-line-height-string-1_500);
+  --_stylos-input-suffix-size: var(--stylos-font-size-0_875);
+  --_stylos-input-suffix-line: var(--stylos-font-line-height-string-0_875);
+  --_stylos-input-icon-size: var(--stylos-dimension-size-s-4_000);
+  --_stylos-input-validation-size: var(--stylos-dimension-size-s-2_500);
+  --_stylos-input-optical: var(--stylos-dimension-gap-g-0_375);
+}
+
+
+/* The existing field positions its side parts; no overlay wrapper is needed. */
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) { z-index: 0; }
+
+/* One slot both measures the leading mark and supplies its optical overhang. */
+:is(.stylos-input-text-leading, .stylos-select-leading, .stylos-input-search-leading, .stylos-text-area-leading) {
+  --stylos-icon-footprint: var(--_stylos-input-icon-size);
+  position: absolute;
+  inset-inline-start: var(--_stylos-input-padding);
+  top: calc((100% - var(--_stylos-input-icon-size)) / 2);
+  width: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical));
+  height: var(--_stylos-input-icon-size);
+  color: var(--stylos-color-text-base);
+  pointer-events: none;
+}
+
+:is(.stylos-input-text-leading, .stylos-select-leading, .stylos-input-search-leading, .stylos-text-area-leading) > * {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: var(--_stylos-input-icon-size);
+  height: var(--_stylos-input-icon-size);
+}
+
+:is(.stylos-input-text-trailing, .stylos-select-trailing, .stylos-input-search-trailing, .stylos-text-area-trailing) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--_stylos-input-padding);
+  color: var(--stylos-color-text-base);
+  pointer-events: none;
+}
+
+/* The slots inherit disabled colour even without the old overlay container. */
+:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):disabled)
+  > :is(.stylos-input-text-leading, .stylos-input-text-trailing, .stylos-select-leading, .stylos-select-trailing, .stylos-input-search-leading, .stylos-input-search-trailing, .stylos-text-area-leading, .stylos-text-area-trailing) {
+  color: var(--stylos-color-text-disabled);
+}
+
+/* Icon — docs/components/registry/icon.yaml.
+ *
+ * The element is the <svg> itself, which is what the contract's `html` says,
+ * so there is no wrapper to size separately: the footprint is the element.
+ *
+ * One square footprint, adjustable by whatever holds the icon — a parent that
+ * has a size run of its own (Button Icon, the inputs, the table cells) sets
+ * --stylos-icon-footprint and the icon follows, rather than resizing the
+ * drawing. That is the decoupling the entry's sizing model asks for, and the
+ * reason the set is authored at one size rather than in a run.
+ *
+ * The token is the var()'s fallback rather than a declaration on this rule,
+ * and the difference is the whole adjustability: a value declared here would
+ * be the element's own and would beat the one it inherits, so a parent could
+ * set the property and nothing would move.
+ *
+ * Colour is inherited rather than declared. The contract binds the mark to a
+ * text colour role, and in composition the role it should take is whichever
+ * one the text beside it already carries — a mark in a danger button is
+ * danger because the button is, not because the icon was told twice. `fill:
+ * currentColor` is that rule; it also makes forced-colors mode correct with
+ * no special case.
+ */
+
+.stylos-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  height: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  fill: currentColor;
+}
+
+
+/* The icon owns the layout box; the exact Figma halo owns the larger target.
+ * Proportions follow the component's scale constraints, independently of tokens.
+ */
+.stylos-button-inner {
+  --_stylos-button-inner-size: var(--stylos-button-inner-footprint, var(--stylos-dimension-size-s-5_000));
+  --_stylos-button-inner-surface: transparent;
+  --_stylos-button-inner-foreground: var(--stylos-button-inner-color, var(--stylos-color-text-base));
+  --stylos-icon-footprint: var(--_stylos-button-inner-size);
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  vertical-align: middle;
+  box-sizing: border-box;
+  width: var(--_stylos-button-inner-size);
+  height: var(--_stylos-button-inner-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--stylos-radius-round);
+  background-color: transparent;
+  color: var(--_stylos-button-inner-foreground);
+  cursor: pointer;
+  appearance: none;
+  transition: color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-button-inner::before {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  z-index: -1;
+  inset: -20%;
+  border-radius: var(--stylos-radius-round);
+  background-color: var(--_stylos-button-inner-surface);
+  mask-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2256%22%20height%3D%2256%22%20viewBox%3D%220%200%2056%2056%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Background%22%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%2228%22%20fill%3D%22%23E2E8F0%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+  mask-position: center;
+  mask-size: calc(var(--_stylos-button-inner-size) * 1.4);
+  mask-repeat: no-repeat;
+  transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-button-inner:is(:hover, [data-state="hover"]):not(:disabled) {
+  --_stylos-button-inner-surface: var(--stylos-color-surface-subtle-base-hover);
+}
+
+.stylos-button-inner:is(:active, [data-state="active"]):not(:disabled) {
+  --_stylos-button-inner-surface: var(--stylos-color-surface-subtle-base-active);
+}
+
+.stylos-button-inner:is(:disabled, [data-state="disabled"]) {
+  --_stylos-button-inner-foreground: var(--stylos-color-text-disabled);
+  --_stylos-button-inner-surface: transparent;
+  cursor: default;
+}
+
+.stylos-button-inner:focus-visible {
+  outline: none;
+}
+
+.stylos-button-inner:focus-visible::after {
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset: -5%;
+  border-radius: var(--stylos-radius-round);
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  pointer-events: none;
+}
+
+/* The Icon renders directly; clicks target the button itself. */
+.stylos-button-inner > * {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stylos-button-inner,
+  .stylos-button-inner::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .stylos-button-inner {
+    --_stylos-button-inner-foreground: ButtonText;
+  }
+
+  .stylos-button-inner:disabled {
+    --_stylos-button-inner-foreground: GrayText;
+  }
+}
+
+
+/* Search owns one fixed mark; the native browser cancel action is replaced. */
+.stylos-input-search input::-webkit-search-cancel-button { appearance: none; }
+
+/* Before measurement, reserve the known icon footprints without extra slots. */
+.stylos-input-search .stylos-input-search-field {
+  --_stylos-input-trailing-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-gap) + var(--_stylos-search-clear-reserve, 0rem));
+}
+
+.stylos-input-search-field:has(> .stylos-input-search-trailing > .stylos-button-inner) {
+  --_stylos-search-clear-reserve: calc(var(--_stylos-input-validation-size) - var(--_stylos-input-optical) + var(--_stylos-input-gap));
+}
+
+/* The known SVG and native button supply their own optical layout boxes. */
+.stylos-input-search-trailing > .stylos-icon {
+  --stylos-icon-footprint: var(--_stylos-input-icon-size);
+  flex: none;
+  margin-inline-end: calc(-1 * var(--_stylos-input-optical));
+}
+
+.stylos-input-search-trailing > .stylos-button-inner {
+  --stylos-button-inner-footprint: var(--_stylos-input-validation-size);
+  --stylos-button-inner-color: var(--stylos-color-text-base);
+  margin-inline-end: calc(-1 * var(--_stylos-input-optical));
+  pointer-events: auto;
+}
+
+.stylos-input-search-field:has(> input:disabled) .stylos-button-inner { display: none; }

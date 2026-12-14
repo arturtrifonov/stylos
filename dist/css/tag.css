@@ -1,0 +1,210 @@
+/* Icon — docs/components/registry/icon.yaml.
+ *
+ * The element is the <svg> itself, which is what the contract's `html` says,
+ * so there is no wrapper to size separately: the footprint is the element.
+ *
+ * One square footprint, adjustable by whatever holds the icon — a parent that
+ * has a size run of its own (Button Icon, the inputs, the table cells) sets
+ * --stylos-icon-footprint and the icon follows, rather than resizing the
+ * drawing. That is the decoupling the entry's sizing model asks for, and the
+ * reason the set is authored at one size rather than in a run.
+ *
+ * The token is the var()'s fallback rather than a declaration on this rule,
+ * and the difference is the whole adjustability: a value declared here would
+ * be the element's own and would beat the one it inherits, so a parent could
+ * set the property and nothing would move.
+ *
+ * Colour is inherited rather than declared. The contract binds the mark to a
+ * text colour role, and in composition the role it should take is whichever
+ * one the text beside it already carries — a mark in a danger button is
+ * danger because the button is, not because the icon was told twice. `fill:
+ * currentColor` is that rule; it also makes forced-colors mode correct with
+ * no special case.
+ */
+
+.stylos-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  height: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  fill: currentColor;
+}
+
+
+/* Figma Tag geometry. Icons render directly; the two-unit outward optical
+ * compensation comes off the padding on the icon's side.
+ */
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline) {
+  --stylos-icon-footprint: var(--_stylos-tag-icon-size);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--_stylos-tag-height);
+  padding-block: var(--stylos-dimension-gap-g-0_000);
+  padding-inline: var(--_stylos-tag-padding);
+  gap: var(--_stylos-tag-gap);
+  border-radius: var(--stylos-radius-small);
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-emphasis);
+  font-size: var(--_stylos-tag-font-size);
+  line-height: var(--_stylos-tag-line-height);
+  font-stretch: normal;
+  letter-spacing: var(--stylos-font-letter-spacing-style-uppercase);
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-text-case="original"] {
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  text-transform: none;
+}
+
+/* Figma static and interactive Tags: Vertical trim = CAP_HEIGHT in every variant.
+ * This newly available feature is below the Widely available floor;
+ * unsupported browsers retain the centred normal line box above.
+ */
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
+  .stylos-tag-label {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-leading-icon] {
+  padding-inline-start: calc(var(--_stylos-tag-padding) - var(--stylos-dimension-gap-g-0_250));
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-trailing-icon] {
+  padding-inline-end: calc(var(--_stylos-tag-padding) - var(--stylos-dimension-gap-g-0_250));
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="extra small"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-2_000);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-tag-font-size: var(--stylos-font-size-0_625);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-0_625);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-1_500);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="small"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-2_500);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-tag-font-size: var(--stylos-font-size-0_750);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-1_750);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="medium"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-tag-font-size: var(--stylos-font-size-0_875);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-2_000);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="large"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-3_500);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-tag-font-size: var(--stylos-font-size-1_000);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-1_000);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-2_250);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="extra large"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-tag-font-size: var(--stylos-font-size-1_125);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-1_125);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-2_500);
+}
+
+
+/* A static tag hugs its label, but never grows past the room it is given:
+ * its container's width, or in a flex row what its siblings leave. When that
+ * is narrower than the label, the label ends in an ellipsis instead of running
+ * out of the band on both sides; the icons keep their size. Only
+ * the inline axis clips, so a trimmed label line keeps its ascenders and
+ * descenders. Tag Interactive keeps its own contract: its label widens the
+ * band and does not truncate.
+ *
+ * The shared behaviour sheet is imported again by Tag Interactive and may land
+ * after this one, so these rules carry the .stylos-tag class as well: they
+ * override its flex: none whatever order the sheets load in. */
+.stylos-tag:is(.stylos-tag-fill, .stylos-tag-outline) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100%);
+}
+
+.stylos-tag:is(.stylos-tag-fill, .stylos-tag-outline) > .stylos-tag-label {
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
+.stylos-tag-fill {
+  color: var(--stylos-color-text-inverted);
+}
+
+.stylos-tag-fill[data-tone="base"] {
+  background-color: var(--stylos-color-surface-bold-base-default);
+}
+
+.stylos-tag-fill[data-tone="primary"] {
+  background-color: var(--stylos-color-surface-bold-primary-default);
+}
+
+.stylos-tag-fill[data-tone="warning"] {
+  background-color: var(--stylos-color-surface-bold-warning-default);
+}
+
+.stylos-tag-fill[data-tone="danger"] {
+  background-color: var(--stylos-color-surface-bold-danger-default);
+}
+
+.stylos-tag-fill[data-tone="success"] {
+  background-color: var(--stylos-color-surface-bold-success-default);
+}
+
+.stylos-tag-outline {
+  box-shadow: inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-tag-border);
+}
+
+.stylos-tag-outline[data-tone="base"] {
+  background-color: var(--stylos-color-surface-subtle-base-default);
+  color: var(--stylos-color-text-base);
+  --_stylos-tag-border: var(--stylos-color-border-default);
+}
+
+.stylos-tag-outline[data-tone="primary"] {
+  background-color: var(--stylos-color-surface-subtle-primary-default);
+  color: var(--stylos-color-text-primary);
+  --_stylos-tag-border: var(--stylos-color-border-primary);
+}
+
+.stylos-tag-outline[data-tone="warning"] {
+  background-color: var(--stylos-color-surface-subtle-warning-default);
+  color: var(--stylos-color-text-warning);
+  --_stylos-tag-border: var(--stylos-color-border-warning);
+}
+
+.stylos-tag-outline[data-tone="danger"] {
+  background-color: var(--stylos-color-surface-subtle-danger-default);
+  color: var(--stylos-color-text-danger);
+  --_stylos-tag-border: var(--stylos-color-border-danger);
+}
+
+.stylos-tag-outline[data-tone="success"] {
+  background-color: var(--stylos-color-surface-subtle-success-default);
+  color: var(--stylos-color-text-success);
+  --_stylos-tag-border: var(--stylos-color-border-success);
+}

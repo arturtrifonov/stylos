@@ -1,0 +1,376 @@
+/* Geometry and text from Dropdown Item Default; Vertical trim is NONE. */
+.stylos-dropdown,
+.stylos-dropdown-item {
+  --_stylos-dropdown-row-height: calc(var(--_stylos-dropdown-line-height) + 2 * var(--_stylos-dropdown-text-padding) + 2 * var(--_stylos-dropdown-row-padding-block));
+}
+
+.stylos-dropdown[data-size="extra small"],
+.stylos-dropdown-item[data-size="extra small"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-0_750);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_625);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_625);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-2_000);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-dropdown[data-size="small"],
+.stylos-dropdown-item[data-size="small"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-0_875);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_625);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_625);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-2_500);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-dropdown[data-size="medium"],
+.stylos-dropdown-item[data-size="medium"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-1_000);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-1_000);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_750);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-3_000);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-dropdown[data-size="large"],
+.stylos-dropdown-item[data-size="large"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-1_250);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-1_250);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_750);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-3_500);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_375);
+}
+
+.stylos-dropdown[data-size="extra large"],
+.stylos-dropdown-item[data-size="extra large"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-1_500);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-1_500);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_875);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-4_000);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_375);
+}
+
+/* Native scrolling with Figma's Scrollbar colours and geometry where supported.
+ * data-scrollbar-position selects the drawing treatment, not CSS positioning.
+ * The browser owns the thumb length, overflow detection and interaction. */
+.stylos-scrollbar {
+  --_stylos-scrollbar-width: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-scrollbar-inset: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-scrollbar-track: var(--stylos-color-background-tertiary);
+  --_stylos-scrollbar-leading-inset: var(--_stylos-scrollbar-inset);
+}
+.stylos-scrollbar[data-scrollbar-size="small"] {
+  --_stylos-scrollbar-width: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-scrollbar-inset: var(--stylos-dimension-gap-g-0_125);
+}
+.stylos-scrollbar[data-scrollbar-position="absolute"] {
+  --_stylos-scrollbar-track: transparent;
+  --_stylos-scrollbar-leading-inset: calc(2 * var(--_stylos-scrollbar-inset));
+}
+/* Standard properties cannot specify pixel widths or individual thumb states.
+ * Keep this fallback separate: non-auto values override WebKit pseudo styles. */
+@supports not selector(::-webkit-scrollbar) {
+  .stylos-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--stylos-color-surface-bold-base-default) var(--_stylos-scrollbar-track);
+  }
+}
+@supports selector(::-webkit-scrollbar) {
+  .stylos-scrollbar {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .stylos-scrollbar::-webkit-scrollbar {
+    width: var(--_stylos-scrollbar-width);
+    height: var(--_stylos-scrollbar-width);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-button { display: none; }
+  .stylos-scrollbar::-webkit-scrollbar-track {
+    margin: var(--stylos-dimension-gap-g-0_500);
+    background-color: var(--_stylos-scrollbar-track);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-thumb {
+    border-style: solid;
+    border-color: transparent;
+    border-block-width: 0;
+    border-inline-start-width: var(--_stylos-scrollbar-leading-inset);
+    border-inline-end-width: var(--_stylos-scrollbar-inset);
+    border-radius: var(--stylos-radius-round);
+    background-clip: padding-box;
+    background-color: var(--stylos-color-surface-bold-base-default);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-thumb:horizontal {
+    border-inline-width: 0;
+    border-block-start-width: var(--_stylos-scrollbar-leading-inset);
+    border-block-end-width: var(--_stylos-scrollbar-inset);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-thumb:hover {
+    border-inline-start-width: var(--_stylos-scrollbar-inset);
+    background-color: var(--stylos-color-surface-bold-base-hover);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-thumb:horizontal:hover {
+    border-inline-start-width: 0;
+    border-block-start-width: var(--_stylos-scrollbar-inset);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-thumb:active {
+    border-inline-start-width: var(--_stylos-scrollbar-inset);
+    background-color: var(--stylos-color-surface-bold-base-active);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-thumb:horizontal:active {
+    border-inline-start-width: 0;
+    border-block-start-width: var(--_stylos-scrollbar-inset);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-track:active {
+    background-color: var(--stylos-color-background-tertiary);
+  }
+  .stylos-scrollbar::-webkit-scrollbar-corner { background-color: var(--_stylos-scrollbar-track); }
+}
+/* Leave system contrast colours and scrollbar sizing under browser control. */
+@media (forced-colors: active) {
+  .stylos-scrollbar { scrollbar-width: auto; scrollbar-color: auto; }
+  .stylos-scrollbar::-webkit-scrollbar { width: auto; height: auto; }
+  .stylos-scrollbar::-webkit-scrollbar-button { display: revert; }
+  .stylos-scrollbar::-webkit-scrollbar-track,
+  .stylos-scrollbar::-webkit-scrollbar-thumb,
+  .stylos-scrollbar::-webkit-scrollbar-corner { all: revert !important; }
+}
+
+/* Shared web profiles implementing FND-LAYERS-04.
+ * Reset private profiles on every surface so nested surfaces do not inherit
+ * their owner's elevation or motion. Components compose the selected shadow
+ * with their inside stroke/focus treatment; this sheet does not paint it.
+ */
+[data-surface-layer] {
+  --_stylos-surface-shadow: none;
+  --_stylos-surface-enter-transform: none;
+  --_stylos-surface-exit-transform: none;
+  --_stylos-surface-enter-duration: var(--stylos-motion-duration-medium-enter);
+  --_stylos-surface-exit-duration: var(--stylos-motion-duration-medium-exit);
+  --_stylos-surface-enter-easing: var(--stylos-motion-easing-enter);
+  --_stylos-surface-exit-easing: var(--stylos-motion-easing-exit);
+}
+
+[data-surface-layer="1"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-1); }
+[data-surface-layer="2"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-2); }
+[data-surface-layer="3"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-3); }
+[data-surface-layer="4"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-4); }
+[data-surface-layer="5"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-5); }
+[data-surface-layer="6"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-6); }
+
+/* FND-MOTION-19: depth supplies intensity; attachment selects the treatment. */
+:is([data-surface-attachment="control"], [data-surface-attachment="free"]) {
+  transform-origin: var(--transform-origin, center);
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="2"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-2-shift)) scale(var(--stylos-motion-surface-layer-2-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="3"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-3-shift)) scale(var(--stylos-motion-surface-layer-3-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="4"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-4-shift)) scale(var(--stylos-motion-surface-layer-4-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="5"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-5-shift)) scale(var(--stylos-motion-surface-layer-5-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="6"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-6-shift)) scale(var(--stylos-motion-surface-layer-6-scale));
+}
+
+/* FND-MOTION-18: edge travel uses the panel extent and never scales content. */
+[data-surface-attachment="window-edge"] {
+  --_stylos-surface-exit-transform: var(--_stylos-surface-enter-transform);
+  --_stylos-surface-enter-duration: var(--stylos-motion-duration-long-enter);
+  --_stylos-surface-exit-duration: var(--stylos-motion-duration-long-exit);
+}
+[data-surface-attachment="window-edge"][data-surface-edge="left"] { --_stylos-surface-enter-transform: translateX(-100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="right"] { --_stylos-surface-enter-transform: translateX(100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="top"] { --_stylos-surface-enter-transform: translateY(-100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="bottom"] { --_stylos-surface-enter-transform: translateY(100%); }
+
+
+/* The adapter marks the visibility node, which can be an outer positioner.
+ * Placement and spatial motion then remain on separate elements.
+ */
+[data-surface-motion][data-state] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--_stylos-surface-exit-duration, var(--stylos-motion-duration-medium-exit)) var(--_stylos-surface-exit-easing, var(--stylos-motion-easing-exit)),
+    visibility var(--_stylos-surface-exit-duration, var(--stylos-motion-duration-medium-exit)) step-end;
+}
+
+[data-surface-motion][data-state="open"] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--_stylos-surface-enter-duration, var(--stylos-motion-duration-medium-enter)) var(--_stylos-surface-enter-easing, var(--stylos-motion-easing-enter)),
+    visibility var(--_stylos-surface-enter-duration, var(--stylos-motion-duration-medium-enter)) step-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-surface-motion][data-state] { transition: none; }
+}
+
+/* One continuous Figma surface surrounds the changing navigation levels.
+ * Inner borders retain their space, so row geometry stays unchanged. */
+[data-dropdown-navigation] {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--stylos-radius-medium);
+  background-color: var(--stylos-color-background-base);
+  box-shadow: var(--_stylos-surface-shadow);
+}
+[data-dropdown-navigation]::before {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: var(--stylos-border-width-normal) solid var(--stylos-color-border-default);
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-dropdown-navigation] .stylos-dropdown {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+[data-dropdown-panel][data-navigation-leaving] {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  pointer-events: none;
+}
+
+
+.stylos-dropdown {
+  /* The list's end padding grows with size, as Figma's does: 4/8/12/16/20 px
+   * below the last item against 4 px above the first (owner decision,
+   * verification/figma-2026-11-03.md). */
+  --_stylos-dropdown-list-padding-start: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-list-padding-end: var(--stylos-dimension-gap-g-0_500);
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: calc(100%);
+  min-height: 0;
+  max-height: var(--_stylos-dropdown-height-limit, calc(6.5 * var(--_stylos-dropdown-row-height) + 5 * var(--stylos-dimension-gap-g-0_500) + var(--_stylos-dropdown-list-padding-start) + var(--_stylos-dropdown-list-padding-end) + 2 * var(--stylos-border-width-normal)));
+  border: var(--stylos-border-width-normal) solid var(--stylos-color-border-default);
+  border-radius: var(--stylos-radius-medium);
+  background-color: var(--stylos-color-background-base);
+  box-shadow: var(--_stylos-surface-shadow);
+  overflow: hidden;
+}
+.stylos-dropdown-options {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding-block: var(--_stylos-dropdown-list-padding-start) var(--_stylos-dropdown-list-padding-end);
+  padding-inline: var(--stylos-dimension-gap-g-0_500);
+  gap: var(--stylos-dimension-gap-g-0_500);
+  list-style: none;
+  overflow: auto;
+  outline: none;
+}
+.stylos-dropdown-back,
+.stylos-dropdown-search,
+.stylos-dropdown-actions { flex: none; }
+.stylos-dropdown-back,
+.stylos-dropdown-search { border-bottom: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary); }
+.stylos-dropdown-back {
+  padding-block: var(--_stylos-dropdown-back-padding-block);
+  padding-inline: var(--_stylos-dropdown-back-padding-inline);
+}
+.stylos-dropdown-search { padding: var(--_stylos-dropdown-band-padding); }
+.stylos-dropdown-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: var(--_stylos-dropdown-band-padding);
+  gap: var(--_stylos-dropdown-actions-gap);
+  border-top: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary);
+}
+[data-dropdown-positioner][hidden] { display: none; }
+[data-dropdown-positioner][data-state] { pointer-events: none; }
+[data-dropdown-positioner][data-state="open"] { pointer-events: auto; }
+
+.stylos-dropdown[data-size="extra small"] {
+  --_stylos-dropdown-band-padding: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-back-padding-block: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-back-padding-inline: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-dropdown-actions-gap: var(--stylos-dimension-gap-g-0_750);
+}
+
+.stylos-dropdown[data-size="small"] {
+  --_stylos-dropdown-list-padding-end: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-band-padding: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-dropdown-back-padding-block: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-dropdown-back-padding-inline: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-dropdown-actions-gap: var(--stylos-dimension-gap-g-0_875);
+}
+
+.stylos-dropdown[data-size="medium"] {
+  --_stylos-dropdown-list-padding-end: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-dropdown-band-padding: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-dropdown-back-padding-block: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-back-padding-inline: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-actions-gap: var(--stylos-dimension-gap-g-0_875);
+}
+
+.stylos-dropdown[data-size="large"] {
+  --_stylos-dropdown-list-padding-end: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-dropdown-band-padding: var(--stylos-dimension-gap-g-1_750);
+  --_stylos-dropdown-back-padding-block: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-back-padding-inline: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-actions-gap: var(--stylos-dimension-gap-g-0_875);
+}
+
+.stylos-dropdown[data-size="extra large"] {
+  --_stylos-dropdown-list-padding-end: var(--stylos-dimension-gap-g-2_500);
+  --_stylos-dropdown-band-padding: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-dropdown-back-padding-block: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-dropdown-back-padding-inline: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-actions-gap: var(--stylos-dimension-gap-g-0_875);
+}

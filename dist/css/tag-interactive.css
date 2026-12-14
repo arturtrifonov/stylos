@@ -1,0 +1,265 @@
+/* Icon — docs/components/registry/icon.yaml.
+ *
+ * The element is the <svg> itself, which is what the contract's `html` says,
+ * so there is no wrapper to size separately: the footprint is the element.
+ *
+ * One square footprint, adjustable by whatever holds the icon — a parent that
+ * has a size run of its own (Button Icon, the inputs, the table cells) sets
+ * --stylos-icon-footprint and the icon follows, rather than resizing the
+ * drawing. That is the decoupling the entry's sizing model asks for, and the
+ * reason the set is authored at one size rather than in a run.
+ *
+ * The token is the var()'s fallback rather than a declaration on this rule,
+ * and the difference is the whole adjustability: a value declared here would
+ * be the element's own and would beat the one it inherits, so a parent could
+ * set the property and nothing would move.
+ *
+ * Colour is inherited rather than declared. The contract binds the mark to a
+ * text colour role, and in composition the role it should take is whichever
+ * one the text beside it already carries — a mark in a danger button is
+ * danger because the button is, not because the icon was told twice. `fill:
+ * currentColor` is that rule; it also makes forced-colors mode correct with
+ * no special case.
+ */
+
+.stylos-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  height: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  fill: currentColor;
+}
+
+
+/* Figma Tag geometry. Icons render directly; the two-unit outward optical
+ * compensation comes off the padding on the icon's side.
+ */
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline) {
+  --stylos-icon-footprint: var(--_stylos-tag-icon-size);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--_stylos-tag-height);
+  padding-block: var(--stylos-dimension-gap-g-0_000);
+  padding-inline: var(--_stylos-tag-padding);
+  gap: var(--_stylos-tag-gap);
+  border-radius: var(--stylos-radius-small);
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-emphasis);
+  font-size: var(--_stylos-tag-font-size);
+  line-height: var(--_stylos-tag-line-height);
+  font-stretch: normal;
+  letter-spacing: var(--stylos-font-letter-spacing-style-uppercase);
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-text-case="original"] {
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  text-transform: none;
+}
+
+/* Figma static and interactive Tags: Vertical trim = CAP_HEIGHT in every variant.
+ * This newly available feature is below the Widely available floor;
+ * unsupported browsers retain the centred normal line box above.
+ */
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
+  .stylos-tag-label {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-leading-icon] {
+  padding-inline-start: calc(var(--_stylos-tag-padding) - var(--stylos-dimension-gap-g-0_250));
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-trailing-icon] {
+  padding-inline-end: calc(var(--_stylos-tag-padding) - var(--stylos-dimension-gap-g-0_250));
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="extra small"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-2_000);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-tag-font-size: var(--stylos-font-size-0_625);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-0_625);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-1_500);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="small"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-2_500);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-tag-font-size: var(--stylos-font-size-0_750);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-1_750);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="medium"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-tag-font-size: var(--stylos-font-size-0_875);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-2_000);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="large"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-3_500);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-tag-font-size: var(--stylos-font-size-1_000);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-1_000);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-2_250);
+}
+
+:is(.stylos-tag-fill, .stylos-tag-outline, .stylos-tag-interactive-fill, .stylos-tag-interactive-outline)[data-size="extra large"] {
+  --_stylos-tag-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-tag-padding: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-tag-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-tag-font-size: var(--stylos-font-size-1_125);
+  --_stylos-tag-line-height: var(--stylos-font-line-height-string-1_125);
+  --_stylos-tag-icon-size: var(--stylos-dimension-size-s-2_500);
+}
+
+
+:is(.stylos-tag-interactive-fill, .stylos-tag-interactive-outline) {
+  --_stylos-tag-surface: var(--_stylos-tag-default);
+  align-self: flex-start;
+  justify-self: start;
+  margin: var(--stylos-dimension-gap-g-0_000);
+  border: 0;
+  background-color: var(--_stylos-tag-surface);
+  color: var(--_stylos-tag-foreground);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+:is(.stylos-tag-interactive-fill, .stylos-tag-interactive-outline):enabled:hover {
+  --_stylos-tag-surface: var(--_stylos-tag-hover);
+}
+
+:is(.stylos-tag-interactive-fill, .stylos-tag-interactive-outline):enabled:active {
+  --_stylos-tag-surface: var(--_stylos-tag-active);
+}
+
+:is(.stylos-tag-interactive-fill, .stylos-tag-interactive-outline):disabled {
+  --_stylos-tag-surface: var(--_stylos-tag-disabled);
+  color: var(--stylos-color-text-disabled);
+  cursor: default;
+}
+
+/* The Focus frame starts two units outside the radius/small band.
+ * Its radius/medium inner edge and outside thick stroke follow that offset.
+ */
+:is(.stylos-tag-interactive-fill, .stylos-tag-interactive-outline):enabled:focus-visible {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-dimension-gap-g-0_250);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.stylos-tag-interactive-fill, .stylos-tag-interactive-outline) {
+    transition: none;
+  }
+}
+
+
+.stylos-tag-interactive-fill[data-tone="base"] {
+  --_stylos-tag-default: var(--stylos-color-surface-bold-base-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-bold-base-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-bold-base-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-bold-base-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-inverted);
+}
+
+.stylos-tag-interactive-fill[data-tone="primary"] {
+  --_stylos-tag-default: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-bold-primary-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-bold-primary-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-bold-primary-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-inverted);
+}
+
+.stylos-tag-interactive-fill[data-tone="warning"] {
+  --_stylos-tag-default: var(--stylos-color-surface-bold-warning-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-bold-warning-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-bold-warning-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-bold-warning-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-inverted);
+}
+
+.stylos-tag-interactive-fill[data-tone="danger"] {
+  --_stylos-tag-default: var(--stylos-color-surface-bold-danger-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-bold-danger-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-bold-danger-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-bold-danger-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-inverted);
+}
+
+.stylos-tag-interactive-fill[data-tone="success"] {
+  --_stylos-tag-default: var(--stylos-color-surface-bold-success-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-bold-success-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-bold-success-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-bold-success-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-inverted);
+}
+
+.stylos-tag-interactive-outline {
+  box-shadow: inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-tag-border);
+}
+
+.stylos-tag-interactive-outline[data-tone="base"] {
+  --_stylos-tag-default: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-subtle-base-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-base);
+  --_stylos-tag-border: var(--stylos-color-border-default);
+}
+
+.stylos-tag-interactive-outline[data-tone="primary"] {
+  --_stylos-tag-default: var(--stylos-color-surface-subtle-primary-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-subtle-primary-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-subtle-primary-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-subtle-primary-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-primary);
+  --_stylos-tag-border: var(--stylos-color-border-primary);
+}
+
+.stylos-tag-interactive-outline[data-tone="warning"] {
+  --_stylos-tag-default: var(--stylos-color-surface-subtle-warning-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-subtle-warning-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-subtle-warning-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-subtle-warning-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-warning);
+  --_stylos-tag-border: var(--stylos-color-border-warning);
+}
+
+.stylos-tag-interactive-outline[data-tone="danger"] {
+  --_stylos-tag-default: var(--stylos-color-surface-subtle-danger-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-subtle-danger-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-subtle-danger-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-subtle-danger-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-danger);
+  --_stylos-tag-border: var(--stylos-color-border-danger);
+}
+
+.stylos-tag-interactive-outline[data-tone="success"] {
+  --_stylos-tag-default: var(--stylos-color-surface-subtle-success-default);
+  --_stylos-tag-hover: var(--stylos-color-surface-subtle-success-hover);
+  --_stylos-tag-active: var(--stylos-color-surface-subtle-success-active);
+  --_stylos-tag-disabled: var(--stylos-color-surface-subtle-success-disabled);
+  --_stylos-tag-foreground: var(--stylos-color-text-success);
+  --_stylos-tag-border: var(--stylos-color-border-success);
+}
+
+.stylos-tag-interactive-outline:disabled {
+  --_stylos-tag-border: var(--stylos-color-border-secondary);
+}

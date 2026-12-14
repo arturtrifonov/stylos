@@ -1,0 +1,472 @@
+/* Geometry and text from Dropdown Item Default; Vertical trim is NONE. */
+.stylos-dropdown,
+.stylos-dropdown-item {
+  --_stylos-dropdown-row-height: calc(var(--_stylos-dropdown-line-height) + 2 * var(--_stylos-dropdown-text-padding) + 2 * var(--_stylos-dropdown-row-padding-block));
+}
+
+.stylos-dropdown[data-size="extra small"],
+.stylos-dropdown-item[data-size="extra small"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-0_750);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_625);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_625);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-2_000);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-dropdown[data-size="small"],
+.stylos-dropdown-item[data-size="small"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-0_875);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_625);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_625);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-2_500);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-dropdown[data-size="medium"],
+.stylos-dropdown-item[data-size="medium"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-1_000);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-1_000);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_750);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-3_000);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-dropdown[data-size="large"],
+.stylos-dropdown-item[data-size="large"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-1_250);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-1_250);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_750);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_750);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-3_500);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_375);
+}
+
+.stylos-dropdown[data-size="extra large"],
+.stylos-dropdown-item[data-size="extra large"] {
+  --_stylos-dropdown-row-padding-inline: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-dropdown-row-padding-block: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-row-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-dropdown-text-padding: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-dropdown-text-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-dropdown-font-size: var(--stylos-font-size-1_500);
+  --_stylos-dropdown-line-height: var(--stylos-font-line-height-string-1_500);
+  --_stylos-dropdown-additional-font-size: var(--stylos-font-size-0_875);
+  --_stylos-dropdown-additional-line-height: var(--stylos-font-line-height-string-0_875);
+  --_stylos-dropdown-icon-size: var(--stylos-dimension-size-s-4_000);
+  --_stylos-dropdown-icon-overhang: var(--stylos-dimension-gap-g-0_375);
+}
+
+/* Icon — docs/components/registry/icon.yaml.
+ *
+ * The element is the <svg> itself, which is what the contract's `html` says,
+ * so there is no wrapper to size separately: the footprint is the element.
+ *
+ * One square footprint, adjustable by whatever holds the icon — a parent that
+ * has a size run of its own (Button Icon, the inputs, the table cells) sets
+ * --stylos-icon-footprint and the icon follows, rather than resizing the
+ * drawing. That is the decoupling the entry's sizing model asks for, and the
+ * reason the set is authored at one size rather than in a run.
+ *
+ * The token is the var()'s fallback rather than a declaration on this rule,
+ * and the difference is the whole adjustability: a value declared here would
+ * be the element's own and would beat the one it inherits, so a parent could
+ * set the property and nothing would move.
+ *
+ * Colour is inherited rather than declared. The contract binds the mark to a
+ * text colour role, and in composition the role it should take is whichever
+ * one the text beside it already carries — a mark in a danger button is
+ * danger because the button is, not because the icon was told twice. `fill:
+ * currentColor` is that rule; it also makes forced-colors mode correct with
+ * no special case.
+ */
+
+.stylos-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  height: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  fill: currentColor;
+}
+
+
+.stylos-dropdown-item {
+  --stylos-icon-footprint: var(--_stylos-dropdown-icon-size);
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  flex: none;
+  width: calc(100%);
+  min-width: 0;
+  padding-block: var(--_stylos-dropdown-row-padding-block);
+  padding-inline: var(--_stylos-dropdown-row-padding-inline);
+  gap: var(--_stylos-dropdown-row-gap);
+  border-radius: var(--stylos-radius-small);
+  color: var(--stylos-color-text-base);
+  background-color: transparent;
+  font-family: var(--stylos-font-family-normal);
+  font-size: var(--_stylos-dropdown-font-size);
+  font-weight: var(--stylos-font-weight-emphasis);
+  font-stretch: normal;
+  line-height: var(--_stylos-dropdown-line-height);
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  cursor: pointer;
+  transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+.stylos-dropdown-item[data-is-selected="true"] {
+  color: var(--stylos-color-text-primary);
+  background-color: var(--stylos-color-surface-subtle-primary-default);
+}
+.stylos-dropdown-item:not([data-state="disabled"]):hover {
+  background-color: var(--stylos-color-surface-subtle-base-hover);
+}
+.stylos-dropdown-item[data-is-selected="true"]:not([data-state="disabled"]):hover {
+  background-color: var(--stylos-color-surface-subtle-primary-hover);
+}
+.stylos-dropdown-item:not([data-state="disabled"]):active {
+  background-color: var(--stylos-color-surface-subtle-base-active);
+}
+.stylos-dropdown-item[data-is-selected="true"]:not([data-state="disabled"]):active {
+  background-color: var(--stylos-color-surface-subtle-primary-active);
+}
+.stylos-dropdown-item[data-state="disabled"] {
+  color: var(--stylos-color-text-disabled);
+  background-color: transparent;
+  cursor: default;
+}
+.stylos-dropdown-item-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--_stylos-dropdown-text-padding);
+  gap: var(--_stylos-dropdown-text-gap);
+}
+.stylos-dropdown-item-label,
+.stylos-dropdown-item-additional {
+  display: block;
+  /* Keep horizontal ellipsis, but let glyphs use the existing vertical text
+   * padding. Negative margins borrow that space without changing row height. */
+  padding-block: var(--_stylos-dropdown-text-padding);
+  margin-block: calc(-1 * var(--_stylos-dropdown-text-padding));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stylos-dropdown-item-additional {
+  color: var(--stylos-color-text-secondary);
+  font-size: var(--_stylos-dropdown-additional-font-size);
+  font-weight: var(--stylos-font-weight-base);
+  line-height: var(--_stylos-dropdown-additional-line-height);
+}
+.stylos-dropdown-item[data-state="disabled"] .stylos-dropdown-item-additional { color: inherit; }
+/* Icons render directly in the row. Figma's outward optical overhang comes
+ * off the padding on the icon's side; the selection check shows only on a
+ * selected row. These selectors outrank the shared base rule, which several
+ * components import again. */
+.stylos-dropdown-item[data-leading-icon] {
+  padding-inline-start: calc(var(--_stylos-dropdown-row-padding-inline) - var(--_stylos-dropdown-icon-overhang));
+}
+.stylos-dropdown-item-default > .stylos-icon:last-child { display: none; }
+.stylos-dropdown-item.stylos-dropdown-item-default[data-is-selected="true"] {
+  padding-inline-end: calc(var(--_stylos-dropdown-row-padding-inline) - var(--_stylos-dropdown-icon-overhang));
+}
+.stylos-dropdown-item-default[data-is-selected="true"] > .stylos-icon:last-child { display: block; }
+.stylos-dropdown-item::after {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset: 0;
+  /* Figma's enlarged frame has an OUTSIDE stroke: its painted edge is
+   * four units outside the row, matching a thick outline at a thick offset. */
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-border-width-thick);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+.stylos-dropdown-options:focus-visible .stylos-dropdown-item[data-highlighted]:not([data-state="disabled"])::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stylos-dropdown-item,
+  .stylos-dropdown-item::after { transition: none; }
+}
+/* System colours must follow the active forced-colours palette. */
+/* stylelint-disable scale-unlimited/declaration-strict-value */
+@media (forced-colors: active) {
+  .stylos-dropdown-item[data-is-selected="true"] { color: HighlightText; background-color: Highlight; }
+  .stylos-dropdown-item[data-state="disabled"] { color: GrayText; }
+}
+
+/* stylelint-enable scale-unlimited/declaration-strict-value */
+
+
+/* The label is the complete hit target; the nested native control owns state.
+ * The control renders directly in the row, and Figma's outward overhang comes
+ * off the padding on its side. */
+.stylos-dropdown-item.stylos-dropdown-item-checkbox {
+  padding-inline-start: calc(var(--_stylos-dropdown-row-padding-inline) - var(--_stylos-dropdown-icon-overhang));
+}
+.stylos-dropdown-item.stylos-dropdown-item-toggle {
+  padding-inline-start: calc(var(--_stylos-dropdown-row-padding-inline) - var(--stylos-dimension-gap-g-0_250));
+}
+.stylos-dropdown-item.stylos-dropdown-item-toggle[data-alignment="end"] {
+  padding-inline-start: var(--_stylos-dropdown-row-padding-inline);
+  padding-inline-end: calc(var(--_stylos-dropdown-row-padding-inline) - var(--stylos-dimension-gap-g-0_250));
+}
+/* The control and its label text share one inline line, not flex items: flex
+ * lays them out as separate blocks, which Chrome reports as separate lines,
+ * and Orca speaks the text line as "blank" after the control
+ * (verification/orca-2026-11-03.md). The line ellipsizes the label;
+ * the row stays unclipped for its outside focus frame. The supporting line
+ * sits under the label text. An end-aligned toggle stays first in the line and
+ * is shifted into the reserve at its end. */
+.stylos-dropdown-item:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle) {
+  --_stylos-dropdown-control-inline: var(--_stylos-dropdown-icon-size);
+  display: block;
+}
+.stylos-dropdown-item.stylos-dropdown-item-toggle {
+  --_stylos-dropdown-control-inline: calc(var(--_stylos-dropdown-icon-size) * 3 / 2);
+}
+.stylos-dropdown-item-line {
+  display: block;
+  padding-block: var(--_stylos-dropdown-text-padding);
+  white-space: nowrap;
+  /* Clip only across, for the ellipsis: the control is taller than the text
+   * line and must not be cut off above the supporting line. */
+  overflow-x: clip;
+  overflow-y: visible;
+  text-overflow: ellipsis;
+}
+.stylos-dropdown-item-line > :is(.stylos-checkbox-input, .stylos-toggle-input) {
+  vertical-align: top;
+  /* The control spans the text padding above and below the text line, as it
+   * did beside the flex column; its margins keep the line box one text line
+   * tall. */
+  margin-block: calc(-1 * var(--_stylos-dropdown-text-padding))
+    calc(var(--_stylos-dropdown-line-height) + var(--_stylos-dropdown-text-padding) - var(--_stylos-dropdown-icon-size));
+  margin-inline-end: var(--_stylos-dropdown-row-gap);
+}
+.stylos-dropdown-item-line > .stylos-dropdown-item-label {
+  display: inline;
+  padding-block: 0;
+  margin-block: 0;
+}
+.stylos-dropdown-item:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle) > .stylos-dropdown-item-additional {
+  margin-block: calc(var(--_stylos-dropdown-text-gap) - var(--_stylos-dropdown-text-padding)) 0;
+  padding-inline-start: calc(var(--_stylos-dropdown-control-inline) + var(--_stylos-dropdown-row-gap));
+}
+.stylos-dropdown-item:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle):has(> .stylos-dropdown-item-additional) > .stylos-dropdown-item-line {
+  padding-block-end: 0;
+}
+.stylos-dropdown-item-toggle[data-alignment="end"] > .stylos-dropdown-item-line {
+  padding-inline-end: calc(var(--_stylos-dropdown-control-inline) + var(--_stylos-dropdown-row-gap));
+}
+.stylos-dropdown-item-toggle[data-alignment="end"] > .stylos-dropdown-item-line > .stylos-toggle-input {
+  margin-inline-end: calc(-1 * var(--_stylos-dropdown-control-inline));
+  inset-inline-start: calc(100% + var(--_stylos-dropdown-row-gap));
+}
+.stylos-dropdown-item-toggle[data-alignment="end"] > .stylos-dropdown-item-additional {
+  padding-inline: 0 calc(var(--_stylos-dropdown-control-inline) + var(--_stylos-dropdown-row-gap));
+}
+.stylos-dropdown-item:has(input:focus-visible)::after { opacity: 1; }
+.stylos-dropdown-item :is(.stylos-checkbox-input, .stylos-toggle-input):has(> input:focus-visible) {
+  outline: none;
+}
+.stylos-dropdown-item:has(input:enabled):hover .stylos-checkbox-input {
+  --_stylos-checkbox-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-checkbox-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+.stylos-dropdown-item:has(input:enabled):active .stylos-checkbox-input {
+  --_stylos-checkbox-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-checkbox-selected: var(--stylos-color-surface-bold-primary-active);
+}
+.stylos-dropdown-item:has(input:enabled):hover .stylos-toggle-input {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+.stylos-dropdown-item:has(input:enabled):active .stylos-toggle-input {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+/* Track proportions and thumb bounds follow Figma. Native input owns state.
+ * The root span is the track: the invisible input covers it and the thumb is
+ * its pseudo-element, which lets pointer input through to the input. */
+.stylos-toggle-input {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-toggle-border: var(--stylos-color-border-primary);
+  --_stylos-toggle-off-thumb: var(--stylos-color-text-primary);
+  --_stylos-toggle-on-thumb: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-toggle-width: calc(var(--_stylos-toggle-height) * 3 / 2);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: var(--_stylos-toggle-width);
+  height: var(--_stylos-toggle-height);
+  border-radius: var(--stylos-radius-round);
+  background-color: var(--_stylos-toggle-empty);
+  box-shadow: inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-toggle-border);
+  cursor: pointer;
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    box-shadow var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-toggle-input > input {
+  position: absolute;
+  inset: 0;
+  width: var(--_stylos-toggle-width);
+  height: var(--_stylos-toggle-height);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.stylos-toggle-input::after {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset-block-start: var(--_stylos-toggle-inset);
+  inset-inline-start: var(--_stylos-toggle-inset);
+  width: var(--_stylos-toggle-thumb);
+  height: var(--_stylos-toggle-thumb);
+  background-color: var(--_stylos-toggle-off-thumb);
+  mask-image: var(--_stylos-toggle-thumb-image);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+  transform: translateX(0);
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    transform var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-toggle-input[data-is-checked="true"]:not(:has(> input)),
+.stylos-toggle-input:has(> input:checked) {
+  background-color: var(--_stylos-toggle-selected);
+  box-shadow: none;
+  &::after {
+    background-color: var(--_stylos-toggle-on-thumb);
+    transform: translateX(calc(var(--_stylos-toggle-height) / 2));
+  }
+}
+
+.stylos-toggle-input:dir(rtl):is([data-is-checked="true"]:not(:has(> input)), :has(> input:checked))::after {
+  transform: translateX(calc(var(--_stylos-toggle-height) / -2));
+}
+
+.stylos-toggle-input:has(> input:enabled):hover {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+
+.stylos-toggle-input:has(> input:enabled:active) {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+.stylos-toggle-input[data-state="disabled"],
+.stylos-toggle-input:has(> input:disabled) {
+  --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-disabled);
+  --_stylos-toggle-selected: var(--stylos-color-surface-bold-base-disabled);
+  --_stylos-toggle-border: var(--stylos-color-border-default);
+  --_stylos-toggle-off-thumb: var(--stylos-color-text-disabled);
+  --_stylos-toggle-on-thumb: var(--stylos-color-text-inverted);
+  cursor: default;
+}
+
+.stylos-toggle-input:has(> input:focus-visible) {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-dimension-gap-g-0_250);
+}
+
+/* The native control draws itself; the custom track steps aside. */
+@media (forced-colors: active) {
+  .stylos-toggle-input {
+    visibility: hidden;
+  }
+  .stylos-toggle-input > input {
+    visibility: visible;
+    opacity: 1;
+    appearance: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stylos-toggle-input,
+  .stylos-toggle-input::after {
+    transition: none;
+  }
+}
+
+.stylos-toggle-input[data-size="extra small"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-2_000);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-1_500);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%226%22%20cy%3D%226%22%20r%3D%226%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="small"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-2_500);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-1_750);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%227%22%20cy%3D%227%22%20r%3D%227%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="medium"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-2_000);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%228%22%20cy%3D%228%22%20r%3D%228%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="large"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-3_500);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-2_250);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%229%22%20cy%3D%229%22%20r%3D%229%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-toggle-input[data-size="extra large"] {
+  --_stylos-toggle-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-toggle-thumb: var(--stylos-dimension-size-s-2_500);
+  --_stylos-toggle-inset: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-toggle-thumb-image: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Thumb%22%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%2210%22%20fill%3D%22%234338CA%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+

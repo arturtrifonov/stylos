@@ -1,0 +1,29 @@
+/* Divider — docs/components/registry/divider.yaml.
+ *
+ * The line is a border, not a background: forced-colours mode keeps borders
+ * and drops backgrounds, and a divider that vanishes there separates nothing.
+ * border/secondary at border/width/normal is the colour and weight of the
+ * dividers inside Accordion, Modal and Drawer. The element has no margin and
+ * no inset: the container that places it owns the space around it.
+ *
+ * Horizontal fills the inline size of its container, as a block <hr> does.
+ * Vertical stretches across the cross axis of a flex row; outside one it has
+ * no height to fill.
+ */
+
+.stylos-divider {
+  box-sizing: border-box;
+  flex: none;
+  align-self: stretch;
+  margin: 0;
+  border: 0;
+  border-block-start: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary);
+  block-size: 0;
+}
+
+.stylos-divider[data-orientation="vertical"] {
+  border-block-start: 0;
+  border-inline-start: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary);
+  block-size: auto;
+  inline-size: 0;
+}

@@ -1,0 +1,218 @@
+/* Native input supplies interaction; the same surface supports static samples.
+ * The root span is the surface: the invisible input covers it and the mark is
+ * its pseudo-element. Stroke stays inside the fixed circle. Marks retain
+ * Figma's exact SVG bounds.
+ */
+.stylos-radio-input {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-radio-border: var(--stylos-color-border-primary);
+  --_stylos-radio-mark: var(--stylos-color-text-inverted);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: var(--_stylos-radio-size);
+  height: var(--_stylos-radio-size);
+  border-radius: var(--stylos-radius-round);
+  background-color: var(--_stylos-radio-empty);
+  box-shadow: inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-radio-border);
+  cursor: pointer;
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    box-shadow var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+
+.stylos-radio-input > input {
+  position: absolute;
+  inset: 0;
+  width: var(--_stylos-radio-size);
+  height: var(--_stylos-radio-size);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.stylos-radio-input[data-is-checked="true"]:not(:has(> input)),
+.stylos-radio-input:has(> input:checked) {
+  background-color: var(--_stylos-radio-selected);
+  box-shadow: none;
+  &::after {
+    /* `content: "" / ""` gives this decorative box empty alternative text, so
+     * Chrome does not expose it to Orca as an unnamed object. It is below the
+     * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+     * declaration and keeps the plain `content: ""` before it, as before. */
+    content: "";
+    content: "" / "";
+    display: block;
+    width: var(--_stylos-radio-size);
+    height: var(--_stylos-radio-size);
+    background-color: var(--_stylos-radio-mark);
+    mask-image: var(--_stylos-radio-check);
+    mask-position: center;
+    mask-repeat: no-repeat;
+    pointer-events: none;
+    transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+  }
+}
+
+.stylos-radio-input:has(> input:enabled):hover {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+
+.stylos-radio-input:has(> input:enabled:active) {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+.stylos-radio-input[data-state="disabled"],
+.stylos-radio-input:has(> input:disabled) {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-disabled);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-disabled);
+  --_stylos-radio-border: var(--stylos-color-border-default);
+  cursor: default;
+}
+
+.stylos-radio-input:has(> input:focus-visible) {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-dimension-gap-g-0_250);
+}
+
+/* The native control draws itself; the custom surface steps aside. */
+@media (forced-colors: active) {
+  .stylos-radio-input {
+    visibility: hidden;
+  }
+  .stylos-radio-input > input {
+    visibility: visible;
+    opacity: 1;
+    appearance: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The mark's own selectors too: their :has() and :not() outrank a plain ::after. */
+  .stylos-radio-input,
+  .stylos-radio-input::after,
+  .stylos-radio-input[data-is-checked="true"]:not(:has(> input))::after,
+  .stylos-radio-input:has(> input:checked)::after {
+    transition: none;
+  }
+}
+
+.stylos-radio-input[data-size="extra small"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-2_000);
+  --_stylos-radio-check: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2210%22%20height%3D%2210%22%20viewBox%3D%220%200%2010%2010%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Check%22%20cx%3D%225%22%20cy%3D%225%22%20r%3D%225%22%20fill%3D%22%23F8FAFC%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-radio-input[data-size="small"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-2_500);
+  --_stylos-radio-check: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2012%2012%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Check%22%20cx%3D%226%22%20cy%3D%226%22%20r%3D%226%22%20fill%3D%22%23F8FAFC%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-radio-input[data-size="medium"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-3_000);
+  --_stylos-radio-check: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Check%22%20cx%3D%227%22%20cy%3D%227%22%20r%3D%227%22%20fill%3D%22%23F8FAFC%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-radio-input[data-size="large"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-3_500);
+  --_stylos-radio-check: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Check%22%20cx%3D%228%22%20cy%3D%228%22%20r%3D%228%22%20fill%3D%22%23F8FAFC%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+.stylos-radio-input[data-size="extra large"] {
+  --_stylos-radio-size: var(--stylos-dimension-size-s-4_000);
+  --_stylos-radio-check: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Ccircle%20id%3D%22Check%22%20cx%3D%229%22%20cy%3D%229%22%20r%3D%229%22%20fill%3D%22%23F8FAFC%22%2F%3E%0A%3C%2Fsvg%3E%0A");
+}
+
+/* Shared option layout; Radio Input retains selection and interaction. */
+:is(.stylos-radio-label, .stylos-radio-text) {
+  gap: var(--_stylos-radio-gap);
+  font-family: var(--stylos-font-family-normal);
+  font-size: var(--_stylos-radio-font);
+  font-stretch: normal;
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  color: var(--stylos-color-text-base);
+  cursor: pointer;
+}
+
+:is(.stylos-radio-label, .stylos-radio-text):has(input:enabled):hover > .stylos-radio-input {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-hover);
+}
+
+:is(.stylos-radio-label, .stylos-radio-text):has(input:enabled):active > .stylos-radio-input {
+  --_stylos-radio-empty: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-radio-selected: var(--stylos-color-surface-bold-primary-active);
+}
+
+:is(.stylos-radio-label, .stylos-radio-text):is([data-state="disabled"], :has(input:disabled)) {
+  color: var(--stylos-color-text-disabled);
+  cursor: default;
+}
+
+:is(.stylos-radio-label, .stylos-radio-text)[data-size="extra small"] {
+  --_stylos-radio-box: var(--stylos-dimension-size-s-2_000);
+  --_stylos-radio-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-radio-font: var(--stylos-font-size-0_750);
+  --_stylos-radio-string-line: var(--stylos-font-line-height-string-0_750);
+  --_stylos-radio-text-line: var(--stylos-font-line-height-text-0_750);
+}
+
+:is(.stylos-radio-label, .stylos-radio-text)[data-size="small"] {
+  --_stylos-radio-box: var(--stylos-dimension-size-s-2_500);
+  --_stylos-radio-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-radio-font: var(--stylos-font-size-0_875);
+  --_stylos-radio-string-line: var(--stylos-font-line-height-string-0_875);
+  --_stylos-radio-text-line: var(--stylos-font-line-height-text-0_875);
+}
+
+:is(.stylos-radio-label, .stylos-radio-text)[data-size="medium"] {
+  --_stylos-radio-box: var(--stylos-dimension-size-s-3_000);
+  --_stylos-radio-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-radio-font: var(--stylos-font-size-1_000);
+  --_stylos-radio-string-line: var(--stylos-font-line-height-string-1_000);
+  --_stylos-radio-text-line: var(--stylos-font-line-height-text-1_000);
+}
+
+:is(.stylos-radio-label, .stylos-radio-text)[data-size="large"] {
+  --_stylos-radio-box: var(--stylos-dimension-size-s-3_500);
+  --_stylos-radio-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-radio-font: var(--stylos-font-size-1_250);
+  --_stylos-radio-string-line: var(--stylos-font-line-height-string-1_250);
+  --_stylos-radio-text-line: var(--stylos-font-line-height-text-1_250);
+}
+
+:is(.stylos-radio-label, .stylos-radio-text)[data-size="extra large"] {
+  --_stylos-radio-box: var(--stylos-dimension-size-s-4_000);
+  --_stylos-radio-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-radio-font: var(--stylos-font-size-1_500);
+  --_stylos-radio-string-line: var(--stylos-font-line-height-string-1_500);
+  --_stylos-radio-text-line: var(--stylos-font-line-height-text-1_500);
+}
+
+
+/* Inline, not flex: a flex label lays the control and its text out as separate
+ * blocks, which Chrome reports as separate lines, and Orca then speaks the text
+ * line as "blank" after the control (verification/orca-2026-11-03.md). A line
+ * as tall as the taller of text and control centres both, as flex did. */
+.stylos-radio-label {
+  --_stylos-radio-row: max(var(--_stylos-radio-string-line), var(--_stylos-radio-box));
+  display: inline-block;
+  /* Intrinsic hug/fill sizing, not an authored dimension. */
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value */
+  width: max-content;
+  white-space: nowrap;
+  font-weight: var(--stylos-font-weight-base);
+  line-height: var(--_stylos-radio-row);
+  /* No baseline of its own: in a line of text the label sits on its bottom
+   * edge, as the flex label did, not on its text's baseline. */
+  contain: layout;
+}
+
+.stylos-radio-label > .stylos-radio-input {
+  vertical-align: top;
+  margin-block-start: calc((var(--_stylos-radio-row) - var(--_stylos-radio-box)) / 2);
+  margin-inline-end: var(--_stylos-radio-gap);
+}

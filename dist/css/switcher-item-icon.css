@@ -1,0 +1,574 @@
+/* Icon — docs/components/registry/icon.yaml.
+ *
+ * The element is the <svg> itself, which is what the contract's `html` says,
+ * so there is no wrapper to size separately: the footprint is the element.
+ *
+ * One square footprint, adjustable by whatever holds the icon — a parent that
+ * has a size run of its own (Button Icon, the inputs, the table cells) sets
+ * --stylos-icon-footprint and the icon follows, rather than resizing the
+ * drawing. That is the decoupling the entry's sizing model asks for, and the
+ * reason the set is authored at one size rather than in a run.
+ *
+ * The token is the var()'s fallback rather than a declaration on this rule,
+ * and the difference is the whole adjustability: a value declared here would
+ * be the element's own and would beat the one it inherits, so a parent could
+ * set the property and nothing would move.
+ *
+ * Colour is inherited rather than declared. The contract binds the mark to a
+ * text colour role, and in composition the role it should take is whichever
+ * one the text beside it already carries — a mark in a danger button is
+ * danger because the button is, not because the icon was told twice. `fill:
+ * currentColor` is that rule; it also makes forced-colors mode correct with
+ * no special case.
+ */
+
+.stylos-icon {
+  display: inline-block;
+  flex: none;
+  width: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  height: var(--stylos-icon-footprint, var(--stylos-dimension-size-s-3_000));
+  fill: currentColor;
+}
+
+/* Shared typography and icon framing, with separate density ramps below. */
+:is(.stylos-tab-item,.stylos-switcher-item) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--stylos-color-text-base);
+  font-family: var(--stylos-font-family-normal);
+  font-size: var(--_stylos-selection-font);
+  line-height: var(--_stylos-selection-line);
+  font-weight: var(--stylos-font-weight-emphasis);
+  letter-spacing: var(--stylos-font-letter-spacing-style-uppercase);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.stylos-tab-item:disabled,.stylos-switcher-item:has(input:disabled) { color: var(--stylos-color-text-disabled); cursor: default; }
+
+:is(.stylos-tab-item,.stylos-tabs-horizontal,.stylos-switcher-item)[data-size="extra small"] {
+  --_stylos-selection-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-selection-padding: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-selection-gap: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-selection-font: var(--stylos-font-size-0_750);
+  --_stylos-selection-line: var(--stylos-font-line-height-string-0_750);
+  --_stylos-selection-icon: var(--stylos-dimension-size-s-2_000);
+  --_stylos-tab-band: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-tab-line: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-tab-optical: var(--stylos-dimension-gap-g-0_250);
+}
+
+:is(.stylos-tab-item,.stylos-tabs-horizontal,.stylos-switcher-item)[data-size="small"] {
+  --_stylos-selection-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-selection-padding: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-selection-gap: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-selection-font: var(--stylos-font-size-0_875);
+  --_stylos-selection-line: var(--stylos-font-line-height-string-0_875);
+  --_stylos-selection-icon: var(--stylos-dimension-size-s-2_500);
+  --_stylos-tab-band: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-tab-line: var(--stylos-dimension-gap-g-0_250);
+  --_stylos-tab-optical: var(--stylos-dimension-gap-g-0_250);
+}
+
+:is(.stylos-tab-item,.stylos-tabs-horizontal,.stylos-switcher-item)[data-size="medium"] {
+  --_stylos-selection-height: var(--stylos-dimension-size-s-5_000);
+  --_stylos-selection-padding: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-selection-gap: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-selection-font: var(--stylos-font-size-1_000);
+  --_stylos-selection-line: var(--stylos-font-line-height-string-1_000);
+  --_stylos-selection-icon: var(--stylos-dimension-size-s-3_000);
+  --_stylos-tab-band: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-tab-line: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-tab-optical: var(--stylos-dimension-gap-g-0_250);
+}
+
+:is(.stylos-tab-item,.stylos-tabs-horizontal,.stylos-switcher-item)[data-size="large"] {
+  --_stylos-selection-height: var(--stylos-dimension-size-s-6_000);
+  --_stylos-selection-padding: var(--stylos-dimension-gap-g-2_000);
+  --_stylos-selection-gap: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-selection-font: var(--stylos-font-size-1_250);
+  --_stylos-selection-line: var(--stylos-font-line-height-string-1_250);
+  --_stylos-selection-icon: var(--stylos-dimension-size-s-3_500);
+  --_stylos-tab-band: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-tab-line: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-tab-optical: var(--stylos-dimension-gap-g-0_375);
+}
+
+:is(.stylos-tab-item,.stylos-tabs-horizontal,.stylos-switcher-item)[data-size="extra large"] {
+  --_stylos-selection-height: var(--stylos-dimension-size-s-7_000);
+  --_stylos-selection-padding: var(--stylos-dimension-gap-g-2_500);
+  --_stylos-selection-gap: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-selection-font: var(--stylos-font-size-1_500);
+  --_stylos-selection-line: var(--stylos-font-line-height-string-1_500);
+  --_stylos-selection-icon: var(--stylos-dimension-size-s-4_000);
+  --_stylos-tab-band: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-tab-line: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-tab-optical: var(--stylos-dimension-gap-g-0_375);
+}
+
+/* Badge — docs/components/registry/badge.yaml.
+ *
+ * Selectors are keyed on the data attributes that carry the contract's values
+ * (ADR 0002). Every value is a token custom property; the sizing rows are the
+ * entry's sizing_model verbatim, and the pill rule is the sizing model:
+ * min-width equals height at every size, so one digit is a circle and more
+ * digits stretch it into a pill. The radius is `round` at every size — that is
+ * what keeps the ends semicircular rather than merely very rounded.
+ *
+ * Tone paints the surface with the text colour role of the same name; the
+ * label takes the opposing role — `text/inverted` against every dark surface,
+ * `text/base` against inverted, and each static role against the other.
+ */
+
+.stylos-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--stylos-radius-round);
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-emphasis);
+  background-color: var(--_stylos-badge-surface);
+  color: var(--_stylos-badge-label);
+}
+
+/* sizes — height, min-width, padding and the type measure move together */
+
+.stylos-badge[data-size="extra small"] {
+  height: var(--stylos-dimension-size-s-1_500);
+  min-width: var(--stylos-dimension-size-s-1_500);
+  padding-block: var(--stylos-dimension-gap-g-0_000);
+  padding-inline: var(--stylos-dimension-gap-g-0_250);
+  font-size: var(--stylos-font-size-0_625);
+  line-height: var(--stylos-font-line-height-string-0_625);
+}
+
+.stylos-badge[data-size="small"] {
+  height: var(--stylos-dimension-size-s-1_750);
+  min-width: var(--stylos-dimension-size-s-1_750);
+  padding-block: var(--stylos-dimension-gap-g-0_125);
+  padding-inline: var(--stylos-dimension-gap-g-0_500);
+  font-size: var(--stylos-font-size-0_750);
+  line-height: var(--stylos-font-line-height-string-0_750);
+}
+
+.stylos-badge[data-size="medium"] {
+  height: var(--stylos-dimension-size-s-2_000);
+  min-width: var(--stylos-dimension-size-s-2_000);
+  padding-block: var(--stylos-dimension-gap-g-0_125);
+  padding-inline: var(--stylos-dimension-gap-g-0_625);
+  font-size: var(--stylos-font-size-0_875);
+  line-height: var(--stylos-font-line-height-string-0_875);
+}
+
+.stylos-badge[data-size="large"] {
+  height: var(--stylos-dimension-size-s-2_250);
+  min-width: var(--stylos-dimension-size-s-2_250);
+  padding-block: var(--stylos-dimension-gap-g-0_250);
+  padding-inline: var(--stylos-dimension-gap-g-0_750);
+  font-size: var(--stylos-font-size-0_875);
+  line-height: var(--stylos-font-line-height-string-0_875);
+}
+
+.stylos-badge[data-size="extra large"] {
+  height: var(--stylos-dimension-size-s-2_500);
+  min-width: var(--stylos-dimension-size-s-2_500);
+  padding-block: var(--stylos-dimension-gap-g-0_250);
+  padding-inline: var(--stylos-dimension-gap-g-0_750);
+  font-size: var(--stylos-font-size-1_000);
+  line-height: var(--stylos-font-line-height-string-1_000);
+}
+
+/* tones — one per text colour role, mapping exact */
+
+.stylos-badge[data-tone="base"] {
+  --_stylos-badge-surface: var(--stylos-color-text-base);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="secondary"] {
+  --_stylos-badge-surface: var(--stylos-color-text-secondary);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="tertiary"] {
+  --_stylos-badge-surface: var(--stylos-color-text-tertiary);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="primary"] {
+  --_stylos-badge-surface: var(--stylos-color-text-primary);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="info"] {
+  --_stylos-badge-surface: var(--stylos-color-text-info);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="warning"] {
+  --_stylos-badge-surface: var(--stylos-color-text-warning);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="danger"] {
+  --_stylos-badge-surface: var(--stylos-color-text-danger);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="success"] {
+  --_stylos-badge-surface: var(--stylos-color-text-success);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+.stylos-badge[data-tone="inverted"] {
+  --_stylos-badge-surface: var(--stylos-color-text-inverted);
+  --_stylos-badge-label: var(--stylos-color-text-base);
+}
+
+.stylos-badge[data-tone="static light"] {
+  --_stylos-badge-surface: var(--stylos-color-text-static-light);
+  --_stylos-badge-label: var(--stylos-color-text-static-dark);
+}
+
+.stylos-badge[data-tone="static dark"] {
+  --_stylos-badge-surface: var(--stylos-color-text-static-dark);
+  --_stylos-badge-label: var(--stylos-color-text-static-light);
+}
+
+.stylos-badge[data-tone="disabled"] {
+  --_stylos-badge-surface: var(--stylos-color-text-disabled);
+  --_stylos-badge-label: var(--stylos-color-text-inverted);
+}
+
+/* Switcher Item — docs/components/registry/switcher-item.yaml.
+ * The label is the segment and the transparent native radio covers it. Label
+ * text is a bare text node and a supplied Icon and the Badge render directly, so selection
+ * follows the native :checked state without mirrored attributes or slots. */
+.stylos-switcher-item {
+  --stylos-icon-footprint: var(--_stylos-switcher-icon);
+  --_stylos-switcher-subtle-hover: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-switcher-subtle-active: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-switcher-subtle-disabled: var(--stylos-color-surface-subtle-base-disabled);
+  --_stylos-switcher-bold: var(--stylos-color-surface-bold-base-default);
+  --_stylos-switcher-bold-hover: var(--stylos-color-surface-bold-base-hover);
+  --_stylos-switcher-bold-active: var(--stylos-color-surface-bold-base-active);
+  --_stylos-switcher-bold-disabled: var(--stylos-color-surface-bold-base-disabled);
+  gap: var(--_stylos-selection-gap);
+  height: var(--_stylos-switcher-item-height);
+  padding: 0 var(--_stylos-switcher-item-padding);
+  border-radius: var(--stylos-radius-small);
+  transition:
+    background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear),
+    color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
+}
+/* Compound selectors: selection.css is imported again by Tab Item, so its
+ * single-class rest colour can follow these rules in the cascade. */
+.stylos-switcher-item[data-tone="primary"] {
+  --_stylos-switcher-subtle-hover: var(--stylos-color-surface-subtle-primary-hover);
+  --_stylos-switcher-subtle-active: var(--stylos-color-surface-subtle-primary-active);
+  --_stylos-switcher-subtle-disabled: var(--stylos-color-surface-subtle-primary-disabled);
+  --_stylos-switcher-bold: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-switcher-bold-hover: var(--stylos-color-surface-bold-primary-hover);
+  --_stylos-switcher-bold-active: var(--stylos-color-surface-bold-primary-active);
+  --_stylos-switcher-bold-disabled: var(--stylos-color-surface-bold-primary-disabled);
+  color: var(--stylos-color-text-primary);
+}
+/* Figma's optical overhang: the icon keeps its footprint and the padding on its side gives up gap/g-0_250. */
+.stylos-switcher-item[data-leading-icon] { padding-inline-start: calc(var(--_stylos-switcher-item-padding) - var(--stylos-dimension-gap-g-0_250)); }
+.stylos-switcher-item[data-trailing-icon] { padding-inline-end: calc(var(--_stylos-switcher-item-padding) - var(--stylos-dimension-gap-g-0_250)); }
+.stylos-switcher-item > input { position: absolute; inset: 0; width: calc(100%); height: calc(100%); opacity: 0; margin: 0; cursor: inherit; }
+
+.stylos-switcher-item:has(> input:enabled):hover { background: var(--_stylos-switcher-subtle-hover); }
+.stylos-switcher-item:has(> input:enabled):active { background: var(--_stylos-switcher-subtle-active); }
+/* A Switcher that can anchor its sliding selection sets --_stylos-switcher-selection
+ * to transparent and paints the bold surface itself; elsewhere the segment does. */
+.stylos-switcher-item:has(> input:checked) { background: var(--_stylos-switcher-selection, var(--_stylos-switcher-bold)); color: var(--stylos-color-text-inverted); }
+.stylos-switcher-item:has(> input:checked:enabled):hover { background: var(--_stylos-switcher-selection, var(--_stylos-switcher-bold-hover)); }
+.stylos-switcher-item:has(> input:checked:enabled):active { background: var(--_stylos-switcher-selection, var(--_stylos-switcher-bold-active)); }
+.stylos-switcher-item:has(> input:disabled) { background: var(--_stylos-switcher-subtle-disabled); color: var(--stylos-color-text-disabled); }
+.stylos-switcher-item:has(> input:checked:disabled) { background: var(--_stylos-switcher-selection, var(--_stylos-switcher-bold-disabled)); }
+
+.stylos-switcher-item[data-size="extra small"] {
+  --_stylos-switcher-item-height: var(--stylos-dimension-size-s-2_500);
+  --_stylos-switcher-item-padding: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-switcher-icon: var(--stylos-dimension-size-s-1_750);
+}
+.stylos-switcher-item[data-size="small"] {
+  --_stylos-switcher-item-height: var(--stylos-dimension-size-s-3_250);
+  --_stylos-switcher-item-padding: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-switcher-icon: var(--stylos-dimension-size-s-2_000);
+}
+.stylos-switcher-item[data-size="medium"] {
+  --_stylos-switcher-item-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-switcher-item-padding: var(--stylos-dimension-gap-g-1_750);
+  --_stylos-switcher-icon: var(--stylos-dimension-size-s-2_250);
+}
+.stylos-switcher-item[data-size="large"] {
+  --_stylos-switcher-item-height: var(--stylos-dimension-size-s-4_750);
+  --_stylos-switcher-item-padding: var(--stylos-dimension-gap-g-2_250);
+  --_stylos-switcher-icon: var(--stylos-dimension-size-s-2_500);
+}
+.stylos-switcher-item[data-size="extra large"] {
+  --_stylos-switcher-item-height: var(--stylos-dimension-size-s-5_500);
+  --_stylos-switcher-item-padding: var(--stylos-dimension-gap-g-2_500);
+  --_stylos-switcher-icon: var(--stylos-dimension-size-s-2_750);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stylos-switcher-item { transition: none; }
+}
+
+/* The native radio stays hidden; selection must follow the forced-colours palette. */
+/* stylelint-disable scale-unlimited/declaration-strict-value */
+@media (forced-colors: active) {
+  .stylos-switcher-item { --_stylos-switcher-selection: Highlight; }
+  /* Forced colours lay a Canvas backplate under text, which hid the selected
+   * label against its Highlight surface; this segment paints its own pair. */
+  .stylos-switcher-item:has(> input:checked) { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+  .stylos-switcher-item:has(> input:disabled) { color: GrayText; }
+}
+/* stylelint-enable scale-unlimited/declaration-strict-value */
+
+/* Shared web profiles implementing FND-LAYERS-04.
+ * Reset private profiles on every surface so nested surfaces do not inherit
+ * their owner's elevation or motion. Components compose the selected shadow
+ * with their inside stroke/focus treatment; this sheet does not paint it.
+ */
+[data-surface-layer] {
+  --_stylos-surface-shadow: none;
+  --_stylos-surface-enter-transform: none;
+  --_stylos-surface-exit-transform: none;
+  --_stylos-surface-enter-duration: var(--stylos-motion-duration-medium-enter);
+  --_stylos-surface-exit-duration: var(--stylos-motion-duration-medium-exit);
+  --_stylos-surface-enter-easing: var(--stylos-motion-easing-enter);
+  --_stylos-surface-exit-easing: var(--stylos-motion-easing-exit);
+}
+
+[data-surface-layer="1"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-1); }
+[data-surface-layer="2"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-2); }
+[data-surface-layer="3"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-3); }
+[data-surface-layer="4"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-4); }
+[data-surface-layer="5"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-5); }
+[data-surface-layer="6"] { --_stylos-surface-shadow: var(--stylos-shadow-elevation-6); }
+
+/* FND-MOTION-19: depth supplies intensity; attachment selects the treatment. */
+:is([data-surface-attachment="control"], [data-surface-attachment="free"]) {
+  transform-origin: var(--transform-origin, center);
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="2"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-2-shift)) scale(var(--stylos-motion-surface-layer-2-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="3"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-3-shift)) scale(var(--stylos-motion-surface-layer-3-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="4"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-4-shift)) scale(var(--stylos-motion-surface-layer-4-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="5"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-5-shift)) scale(var(--stylos-motion-surface-layer-5-scale));
+}
+
+:is([data-surface-attachment="control"], [data-surface-attachment="free"])[data-surface-layer="6"] {
+  --_stylos-surface-enter-transform: translateY(var(--stylos-motion-surface-layer-6-shift)) scale(var(--stylos-motion-surface-layer-6-scale));
+}
+
+/* FND-MOTION-18: edge travel uses the panel extent and never scales content. */
+[data-surface-attachment="window-edge"] {
+  --_stylos-surface-exit-transform: var(--_stylos-surface-enter-transform);
+  --_stylos-surface-enter-duration: var(--stylos-motion-duration-long-enter);
+  --_stylos-surface-exit-duration: var(--stylos-motion-duration-long-exit);
+}
+[data-surface-attachment="window-edge"][data-surface-edge="left"] { --_stylos-surface-enter-transform: translateX(-100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="right"] { --_stylos-surface-enter-transform: translateX(100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="top"] { --_stylos-surface-enter-transform: translateY(-100%); }
+[data-surface-attachment="window-edge"][data-surface-edge="bottom"] { --_stylos-surface-enter-transform: translateY(100%); }
+
+
+/* The adapter marks the visibility node, which can be an outer positioner.
+ * Placement and spatial motion then remain on separate elements.
+ */
+[data-surface-motion][data-state] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--_stylos-surface-exit-duration, var(--stylos-motion-duration-medium-exit)) var(--_stylos-surface-exit-easing, var(--stylos-motion-easing-exit)),
+    visibility var(--_stylos-surface-exit-duration, var(--stylos-motion-duration-medium-exit)) step-end;
+}
+
+[data-surface-motion][data-state="open"] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--_stylos-surface-enter-duration, var(--stylos-motion-duration-medium-enter)) var(--_stylos-surface-enter-easing, var(--stylos-motion-easing-enter)),
+    visibility var(--_stylos-surface-enter-duration, var(--stylos-motion-duration-medium-enter)) step-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-surface-motion][data-state] { transition: none; }
+}
+
+
+/* Tooltip — docs/components/registry/tooltip.yaml.
+ *
+ * tooltipBehavior owns the trigger association, placement and visibility.
+ * CSS owns the surface and reversible fades; surfaceMotion owns spatial
+ * entry using FND-MOTION-19. Static previews omit data-state and show only the surface.
+ *
+ * `type` changes three things at once because they are one decision. string
+ * hugs its width, takes the single-line measure and centres; text takes its
+ * width from wherever it is used, wraps inside it, takes the looser wrapping
+ * measure and aligns left — centred prose is read a line at a time rather
+ * than read. No width is set for either: the component names none, and the
+ * wrapping form's width belongs to the place it is used. Its maximum is
+ * the available viewport width supplied by the positioner, rather than a
+ * fixed system limit.
+ *
+ * The border is drawn inside the surface, matching Figma's inside stroke
+ * without adding to its measured size. The radius does not move with size.
+ */
+
+.stylos-tooltip {
+  box-sizing: border-box;
+  display: inline-block;
+  font-family: var(--stylos-font-family-normal);
+  font-weight: var(--stylos-font-weight-base);
+  letter-spacing: var(--stylos-font-letter-spacing-style-normal);
+  font-size: var(--_stylos-tooltip-font-size);
+  line-height: var(--_stylos-tooltip-line-height);
+  padding-block: var(--_stylos-tooltip-padding-block);
+  padding-inline: var(--_stylos-tooltip-padding-inline);
+  border-radius: var(--stylos-radius-small);
+  background-color: var(--_stylos-tooltip-surface);
+  color: var(--_stylos-tooltip-text);
+  box-shadow:
+    inset 0 0 0 var(--stylos-border-width-normal) var(--_stylos-tooltip-border),
+    var(--_stylos-surface-shadow);
+}
+
+.stylos-tooltip-root {
+  display: contents;
+}
+
+/* The surface stays mounted after it closes so an interrupted fade can
+ * reverse, and the positioner keeps its last place and size with it. It
+ * takes no pointer itself; the surface sets pointer-events: auto while open,
+ * which keeps an open tooltip hoverable and lets a closed one stop catching
+ * clicks meant for what lies underneath. */
+.stylos-tooltip-positioner {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stylos-tooltip[data-type="text"] {
+  width: var(--_stylos-tooltip-width, auto);
+  max-width: var(--available-width);
+}
+
+/* types — the single-line form hugs and centres, the wrapping form does not */
+
+.stylos-tooltip[data-type="string"] {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.stylos-tooltip[data-type="text"] {
+  white-space: normal;
+  text-align: start;
+}
+
+/* sizes — the padding run is authored so the single-line heights land on the
+   Element run at every step, which is what makes a tooltip sit level with the
+   control it belongs to rather than near it. */
+
+.stylos-tooltip[data-size="extra small"] {
+  --_stylos-tooltip-padding-block: var(--stylos-dimension-gap-g-0_375);
+  --_stylos-tooltip-padding-inline: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-tooltip-font-size: var(--stylos-font-size-0_625);
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-string-0_625);
+}
+
+.stylos-tooltip[data-size="small"] {
+  --_stylos-tooltip-padding-block: var(--stylos-dimension-gap-g-0_500);
+  --_stylos-tooltip-padding-inline: var(--stylos-dimension-gap-g-1_000);
+  --_stylos-tooltip-font-size: var(--stylos-font-size-0_750);
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-string-0_750);
+}
+
+.stylos-tooltip[data-size="medium"] {
+  --_stylos-tooltip-padding-block: var(--stylos-dimension-gap-g-0_625);
+  --_stylos-tooltip-padding-inline: var(--stylos-dimension-gap-g-1_250);
+  --_stylos-tooltip-font-size: var(--stylos-font-size-0_875);
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-string-0_875);
+}
+
+.stylos-tooltip[data-size="large"] {
+  --_stylos-tooltip-padding-block: var(--stylos-dimension-gap-g-0_750);
+  --_stylos-tooltip-padding-inline: var(--stylos-dimension-gap-g-1_500);
+  --_stylos-tooltip-font-size: var(--stylos-font-size-1_000);
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-string-1_000);
+}
+
+.stylos-tooltip[data-size="extra large"] {
+  --_stylos-tooltip-padding-block: var(--stylos-dimension-gap-g-0_875);
+  --_stylos-tooltip-padding-inline: var(--stylos-dimension-gap-g-1_750);
+  --_stylos-tooltip-font-size: var(--stylos-font-size-1_125);
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-string-1_125);
+}
+
+/* the wrapping form takes the same measure in the line-height family for
+   wrapping content — looser, because a paragraph needs leading a label does not */
+
+.stylos-tooltip[data-type="text"][data-size="extra small"] {
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-text-0_625);
+}
+
+.stylos-tooltip[data-type="text"][data-size="small"] {
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-text-0_750);
+}
+
+.stylos-tooltip[data-type="text"][data-size="medium"] {
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-text-0_875);
+}
+
+.stylos-tooltip[data-type="text"][data-size="large"] {
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-text-1_000);
+}
+
+.stylos-tooltip[data-type="text"][data-size="extra large"] {
+  --_stylos-tooltip-line-height: var(--stylos-font-line-height-text-1_125);
+}
+
+/* tones — both neutral by construction. A tooltip that needs a colour is
+   carrying a message, and a message is a different component. */
+
+.stylos-tooltip[data-tone="base"] {
+  --_stylos-tooltip-surface: var(--stylos-color-background-base);
+  --_stylos-tooltip-border: var(--stylos-color-border-secondary);
+  --_stylos-tooltip-text: var(--stylos-color-text-base);
+}
+
+.stylos-tooltip[data-tone="inverted"] {
+  --_stylos-tooltip-surface: var(--stylos-color-surface-bold-base-default);
+  --_stylos-tooltip-border: transparent;
+  --_stylos-tooltip-text: var(--stylos-color-text-inverted);
+}
+
+/* Switcher Item Icon — docs/components/registry/switcher-item-icon.yaml.
+ * The text segment's surface, states and icon ramp in a square: the side
+ * equals the segment height and the centred Icon has no optical overhang. */
+.stylos-switcher-item.stylos-switcher-item-icon {
+  width: var(--_stylos-switcher-item-height);
+  padding: 0;
+}
