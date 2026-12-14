@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Project canonical tokens to an editor snapshot; never read Figma exports.
+// Project canonical tokens to the snapshot Colors reads as the Stylos project;
+// never read Figma exports. The site publishes it at colors/stylos.json, the
+// address Colors fetches it from (PLAN.md §4.4).
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCanonical, resolve } from './lib/tokens.mjs';
 import { loadSpecialScale } from './lib/special-colors.mjs';
 import { runCheck } from './check-tokens.mjs';
-import { createFigmaBundle } from '../apps/colors/src/figma-bundle.mjs';
 
 export function buildColorsSnapshot(root) {
   const [palette, color] = loadCanonical(root, ['palette', 'color']);
@@ -38,19 +39,17 @@ export function buildColorsSnapshot(root) {
   return { ...content, fingerprint: hash.digest('hex'), version };
 }
 
-export function buildColorsData(root, out = path.join(root, 'apps/colors/public')) {
+export function buildColorsData(root, out = path.join(root, 'build/colors')) {
   const check = runCheck({ root });
   if (!check.ok) throw new Error(check.errors.join('\n'));
   const snapshot = buildColorsSnapshot(root);
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, 'stylos.json'), JSON.stringify(snapshot, null, 2) + '\n');
-  writeFileSync(path.join(out, 'stylos-colors.figma.json'), JSON.stringify(createFigmaBundle(snapshot, snapshot.palette), null, 2) + '\n');
-  cpSync(path.join(root, 'apps/colors/LICENSE.huetone'), path.join(out, 'LICENSE.huetone.txt'));
   return snapshot;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const snapshot = buildColorsData(root);
-  console.log(`Colors: ${Object.keys(snapshot.palette).length} palette tokens × 2 modes, ${snapshot.roles.length} roles.`);
+  console.log(`build/colors/stylos.json: ${Object.keys(snapshot.palette).length} palette tokens × 2 modes, ${snapshot.roles.length} roles.`);
 }

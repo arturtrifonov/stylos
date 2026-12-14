@@ -83,11 +83,9 @@ if (site.storybook) {
 // The guideline set — every file, `Yet to fill` included, because the site is
 // how readiness is read before alpha.
 const guidelines = buildGuidelinesData(root, { generated, repoUrl: site.repo });
-if (site.colors) {
-  cpSync(path.join(root, "apps/colors/dist"), path.join(out, "colors"), { recursive: true });
-  // Refresh the snapshot and theme on every site build, even when reusing the bundle.
-  buildColorsData(root, path.join(out, "colors"));
-}
+// The Stylos snapshot Colors fetches when it is built (PLAN.md §4.4): its
+// address, colors/stylos.json, is Stylos's contract with Colors.
+buildColorsData(root, path.join(out, "colors"));
 const guidelineChrome = (prefix) => ({
   themeCss: themeCss(theme, { prefix }),
   logo,
@@ -153,6 +151,6 @@ console.log(
   `build/ — index.html, guidelines.html, registry.html, ${guidelinePages.size} guideline pages, ` +
     `${pages.size - 1} component pages, assets/` +
     (site.storybook ? ", storybook/" : "") +
-    (site.colors ? ", colors/" : "") +
+    ", colors/stylos.json" +
     (hasColumn(root) ? "" : "\nassets/column.png is absent; the home page is built without the capital")
 );

@@ -337,6 +337,13 @@ A preview is static: a Zag machine does not run in it, so an open menu or a visi
 
 ### 4.4 Base colour authoring
 
+**Moved out, 2026-12-14.** Colors, its server, its Figma plugin and its
+deployment live in [`arturtrifonov/colors`](https://github.com/arturtrifonov/colors);
+the paths below under `apps/colors`, `apps/colors-server`, `apps/figma-tokens`
+and `deploy/colors` are paths there. Steps 3–6 of the work order are built
+there. This section keeps the decisions and the order, as the record they were
+taken in; what stays here is in `ARCHITECTURE.md` §2.1.
+
 **Owner direction, 2026-10-23:** integrate Huetone for editing Stylos's base
 tokens first; consumer theme generation is a separate later scenario. The
 independent editor starts with canonical light/dark ramps, graph editing,
@@ -632,7 +639,10 @@ session before they were built (`CLAUDE.md`, amendment of 2026-09-06):
    branch, the reader); `arturtrifonov/colors` is made from the moved paths
    and deployed from there; then the moved paths, their scripts, tests and CI
    steps, and the editor bundle under `build/colors/` leave this repository,
-   which keeps building the snapshot at the same address.
+   which keeps building the snapshot at the same address. *Done, 2026-12-14:*
+   arturtrifonov/stylos#132, arturtrifonov/colors#1, and this repository's
+   removal. The Colors tests that ran on its own modules moved with it; Stylos
+   keeps the tests of `colors:review` and the format.
 
 ## 5. Schedule
 
