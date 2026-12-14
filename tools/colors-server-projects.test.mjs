@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fixture, owner, snapshot } from './lib/colors-server-fixture.mjs';
+import { createStore } from '../apps/colors-server/store.mjs';
 import { SHARED, setColor } from '../apps/colors/src/project.mjs';
 import { projectFromSnapshot } from '../apps/colors/src/stylos-project.mjs';
 import { createDraft, exportChanges, importAssignments, importChanges } from '../apps/colors/src/model.mjs';
@@ -127,6 +128,34 @@ test('the single-instance Stylos records move into the Stylos project and stay i
   const f = fixture({ directory }); try {
     assert.equal((await f.request('/stylos-colors.figma.json')).status, 409, 'a publication made against older tokens is not replaced by the canonical palette');
   } finally { f.close(); }
+});
+
+test('a Stylos working copy made against older tokens stays readable and replaceable, but is not published', async () => {
+  // Moved in from the single-instance records.
+  const directory = mkdtempSync(path.join(tmpdir(), 'stylos-legacy-'));
+  legacy(directory);
+  const old = JSON.parse(readFileSync(path.join(directory, 'working.json'), 'utf8'));
+  writeFileSync(path.join(directory, 'working.json'), body({ ...old, draft: { ...old.draft, base: 'older' } }));
+  const f = fixture({ directory }); try {
+    const me = await owner(f);
+    const working = await (await f.request('/api/stylos', { headers: me.read })).json();
+    assert.equal(working.revision, old.revision, 'the saved revision is kept');
+    assert.equal(working.draft.base, 'older', 'the draft is served as saved, for review');
+    assert.equal((await f.request('/api/stylos/publish', { method: 'POST', headers: { ...me.write, 'If-Match': working.revision } })).status, 409, 'not published before review');
+    const saved = await f.request('/api/stylos', { method: 'PUT', headers: { ...me.write, 'If-Match': working.revision }, body: JSON.stringify(f.patch) });
+    assert.equal(saved.status, 200, 'a reviewed draft replaces it');
+    assert.equal((await f.request('/api/stylos/publish', { method: 'POST', headers: { ...me.write, 'If-Match': (await saved.json()).revision } })).status, 200);
+  } finally { f.close(); }
+
+  // Saved here, then the canonical tokens change.
+  const g = fixture(); try {
+    const first = g.store.save(g.patch, g.store.working().revision, 'owner');
+    const later = createStore(g.directory, { ...snapshot, fingerprint: 'newer' });
+    const working = later.working();
+    assert.equal(working.revision, first.revision);
+    assert.equal(working.draft.base, snapshot.fingerprint, 'the draft is served as saved, for review');
+    assert.throws(() => later.publish(working.revision, 'owner'), { status: 409 });
+  } finally { g.close(); }
 });
 
 test('the canonical Stylos project is the snapshot as a project', () => {

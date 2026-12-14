@@ -577,9 +577,12 @@ in the implementation session before it was built (`CLAUDE.md`, amendment of
 3. The single-instance Stylos records move into the project `stylos` the first
    time it is read; `working.json` and `published.json` stay in place as a
    backup. `/api/stylos` and `/stylos-colors.figma.json` keep their formats and
-   read that project, every save of which is checked as a Stylos draft. Records
-   made against older tokens are not moved; they stay for review, and the
-   published transfer answers that it needs review, as it did before.
+   read that project, every save of which is checked as a Stylos draft. A
+   working copy made against older tokens, moved in or saved here, is still
+   served as saved with its revision, so the editor shows it for review and a
+   save replaces it; it is not published until then. A publication made
+   against older tokens is not moved, and the published transfer answers that
+   it needs review, as it did before.
 4. The Stylos project cannot be deleted, and it is not in the client's list of
    server projects: the built-in Stylos entry and its server workspace are it.
 5. Signed in, the client lists server projects beside the browser's, marked

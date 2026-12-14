@@ -79,7 +79,9 @@ export function createStore(directory, snapshot) {
     if (record.revision !== expected) throw new HttpError(409, 'This project was saved elsewhere since it was opened. Open it again before saving.');
   }
   function revise(record, saved, subject) {
-    const next = { ...record, name: saved.name, revision: randomUUID(), sequence: record.sequence + 1, updatedAt: new Date().toISOString(), subject, saved, draft: null };
+    const next = { ...record, name: saved.name, revision: randomUUID(), sequence: record.sequence + 1, updatedAt: new Date().toISOString(), subject, saved, draft: null, stale: undefined };
+    // The Stylos working copy is also kept as the draft the plugin's routes answer with, so it stays readable when the tokens change.
+    if (record.id === STYLOS) next.changes = stylosDraft(saved);
     write(folder(record.id) + '/history/' + next.revision, { revision: next.revision, sequence: next.sequence, updatedAt: next.updatedAt, subject, name: next.name, project: saved });
     write(folder(record.id) + '/project', next);
     return next;
@@ -92,7 +94,9 @@ export function createStore(directory, snapshot) {
     return found;
   }
 
-  /** The Stylos project, moved in from the single-instance records the first time it is read. */
+  /** The Stylos project, moved in from the single-instance records the first time it is read.
+   * A working copy made against older tokens moves as it is, marked stale: it can be read and
+   * replaced, as before, but not published. */
   function stylos() {
     const found = read(folder(STYLOS) + '/project');
     if (found) return found;
@@ -100,10 +104,12 @@ export function createStore(directory, snapshot) {
     let next = base;
     const working = read('working'), published = read('published');
     // Records made against older tokens cannot become projects; they stay in their files for review.
-    try {
-      if (working) next = { ...base, revision: working.revision, sequence: 1, updatedAt: working.updatedAt, subject: working.subject ?? null, saved: projectFromStylosChanges(snapshot, working.draft) };
-    } catch { console.error('The Stylos working copy needs review against the new canonical source; it is kept in working.json.'); }
-    if (next.revision !== '0') write(folder(STYLOS) + '/history/' + next.revision, { revision: next.revision, sequence: next.sequence, updatedAt: next.updatedAt, subject: next.subject, name: next.name, project: next.saved });
+    if (working) {
+      next = { ...base, revision: working.revision, sequence: 1, updatedAt: working.updatedAt, subject: working.subject ?? null, changes: working.draft };
+      try { next.saved = projectFromStylosChanges(snapshot, working.draft); }
+      catch { next.stale = true; console.error('The Stylos working copy needs review against the new canonical source; it opens as it was saved and cannot be published until it is saved again.'); }
+    }
+    if (next.revision !== '0' && !next.stale) write(folder(STYLOS) + '/history/' + next.revision, { revision: next.revision, sequence: next.sequence, updatedAt: next.updatedAt, subject: next.subject, name: next.name, project: next.saved });
     // The plugin keeps reading what was published, even when the working copy was saved again since.
     try {
       if (published?.bundle?.source?.fingerprint === snapshot.fingerprint) {
@@ -166,7 +172,7 @@ export function createStore(directory, snapshot) {
     publish(id, expected, subject) {
       const current = record(id); compare(current, expected);
       if (current.revision === '0') throw new HttpError(409, 'Save the project before publishing it.');
-      if (id === STYLOS) stylosDraft(current.saved);
+      if (id === STYLOS) { if (current.stale) throw new HttpError(409, STALE); stylosDraft(current.saved); }
       const updatedAt = new Date().toISOString();
       write(folder(id) + '/published', { revision: current.revision, updatedAt, subject, project: current.saved });
       const next = { ...current, published: { revision: current.revision, updatedAt } };
@@ -188,7 +194,8 @@ export function createStore(directory, snapshot) {
     working() {
       const current = stylos();
       return { schemaVersion: 1, revision: current.revision, updatedAt: current.updatedAt,
-        draft: current.revision === '0' ? exportChanges(snapshot, createDraft(snapshot)) : stylosDraft(current.saved) };
+        // As saved, even against older tokens: the editor says it needs review, and saving again replaces it.
+        draft: current.revision === '0' ? exportChanges(snapshot, createDraft(snapshot)) : current.changes };
     },
     save(draft, expected, subject) {
       const normalized = normalize(draft);

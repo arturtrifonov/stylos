@@ -42,8 +42,9 @@ when `If-Match` is not the saved revision, 428 without it. Data lives in
 revision), `history/<revision>.json` and `published.json`. The Stylos routes
 above read and write the `stylos` project, every save of which must remain a
 Stylos draft; the single-instance records are read into it once and left in
-place. Records made against older tokens are not moved and keep answering that
-they need review.
+place. A working copy made against older tokens is served as saved, for review,
+and cannot be published until it is saved again; a publication made against
+older tokens is not moved and keeps answering that it needs review.
 
 Working and published records are separate, for Stylos and every project. Ordinary visitors can use their
 own local files and browser drafts; they cannot read the private working copy
