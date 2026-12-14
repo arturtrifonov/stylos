@@ -16,14 +16,12 @@ These conventions apply to Figma. Public API and design-language rules stay in `
 
 ## Stylos Tokens plugin
 
-The owner-facing color transfer plugin is documented in
-[`apps/figma-tokens/README.md`](../apps/figma-tokens/README.md). It maps collections
-and modes explicitly, previews changes and updates variables in place while
-preserving aliases and opacity. The Colors editor downloads standard DTCG mode files for native import. Its
-advanced plugin transfer and the server endpoint use a separate protocol; the
-editor also accepts the plugin's return palette draft. Both carry reassigned roles; the
-plugin writes them once role rebinding is allowed. Repository token records still come
-through the existing Figma export/import pipeline, except the authored special scale.
+The colour transfer plugin moved with Colors to
+[arturtrifonov/colors](https://github.com/arturtrifonov/colors), where its guide
+is `apps/figma-tokens/README.md`. It maps collections and modes explicitly,
+previews changes and updates variables in place while preserving aliases and
+opacity. Repository token records still come through the existing Figma
+export/import pipeline, except the authored special scale.
 
 ## Library structure
 

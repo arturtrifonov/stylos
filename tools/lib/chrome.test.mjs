@@ -19,12 +19,12 @@ test("every optional link is derived — absent input, absent link", () => {
 
   const full = renderSiteHeader({
     storybook: true,
-    colors: true,
+    colors: "https://colors.arturtrifonov.com/",
     figmaUrl: "https://www.figma.com/design/abc/Stylos--Components",
     repoUrl: "https://github.com/arturtrifonov/stylos",
   });
   assert.match(full, /href="storybook\/"/);
-  assert.match(full, /href="colors\/"/);
+  assert.match(full, /href="https:\/\/colors\.arturtrifonov\.com\/"/);
   assert.match(full, /href="https:\/\/www\.figma\.com\/design\/abc\/Stylos--Components"/);
   assert.match(full, /href="https:\/\/github\.com\/arturtrifonov\/stylos"/);
 });

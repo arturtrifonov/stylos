@@ -88,10 +88,8 @@ export function hasStorybook(root) {
   return existsSync(path.join(root, "apps/workshop/storybook-static/index.html"));
 }
 
-/** The editor can also run independently; link it only when its bundle exists. */
-export function hasColorEditor(root) {
-  return existsSync(path.join(root, "apps/colors/dist/index.html"));
-}
+/** Colors, the colour editor, is its own application (PLAN.md §4.4). */
+export const COLORS_URL = "https://colors.arturtrifonov.com/";
 
 /** The system's one version line (ARCHITECTURE.md §9), for the hero pill. */
 export function systemVersion(root) {
@@ -116,7 +114,7 @@ export function siteFacts(root, entries = null) {
     npm: packageFacts(root),
     repo: repoUrl(root),
     storybook: hasStorybook(root),
-    colors: hasColorEditor(root),
+    colors: COLORS_URL,
     version: systemVersion(root),
     distribution: specStatus(root, "0010") === "Built" ? "built" : "planned",
   };

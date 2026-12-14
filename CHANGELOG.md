@@ -25,6 +25,15 @@ All notable changes to the Stylos Design System project (foundations, components
   Colors moves to its own repository after the second step of that work order.
   Nothing of it is built yet.
 
+- **Colors has moved to its own repository,
+  [arturtrifonov/colors](https://github.com/arturtrifonov/colors)**, with its
+  server, its Figma plugin, its deployment and their tests. This repository no
+  longer builds the editor or carries `npm run colors`, `colors:build`,
+  `colors:check`, `colors:server:build`, `colors:import-report` or
+  `figma:tokens:check`; the site's header links the hosted editor. Every site
+  build still publishes the Stylos snapshot at `colors/stylos.json`, and
+  `npm run colors:review` still checks a Colors draft.
+
 - **`@stylos/ui` installs from git.** CI keeps the built package on the
   `ui-package` branch, one added commit per change on master, so a project
   outside this repository installs it pinned to a commit. Colors, moving to

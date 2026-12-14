@@ -4,46 +4,26 @@ Only scripts required to build or validate project artifacts. **Kept small and d
 
 ## `build-colors-data.mjs` and `review-color-changes.mjs`
 
-`npm run colors` and `colors:build` first project the canonical palette, semantic
-bindings and generated special family through `lib/tokens.mjs` into an editor
-snapshot. The SHA-256 fingerprint covers both values and canonical source
-records. The editor takes its theme and fonts from `@stylos/ui`, so `colors` and
-`colors:build` build that package first.
-The generated `stylos-colors.figma.json` uses the editor's existing complete
-transfer format for anonymous direct loading from the hosted plugin panel.
-The documentation build refreshes this data when including an existing editor
-bundle. `npm run colors:review -- <file>` validates a downloaded changes file
+`build-colors-data.mjs` projects the canonical palette, semantic bindings and
+generated special family through `lib/tokens.mjs` into the snapshot that
+[Colors](https://github.com/arturtrifonov/colors) reads as the Stylos project.
+The SHA-256 fingerprint covers both values and canonical source records. Every
+site build writes it to `build/colors/stylos.json`, the address Colors fetches
+it from.
+
+`npm run colors:review -- <file>` validates a draft downloaded from Colors
 against the current source, checks LCH/HEX agreement, validates the complete
 proposed set through the CSS builder and prints its diff and affected-role counts.
 With `--out <preview-directory>` it writes review.txt, impact.json, tokens.css,
 tokens.json and draft.json for trying the result in a consumer, and a proposed
-`_special.yaml` when the draft changes the scale. Neither command
-writes canonical token files. Browser and CLI share validation in
-`apps/colors/src/model.mjs`; see [the editor guide](../apps/colors/README.md).
+`_special.yaml` when the draft changes the scale. It writes no canonical token
+file. It reads the draft through `lib/color-changes/`, Stylos's own copy of the
+`stylos-color-changes` format and the Huetone colour math it needs.
 
-`node tools/package-colors-host.mjs` packages completed `colors:build` and
-`colors:server:build` outputs into `build/colors-host/`: static files, the bundled
-workspace API and Docker Compose/Caddy images. It includes no runtime credentials; see
-[`deploy/colors`](../deploy/colors/README.md) for the live host and update steps.
-`colors-server.test.mjs` exercises the real OIDC library against signed identity
-fixtures and checks owner-only saves, origin/CSRF, stale writes, persistence and
-explicit publication without touching the live server.
+## `package-ui-branch.mjs`
 
-## Figma color transfer checks
-
-`npm run figma:tokens:check` type-checks `apps/figma-tokens/code.ts` against the
-official Plugin API. `figma-tokens.test.mjs` executes the actual plugin core with
-a simulated API for import/return, alias/opacity preservation, stale plans,
-repeated imports and rollback. Source transfer construction is shared with the
-Colors editor in `apps/colors/src/figma-bundle.mjs`. Deployment and interactive
-acceptance are documented in [the plugin guide](../apps/figma-tokens/README.md).
-
-`node tools/preview-figma-tokens.mjs` serves the actual panel and entrypoint on
-`http://127.0.0.1:4176/` with an in-memory simulated variable API, including an
-unsupported relaunch API to exercise startup compatibility. It never modifies
-Figma. The fixture JSON, file/paste input, mapping, review, Apply and return
-export can be exercised through the browser UI. The panel's automatic published
-token request reaches the real public Colors endpoint; only Figma is simulated.
+Lays out the built `@stylos/ui` as a package root. CI commits it to the
+`ui-package` branch on every master push, which Colors installs from git.
 
 ## `build-skills.mjs`
 
