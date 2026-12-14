@@ -34,15 +34,22 @@
     : rejection === "count" ? countErrorText : descriptionText);
   const invalid = $derived(productError || rejection !== null);
 
+  // The files the input held after the last accepted change. When every file
+  // in a drop or a choice is turned away, the input goes back to these, so
+  // what the product shows and what a form submits stay the same.
+  let held: File[] = [];
+
   // Leave the input holding only the accepted files, then tell the product.
   function take(files: FileList | File[], event: Event) {
     const result = checkFiles(Array.from(files), { accept, maxSize, maxCount });
     rejection = result.rejection;
     if (!input) return;
+    const fresh = result.accepted.length > 0;
     const kept = new DataTransfer();
-    for (const file of result.accepted) kept.items.add(file);
+    for (const file of fresh ? result.accepted : held) kept.items.add(file);
     input.files = kept.files;
-    if (result.accepted.length === 0) return;
+    if (!fresh) return;
+    held = result.accepted;
     if (event.type === "change") onchange?.(event);
     else {
       const change = new Event("change", { bubbles: true });

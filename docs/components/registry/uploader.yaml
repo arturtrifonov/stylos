@@ -127,7 +127,7 @@ api:
   -
     name: "onchange"
     kind: "event"
-    description: "After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected."
+    description: "After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected; the input then keeps the files it held, so a form still submits them."
 sizing_model:
   horizontal: "fill"
   vertical: "hug"

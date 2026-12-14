@@ -55,6 +55,15 @@
   await expect(zone.dataset.invalid).toBe("true");
   await expect(input.getAttribute("aria-invalid")).toBe("true");
   await expect(added.textContent).toBe("one.png, two.webp");
+  // The input keeps the files it held, so a form submits what the product shows.
+  await expect(Array.from(input.files!).map(f => f.name).join(", ")).toBe("one.png, two.webp");
+  // The same when the picker returns only a file it does not take.
+  const picked = new DataTransfer();
+  picked.items.add(file("notes.txt", "text/plain"));
+  input.files = picked.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  await waitFor(() => expect(Array.from(input.files!).map(f => f.name).join(", ")).toBe("one.png, two.webp"));
+  await expect(added.textContent).toBe("one.png, two.webp");
 
   // Over the size limit, and past the count, the files that pass are still added.
   dropFiles(zone, [file("big.png", "image/png", 5000), file("small.png", "image/png")]);
