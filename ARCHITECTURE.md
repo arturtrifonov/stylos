@@ -263,7 +263,11 @@ everything above still holds for Stylos. A project file opens as its own
 session. *Step 2, first slice, 2026-12-14:* the editor reaches kept projects only
 through a storage interface (`apps/colors/src/storage.mjs`); the browser keeps
 several projects in IndexedDB, each with a draft and saved revisions, beside the
-built-in Stylos entry. Server projects and import are not yet built.
+built-in Stylos entry. *Step 2, second slice:* the owner's server keeps
+projects the same way, each with every revision and its own public address
+(`/projects/<id>.json`); the Stylos records live in its `stylos` project behind
+the unchanged `/api/stylos` and `/stylos-colors.figma.json`. Import is not yet
+built.
 
 ### 2.2 Components
 
