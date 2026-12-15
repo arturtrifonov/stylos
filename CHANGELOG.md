@@ -13,8 +13,11 @@ UNLICENSED, consumed as a git dependency.
 
 ### Compatibility
 
-- **Modal closes on a click outside it.** This is on by default. Pass
-  `closeOnBackdropClick={false}` to a Modal that must not close that way.
+- **Modal dims the page and closes on a click outside it.** Both are on by
+  default, so remove a scrim of your own. The custom property
+  `--stylos-window-backdrop` is no longer read; the colour is the
+  `shadow/backdrop` role. `closeOnBackdropClick={false}`, or the same option of
+  `windowBehavior` in independent HTML, turns off the closing but not the dimming.
 - **Icon-only controls show their own tooltip.** Remove any Tooltip wrapped
   around a Button Icon, Switcher Item Icon or Tab Item Icon, or two tooltips
   show.
@@ -26,15 +29,20 @@ UNLICENSED, consumed as a git dependency.
   renamed.
 - `@stylos/ui` no longer declares `./registry.json`, `./registry/*.json`,
   `./stylelint` and `./skill`. The files behind these exports never existed.
-- The rest is additive. No component and no property is removed.
+- The rest is additive. No component and no component property is removed.
 
-### Known limitations
+### Acceptance and known limitations
 
+- **Evidence:** 33,347 packaged SSR cases and 66,694 renders in headless Chrome
+  156, light and dark, with no errors and no axe violations. The 14 checks axe
+  leaves incomplete are the ones determined by hand for `0.3.0`
+  ([record](packages/ui/verification/regression-2026-11-03.md)). No full-product
+  accessibility claim follows from this release.
 - The light-theme contrast of Button and Tag status colours, and Switcher's
   overflow at 320 px, stand as `0.3.0` recorded them.
-- A `change` listener on an ancestor of Uploader gets rejected files from the
-  picker and nothing for a drop; `onchange` on Uploader itself is correct.
-  Choosing again only the file that was already accepted leaves the rejection
+- Use `onchange` on Uploader itself, not a `change` handler on an ancestor. A
+  Svelte handler there gets nothing, and a native listener gets the unchecked
+  files from the picker and nothing for a drop. Choosing again only the file that was already accepted leaves the rejection
   message in place.
 - The additions were checked in Chrome. Safari and screen readers were not
   checked for them, and Firefox only in part.

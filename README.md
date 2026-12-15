@@ -80,7 +80,7 @@ npm run components:view   # → build/components/ alone, one page per component
 `npm run build` produces something uploadable: it writes the front page, the
 registry view and every component page, and copies `assets/` in beside them.
 `npm run build:publish` is the tree the site is published from — it builds the
-workshop and Colors editor first and copies them in;
+workshop first and copies it in;
 the deploy itself is a manual upload. The last two are the same renderers on
 their own, for the loop where a rebuild of 101 pages is not worth waiting
 for — they do not copy the fonts, so a page built that way falls back to the
