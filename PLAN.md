@@ -11,7 +11,8 @@ Not normative. Rules live in [`ARCHITECTURE.md`](ARCHITECTURE.md) and the guidel
 | `0.1.0` | 2026-09-05 | The contracts of the core set are fixed and the Figma library implements them. |
 | `0.2.0` | 2026-10-17 | The first code release: Svelte 5 components, independent CSS, generated tokens and the workshop. |
 | `0.3.0` | 2026-11-03 | Acceptance of the starting set is closed, with its limitations recorded in [the hand-off](packages/ui/verification/0.3.0.md). |
-| `0.4.0` | next | Components: the next wave, with everything under `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md). |
+| `0.4.0` | 2026-12-15 | Divider, Mark and Uploader join the core; Modal, Drawer, Switcher Item and Alert Popup Timer gain what products asked for; Colors leaves for its own repository. |
+| `0.5.0` | next | Components: wave 8, the first of alpha. |
 
 Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is cut by the owner.
 

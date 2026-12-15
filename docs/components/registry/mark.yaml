@@ -5,7 +5,7 @@ level: "primitive"
 role: "content"
 html: "<svg viewBox=\"0 0 24 24\"><path d=\"…\"></path></svg>"
 status: "ready"
-version: "0.3.0"
+version: "0.4.0"
 summary: "A product's own shape in a place made for an icon."
 purpose: "A product sometimes needs a shape the system set does not and should not have: the logo of a service an action writes to, a product's own symbol. Logos and product shapes are content, not system icons (FND-ICONS-04), so they do not belong in the icon set. They still have to fit the place an icon takes in a button, a tab or a menu row. Mark draws the product's own SVG in that place, at the size the component gives an icon and in the drawing's own colours, or in the colour of the text beside it when the product asks for that."
 use_when:

@@ -4,7 +4,7 @@ level: "primitive"
 role: "content"
 html: "<span></span>"
 status: "ready"
-version: "0.3.0"
+version: "0.4.0"
 summary: "A thin line that stands between two things and belongs to neither."
 purpose: "Lists, form groups and the parts of a panel need a line between neighbours. Drawn as a border on each item, the line belongs to the item: it moves, disappears or doubles with it, and every product draws it a little differently. Divider is the line itself, placed between the things it separates, in the same colour and weight as the dividers inside Stylos components."
 use_when:

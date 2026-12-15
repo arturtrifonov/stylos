@@ -8,7 +8,7 @@ level: "widget"
 role: "input"
 html: "<label><input type=\"file\"> Drag and drop or choose files</label>"
 status: "ready"
-version: "0.3.0"
+version: "0.4.0"
 summary: "A zone that takes files dropped on it or chosen in the file picker."
 purpose: "Adding files is two gestures people expect to work in the same place: dropping files from the desktop and choosing them in the system picker. Uploader is that place. It says which files it takes, checks what it receives against the same rules, gives the product only the files that pass, and says why the others were not added. What happens to the files next — a list, thumbnails, an upload — is the product's."
 use_when:

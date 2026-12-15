@@ -2,7 +2,7 @@
 
 A design system for dense, desktop-oriented web product interfaces. Its visual language draws on antiquity, classical architecture and constructed proportion — strict and structural rather than decorative.
 
-**`0.3.0` completes acceptance of the 48-entry core.** It has a Svelte 5 implementation, independent CSS and a generated workshop, and every contract is ready. The [acceptance record](packages/ui/verification/0.3.0.md) names its evidence and its known limitations. The package stays private. No full-product accessibility claim follows. What comes next is in [`PLAN.md`](PLAN.md).
+**`0.4.0` is the current release, with a core of 51 components.** Each has a Svelte 5 implementation, independent CSS and a page in the generated workshop, and every contract is ready. [`CHANGELOG.md`](CHANGELOG.md) says what moved and what is known to be limited; the [acceptance record](packages/ui/verification/0.3.0.md) of the first 48 is from `0.3.0`. The package stays private. No full-product accessibility claim follows. What comes next is in [`PLAN.md`](PLAN.md).
 
 | | |
 | --- | --- |
@@ -80,7 +80,7 @@ npm run components:view   # → build/components/ alone, one page per component
 `npm run build` produces something uploadable: it writes the front page, the
 registry view and every component page, and copies `assets/` in beside them.
 `npm run build:publish` is the tree the site is published from — it builds the
-workshop and Colors editor first and copies them in;
+workshop first and copies it in;
 the deploy itself is a manual upload. The last two are the same renderers on
 their own, for the loop where a rebuild of 101 pages is not worth waiting
 for — they do not copy the fonts, so a page built that way falls back to the

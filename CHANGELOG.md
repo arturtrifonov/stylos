@@ -4,69 +4,130 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
-### Changed
+## [0.4.0] — 2026-12-15
 
-- **The plan is rewritten, and its proof stage is cancelled.** Owner decision of
-  2026-12-15. `0.4.0` was to be a test screen built by an agent from published
-  artifacts, with a `registry.json`, a consumer skill, a consumer lint config and
-  a preview bundle; Stylos is already built on in real products, so none of it is
-  planned until a consumer without access to this repository exists. `0.4.0` is
-  components instead. `PLAN.md` keeps the releases, the waves and the queue; what
-  it held besides is in git history.
-- **Divider, Mark and Uploader are `ready`.** Owner decision of 2026-12-15. Mark
-  has nothing of its own to draw, so STD-05 now lets such a component be `ready`
-  without a Figma representation when its contract gives the reason in
-  `figma.not_drawn`.
+Three components join the core, which is now 51 entries, every one **ready**.
+Windows, notices and segments gain what products asked for, and the Colors
+editor leaves for its own repository. The package remains private and
+UNLICENSED, consumed as a git dependency.
+
+### Compatibility
+
+- **Modal dims the page and closes on a click outside it.** Both are on by
+  default, so remove a scrim of your own. The custom property
+  `--stylos-window-backdrop` is no longer read; the colour is the
+  `shadow/backdrop` role. `closeOnBackdropClick={false}`, or the same option of
+  `windowBehavior` in independent HTML, turns off the closing but not the dimming.
+- **Icon-only controls show their own tooltip.** Remove any Tooltip wrapped
+  around a Button Icon, Switcher Item Icon or Tab Item Icon, or two tooltips
+  show.
+- **Text Area changes size.** Its text and height follow Input Text's scale at
+  every size; the values are under *Changed*.
+- **Figma: the Uploader set is redrawn.** Its component keys are kept, but its
+  properties are new, so overrides in existing instances have to be set again.
+  Two disabled variants of Scrollbar / Horizontal had the wrong name and are
+  renamed.
 - `@stylos/ui` no longer declares `./registry.json`, `./registry/*.json`,
   `./stylelint` and `./skill`. The files behind these exports never existed.
+- The rest is additive. No component and no component property is removed.
 
-- **Figma: a scrollbar's thumb can show the share in view.** The thumb no
-  longer stops at 80 units. Hide the Spacer in a Scrollbar instance and set
-  the bar's start and end padding to place the thumb and set its length.
-  Scrollbar / Horizontal now mirrors the vertical set: two misnamed disabled
-  variants and three over-thick absolute variants are corrected. (#100)
-- **Button Icon shows its name as a tooltip.** Owner decision of 2026-12-02,
-  as for Switcher Item Icon and Tab Item Icon: the button shows its
-  `accessibleName` on hover and keyboard focus, written once and read once by a
-  screen reader. Remove any Tooltip wrapped around a Button Icon, or two
-  tooltips show.
+### Acceptance and known limitations
 
-- **Colors is decided to become a standalone editor.** Owner decision of
-  2026-11-25, recorded with its work order in the plan of its own repository: Stylos becomes one
-  project among several, a project's structure is inferred from an import such as
-  Figma's variable export, Colors owns the data rather than syncing with Figma,
-  and storage is pluggable, with the hosted server kept for the owner's projects.
-  Colors moves to its own repository after the second step of that work order.
-  Nothing of it is built yet.
+- **Evidence:** 33,347 packaged SSR cases and 66,694 renders in headless Chrome
+  156, light and dark, with no errors and no axe violations. The 14 checks axe
+  leaves incomplete are the ones determined by hand for `0.3.0`
+  ([record](packages/ui/verification/regression-2026-11-03.md)). No full-product
+  accessibility claim follows from this release.
+- The light-theme contrast of Button and Tag status colours, and Switcher's
+  overflow at 320 px, stand as `0.3.0` recorded them.
+- Use `onchange` on Uploader itself, not a `change` handler on an ancestor. A
+  Svelte handler there gets nothing, and a native listener gets the unchecked
+  files from the picker and nothing for a drop. Choosing again only the file that was already accepted leaves the rejection
+  message in place.
+- The additions were checked in Chrome. Safari and screen readers were not
+  checked for them, and Firefox only in part.
 
-- **Colors has moved to its own repository,
-  [arturtrifonov/colors](https://github.com/arturtrifonov/colors)**, with its
-  server, its Figma plugin, its deployment and their tests. This repository no
-  longer builds the editor or carries `npm run colors`, `colors:build`,
-  `colors:check`, `colors:server:build`, `colors:import-report` or
-  `figma:tokens:check`; the site's header links the hosted editor. Every site
-  build still publishes the Stylos snapshot at `colors/stylos.json`, and
-  `npm run colors:review` still checks a Colors draft.
+### Figma library
 
+- **Divider** is a new set, horizontal and vertical.
+- **Uploader** is redrawn on current tokens, with the contract's names. The
+  browse text is a Link instance, so its text and properties are set on their own.
+- **Text Area** takes Input Text's sizes in every variant.
+- **A scrollbar's thumb can show the share in view.** The thumb no longer stops
+  at 80 units. Hide the Spacer in a Scrollbar instance and set the bar's start
+  and end padding to place the thumb and set its length. Scrollbar / Horizontal
+  now mirrors the vertical set: besides the two names, three over-thick absolute
+  variants are corrected. (#100)
+
+### Added
+
+- **Uploader.** A zone that takes files dropped on it or chosen in the picker,
+  as a link inside its line or a button under it. It checks every file against
+  `accept`, `maxSize` and `maxCount`, gives the product only the files that
+  pass, and says why the others were not added. A form reset clears it, and a
+  disabled `fieldset` disables it. `acceptsFile` and `checkFiles` are exported. (#104)
+- **Mark.** A product's own shape, such as a service's logo, in any icon slot:
+  the icon footprint, in the drawing's own colours or, with `currentColor`, in
+  the text colour. Hidden from assistive technology. Logos stay out of the icon
+  set (FND-ICONS-15).
+- **Divider.** A line that stands between two things and belongs to neither:
+  a line in `border/secondary`, horizontal by default or vertical in a row, with
+  no margin of its own. It is a decorative `<span>`; `element="hr"` makes it a
+  native separator with the same look. (#99)
+- **Modal dims the page.** A new colour role, `shadow/backdrop`, dims the page
+  behind a Modal and fades with it. A press that starts and ends on it closes the
+  Modal. Drawer keeps no dimming. (#102)
+- **Modal and Drawer buttons are configurable.** Each footer button takes a
+  tone, a state and leading and trailing icons, as its Figma instance does:
+  `primaryButtonTone="warning"` for an answer that loses something (#105),
+  `primaryButtonState="disabled"` until a form is valid. Treatment, order and
+  size stay the window's. `width` is documented as what it is: any CSS width,
+  whatever the `size`.
+- **Alert Popup Timer can wait without an end.** `progress="unknown"` gives
+  the notice Progress Bar's moving stripes instead of a countdown, and draws no
+  counter; `duration` and `remainingTime` are not read then. The default,
+  `remaining`, is unchanged. (#107)
+- Alert Popup Timer's action takes a state: `undoButtonState="disabled"` holds
+  it until it can mean something, such as an Abort that waits a few seconds so
+  it is not pressed by mistake. Default is unchanged. (#106)
+- **Switcher Item shows a count.** `hasBadge` and `numberText` put a Badge after
+  the label, as on Tab Item. It takes the segment size, and its tone follows the
+  label: inverted when selected, the group tone when not, disabled with the
+  segment or a disabled Switcher. (#108)
 - **`@stylos/ui` installs from git.** CI keeps the built package on the
   `ui-package` branch, one added commit per change on master, so a project
-  outside this repository installs it pinned to a commit. Colors, moving to
-  `arturtrifonov/colors`, is the first; `colors:review` reads Colors drafts
-  through its own copy of the format.
+  outside this repository installs it pinned to a commit.
+- `@stylos/ui/behaviors/tooltip` is exported, so independent HTML can give
+  icon-only controls the same name tooltip.
 
+### Changed
+
+- **Button Icon, Switcher Item Icon and Tab Item Icon show their name as a
+  tooltip.** Owner decision of 2026-12-02: the control shows its
+  `accessibleName` on hover and keyboard focus. The name is written once and is
+  not read twice by a screen reader. In a group it stays in view while the arrows
+  move the selection. (#109)
 - Text Area takes Input Text's size scale: body text is 12/14/16/20/24 with the
   taller text line height, and the block padding is derived so that a one-line
   Text Area is exactly as tall as Input Text. The initial three-line height
   becomes 60/76/88/108/128.
+- **A component with nothing of its own to draw can be `ready` without Figma.**
+  Its contract gives the reason in `figma.not_drawn` (STD-05). Mark is the only one.
+- **Colors has moved to its own repository,
+  [arturtrifonov/colors](https://github.com/arturtrifonov/colors)**, with its
+  server and its Figma plugin; its history is there. The site links the hosted
+  editor, every site build still publishes the Stylos snapshot at
+  `colors/stylos.json`, and `npm run colors:review` checks a Colors draft.
+- **The plan is rewritten, and its proof stage is cancelled.** Owner decision of
+  2026-12-15. `0.4.0` was to be a test screen built by an agent from published
+  artifacts, with a `registry.json`, a consumer skill, a consumer lint config and
+  a preview bundle; Stylos is already built on in real products, so none of it is
+  planned until a consumer without access to this repository exists.
 
 ### Fixed
 
-- **Switcher Item Icon and Tab Item Icon show their name as a tooltip.** Owner
-  decision of 2026-12-02: an icon-only segment or tab shows its
-  `accessibleName` on hover and keyboard focus, and keeps it in view while the
-  arrows move the selection. The name is written once and is not read twice by
-  a screen reader. Wrapping either in Tooltip hid the selected segment and the
-  group's focus ring; remove such a wrapper. (#109)
+- A wrapper around Switcher Item Icon or Tab Item Icon hid the selected segment
+  and the group's focus ring. Their own tooltip needs no wrapper. (#109)
 - Tooltip no longer overwrites its trigger's `data-state`, `data-value` and
   `dir`, which a disabled Button and Tabs rely on, and opens when keyboard focus
   moves straight from another tooltip's trigger.
@@ -74,128 +135,9 @@ All notable changes to the Stylos Design System project (foundations, components
   tooltip last stood, at full size, and covered the controls underneath; it now
   takes no pointer itself, and an open tooltip stays hoverable. (#95)
 - A Tag's long label ends in an ellipsis instead of running out of the tag. A
-  static Tag no longer grows past its container or the room its siblings leave in a row; a short label is unchanged, and
-  Tag Interactive keeps its label whole, as its contract says. (#96)
-- Restore published color loading in the Figma plugin after enabling the Colors
-  API: its proxy no longer duplicates the API's CORS header, which browsers reject.
-
-### Added
-
-- **Colors keeps several projects.** Open JSON accepts a `colors-project`
-  file: any number of themes, a palette per theme or one for all, roles that
-  follow other roles or keep their own value, and hue families. Each project
-  is kept in this browser (IndexedDB) beside Stylos and chosen from the project
-  list; its draft is kept on every edit, Save records it as a revision, and
-  Duplicate copies what is open, Stylos included, as a new project. A project
-  opened by the previous build moves in with its unsaved edits. Stylos itself
-  edits exactly as before.
-- **Colors keeps projects on the owner's server.** Signed in, server projects
-  appear in the project list beside the browser's, each with its draft on the
-  server, every saved revision and Publish, which serves the saved revision at
-  its own public address, `/projects/<id>.json`. Copy to server keeps a browser
-  project there. The Stylos working copy and publication move into the
-  server's `stylos` project; `/api/stylos` and `/stylos-colors.figma.json`
-  answer as before, so the Figma plugin is unchanged.
-- **Uploader.** A zone that takes files dropped on it or chosen in the picker,
-  as a link inside its line or a button under it. It checks every file against
-  `accept`, `maxSize` and `maxCount`, gives the product only the files that
-  pass, and says why the others were not added. A form reset clears it, and a
-  disabled `fieldset` disables it. (#104)
-- **Mark.** A product's own shape, such as a service's logo, in any icon slot:
-  the icon footprint, in the drawing's own colours or, with `currentColor`, in
-  the text colour. Hidden from assistive technology. Logos stay out of the icon set (FND-ICONS-15).
-- **Divider.** A line that stands between two things and belongs to neither:
-  a line in `border/secondary`, horizontal by default or vertical in a row, with
-  no margin of its own. It is a decorative `<span>`; `element="hr"` makes it a
-  native separator with the same look. (#99)
-- **Modal dims the page and closes on a click outside.** A new colour
-  role, `shadow/backdrop`, dims the page behind a Modal and fades with it. A press that starts and ends on it closes
-  the Modal, unless `closeOnBackdropClick={false}`. Drawer keeps no dimming.
-  (#102)
-- **Modal and Drawer buttons are configurable.** Each footer button takes a
-  tone, a state and leading and trailing icons, as its Figma instance does:
-  `primaryButtonTone="warning"` for an answer that loses something (#105),
-  `primaryButtonState="disabled"` until a form is valid. Treatment, order and
-  size stay the window's. `width` is shown and documented as what it is: any
-  CSS width, whatever the `size`.
-- **Alert Popup Timer can wait without an end.** `progress="unknown"` gives
-  the notice Progress Bar's moving stripes instead of a countdown, and draws no
-  counter; `duration` and `remainingTime` are not read then. The default,
-  `remaining`, is unchanged. (#107)
-- **Switcher Item shows a count.** `hasBadge` and `numberText` put a Badge after
-  the label, as on Tab Item (#108). It takes the segment size, and its tone
-  follows the label: inverted when selected, the group tone when not, disabled
-  with the segment or a disabled Switcher.
-- Alert Popup Timer's action takes a state: `undoButtonState="disabled"` holds
-  it until it can mean something, such as an Abort that waits a few seconds so
-  it is not pressed by mistake. Default is unchanged. (#106)
-- **Colors recognises a token export (spike).** `npm run colors:import-report`
-  reads Figma's native variable export or plain DTCG and reports the palette,
-  themes, ramps, roles, states and per-hue role families it finds. Run on Stylos,
-  it finds the special scale's eleven lines by itself. Not yet part of the editor.
-- **Colors assigns roles and sets the special scale.** A semantic role can move
-  to any palette step, separately in light and dark. The eleven lines of the
-  special scale are editable, and every hue follows them at once. Both travel in
-  the draft (format 3; older drafts still open), the Figma transfer and server
-  saves, are checked by `colors:review`, and undo with everything else.
-- **Colors runs on `@stylos/ui`.** The interface moved from React to Svelte 5 and
-  the library's own components and released tokens; React and styled-components
-  are gone.
-- **Native Figma JSON export.** Colors downloads DTCG mode files for the built-in
-  Variables import, with separate palette, semantic and Special collections.
-  Values retain alpha and Figma alias metadata. The server/plugin transfer stays
-  a separate protocol; unpublished transfers remain under Advanced.
-- **Simpler Stylos Tokens sync panel.** Published colors are compared with the
-  file automatically. A compact result separates new variables, updated values,
-  unchanged values and roles following palette edits. Collection mapping and
-  file import are collapsed; before/after rows remain available, and successful
-  application retains its report. No-change checks explicitly report no writes.
-- **Colors grayscale preview.** A visible Grayscale switch and hold-B shortcut
-  reveal palette lightness without hue. Neutral samples preserve lightness in
-  OKLCH/CIELCH, raw graph coordinates and role opacity; drafts and exports keep
-  their original colours.
-- **Owner-only Stylos workspace with Pocket ID.** The public Colors editor can
-  import draft and complete-transfer JSON. A separate client of the existing
-  Pocket ID service grants only the owner server save/open and explicit
-  publication. Server-side identity, CSRF/origin and revision checks protect
-  private working records; published colors remain anonymous for the plugin.
-  Atomic storage retains revision history. Auth and publication have signed
-  OIDC integration tests, including unauthorized and concurrent requests.
-- **Separate Colors host package.** A small Docker Compose service serves the
-  prebuilt editor behind the existing Caddy proxy. Its generated canonical
-  Figma bundle has a read-only CORS endpoint; Stylos Tokens now loads it
-  automatically with Reload tokens and source version/fingerprint feedback.
-  The editor is live at colors.arturtrifonov.com.
-  Browser drafts are still local; server-side draft exchange is pending.
-- **Figma plugin panel repair.** Native form controls, isolated event handlers,
-  readiness messages and correlated replies replace the fragile panel startup.
-  Unavailable relaunch metadata no longer interrupts the import handler. The
-  window starts compact, collapses pasted JSON after loading and exposes an
-  explicit draft download link. The full panel flow now has a browser harness.
-- **Stylos Tokens Figma plugin, first color slice.** Send to Figma exports both
-  palettes and their semantic/special bindings. The plugin maps collections and
-  modes explicitly, previews changes, updates variables in place, preserves
-  aliases and opacity, detects source/stale-preview conflicts, rolls back failed
-  writes and returns a palette draft to the editor. Published privately to the
-  owner's Figma account; interactive Apply/Undo acceptance remains manual.
-- **Colors draft review and consumer preview.** The review command validates
-  the full proposed set through the CSS builder and can export preview CSS,
-  tokens and a role impact report with `--out`. Browser and CLI share LCH/HEX
-  projection validation. Source token files remain unchanged.
-- **Colors editing and role previews.** Undo/Redo and an undoable Reset changes
-  beside Light/Dark cover palette values, raw graph coordinates and added rows or
-  steps. The palette scrolls with the page, the inspector starts with Color space,
-  and the large intro is replaced by a header title. Semantic and Special follow
-  their token hierarchy with state columns and switch between contextual previews
-  and plain swatches. Open draft / Save draft clarify the file actions.
-- **Stylos Colors, first authoring slice.** An independent Huetone-based editor
-  loads the canonical light/dark palette, edits HEX or OKLCH/CIELCH ramps and
-  previews dependent semantic and generated special roles. Browser drafts and
-  versioned changes-file export/import retain original values and reject stale
-  sources. Add hue rows and interpolated step columns, retain original LCH
-  coordinates, mark out-of-sRGB colours and explicitly make them displayable.
-  Larger controls use an outline on hover without lifting swatches. `colors:review` checks downloaded changes without writing canonical
-  tokens. Run `npm run colors`; the static build can also accompany the site.
+  static Tag no longer grows past its container or the room its siblings leave in
+  a row; a short label is unchanged, and Tag Interactive keeps its label whole,
+  as its contract says. (#96)
 
 ## [0.3.0] — 2026-11-03
 
