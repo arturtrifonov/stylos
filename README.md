@@ -2,7 +2,7 @@
 
 A design system for dense, desktop-oriented web product interfaces. Its visual language draws on antiquity, classical architecture and constructed proportion — strict and structural rather than decorative.
 
-**`0.3.0` completes acceptance of the 48-entry core.** It has a Svelte 5 implementation, independent CSS and a generated workshop, and every contract is ready. The [acceptance record](packages/ui/verification/0.3.0.md) names its evidence and its known limitations; product proof and consumer materials are `0.4.0`. The package stays private. No full-product accessibility claim follows; see [`PLAN.md`](PLAN.md) §1.
+**`0.3.0` completes acceptance of the 48-entry core.** It has a Svelte 5 implementation, independent CSS and a generated workshop, and every contract is ready. The [acceptance record](packages/ui/verification/0.3.0.md) names its evidence and its known limitations. The package stays private. No full-product accessibility claim follows. What comes next is in [`PLAN.md`](PLAN.md).
 
 | | |
 | --- | --- |
@@ -22,7 +22,7 @@ A design system for dense, desktop-oriented web product interfaces. Its visual l
 | [`docs/charter.md`](docs/charter.md) | what the system is for, its character, and where its boundaries are |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | how it is put together — what lives where, and what is currently broken |
 | [`docs/foundations/`](docs/foundations/README.md) | the rules of the design language |
-| [`PLAN.md`](PLAN.md) | the release ladder, and the stages that reach each tag |
+| [`PLAN.md`](PLAN.md) | what is released, what is worked next and what waits in the queue |
 
 ## What is here
 

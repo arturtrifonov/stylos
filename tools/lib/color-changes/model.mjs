@@ -1,5 +1,5 @@
-// Stylos's own reader of the `stylos-color-changes` draft format (PLAN.md §4.4,
-// repository move): Colors writes it, `colors:review` reads it here. Copied from
+// Stylos's own reader of the `stylos-color-changes` draft format (ARCHITECTURE.md
+// §2.1): Colors writes it, `colors:review` reads it here. Copied from
 // Colors when it left this repository; the colour math is Huetone's (LICENSE.huetone).
 // Shared by the browser and the review CLI. No filesystem or browser APIs.
 /** @typedef {'light'|'dark'} Theme */

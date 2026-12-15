@@ -67,7 +67,6 @@ const site = {
   repo: "https://github.com/arturtrifonov/stylos",
   storybook: true,
   version: "0.1.0",
-  distribution: "planned",
   inCode: 5,
 };
 
@@ -123,11 +122,8 @@ test("npm install is Planned exactly while the package is private", () => {
   assert.doesNotMatch(pubBlock, /Planned/);
 });
 
-test("the agent artifacts flip with SPEC 0010's status", () => {
-  assert.match(home({ site }), /registry\.json/);
-  const shipped = home({ site: { ...site, distribution: "built" } });
-  const agents = shipped.slice(shipped.indexOf("registry.json") - 200, shipped.indexOf("registry.json") + 100);
-  assert.doesNotMatch(agents, /Planned/);
+test("quick start promises no artifact the plan does not", () => {
+  assert.doesNotMatch(home({ site }), /registry\.json|consumer\s+skill/);
 });
 
 test("quick start and the extra resources are absent without site facts", () => {

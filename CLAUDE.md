@@ -16,7 +16,7 @@ Working rules for agent sessions in this repository. The flow they implement is 
 
 **Owner exception, 2026-10-17:** the owner explicitly instructed this session to
 merge and release `0.2.0` now, moving all unfinished acceptance to `0.3.0` and the
-former proof release to `0.4.0` (`PLAN.md` §1). The agent may execute this specific
+former proof release to `0.4.0`. The agent may execute this specific
 release through GitHub after green CI. The prohibitions on direct master
 commits/pushes and local merges/tags remain; this is not standing release authority.
 

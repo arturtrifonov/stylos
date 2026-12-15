@@ -16,8 +16,8 @@ import {
   whereWeAre,
 } from "./plan.mjs";
 
-// PLAN.md in miniature — both tables, including the family shorthand the real
-// §4 uses. The fixture is a document rather than data, because a document is
+// PLAN.md in miniature — both tables, including the family shorthand the
+// real wave table uses. The fixture is a document rather than data, because a document is
 // what the parser has to survive.
 const plan = `## 4. Stages
 
@@ -115,7 +115,7 @@ test("throws rather than guessing when the plan has no wave table", () => {
   assert.throws(() => parseWaves("# A plan with no table\n"), /no wave table/);
 });
 
-// --- §9, the milestones ------------------------------------------------------
+// --- the milestones ----------------------------------------------------------
 
 test("reads the milestones and the decision each one opens, in the plan's order", () => {
   assert.deepEqual(
@@ -139,7 +139,7 @@ test("throws on a milestone naming something the registry does not hold", () => 
   );
 });
 
-// §4 *is* the core milestone's checklist, so it is not listed twice — the two
+// The waves *are* the core milestone's checklist, so it is not listed twice — the two
 // tables meet here and nowhere else.
 test("puts everything a wave names in the core milestone", () => {
   const map = milestoneById(plan, entries);
@@ -166,7 +166,7 @@ test("counts the core milestone from the waves and the rest from their own rows"
 
 // Reading a renamed header as "there are no milestones" would empty a facet, a
 // column and a chart at once, and every one of them would look deliberate.
-test("throws, naming the stale header, when §9 still says Group", () => {
+test("throws, naming the stale header, when the milestone table still says Group", () => {
   const stale = plan.replace("| Milestone | The decision it opens | Entries |", "| Group | Unlocks | Entries |");
   assert.throws(() => parseMilestones(stale), /still carries the old Group \/ Unlocks header/);
 });

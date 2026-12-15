@@ -84,19 +84,19 @@ and needs no dependencies. Set `PORT` to use a different port; Ctrl+C stops it.
 
 ## `build-home.mjs`
 
-The front door, and deliberately a placeholder: a wordmark, one sentence about what Stylos is, three counts derived from the registry, and a door into each of the two views. It exists so the published tree opens on something other than a 101-row table, and it is the first thing a real documentation surface replaces ([`PLAN.md`](../PLAN.md) Stage 6).
+The front door, and deliberately a placeholder: a wordmark, one sentence about what Stylos is, three counts derived from the registry, and a door into each of the two views. It exists so the published tree opens on something other than a 101-row table, and it is the first thing a real documentation surface replaces.
 
-It also draws the core set wave by wave: one bar per wave of [`PLAN.md`](../PLAN.md) Stage 4, the track proportional to how many components are in that wave and the filled part to how many are ready. The count and the percent are written beside every bar, because the bar is the second cue and never the only one. Which components a wave is made of is not written here: the bar is the shape of the work, and the registry view is where you filter to a wave and read its members.
+It also draws the core set wave by wave: one bar per wave of [`PLAN.md`](../PLAN.md), the track proportional to how many components are in that wave and the filled part to how many are ready. The count and the percent are written beside every bar, because the bar is the second cue and never the only one. Which components a wave is made of is not written here: the bar is the shape of the work, and the registry view is where you filter to a wave and read its members.
 
-It used to draw one bar per `import.batch`; that was Airtable's sequencing from the day of the import, which `PLAN.md` §4 states is history and not the queue — and a chart is the strongest way there is of saying something *is* the queue (SPEC 0004 §3.4).
+It used to draw one bar per `import.batch`; that was Airtable's sequencing from the day of the import, which is history and not the queue — and a chart is the strongest way there is of saying something *is* the queue (SPEC 0004 §3.4).
 
 ### `lib/plan.mjs`
 
-Reads the two tables in `PLAN.md`: §4, the waves, and §9, the milestones. The vocabulary — what a milestone is, how it differs from a release and from a wave — is [`ARCHITECTURE.md`](../ARCHITECTURE.md) §8. Both the home page and the registry view read them through here, so neither holds a copy and neither can claim an order the plan has stopped stating.
+Reads the two tables in `PLAN.md`: the waves, and the queue of milestones. The vocabulary — what a milestone is, how it differs from a release and from a wave — is [`ARCHITECTURE.md`](../ARCHITECTURE.md) §8. Both the home page and the registry view read them through here, so neither holds a copy and neither can claim an order the plan has stopped stating.
 
-**They are two axes, not two values of one.** Every entry has a milestone; only the milestone being worked has been cut into waves, so most entries have no wave and a blank there means unsequenced, not missing. The registry view gives each its own column and its own facet, and the home page charts both — waves with tracks scaled to their size, milestones all full width, because a milestone is a checklist rather than a quantity of work. `0.1` is the one place the tables meet: §4 *is* its checklist, so §9 does not list its members again and `milestoneById` supplies it.
+**They are two axes, not two values of one.** Every entry has a milestone; only the milestone being worked has been cut into waves, so most entries have no wave and a blank there means unsequenced, not missing. The registry view gives each its own column and its own facet, and the home page charts both — waves with tracks scaled to their size, milestones all full width, because a milestone is a checklist rather than a quantity of work. `0.1` is the one place the tables meet: the waves *are* its checklist, so the queue does not list its members again and `milestoneById` supplies it.
 
-A §9 header the parser does not recognise throws, naming the stale header if it finds one. Reading a rename as "there are no milestones" would empty a facet, a column and a chart at once, and every one of them would look deliberate.
+A milestone-table header the parser does not recognise throws, naming the stale header if it finds one. Reading a rename as "there are no milestones" would empty a facet, a column and a chart at once, and every one of them would look deliberate.
 
 The Entries column is prose written to be read, so two forms are accepted: a full id, and the family shorthand `Radio Input / Label / Text`, where the first part is a full id and each part after it is joined to that entry's `family`. A full id is tried first, so `Table / TD Text` reads as itself — the two use the same punctuation and only the registry can tell them apart. **A token that resolves to nothing throws**: a wave quietly one component short is a wrong percentage nobody would ever catch.
 

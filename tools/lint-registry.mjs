@@ -179,7 +179,7 @@ export function checkRegistry(
     for (const entry of entries) {
       if (!entry.id) continue;
       if (!planned.has(entry.id)) {
-        reports.push(`"${entry.id}" is named by neither table in PLAN.md — §4 waves nor §9 milestones`);
+        reports.push(`"${entry.id}" is named by neither table in PLAN.md — waves nor milestones`);
       }
     }
   }

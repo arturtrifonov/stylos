@@ -24,7 +24,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Design principles — what a rule has to be consistent with | Markdown | `docs/principles.md` | by hand, validated by `npm run validate:rules` |
 | Skill behaviour | Markdown sources | `skills/src/` | by hand, compiled to `skills/dist/` |
 | System structure, and the architectural decisions behind it | this document | `ARCHITECTURE.md` | by hand |
-| The queue — what is worked when | Markdown | `PLAN.md` §4 and §9 | by hand, read by `tools/lib/plan.mjs`, never copied — see §8 |
+| The queue — what is worked when | Markdown | `PLAN.md`, the waves and the queue | by hand, read by `tools/lib/plan.mjs`, never copied — see §8 |
 | Canonical tokens | *derived* | `tokens/` | `tools/import-tokens.mjs`, from a Figma export plus `tokens/_naming.yaml` |
 | Effect styles omitted by variable exports | Figma style record | `tokens/_styles.yaml` | recorded from Figma with style and variable IDs; checked by `tokens:check` |
 | Figma-to-Stylos collection and mode naming | YAML | `tokens/_naming.yaml` | by hand, validated by `npm run tokens:check` |
@@ -163,8 +163,7 @@ leave this record intact; style updates require a fresh Figma read.
 of 2026-11-25 it is a standalone editor in which Stylos is one project. It lives
 in [`arturtrifonov/colors`](https://github.com/arturtrifonov/colors) with its
 server, its Figma plugin and its deployment at `https://colors.arturtrifonov.com`;
-its design history up to the move is that repository's history and
-[`PLAN.md`](PLAN.md) §4.4. This repository keeps the Stylos side of the contract:
+its plan and its design history are that repository's. This repository keeps the Stylos side of the contract:
 
 - **The snapshot.** `tools/build-colors-data.mjs` projects `palette`, `color` and
   the special scale through `loadCanonical`, with semantic references, alpha and
@@ -326,7 +325,7 @@ Ordered by cost of leaving them.
 1. **The token record is stale by default.** The import mechanism exists; the habit does not. Neither a script nor a person can rely on `tokens/` reflecting the live Figma file.
 2. **Most contracts are still not exercised by a real build.** *Narrowed 2026-09-06 — the line used to read "nothing is validated by a real build", and that stopped being true when `@stylos/ui` landed:* `npm run ui:check` now generates the token CSS, the props types and the stories from the record and type-checks the built components against them, so the tokens and the implemented contracts are exercised on every run. What remains of the break is coverage: the implemented subset is derived from component directories and the registry. Inventory entries outside it still describe components that no package build has exercised.
 
-3. **The retired specs and decision records left content with nothing carrying it.** `docs/specs/` and `docs/decisions/` were deleted on 2026-09-10 — sixteen work orders and two decision records, four of the specs still open at the time. Most citations of them were provenance ("built by SPEC 0008") and read as well without the link. Some were not. `PLAN.md`'s `0.2.0` gate cites SPEC 0009 §3 for the props ↔ `api` mapping; `tools/README.md` cites SPEC 0010 §2.2 for the independent CSS export, SPEC 0012 for the emitted icon shape and SPEC 0001 for the token pipeline's reasoning; `PLAN.md`'s risk table leans on ADR 0002's revisit clause for Zag.js. Those sections are in git history and nowhere in the tree, so a reader who needs one has to know it was deleted before they can find it.
+3. **The retired specs and decision records left content with nothing carrying it.** `docs/specs/` and `docs/decisions/` were deleted on 2026-09-10 — sixteen work orders and two decision records, four of the specs still open at the time. Most citations of them were provenance ("built by SPEC 0008") and read as well without the link. Some were not. `tools/README.md` cites SPEC 0010 §2.2 for the independent CSS export, SPEC 0012 for the emitted icon shape and SPEC 0001 for the token pipeline's reasoning. Those sections are in git history and nowhere in the tree, so a reader who needs one has to know it was deleted before they can find it.
 
 **Three breaks closed, 2026-09-04.** *Registry and Figma are unlinked* — a contract carries `figma.node_id` and `last_verified`, so divergence is checkable by hand for every entry that has one; the entries that do not are the ones with no contract, which §4 already states rather than counting twice. *Documentation is split across two homes without a rule* — there is one source, the registry entry, and both the generated page and the Figma description are composed from it (§2.2). *Skill installation is unversioned* — `tools/build-skills.mjs` has appended each source's `metadata.version` to its description since 2026-08-24, and the loaded build names itself.
 
@@ -365,7 +364,7 @@ An open question is anything not settled by a rule in one of those four director
 - **Figma is never written to from this repository.** Explicit non-goal until a reliable round trip exists.
 - **A CSS or platform feature may be relied on once it is [Baseline Widely available](https://web.dev/baseline)** — supported across the core browser set, and stable there for the period Baseline defines. This is deliberately not a list of browsers. Baseline can be checked mechanically, because `web-features` data answers "is X widely available" with a lookup rather than a judgement call. It is also maintained by someone else: a version list written here ("last 2 versions of…") would be stale within a quarter, and nobody would re-check it on a schedule. It is stricter than the scope needs, because Baseline's browser set includes mobile browsers and Stylos is desktop-only; that is accepted, and the exception covers it. **A feature below the floor may be used where the code states which feature it is, why it is used, and what happens in a browser without it** — a `@supports` fallback, or a degradation that loses polish but not function. An exception nobody wrote down is a bug. This is a constraint on the build and not a rule of the design language, which is why it carries no rule ID: that a browser supports a feature is never a reason for a design to use it, and the only power the floor has over a design is to rule out what cannot be built.
 - **`master` is the release line, reached only by pull request.** Nothing is committed to it directly and nothing is merged into it locally: work branches from `master`, goes up as a draft with `gh pr create --draft`, passes CI, and lands by squash-merge on GitHub. On the owner's word that it is ready, an agent session asks Codex for a review, settles its findings and merges ([`CLAUDE.md`](CLAUDE.md), added 2026-11-16). The git hooks in `.githooks/` and the shared `.claude/settings.json` enforce this locally; branch protection enforces it on the server. Built by SPEC 0008.
-- **A pull request is not a release.** A release is a decision, taken when a stage gate in [`PLAN.md`](PLAN.md) §1 is met, or when one of the three versioned things — a registry contract's `api`, the `tokens/` set, the published Figma library (§9) — changed in a way that has to be named and handed to a consumer. Everything else accumulates under `## [Unreleased]` in `CHANGELOG.md` until a release carries it out, and bumps no version.
+- **A pull request is not a release.** A release is a decision, taken when the work [`PLAN.md`](PLAN.md) names for the next release is done, or when one of the three versioned things — a registry contract's `api`, the `tokens/` set, the published Figma library (§9) — changed in a way that has to be named and handed to a consumer. Everything else accumulates under `## [Unreleased]` in `CHANGELOG.md` until a release carries it out, and bumps no version.
 - **Definition of done for a pull request:** `npm test`, `npm run validate:registry`, `npm run validate:rules`, `npm run validate:skills` and `npm run tokens:check` all pass; every document describing a capability the PR changes is corrected in the same PR; a `## [Unreleased]` line is added when the change is worth a release note; generated output changes only by rebuilding its source.
 
 ---
@@ -374,13 +373,13 @@ An open question is anything not settled by a rule in one of those four director
 
 Three words for three different things. "Where are we" is unanswerable when they are used interchangeably, which is how the Airtable batch numbers came to be read as a plan.
 
-**A milestone is a decision about distribution.** `0.1`, `alpha`, `beta`, `1.0`. `0.1` opens the decision that the Figma library is published and can be built against; its checklist is `PLAN.md` §4, which is why it is the one milestone §9 does not list. The list under it is the checklist that decision waits on: everything in it done and the decision is open; anything missing and it is not. A milestone is deliberately **not a size budget** — putting more into one moves the decision later, it does not make the milestone wrong, so including something is cheap and leaving it out is not. Every registry entry carries exactly one, and `Parked` is a real value: work no decision waits on.
+**A milestone is a decision about distribution.** `0.1`, `alpha`, `beta`, `1.0`. `0.1` opens the decision that the Figma library is published and can be built against; its checklist is the waves of `PLAN.md`, which is why it is the one milestone the queue there does not list. The list under it is the checklist that decision waits on: everything in it done and the decision is open; anything missing and it is not. A milestone is deliberately **not a size budget** — putting more into one moves the decision later, it does not make the milestone wrong, so including something is cheap and leaving it out is not. Every registry entry carries exactly one, and `Parked` is a real value: work no decision waits on.
 
 **A release is a tag.** A number, chosen in `CHANGELOG.md` at the moment it is cut. How many releases fall between two milestones, and which number a milestone ships under, is not decided in advance and is written nowhere until it happens.
 
 **A wave is a unit of work** — a few components that end in something that renders, small enough to close. Waves are numbered continuously across the whole road and never restart inside a milestone. They exist only where the horizon is close enough to cut them, so an entry with a milestone and no wave is unsequenced work, not a gap.
 
-**Both tables live in [`PLAN.md`](PLAN.md) and nowhere else** — §4 the waves, §9 the milestones — and they are **read, never copied**. `tools/lib/plan.mjs` parses them on every build, so no page can show an order the plan has stopped stating, and nothing holds a second copy of the membership.
+**Both tables live in [`PLAN.md`](PLAN.md) and nowhere else** — the waves and the queue of milestones — and they are **read, never copied**. `tools/lib/plan.mjs` parses them on every build, so no page can show an order the plan has stopped stating, and nothing holds a second copy of the membership.
 
 **There is no `wave:` or `milestone:` field on a registry entry.** It would put the plan's sequence into a hundred files that are edited for entirely different reasons, and the two would part company within a week. The queue is a fact about the plan, not about the component.
 
@@ -432,8 +431,9 @@ That is what the table above means when the change is made in Figma rather than 
 **Owner-directed exception, 2026-10-17 — early `0.2.0` implementation release.**
 The owner explicitly authorized GitHub merges and release execution by the agent,
 with green engineering CI, while transferring all unfinished Stage 5 acceptance
-to `0.3.0`; the proof and consumer stage formerly named `0.3.0` becomes `0.4.0`.
-See `PLAN.md` §1 and [the acceptance hand-off](packages/ui/verification/0.3.0.md).
+to `0.3.0`; the proof and consumer stage formerly named `0.3.0` becomes `0.4.0`
+(cancelled by the owner on 2026-12-15).
+See [the acceptance hand-off](packages/ui/verification/0.3.0.md).
 Root, UI and workshop versions move together to `0.2.0`; draft contracts remain
 draft. Figma synchronization/publication verification is part of the deferred
 acceptance: the generated export record truthfully remains at its last observed
@@ -443,4 +443,4 @@ independent Figma version line nor establishes accessibility or visual parity.
 Closed 2026-11-03: the Figma version marker and its check were retired by owner
 decision, so the warning is gone and nothing is compared with Figma.
 
-**The milestone list is not duplicated outside `PLAN.md` §9**, GitHub Milestones included. §8 says why.
+**The milestone list is not duplicated outside `PLAN.md`**, GitHub Milestones included. §8 says why.

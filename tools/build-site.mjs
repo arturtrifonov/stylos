@@ -83,7 +83,7 @@ if (site.storybook) {
 // The guideline set — every file, `Yet to fill` included, because the site is
 // how readiness is read before alpha.
 const guidelines = buildGuidelinesData(root, { generated, repoUrl: site.repo });
-// The Stylos snapshot Colors fetches when it is built (PLAN.md §4.4): its
+// The Stylos snapshot Colors fetches when it is built (ARCHITECTURE.md §2.1): its
 // address, colors/stylos.json, is Stylos's contract with Colors.
 buildColorsData(root, path.join(out, "colors"));
 const guidelineChrome = (prefix) => ({

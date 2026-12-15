@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Project canonical tokens to the snapshot Colors reads as the Stylos project;
 // never read Figma exports. The site publishes it at colors/stylos.json, the
-// address Colors fetches it from (PLAN.md §4.4).
+// address Colors fetches it from (ARCHITECTURE.md §2.1).
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

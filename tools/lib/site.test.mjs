@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { figmaLibraries, packageFacts, specStatus, repoUrl, hasStorybook, COLORS_URL, systemVersion, siteFacts } from "./site.mjs";
+import { figmaLibraries, packageFacts, repoUrl, hasStorybook, COLORS_URL, systemVersion, siteFacts } from "./site.mjs";
 
 /** A throwaway repository holding only the files a test writes into it. */
 function fixture(files = {}) {
@@ -58,22 +58,6 @@ test("private on the package is what Planned means", () => {
   });
   assert.equal(packageFacts(published).private, false);
   assert.equal(packageFacts(fixture()), null);
-});
-
-test("reads a spec's status from the specs table", () => {
-  const root = fixture({
-    "docs/specs/README.md": `# docs/specs/
-
-| # | Title | Implements | Status |
-| --- | --- | --- | --- |
-| [0009](0009-x.md) | X | — | Open |
-| [0010](0010-y.md) | Y | — | Built |
-`,
-  });
-  assert.equal(specStatus(root, "0010"), "Built");
-  assert.equal(specStatus(root, "0009"), "Open");
-  assert.equal(specStatus(root, "0011"), null);
-  assert.equal(specStatus(fixture(), "0010"), null);
 });
 
 test("the repository link comes from package.json and only from it", () => {

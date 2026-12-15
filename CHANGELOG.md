@@ -6,6 +6,16 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ### Changed
 
+- **The plan is rewritten, and its proof stage is cancelled.** Owner decision of
+  2026-12-15. `0.4.0` was to be a test screen built by an agent from published
+  artifacts, with a `registry.json`, a consumer skill, a consumer lint config and
+  a preview bundle; Stylos is already built on in real products, so none of it is
+  planned until a consumer without access to this repository exists. `0.4.0` is
+  components instead. `PLAN.md` keeps the releases, the waves and the queue; what
+  it held besides is in git history.
+- `@stylos/ui` no longer declares `./registry.json`, `./registry/*.json`,
+  `./stylelint` and `./skill`. The files behind these exports never existed.
+
 - **Figma: a scrollbar's thumb can show the share in view.** The thumb no
   longer stops at 80 units. Hide the Spacer in a Scrollbar instance and set
   the bar's start and end padding to place the thumb and set its length.
@@ -18,7 +28,7 @@ All notable changes to the Stylos Design System project (foundations, components
   tooltips show.
 
 - **Colors is decided to become a standalone editor.** Owner decision of
-  2026-11-25, recorded in `PLAN.md` §4.4 with its work order: Stylos becomes one
+  2026-11-25, recorded with its work order in the plan of its own repository: Stylos becomes one
   project among several, a project's structure is inferred from an import such as
   Figma's variable export, Colors owns the data rather than syncing with Figma,
   and storage is pluggable, with the hosted server kept for the owner's projects.

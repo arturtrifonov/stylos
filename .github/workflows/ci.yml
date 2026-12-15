@@ -31,7 +31,7 @@ jobs:
       - run: npm run ui:verify
 
   # The built @stylos/ui as a package root on the `ui-package` branch, which
-  # Colors installs from git pinned to a commit (PLAN.md §4.4, repository move).
+  # Colors installs from git pinned to a commit (ARCHITECTURE.md §2.1).
   # Commits are added, never rewritten, so every pinned commit stays reachable.
   ui-package:
     if: github.event_name == 'push'
