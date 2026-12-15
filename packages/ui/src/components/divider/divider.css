@@ -6,15 +6,21 @@
  * dividers inside Accordion, Modal and Drawer. The element has no margin and
  * no inset: the container that places it owns the space around it.
  *
- * Horizontal fills the inline size of its container, as a block <hr> does.
- * Vertical stretches across the cross axis of a flex row; outside one it has
- * no height to fill.
+ * The class works on any element and carries no meaning of its own: a span
+ * for decoration, an <hr> where the line is a separator.
+ *
+ * Horizontal fills the inline size of its container, as a block does, and of
+ * a grid cell or a flex column however the container aligns its other items.
+ * Vertical stretches to the height of its flex row or grid row; outside one
+ * it has no height to fill.
  */
 
 .stylos-divider {
   box-sizing: border-box;
+  display: block;
   flex: none;
   align-self: stretch;
+  justify-self: stretch;
   margin: 0;
   border: 0;
   border-block-start: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary);
@@ -24,6 +30,7 @@
 .stylos-divider[data-orientation="vertical"] {
   border-block-start: 0;
   border-inline-start: var(--stylos-border-width-normal) solid var(--stylos-color-border-secondary);
+  justify-self: auto;
   block-size: auto;
   inline-size: 0;
 }

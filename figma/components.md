@@ -1,6 +1,6 @@
 # Component readiness in the Figma implementation
 
-The system's readiness gates are STD-04 and STD-05 in [Component standard](../docs/components/STANDARD.md). Figma representation is required evidence for readiness: a code-only component cannot be marked `ready`.
+The system's readiness gates are STD-04 and STD-05 in [Component standard](../docs/components/STANDARD.md). Figma representation is required evidence for readiness: a code-only component cannot be marked `ready`, unless it has nothing of its own to draw and records why in `figma.not_drawn`.
 
 ## Authoring checks
 

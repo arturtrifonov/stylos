@@ -8,6 +8,7 @@
  * button); a file dragged over turns the line solid and primary in both
  * forms. The error recolours the border and the message. Keyboard focus is on
  * the hidden input, so the zone draws the ring while the input has it.
+ * Disabled is read from the input too, so a disabled fieldset looks disabled.
  */
 
 .stylos-uploader {
@@ -31,12 +32,12 @@
     border-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
 
-.stylos-uploader[data-has-button="false"]:not([data-state="disabled"]) { cursor: pointer; }
-.stylos-uploader[data-has-button="false"]:not([data-state="disabled"]):hover {
+.stylos-uploader[data-has-button="false"]:not(:has(> .stylos-uploader-input:disabled)) { cursor: pointer; }
+.stylos-uploader[data-has-button="false"]:not(:has(> .stylos-uploader-input:disabled)):hover {
   --_stylos-uploader-border: var(--stylos-color-border-primary);
   --_stylos-uploader-surface: var(--stylos-color-background-secondary);
 }
-.stylos-uploader[data-has-button="false"]:not([data-state="disabled"]):active {
+.stylos-uploader[data-has-button="false"]:not(:has(> .stylos-uploader-input:disabled)):active {
   --_stylos-uploader-surface: var(--stylos-color-surface-subtle-base-hover);
 }
 .stylos-uploader[data-drag-over="true"] {
@@ -102,8 +103,8 @@
 .stylos-uploader-message { color: var(--stylos-color-text-secondary); }
 .stylos-uploader-message[data-invalid="true"] { color: var(--stylos-color-text-danger); }
 
-.stylos-uploader[data-state="disabled"],
-.stylos-uploader[data-state="disabled"] :is(.stylos-uploader-browse, .stylos-uploader-message) {
+.stylos-uploader:has(> .stylos-uploader-input:disabled),
+.stylos-uploader:has(> .stylos-uploader-input:disabled) :is(.stylos-uploader-browse, .stylos-uploader-message) {
   color: var(--stylos-color-text-disabled);
 }
 

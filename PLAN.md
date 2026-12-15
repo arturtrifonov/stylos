@@ -19,7 +19,7 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 The next wave is wave 8, the first of alpha. Its entries are not chosen yet; the owner names them, and the wave is added to the table below when they do.
 
-A component is done when it is drawn in Figma, its contract is `ready`, it is implemented in `packages/ui` and shown in the workshop, and the checks of [`CLAUDE.md`](CLAUDE.md) pass.
+A component is done when it is drawn in Figma or its contract says there is nothing to draw (STD-05), its contract is `ready`, it is implemented in `packages/ui` and shown in the workshop, and the checks of [`CLAUDE.md`](CLAUDE.md) pass.
 
 ## Waves
 

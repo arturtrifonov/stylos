@@ -63,6 +63,7 @@ parents:
   - "Drawer"
   - "Side Panel Menu"
   - "Breadcrumbs"
+  - "Uploader"
 uses:
   - "Icon"
 flow_behavior:

@@ -331,6 +331,15 @@ test("a complete contract without Figma evidence cannot be marked ready", () => 
   assert.equal(checkIcon({...changed, status: "draft"}).ok, true);
 });
 
+test("a component with nothing to draw is ready on a recorded reason alone", () => {
+  assert.equal(checkIcon({...realIcon, figma: {not_drawn: "The shape is the product's."}}).ok, true);
+  for (const not_drawn of ["", " ", null, true]) {
+    assert.match(checkIcon({...realIcon, figma: {not_drawn}}).errors.join("\n"), /not_drawn must be the reason/);
+  }
+  const both = {...realIcon, figma: {...realIcon.figma, not_drawn: "The shape is the product's."}};
+  assert.match(checkIcon(both).errors.join("\n"), /not_drawn replaces the Figma address/);
+});
+
 test("ready requires a valid calendar date for recorded verification", () => {
   for (const last_verified of [undefined, "", "yesterday", "2026-02-30", "2026-13-01"]) {
     const changed = {...realIcon, figma: {...realIcon.figma, last_verified}};

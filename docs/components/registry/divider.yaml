@@ -2,8 +2,8 @@ id: "Divider"
 name: "Divider"
 level: "primitive"
 role: "content"
-html: "<hr>"
-status: "draft"
+html: "<span></span>"
+status: "ready"
 version: "0.3.0"
 summary: "A thin line that stands between two things and belongs to neither."
 purpose: "Lists, form groups and the parts of a panel need a line between neighbours. Drawn as a border on each item, the line belongs to the item: it moves, disappears or doubles with it, and every product draws it a little differently. Divider is the line itself, placed between the things it separates, in the same colour and weight as the dividers inside Stylos components."
@@ -31,6 +31,16 @@ api:
         value: "horizontal"
       -
         value: "vertical"
+  -
+    name: "element"
+    kind: "variant"
+    description: "The HTML element that carries the line. It does not change how the line looks. Span is decoration and says nothing to assistive technology; hr is a native separator and is read as one."
+    default: "span"
+    values:
+      -
+        value: "span"
+      -
+        value: "hr"
 sizing_model:
   horizontal: "fill"
   vertical: "fixed"
@@ -41,15 +51,16 @@ sizing_model:
 a11y:
   -
     status: "requires"
-    note: "A divider is a separator to assistive technology. Use it only where the line marks a real boundary between groups; a purely decorative line between items that are not grouped differently adds a separator a screen reader announces for nothing."
+    note: "Choose the element by meaning, not by look. Use hr only where the line marks a change of subject or group that a person who cannot see it should also know about; otherwise leave the default span."
 limitations:
   - "One colour and one weight. There is no tone, no thickness and no inset; a line that has to stop short of a list's padding is placed inside a container with that padding."
   - "No label. A divider with text in the middle is not part of this component."
-  - "A vertical divider takes its height from a flex row that stretches its items; outside one it has no height to fill."
+  - "A vertical divider takes its height from the flex row or grid row it stands in; outside one it has no height to fill."
 figma_notes:
+  - "element is a web semantic property; it has no visual variant or Figma control."
   - "Each variant draws the line as a one-sided inside stroke, bound to border/secondary and border width/normal, on a frame as thick as the line: 240 wide for horizontal and 40 tall for vertical. An instance is set to fill its container's width (horizontal) or height (vertical); the drawn length is not part of the contract."
 figma:
   file_key: "WUc07ZBtjRvypXtsOlbVut"
   node_id: "5673:5"
   last_verified: "2026-12-13"
-notes: "Added 2026-12-13 for issue #99, from Design Ops Studio's redesign, where a local DOS / Divider drew the line between list rows. Owner decisions the same day: the line is border/secondary, as every divider inside Stylos components, not border/default as the issue suggested; it has horizontal and vertical orientations; there is no inset."
+notes: "Added 2026-12-13 for issue #99, from Design Ops Studio's redesign, where a local DOS / Divider drew the line between list rows. Owner decisions the same day: the line is border/secondary, as every divider inside Stylos components, not border/default as the issue suggested; it has horizontal and vertical orientations; there is no inset. Amended 2026-12-15 by owner decision: the look and the semantics are separate. The line is a decorative span by default, and a native hr, with its semantics untouched, when element asks for it. Approved as ready by the owner the same day."

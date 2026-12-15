@@ -122,9 +122,12 @@ export function figmaUrl(figma) {
   return `https://www.figma.com/design/${figma.file_key}/?node-id=${figma.node_id}`;
 }
 
-/** Every authored representation of a contract, including separate treatments. */
+/**
+ * Every authored representation of a contract, including separate treatments.
+ * A component recorded as `not_drawn` has none.
+ */
 export function figmaSources(figma) {
-  if (!figma) return [];
+  if (!figma || "not_drawn" in figma) return [];
   return Array.isArray(figma.sources) ? figma.sources : [figma];
 }
 

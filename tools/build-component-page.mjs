@@ -912,7 +912,7 @@ function renderRecord(entry, context) {
         `<a href="${esc(figmaUrl(source))}" rel="noreferrer">${esc(source.name ?? `node ${source.node_id}`)}</a>` +
         (source.value ? ` <span class="mono">${esc(source.value)}</span>` : "") +
         (source.last_verified ? ` <span class="faint">· last verified ${esc(source.last_verified)}</span>` : "")
-      ).join("<br>") : null,
+      ).join("<br>") : entry.figma?.not_drawn ? `Not drawn. ${esc(entry.figma.not_drawn)}` : null,
     ],
     ["Id", entry.id && `<span class="mono">${esc(entry.id)}</span>`],
     ["Role", entry.role && `<span class="mono">${esc(entry.role)}</span>`],

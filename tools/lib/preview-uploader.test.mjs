@@ -26,4 +26,7 @@ test("a product error replaces the description and marks the zone invalid", () =
   const html = sampleHtml(entry, { ...defaultAssignment(entry), validation: "error", "error text": "The upload failed." });
   assert.match(html, /data-invalid="true"/);
   assert.match(html, /<span class="stylos-uploader-message" data-invalid="true">The upload failed\.<\/span>/);
+  const silent = sampleHtml(entry, { ...defaultAssignment(entry), validation: "error" });
+  assert.match(silent, /^<label[^>]* data-invalid="true"/);
+  assert.match(silent, /<span class="stylos-uploader-message" data-invalid="false">PNG/, "the description is not an error");
 });

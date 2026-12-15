@@ -510,7 +510,7 @@ export function renderHome({
     <p class="caveat">
       Stage 4 of the plan, read from <span class="mono">PLAN.md</span> rather than copied — a wave is
       defined by what it lets you build, and it ends in something that renders. A component counts as
-      ready when its contract is written and it is linked to Figma. This is the order the work is
+      ready here when its contract is complete. This is the order the work is
       done in; it is not a schedule, and nothing here reports a date.
     </p>
     <ol>${rows}</ol>

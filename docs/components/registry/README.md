@@ -51,7 +51,7 @@ checks are independent of readiness. These entries must not be promoted by a
 generator or by the fact that they are exported. Their limitations record the
 provisional design and behaviour boundaries.
 
-A Figma representation is mandatory for `ready`: a single `figma.node_id` links it, or `figma.sources` links every supported visual treatment. Each representation carries its own `last_verified`. A component implemented only in code cannot pass the readiness gates. The Figma authoring checks are documented in [figma/components.md](../../../figma/components.md).
+A Figma representation is mandatory for `ready`: a single `figma.node_id` links it, or `figma.sources` links every supported visual treatment. Each representation carries its own `last_verified`. A component implemented only in code cannot pass the readiness gates, except one with nothing of its own to draw, which gives the reason in `figma.not_drawn` (STD-05). The Figma authoring checks are documented in [figma/components.md](../../../figma/components.md).
 
 **The value is `ready`, not `published`, and the reason is not taste.** Figma publishes a *file*: everything in it goes out at once, and there is no per-component publish state to mirror. A `published` value would have been a fact maintained by hand about something the tool does not have, and it would have gone stale the first time the file was published without it being updated. Which release a component's API shipped in is answered by `version`; what moved in the library at that release is answered by `CHANGELOG.md`. `status` answers the one question neither of those does — can this be built against.
 
@@ -327,7 +327,9 @@ Keep it to what a reader would otherwise misread. Layer names, auto-layout setti
 
 `limitations` — a free sequence of strings: unsupported states, absent properties, technical constraints.
 
-`figma` — the block may be absent on inventory or draft entries. STD-05 requires `file_key`, `node_id` and a valid `last_verified` date for `ready`; these are verification evidence, not contract-completeness fields.
+`figma` — the block may be absent on inventory or draft entries. STD-05 requires `file_key`, `node_id` and a valid `last_verified` date for `ready`, or `not_drawn`; these are verification evidence, not contract-completeness fields.
+
+- **`not_drawn` replaces the address where there is nothing to draw.** It is one string, the reason, and stands alone in the block. Mark carries it because its shape is the product's. A component whose drawing is only missing or late stays `draft`.
 
 - **`file_key` belongs to the entry, not to the repository.** Components live in two files ([`figma/README.md`](../../../figma/README.md)); a key belonging to any other file is a failure.
 - **`node_id` is stored exactly as the URL gives it** — the dash form, `4479-13507`. Both parts are then a straight copy out of the address bar and the link is a concatenation. The URL itself is never stored: it is derivable, and a stored URL rots in a way the parts do not.
@@ -355,7 +357,7 @@ Two flags are derived at build time:
 
 The `Contract` column is computed separately from the required fields in STD-04: `complete` when those data are present, `in progress` when some contract data exist, and `not started` for inventory-only entries. The same `contractGaps` function is used by the view and the validator. Field values and references are also checked by the validator; coverage and meaning need review.
 
-Figma evidence is independent. A complete contract without a Figma address remains `complete`, but cannot be `ready`. A link alone does not make a contract started or complete. For `ready`, the validator rejects missing required contract data or verification evidence; the live checks and readiness judgement are not automated.
+Figma evidence is independent. A complete contract without a Figma address remains `complete`, but cannot be `ready` unless it records `figma.not_drawn`. A link alone does not make a contract started or complete. For `ready`, the validator rejects missing required contract data or verification evidence; the live checks and readiness judgement are not automated.
 
 `used_by` is derived the same way and is a list rather than a flag: for each entry, every other entry whose `uses` names it. It is only as complete as the set of entries that have `uses` filled, and that is the intended trade — an index that follows the files beats a stored one that goes stale the next time an instance is placed.
 

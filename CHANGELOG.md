@@ -13,6 +13,10 @@ All notable changes to the Stylos Design System project (foundations, components
   planned until a consumer without access to this repository exists. `0.4.0` is
   components instead. `PLAN.md` keeps the releases, the waves and the queue; what
   it held besides is in git history.
+- **Divider, Mark and Uploader are `ready`.** Owner decision of 2026-12-15. Mark
+  has nothing of its own to draw, so STD-05 now lets such a component be `ready`
+  without a Figma representation when its contract gives the reason in
+  `figma.not_drawn`.
 - `@stylos/ui` no longer declares `./registry.json`, `./registry/*.json`,
   `./stylelint` and `./skill`. The files behind these exports never existed.
 
@@ -95,13 +99,15 @@ All notable changes to the Stylos Design System project (foundations, components
 - **Uploader.** A zone that takes files dropped on it or chosen in the picker,
   as a link inside its line or a button under it. It checks every file against
   `accept`, `maxSize` and `maxCount`, gives the product only the files that
-  pass, and says why the others were not added. (#104)
+  pass, and says why the others were not added. A form reset clears it, and a
+  disabled `fieldset` disables it. (#104)
 - **Mark.** A product's own shape, such as a service's logo, in any icon slot:
-  the icon footprint, in the text colour or its own colours, hidden from
-  assistive technology. Logos stay out of the icon set (FND-ICONS-15).
+  the icon footprint, in the drawing's own colours or, with `currentColor`, in
+  the text colour. Hidden from assistive technology. Logos stay out of the icon set (FND-ICONS-15).
 - **Divider.** A line that stands between two things and belongs to neither:
-  a native `<hr>` in `border/secondary`, horizontal by default or vertical in a
-  row, with no margin of its own. (#99)
+  a line in `border/secondary`, horizontal by default or vertical in a row, with
+  no margin of its own. It is a decorative `<span>`; `element="hr"` makes it a
+  native separator with the same look. (#99)
 - **Modal dims the page and closes on a click outside.** A new colour
   role, `shadow/backdrop`, dims the page behind a Modal and fades with it. A press that starts and ends on it closes
   the Modal, unless `closeOnBackdropClick={false}`. Drawer keeps no dimming.

@@ -7,7 +7,7 @@ name: "Uploader"
 level: "widget"
 role: "input"
 html: "<label><input type=\"file\"> Drag and drop or choose files</label>"
-status: "draft"
+status: "ready"
 version: "0.3.0"
 summary: "A zone that takes files dropped on it or chosen in the file picker."
 purpose: "Adding files is two gestures people expect to work in the same place: dropping files from the desktop and choosing them in the system picker. Uploader is that place. It says which files it takes, checks what it receives against the same rules, gives the product only the files that pass, and says why the others were not added. What happens to the files next — a list, thumbnails, an upload — is the product's."
@@ -24,7 +24,7 @@ api:
   -
     name: "state"
     kind: "variant"
-    description: "Native availability. Hover, pressing and a file dragged over the zone are drawn by the component; disabled takes no drop and opens no picker."
+    description: "Native availability. Hover, pressing and a file dragged over the zone are drawn by the component; disabled takes no drop and opens no picker. A disabled fieldset around the zone has the same effect."
     default: "default"
     values:
       -
@@ -34,7 +34,7 @@ api:
   -
     name: "validation"
     kind: "variant"
-    description: "A result the product reports, such as a server refusing a file. Error shows the error text in place of the description and marks the field invalid. The component reports files it rejects itself, whatever this is set to."
+    description: "A result the product reports, such as a server refusing a file. Error marks the field invalid and shows the error text, when there is one, in place of the description. The component reports files it rejects itself, whatever this is set to. One message is shown at a time, the newest: a rejection replaces the error text, and an error reported after it replaces the rejection. Set it to off when a new attempt starts: the same error text left in place is not seen as a new report."
     default: "off"
     values:
       -
@@ -85,7 +85,7 @@ api:
   -
     name: "type error text"
     kind: "text"
-    description: "Shown when a file was not added because its type is not in accept."
+    description: "Shown when a file was not added because its type is not in accept, or because a folder was dropped."
     default: "Some files were not added: this type is not accepted."
   -
     name: "size error text"
@@ -127,7 +127,7 @@ api:
   -
     name: "onchange"
     kind: "event"
-    description: "After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected; the input then keeps the files it held, so a form still submits them."
+    description: "After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected; the input then keeps the files it held, so a form still submits them. Resetting the form empties the input and clears the rejection without calling it; a reset made inside onchange keeps the rejection that came with the same files."
 sizing_model:
   horizontal: "fill"
   vertical: "hug"
@@ -138,7 +138,10 @@ sizing_model:
 a11y:
   -
     status: "requires"
-    note: "The file input carries the zone's line as its name and the description or the error as its description. Write the drop and browse text so that together they say what the field is for when the product needs more than adding files, such as Drag and drop or choose a cover image."
+    note: "Without a button the file input carries the zone's line as its name and the description or the error as its description. Write the drop and browse text so that together they say what the field is for when the product needs more than adding files, such as Drag and drop or choose a cover image."
+  -
+    status: "requires"
+    note: "With has button the control is the Button: the browse text is its name, and the zone's line and the description or the error are its description. Give each Button a browse text that tells it apart when a page has more than one. The error reaches a person as that description, because a button has no invalid state."
   -
     status: "warning"
     criterion: "WCAG 2.2 SC 2.5.7"
@@ -146,19 +149,23 @@ a11y:
 limitations:
   - "No file list, preview, removal or upload progress. The product shows what was added."
   - "Checking reads the file's type as the browser reports it and its extension; it does not open the file. A server must still check what it receives."
+  - "One reason is shown for a drop or a choice, even when files failed for different ones: type first, then size, then count."
+  - "To empty the field while the picker may be open, reset its form. Files cleared through the input's value at that moment return if every newly chosen file is rejected."
+  - "Folders are not taken, and the files inside a dropped folder are not read."
   - "No size run: one size, on the scale of Input Text medium."
 figma_notes:
   - "Redrawn 2026-12-13 on current variables, text styles, Icon and Button Outline, as one set with the contract's names. state has drawing values the browser decides on the web: hover and active exist only without a button, where the zone itself opens the picker, and drag over is drawn for both. validation error is drawn with the default state."
   - "has button is a variant in Figma, not a boolean: it swaps the link in the line for a Button under it, and a boolean can only show or hide layers together. The Button is an exposed instance, so its label is set from the Uploader instance."
-  - "The browse link is drawn as text in text/emphasis/medium, text/primary and underlined, as the web draws it: the zone is the control, not a separate Link. error text is its own layer, shown in place of the description in the error variants."
+  - "Without a button the browse text is an exposed Link instance, primary and medium, disabled with the zone. It and the Button carry the browse text as their own label, so Uploader has no browse text property in Figma. On the web the zone is the control, and the browse text only looks like a Link. error text is its own layer, shown in place of the description in the error variants."
   - "The line's text is one property for both forms, so a with-button instance usually rewrites drop text, such as Drag and drop files here."
 figma:
   file_key: "WUc07ZBtjRvypXtsOlbVut"
   node_id: "873:144513"
-  last_verified: "2026-12-13"
+  last_verified: "2026-12-15"
 children:
   - "Button"
   - "Icon"
+  - "Link"
 parents:
   - "Accordion"
   - "Bottom Sheet"
@@ -168,7 +175,7 @@ parents:
   - "Modal"
   - "Drawer"
   - "Side Panel Menu"
-notes: "Contract written 2026-12-13 for issue #104, from Design Ops Studio, which drew its own zone. Owner decisions the same day: Uploader is the zone only, without a file list; has button switches between the link inside the line and a Button under it, as in Figma; the component checks files against accept, max size and max count and shows its own error; code only, Figma is redrawn separately. Amended the same day at the owner's request: the Figma set was redrawn on current tokens in the same change."
+notes: "Contract written 2026-12-13 for issue #104, from Design Ops Studio, which drew its own zone. Owner decisions the same day: Uploader is the zone only, without a file list; has button switches between the link inside the line and a Button under it, as in Figma; the component checks files against accept, max size and max count and shows its own error; code only, Figma is redrawn separately. Amended the same day at the owner's request: the Figma set was redrawn on current tokens in the same change. Amended 2026-12-15 by owner decision: in Figma the browse text is a Link instance instead of a text layer. Approved as ready by the owner the same day."
 import:
   batch: 2
   ready: false

@@ -174,14 +174,15 @@ export function sampleHtml(entry, props = {}) {
   if (entry.id === "Uploader") {
     const text = (name, fallback) => esc(props[name] ?? fallback);
     const disabled = props.state === "disabled";
-    const error = props.validation === "error" && props["error text"];
+    const invalid = props.validation === "error";
+    const error = invalid && props["error text"];
     const message = error ? props["error text"] : props["description text"] ?? "PNG, JPEG, WebP or GIF";
     const withButton = props["has button"] === true;
     const iconHtml = props["has icon"] === false ? "" : sampleHtml({ id: "Icon", api: [{ name: "name", kind: "string" }] }, { name: "attach_file" });
     const input = `<input class="stylos-uploader-input" type="file"${props.accept ? ` accept="${esc(props.accept)}"` : ""}${props["max count"] === 1 ? "" : " multiple"}${disabled ? " disabled" : ""}${withButton ? ' tabindex="-1" aria-hidden="true"' : ""}>`;
     const line = `<span class="stylos-uploader-line">${text("drop text", "Drag and drop or")}${withButton ? "" : ` <span class="stylos-uploader-browse">${text("browse text", "choose files")}</span>`}</span>`;
     const body = `${input}${iconHtml}<span class="stylos-uploader-text">${line}${message ? `<span class="stylos-uploader-message" data-invalid="${Boolean(error)}">${esc(message)}</span>` : ""}</span>`;
-    const zone = `data-has-button="${withButton}" data-invalid="${Boolean(error)}" data-drag-over="false"`;
+    const zone = `data-has-button="${withButton}" data-invalid="${invalid}" data-drag-over="false"`;
     if (!withButton) return `<label class="${cls}"${attr} ${zone}>${body}</label>`;
     const args = { "label text": props["browse text"] ?? "choose files", variant: "outline", tone: "base", size: "small", state: disabled ? "disabled" : "default", type: "button" };
     const api = Object.entries(args).map(([name, value]) => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value }] }));
@@ -192,13 +193,19 @@ export function sampleHtml(entry, props = {}) {
     // A product drawing in the icon footprint; the sample shape stands in for
     // whatever the consumer draws.
     const shape = props["shape slot"] || '<path d="M12 2 22 12 12 22 2 12Z"></path>';
-    return `<svg class="stylos-icon ${cls}"${attr} viewBox="${esc(props["view box"] ?? "0 0 24 24")}" aria-hidden="true" focusable="false">${shape}</svg>`;
+    // Same output for every instance with currentColor, so one id is enough.
+    const passed = props["current color"] === true;
+    const id = "stylos-mark-current-color";
+    const filter = passed ? `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feFlood flood-color="currentColor"></feFlood><feComposite operator="in" in2="SourceAlpha"></feComposite></filter>` : "";
+    return `<svg class="stylos-icon ${cls}"${attr} viewBox="${esc(props["view box"] ?? "0 0 24 24")}" aria-hidden="true" focusable="false"${passed ? ` style="filter:url(#${id})"` : ""}>${filter}${shape}</svg>`;
   }
   if (entry.id === "Divider") {
     const vertical = props.orientation === "vertical";
-    const rule = `<hr class="${cls}"${attr}${vertical ? ' aria-orientation="vertical"' : ""}>`;
-    // A vertical divider fills the height of the row it stands in.
-    return vertical ? `<div style="display:flex;block-size:var(--stylos-dimension-size-s-4_000)">${rule}</div>` : rule;
+    const line = `class="${cls}" data-orientation="${vertical ? "vertical" : "horizontal"}"`;
+    const rule = props.element === "hr" ? `<hr ${line}${vertical ? ' aria-orientation="vertical"' : ""}>` : `<span ${line}></span>`;
+    // The line has no size of its own along its length. A sample box is a flex
+    // row, so the horizontal one needs a block with a width, the vertical one a row with a height.
+    return vertical ? `<div style="display:flex;block-size:var(--stylos-dimension-size-s-4_000)">${rule}</div>` : `<div style="flex:1;min-inline-size:0">${rule}</div>`;
   }
   if (entry.id === "Dropdown") {
     const band = (slot, className) => props[slot] ? `<div class="stylos-dropdown-${className}">${props[slot]}</div>` : "";

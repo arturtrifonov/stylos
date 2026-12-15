@@ -35,7 +35,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 
 **Values are authored where they are judged by eye; contracts are authored where they can bind more than one implementation.** Colours and dimensions are decided in Figma, so Figma holds them and `tokens/` imports them. A component's contract cannot be held by Figma, because Figma is one of the two things that must satisfy it — the Svelte package is the other, and neither can be authoritative over the other. A limitation of one tool would otherwise become a rule of the system. See [`docs/components/README.md`](docs/components/README.md).
 
-Contract completeness follows STD-04 and is independent of implementation links. Component readiness requires a complete contract and verified Figma representation under [STD-05](docs/components/STANDARD.md#std-05--readiness-includes-verification-of-the-implementation); a code implementation alone cannot establish `ready`. The local validator checks required data and recorded verification evidence. Live implementation review and the error-free state of published components belong to [figma/components.md](figma/components.md).
+Contract completeness follows STD-04 and is independent of implementation links. Component readiness requires a complete contract and verified Figma representation under [STD-05](docs/components/STANDARD.md#std-05--readiness-includes-verification-of-the-implementation); a code implementation alone cannot establish `ready`, unless the component has nothing of its own to draw and its contract says so in `figma.not_drawn`. The local validator checks required data and recorded verification evidence. Live implementation review and the error-free state of published components belong to [figma/components.md](figma/components.md).
 
 **Amended 2026-10-04 — spacing contract clarified with the owner's approval.** [Spacing](docs/foundations/spacing.md) defines the shared base and ratio names, the use of semantic gap roles for explicit spacing, their aliases to the primitive scale, and the boundary between authored spacing and distributed free space. Its named optical-correction exception follows PRN-01; token values remain in the canonical record.
 
@@ -117,12 +117,13 @@ as a separate icon-only segment matching its own Figma set. The owner approved
 Switcher, Switcher Item and Switcher Item Icon as `ready` the same day. Tab
 Item Icon joined Tabs Horizontal's dependencies on 2026-10-26 by the same
 reasoning, and the owner approved the Tabs family as `ready` the same day.
-Divider joined on 2026-12-13 by owner decision (issue #99) as a draft primitive,
+Divider joined on 2026-12-13 by owner decision (issue #99) as a primitive,
 because a product was already drawing its own line between list rows.
 Mark joined the same day (FND-ICONS-15): a product's own shape in an icon slot,
 kept out of the icon set, with no Figma component.
 Uploader joined the same day (issue #104): a native file input in a drop zone
 that checks dropped and chosen files against one set of rules.
+The owner approved Divider, Mark and Uploader as `ready` on 2026-12-15.
 
 **Amended 2026-10-12 — Modal and Drawer together, selected by the owner.** The two layouts compose one private window frame with the verified five size profiles and native Button/Button Inner controls. Their native dialog adapter owns bindable visibility, interrupted Motion, Escape, focus restoration and modal scroll locks. Modal uses the browser top layer and level-6 free motion; Drawer is non-modal with physical left/right edge travel and owner-confirmed elevation 5. Drawer scrolls only its content, using the verified medium/absolute scrollbar. Anchored adapters portal into the owning dialog outside its clipped panel and close with that owner. Explicit window action callbacks retain native click events. No dimming colour is invented for the absent Figma backdrop.
 
@@ -245,7 +246,7 @@ Property kind describes the contract's role, not just its storage: `text` carrie
 
 **Sizing contract amendment — 2026-10-04.** Each recorded sizing model declares `hug`, `fixed` or `fill` and an external adjustment permission per axis. The type explains how a dimension is determined; fixed dimensions may change through public `size` choices or a supported consumer-chosen value. Its `intent` explains supported overrides and relationships between dimensions. The validator requires these fields, and component pages show width and height permissions separately. Figma sizing representation and inspection conventions live in [`figma/sizing.md`](figma/sizing.md), while [`docs/foundations/sizing.md`](docs/foundations/sizing.md) owns the system contract.
 
-An entry carries a `figma:` block naming the file and node it is implemented by, with a `last_verified` date. Readiness requires it ([STD-05](docs/components/STANDARD.md)); contract completeness does not. The address records the representation independently of how much contract data has been written.
+An entry carries a `figma:` block naming the file and node it is implemented by, with a `last_verified` date. Readiness requires it, or a recorded reason why there is nothing to draw ([STD-05](docs/components/STANDARD.md)); contract completeness does not. The address records the representation independently of how much contract data has been written.
 
 **What the address does not do is detect anything.** Nothing polls Figma: a component renamed, added or removed there still produces no signal here, and `last_verified` is the only freshness the repository has — a date a person set, aging on its own. The address makes divergence checkable by hand, not detected.
 
