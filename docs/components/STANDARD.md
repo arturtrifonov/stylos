@@ -52,11 +52,15 @@ Checked by: `npm run validate:registry` rejects missing required data on `ready`
 
 Why: a written contract does not prove that its implementations follow it.
 
+Exception: **Nothing to draw.** A component with no appearance of its own records the reason in `figma.not_drawn` instead of a Figma address. A drawing that is only missing or late does not qualify.
+
 Readiness requires a Figma representation: `figma.file_key` and `figma.node_id` identify a single set, or `figma.sources` maps every visual treatment. Each address records `last_verified` after its latest relevant change. A code-only component cannot be ready. Authoring and publication checks live in [Figma component conventions](../../figma/components.md); frontend checks live in the [package guide](../../packages/ui/README.md#accessibility-implementation-and-verification).
+
+**Amended 2026-12-15 by owner decision.** The exception was added for Mark, which only places a shape the product supplies.
 
 Review covers supported combinations, shared-token use, accessibility conditions and an understood migration path for breaking API changes. Verification of an implementation is separate from contract completeness.
 
-Checked by: `npm run validate:registry` requires a Figma address and a valid verification date for `ready`; live representation, verification freshness and implementation behaviour are reviewed.
+Checked by: `npm run validate:registry` requires a Figma address and a valid verification date, or a reason in `figma.not_drawn`, for `ready`; live representation, verification freshness and implementation behaviour are reviewed.
 
 ## Evidence
 

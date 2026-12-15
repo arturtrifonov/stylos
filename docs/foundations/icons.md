@@ -46,7 +46,7 @@ Why: the icon set is a vocabulary with one visual treatment. A logo has an owner
 
 **MUST.** Put a shape the product owns, such as a service's logo, into a component's icon slot with Mark. Do not register it as an icon or give it the Icon class yourself.
 
-Why: a registered logo becomes a name in the system's icon vocabulary, which FND-ICONS-04 keeps it out of, and it is repainted in the text colour even when its colours are what it is. Mark fits the slot as an Icon does, keeps the shape out of the set, and says whether it takes the text colour or keeps its own.
+Why: a registered logo becomes a name in the system's icon vocabulary, which FND-ICONS-04 keeps it out of, and it is repainted in the text colour even when its colours are what it is. Mark fits the slot as an Icon does, keeps the shape out of the set, and leaves its colours as drawn unless the product passes it the text colour.
 
 Added 2026-12-13 (owner decision, after issue #101).
 

@@ -252,7 +252,7 @@ function checkVersion(file, version, systemVersion, errors) {
 //
 // Inventory and draft entries may be incomplete; fields they do carry are
 // validated. A ready entry additionally needs all required contract data and
-// the recorded Figma verification evidence.
+// the recorded Figma verification evidence, or the reason there is nothing to draw.
 
 function checkContract(entry, byId, errors, resolveToken, systemVersion) {
   const file = entry.file;
@@ -272,16 +272,28 @@ function checkContract(entry, byId, errors, resolveToken, systemVersion) {
       errors.push(`${file}: status is "ready" but required contract data is missing: ${gaps.join(", ")}`);
     }
     const sources = figmaSources(entry.figma);
-    if (sources.length === 0 || sources.some(source => !source?.file_key || !source?.node_id)) {
+    // STD-05: a component with nothing to draw records the reason instead.
+    const notDrawn = Boolean(entry.figma && "not_drawn" in entry.figma);
+    if (!notDrawn && (sources.length === 0 || sources.some(source => !source?.file_key || !source?.node_id))) {
       errors.push(`${file}: status is "ready" but figma.file_key or figma.node_id is missing`);
     }
-    for (const source of sources.length ? sources : [{}]) {
+    for (const source of sources.length || notDrawn ? sources : [{}]) {
       const date = source?.last_verified;
       const parsed = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
         ? new Date(`${date}T00:00:00Z`) : null;
       if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
         errors.push(`${file}: status is "ready" but figma.last_verified is missing or is not a valid YYYY-MM-DD date${source?.name ? ` (${source.name})` : ""}`);
       }
+    }
+  }
+
+  if (entry.figma && "not_drawn" in entry.figma) {
+    const reason = entry.figma.not_drawn;
+    if (typeof reason !== "string" || !reason.trim()) {
+      errors.push(`${file}: figma.not_drawn must be the reason there is nothing to draw`);
+    }
+    if (Object.keys(entry.figma).length > 1) {
+      errors.push(`${file}: figma.not_drawn replaces the Figma address; do not record both`);
     }
   }
 

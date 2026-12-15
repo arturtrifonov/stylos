@@ -3,6 +3,7 @@
   import { expect, waitFor } from "storybook/test";
   import { Uploader } from "@stylos/ui";
   import UploaderReview from "./fixtures/UploaderReview.svelte";
+  import UploaderFormReview from "./fixtures/UploaderFormReview.svelte";
 
   const { Story } = defineMeta({ id: "components-uploader", title: "Components/Uploader/Uploader", component: Uploader });
 
@@ -19,6 +20,16 @@
     drag(target, "dragover", files);
     return drag(target, "drop", files);
   }
+  // The picker: its click, the browser replacing the files, then change.
+  function pickFiles(input: HTMLInputElement, files: File[]) {
+    input.addEventListener("click", event => event.preventDefault(), { once: true });
+    input.click();
+    const data = new DataTransfer();
+    for (const item of files) data.items.add(item);
+    input.files = data.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const names = (input: HTMLInputElement) => Array.from(input.files!).map(item => item.name).join(", ");
 </script>
 
 <Story name="Dropping and checking" play={async ({ canvasElement }) => {
@@ -89,4 +100,103 @@
   await expect(failed.dataset.invalid).toBe("true");
 }}>
   {#snippet template()}<UploaderReview />{/snippet}
+</Story>
+
+<Story name="In a form" play={async ({ canvasElement }) => {
+  const [zone, any] = canvasElement.querySelectorAll<HTMLElement>(".stylos-uploader");
+  const input = zone.querySelector<HTMLInputElement>("input[type=file]")!;
+  const form = canvasElement.querySelector("form")!;
+  const changes = canvasElement.querySelector<HTMLOutputElement>("[data-testid=changes]")!;
+  const message = () => zone.querySelector<HTMLElement>(".stylos-uploader-message")!;
+  const press = (label: string) => Array.from(canvasElement.querySelectorAll("button")).find(button => button.textContent!.trim() === label)!.click();
+  const png = (name: string) => file(name, "image/png");
+  const pdf = file("brief.pdf", "application/pdf");
+  const typeError = "Some files were not added: this type is not accepted.";
+
+  // Reset empties the field and clears the rejection; a file turned away later brings nothing back.
+  dropFiles(zone, [png("one.png"), pdf]);
+  await waitFor(() => expect(message().textContent).toBe(typeError));
+  await expect(names(input)).toBe("one.png");
+  press("Reset");
+  await waitFor(() => expect(message().textContent).toBe("PNG"));
+  await expect(input.hasAttribute("aria-invalid")).toBe(false);
+  dropFiles(zone, [pdf]);
+  await waitFor(() => expect(message().textContent).toBe(typeError));
+  await expect(names(input)).toBe("");
+  pickFiles(input, [pdf]);
+  await expect(names(input)).toBe("");
+  await expect((new FormData(form).get("files") as File).name).toBe("");
+
+  // A product that empties the form while handling the files keeps the reason a file was turned away.
+  press("Reset in onchange");
+  dropFiles(zone, [png("one.png"), pdf]);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  await expect(names(input)).toBe("");
+  await expect(message().textContent).toBe(typeError);
+  press("Reset in onchange");
+
+  // A cancelled reset changes nothing.
+  form.addEventListener("reset", event => event.preventDefault(), { once: true });
+  press("Reset");
+  await new Promise(resolve => setTimeout(resolve, 50));
+  await expect(message().textContent).toBe(typeError);
+
+  // The same after the product clears the input itself; a choice turned away keeps what is there.
+  dropFiles(zone, [png("two.png")]);
+  await waitFor(() => expect(message().textContent).toBe("PNG"));
+  pickFiles(input, [pdf]);
+  await expect(names(input)).toBe("two.png");
+  input.value = "";
+  pickFiles(input, [pdf]);
+  await expect(names(input)).toBe("");
+  dropFiles(zone, [pdf]);
+  await expect(names(input)).toBe("");
+
+  // The newest reason is shown: the server's, then the rejection, then the server's again.
+  press("Server error");
+  await waitFor(() => expect(message().textContent).toBe("The server refused the last file."));
+  dropFiles(zone, [pdf]);
+  await waitFor(() => expect(message().textContent).toBe(typeError));
+  press("Clear error");
+  await waitFor(() => expect(zone.dataset.validation).toBe("off"));
+  await expect(message().textContent).toBe(typeError);
+  press("Server error");
+  await waitFor(() => expect(message().textContent).toBe("The server refused the last file."));
+
+  // An error without text marks the field and leaves the description as it is.
+  press("Clear error");
+  await waitFor(() => expect(message().textContent).toBe("PNG"));
+  press("Error without text");
+  await waitFor(() => expect(input.getAttribute("aria-invalid")).toBe("true"));
+  await expect(zone.dataset.invalid).toBe("true");
+  await expect(message().textContent).toBe("PNG");
+  await expect(message().dataset.invalid).toBe("false");
+  press("Clear error");
+  await waitFor(() => expect(input.hasAttribute("aria-invalid")).toBe(false));
+
+  // A disabled fieldset takes no drop, and the zone looks disabled.
+  const before = changes.textContent;
+  press("Lock");
+  await waitFor(() => expect(input.matches(":disabled")).toBe(true));
+  const ignored = dropFiles(zone, [png("three.png")]);
+  await expect(ignored.defaultPrevented).toBe(true);
+  await expect(zone.dataset.dragOver).toBe("false");
+  await expect(names(input)).toBe("");
+  await expect(changes.textContent).toBe(before);
+  await expect(getComputedStyle(zone).cursor).not.toBe("pointer");
+  press("Lock");
+  await waitFor(() => expect(input.matches(":disabled")).toBe(false));
+  await expect(getComputedStyle(zone).cursor).toBe("pointer");
+
+  // A folder is not a file, whatever accept says.
+  const data = new DataTransfer();
+  data.items.add(file("photos", ""));
+  const folder = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data });
+  const transfer = { types: ["Files"], files: data.files, items: [{ kind: "file", webkitGetAsEntry: () => ({ isDirectory: true }), getAsFile: () => data.files[0] }] };
+  Object.defineProperty(folder, "dataTransfer", { value: transfer });
+  any.dispatchEvent(folder);
+  await waitFor(() => expect(any.querySelector(".stylos-uploader-message")!.textContent).toBe(typeError));
+  await expect(any.querySelector("input")!.files!.length).toBe(0);
+}}>
+  {#snippet template()}<UploaderFormReview />{/snippet}
 </Story>

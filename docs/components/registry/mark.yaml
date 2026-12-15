@@ -4,10 +4,10 @@ family: "Icon"
 level: "primitive"
 role: "content"
 html: "<svg viewBox=\"0 0 24 24\"><path d=\"…\"></path></svg>"
-status: "draft"
+status: "ready"
 version: "0.3.0"
 summary: "A product's own shape in a place made for an icon."
-purpose: "A product sometimes needs a shape the system set does not and should not have: the logo of a service an action writes to, a product's own symbol. Logos and product shapes are content, not system icons (FND-ICONS-04), so they do not belong in the icon set. They still have to fit the place an icon takes in a button, a tab or a menu row. Mark draws the product's own SVG in that place, at the size the component gives an icon, either in the colour of the text beside it or in the shape's own colours."
+purpose: "A product sometimes needs a shape the system set does not and should not have: the logo of a service an action writes to, a product's own symbol. Logos and product shapes are content, not system icons (FND-ICONS-04), so they do not belong in the icon set. They still have to fit the place an icon takes in a button, a tab or a menu row. Mark draws the product's own SVG in that place, at the size the component gives an icon and in the drawing's own colours, or in the colour of the text beside it when the product asks for that."
 use_when:
   - "An icon slot needs a shape the product owns, such as the logo of a service an action works with or a symbol only this product uses."
 do_not_use_when:
@@ -19,15 +19,10 @@ do_not_use_when:
     instead: "Image"
 api:
   -
-    name: "color"
-    kind: "variant"
-    description: "Inherit paints the whole shape in the colour of the text around it, as an Icon is painted, whatever fills the drawing carries. Own keeps the drawing's own fills and strokes, for a shape whose colours are part of what it is."
-    default: "inherit"
-    values:
-      -
-        value: "inherit"
-      -
-        value: "own"
+    name: "current color"
+    kind: "boolean"
+    description: "Off: the drawing keeps its own colours. On: the whole shape is painted in currentColor, the colour of the text around it, as an Icon is, whatever colours the drawing carries. Transparent parts stay transparent."
+    default: false
   -
     name: "view box"
     kind: "string"
@@ -52,9 +47,12 @@ a11y:
   -
     status: "warning"
     criterion: "WCAG 2.2 SC 1.4.11"
-    note: "With own colours the shape does not follow the theme or the control's state. A shape whose colours do not reach 3:1 against the surface in both themes needs inherit, or a version drawn for that theme."
+    note: "The drawing's own colours do not follow the theme or the control's state. Where they do not reach 3:1 against the surface in both themes, turn current color on or supply a drawing for each theme."
 limitations:
   - "The drawing is not checked against the icon preset's stroke, weight or optical size; matching the set is the product's job, and a logo keeps its own design."
-  - "No state drawing. A disabled control dims an inherited Mark with its text colour; an own-colour Mark keeps its colours."
+  - "No state drawing. A disabled control dims a Mark with current color; one in its own colours keeps them."
+  - "With current color the shape is one colour. Details told apart only by colour, such as white letters on a black circle, merge into it."
   - "No Figma component. In Figma a product swaps its own component into the icon slot."
-notes: "Added 2026-12-13 after issue #101 was declined. Owner decisions the same day: the GitHub mark is a logo and does not enter the icon set; a product adds its own shapes through a separate primitive, Mark, which fits any icon slot, rather than through Icon or by registering the shape as an icon; Figma is out of scope."
+figma:
+  not_drawn: "The shape is the product's own, so there is nothing for the system to draw. In Figma a product swaps its own component into the icon slot."
+notes: "Added 2026-12-13 after issue #101 was declined. Owner decisions the same day: the GitHub mark is a logo and does not enter the icon set; a product adds its own shapes through a separate primitive, Mark, which fits any icon slot, rather than through Icon or by registering the shape as an icon; Figma is out of scope. Amended 2026-12-15 by owner decision: a Mark is in its own colours by default, and current color passes the text colour to it. It replaces the color property with inherit and own. Approved as ready by the owner the same day, without a Figma representation (STD-05)."
