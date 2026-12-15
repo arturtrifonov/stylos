@@ -76,3 +76,11 @@ test("Accordion heading levels are checked against native tags rather than data 
   verifyVariantCase(component, { headingLevel: "2" }, className =>
     className === "stylos-accordion" ? {} : { tagName: "H2" });
 });
+
+test("Divider's element is checked against the native tag", () => {
+  const entry = loadRegistry(fileURLToPath(new URL("../..", import.meta.url))).find(entry => entry.id === "Divider");
+  const component = { id: entry.id, selector: ".stylos-divider", variantChecks: variantChecks(entry) };
+  const line = tag => markupReader(`<${tag} class="stylos-divider" data-orientation="horizontal"></${tag === "hr" ? "i" : tag}>`);
+  for (const element of ["span", "hr"]) verifyVariantCase(component, { element, orientation: "horizontal" }, line(element));
+  assert.throws(() => verifyVariantCase(component, { element: "hr", orientation: "horizontal" }, line("span")), /element: expected hr, received span/);
+});

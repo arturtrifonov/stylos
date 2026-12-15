@@ -8,4 +8,8 @@
  * works on what the drawing renders and so on any way it states its colours.
  */
 
-.stylos-icon.stylos-mark { fill: initial; }
+.stylos-icon.stylos-mark {
+  /* Not a colour choice: it gives the drawing back SVG's own default. */
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value */
+  fill: initial;
+}

@@ -55,6 +55,9 @@ export function variantChecks(entry) {
     if (entry.id === "Accordion" && property.name === "heading level") {
       return { prop: "headingLevel", className: "stylos-accordion-heading", tagName: true };
     }
+    if (entry.id === "Divider" && property.name === "element") {
+      return { prop: "element", className: root, tagName: true };
+    }
     let className = root;
     let attribute = `data-${property.name.replaceAll(" ", "-")}`;
     if (property.name === "type" && ["Button", "Button Icon"].includes(entry.id)) attribute = "type";

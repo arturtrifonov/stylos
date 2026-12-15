@@ -46,7 +46,7 @@ export function verifyVariantCase(component, args, read) {
     if (check.prop === "sortDirection" && !args.isSorted) expected = null;
     if (check.prop === "validation" && ["Input Text", "Select", "Text Area"].includes(component.id) && args.state !== "default") expected = "off";
     if (check.prop === "interaction") expected = expected === "option" ? "option" : null;
-    if (check.tagName) expected = `h${expected}`;
+    if (check.tagName && check.prop === "headingLevel") expected = `h${expected}`;
     const actual = check.tagName
       ? read(check.className)?.tagName?.toLowerCase()
       : read(check.className, check.attribute);

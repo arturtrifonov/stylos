@@ -24,7 +24,7 @@ test("Mark writes the consumer's view box and drawing with its colours", () => {
 test("Mark's standalone CSS carries the icon footprint and its own fill, not only the Svelte wrapper", () => {
   const css = componentCss(root, "mark");
   assert.match(css, /\.stylos-icon \{[^}]*width: var\(--stylos-icon-footprint/);
-  assert.match(css, /\.stylos-icon\.stylos-mark \{ fill: initial; \}/);
+  assert.match(css, /\.stylos-icon\.stylos-mark \{[^}]*\bfill: initial;\s*\}/);
 });
 
 test("Mark with current color floods the drawing with the text colour", () => {
