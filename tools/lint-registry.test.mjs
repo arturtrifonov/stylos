@@ -194,7 +194,7 @@ test("reports everything it finds, not the first thing", () => {
   assert.equal(result.reports.length, 1);
 });
 
-// PLAN.md §4 and §9 together claim to place every entry exactly once. A run
+// The two tables of PLAN.md together claim to place every entry exactly once. A run
 // with no set to check against skips it entirely, which is what a fixture and
 // a repository without a plan both get.
 test("reports an entry that neither table in the plan names", () => {
@@ -203,7 +203,7 @@ test("reports an entry that neither table in the plan names", () => {
   assert.equal(ok, true, "the plan not naming something is a judgement, not a failure");
   assert.equal(
     reports.filter((report) => /named by neither table/.test(report)).join("\n"),
-    '"Icon" is named by neither table in PLAN.md — §4 waves nor §9 milestones'
+    '"Icon" is named by neither table in PLAN.md — waves nor milestones'
   );
 });
 

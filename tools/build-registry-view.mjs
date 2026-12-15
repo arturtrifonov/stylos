@@ -398,12 +398,12 @@ var COLUMNS = [
   {
     key: "milestone",
     label: "Milestone",
-    title: "The distribution decision this component's checklist belongs to — PLAN.md §9, read from the plan on every build. Every entry has exactly one",
+    title: "The distribution decision this component's checklist belongs to — PLAN.md, read from the plan on every build. Every entry has exactly one",
   },
   {
     key: "wave",
     label: "Wave",
-    title: "The unit of work it is sequenced in — PLAN.md §4. Blank means unsequenced: waves are cut only for the milestone being worked, so most entries have none, and a blank here is not a hole",
+    title: "The unit of work it is sequenced in — PLAN.md. Blank means unsequenced: waves are cut only for the milestone being worked, so most entries have none, and a blank here is not a hole",
   },
   { key: "level", label: "Level" },
   { key: "role", label: "Role" },
@@ -680,7 +680,7 @@ function renderDetail() {
     el("dd", {}, [
       entry.milestone === null
         ? el("span", { class: "empty", text: "the plan does not place it" })
-        : el("span", { text: "PLAN.md §9, " + entry.milestone }),
+        : el("span", { text: "PLAN.md, " + entry.milestone }),
     ])
   );
   derived.appendChild(el("dt", { text: "Wave" }));
@@ -688,7 +688,7 @@ function renderDetail() {
     el("dd", {}, [
       entry.wave === null
         ? el("span", { class: "empty", text: "not yet cut into waves" })
-        : el("span", { text: "PLAN.md §4, wave " + entry.wave }),
+        : el("span", { text: "PLAN.md, wave " + entry.wave }),
     ])
   );
   derived.appendChild(el("dt", { text: "Contract" }));
@@ -825,7 +825,7 @@ export function buildViewData(root, entries) {
   const waveOf = plan ? waveById(plan, entries) : new Map();
   const milestoneOf = plan ? milestoneById(plan, entries) : new Map();
   const waves = [...new Set(waveOf.values())].sort((a, b) => a - b);
-  // In the plan's order, not sorted: §9 states an order and the facet keeps it,
+  // In the plan's order, not sorted: the plan states an order and the facet keeps it,
   // which is what puts Parked last rather than an alphabet doing it by accident.
   const milestones = plan ? milestoneNames(plan) : [];
 

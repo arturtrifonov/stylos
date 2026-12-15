@@ -62,21 +62,6 @@ export function packageFacts(root) {
   return { name: pkg.name, version: pkg.version, private: pkg.private === true };
 }
 
-/**
- * A spec's status from the table in docs/specs/README.md — "Built", "Open",
- * or null when the spec has no row. Drives the Planned mark on everything
- * SPEC 0010 Part B delivers: when its row moves to Built, the badges go.
- */
-export function specStatus(root, number) {
-  const file = path.join(root, "docs/specs/README.md");
-  if (!existsSync(file)) return null;
-  const lines = readFileSync(file, "utf8").split("\n");
-  const header = lines.findIndex((line) => /^\|\s*#\s*\|\s*Title\s*\|/.test(line));
-  if (header === -1) return null;
-  const row = rowsUnder(lines, header).find((cells) => cells[0]?.includes(number));
-  return row ? row[row.length - 1] : null;
-}
-
 /** The repository's home, or null. No field, no link — never a hardcoded one. */
 export function repoUrl(root) {
   const url = readJson(path.join(root, "package.json"))?.repository?.url;
@@ -88,7 +73,7 @@ export function hasStorybook(root) {
   return existsSync(path.join(root, "apps/workshop/storybook-static/index.html"));
 }
 
-/** Colors, the colour editor, is its own application (PLAN.md §4.4). */
+/** Colors, the colour editor, is its own application (ARCHITECTURE.md §2.1). */
 export const COLORS_URL = "https://colors.arturtrifonov.com/";
 
 /** The system's one version line (ARCHITECTURE.md §9), for the hero pill. */
@@ -116,6 +101,5 @@ export function siteFacts(root, entries = null) {
     storybook: hasStorybook(root),
     colors: COLORS_URL,
     version: systemVersion(root),
-    distribution: specStatus(root, "0010") === "Built" ? "built" : "planned",
   };
 }

@@ -380,13 +380,6 @@ covers the contracts, the tokens, the Figma library and the code.</p>`
 <pre>npm install ${name}</pre>
 <p>One number covers the contracts, the tokens, the Figma library and the code.</p>`;
 
-  const agents =
-    site.distribution === "planned"
-      ? `<p><span class="planned">Planned</span> <span class="mono">registry.json</span> and the consumer
-skill — the contracts, machine-readable, for an agent building on Stylos without this repository — land with <span class="mono">0.3.0</span>.</p>`
-      : `<p><span class="mono">registry.json</span> and the consumer skill ship with the package — the
-contracts, machine-readable, for an agent building on Stylos without this repository.</p>`;
-
   return `<section class="quickstart">
     <h2 class="section-label">Quick start</h2>
     <div class="qs-grid">
@@ -405,7 +398,6 @@ contracts, machine-readable, for an agent building on Stylos without this reposi
       </div>
       <div class="qs">
         ${install}
-        ${agents}
       </div>
     </div>
   </section>`;
@@ -548,7 +540,7 @@ export function renderHome({
   const milestoneSection = charted.length === 0 ? "" : `<div class="queue milestones">
     <h2>The road, milestone by milestone</h2>
     <p class="caveat">
-      §9 of the plan. A milestone is a decision about distribution, and the list under it is the
+      From the plan. A milestone is a decision about distribution, and the list under it is the
       checklist that decision waits on — not a size budget and not a date. Every track is full width
       because a milestone is a checklist rather than a quantity of work; only the fill compares.
       <span class="mono">Parked</span> is not charted: no decision waits on it.

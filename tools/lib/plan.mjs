@@ -1,4 +1,4 @@
-// Reads the two tables in PLAN.md — §4 the waves, §9 the milestones.
+// Reads the two tables in PLAN.md — the waves, and the queue of milestones.
 //
 // The vocabulary is ARCHITECTURE.md §8 and is not restated here. What matters
 // to this file: a milestone is a decision about distribution and every entry
@@ -14,7 +14,7 @@
 // would part company the first week.
 //
 // `import.batch` used to play this role in the views and no longer does. It is
-// Airtable's sequencing from the day of the import, which PLAN.md §4 states is
+// Airtable's sequencing from the day of the import, which is
 // history and not the queue — see docs/specs/0004-registry-reconciliation.md
 // §3.4 and docs/specs/0005-queue-in-the-views.md.
 
@@ -24,7 +24,7 @@ import path from "node:path";
 import { readiness } from "./registry.mjs";
 
 /**
- * The milestone §4 is the checklist for. It has no row of its own in §9 —
+ * The milestone the waves are the checklist for. It has no row in the queue —
  * listing its members there would be the same set written twice — so the two
  * tables meet here and nowhere else.
  */
@@ -50,7 +50,7 @@ export function rowsUnder(lines, header) {
 }
 
 /**
- * The rows of the §4 table, unresolved.
+ * The rows of the wave table, unresolved.
  *
  * It is a Markdown table written to be read by a person, so it is parsed as
  * one: the header names the columns, the rows end where the table ends.
@@ -74,7 +74,7 @@ export function parseWaves(plan) {
 }
 
 /**
- * The rows of the §9 table, unresolved — the milestones and the decision each
+ * The rows of the milestone table, unresolved — the milestones and the decision each
  * one opens.
  *
  * A plan with no milestone table throws rather than returning nothing. Reading
@@ -90,7 +90,7 @@ export function parseMilestones(plan) {
     const stale = lines.some((line) => /^\|\s*Group\s*\|\s*Unlocks\s*\|\s*Entries\s*\|/.test(line));
     throw new Error(
       "plan: PLAN.md has no milestone table (| Milestone | The decision it opens | Entries |)" +
-        (stale ? " — §9 still carries the old Group / Unlocks header" : "")
+        (stale ? " — it still carries the old Group / Unlocks header" : "")
     );
   }
 
@@ -152,7 +152,7 @@ export function waveMembers(plan, entries) {
   return parseWaves(plan).map((wave) => resolveRow(wave, byId, `wave ${wave.number}`));
 }
 
-/** Every §9 milestone with the registry ids it covers, in the plan's order. */
+/** Every milestone of the queue with the registry ids it covers, in the plan's order. */
 export function milestoneMembers(plan, entries) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   return parseMilestones(plan).map((milestone) =>
@@ -176,7 +176,7 @@ export function waveById(plan, entries) {
 /**
  * `id → milestone`, for every entry the plan places.
  *
- * Anything a wave names is in `CORE_MILESTONE`, because §4 *is* that
+ * Anything a wave names is in `CORE_MILESTONE`, because the waves *are* that
  * milestone's checklist. This is the one place the two tables meet, and it is
  * here rather than in each view so that two views cannot disagree about it.
  */
@@ -230,9 +230,9 @@ export function waveProgress(plan, entries) {
 /**
  * Each milestone counted against its own checklist, the core one first.
  *
- * `0.1`'s members come from §4, which is why it needs no row in §9 and why its
- * `opens` is empty: the decision it opens is the plan's own definition of done,
- * stated in §1, and restating it here would be a second copy of it.
+ * `0.1`'s members come from the waves, which is why it needs no row in the queue and why its
+ * `opens` is empty: the decision it opens is stated in ARCHITECTURE.md §8, and
+ * restating it here would be a second copy of it.
  */
 export function milestoneProgress(plan, entries) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));

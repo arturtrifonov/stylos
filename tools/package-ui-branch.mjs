@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lay out the built `@stylos/ui` as a package root, for the `ui-package` branch
-// that Colors installs from git (PLAN.md §4.4, repository move). Run after
+// that Colors installs from git (ARCHITECTURE.md §2.1). Run after
 // `npm run ui:build`; CI commits the result to the branch on every master push.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ export function packageUi(root, out) {
   if (!existsSync(path.join(source, 'dist/package/index.js'))) throw new Error('Build @stylos/ui first: npm run ui:build.');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const entry of ['src', 'dist', 'README.md', 'svelte.config.js', 'stylelint.config.js', 'skill']) {
+  for (const entry of ['src', 'dist', 'README.md', 'svelte.config.js']) {
     if (existsSync(path.join(source, entry))) cpSync(path.join(source, entry), path.join(out, entry), { recursive: true });
   }
   const manifest = JSON.parse(readFileSync(path.join(source, 'package.json'), 'utf8'));

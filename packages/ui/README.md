@@ -2,15 +2,10 @@
 
 The Svelte 5 component package, built to SPEC 0009 against the contracts in [`docs/components/registry/`](../../docs/components/registry/). The stack and the layering are ADR 0002; the version is the system's, in lockstep ([`ARCHITECTURE.md`](../../ARCHITECTURE.md) §9).
 
-**0.2.0 is an early integration release, authorized 2026-10-17.** The urgent
-starting-set contracts are reviewed one by one; Accordion, Accordion Header,
-Alert Inline, Alert Popup, Alert Popup Timer, Progress Bar, Input Search, Text Area,
-Switcher, Switcher Item, Switcher Item Icon, Tabs Horizontal, Tab Item and
-Tab Item Icon are now ready. All unfinished release acceptance,
-including Linux Chrome + Orca, incomplete axe review, visual/contrast coverage
-and Figma synchronization, gates [0.3.0](verification/0.3.0.md). Product proof
-and consumer materials move to 0.4.0. Automated measurements are scoped evidence,
-not a general accessibility or visual-parity claim. Distribution stays private.
+**`0.3.0` closed the acceptance of the starting set on 2026-11-03.** What was
+checked, in which environments, and which limitations remain is in the
+[acceptance record](verification/0.3.0.md). Its measurements are scoped evidence,
+not a general accessibility or visual-parity claim. The package stays private.
 
 ## The layers, top is thinnest
 
