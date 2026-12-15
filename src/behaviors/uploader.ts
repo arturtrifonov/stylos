@@ -17,6 +17,25 @@ export function acceptsFile(file: { name: string; type: string }, accept = ""): 
 }
 
 /**
+ * What a drop carries: its files in order, and whether any item is a folder.
+ * A browser can list a folder among the files as a File nobody can read, with
+ * an empty type that an empty accept list would take, so folders are left out
+ * here. Call it inside the drop event; the items are gone after it.
+ */
+export function droppedFiles(data: DataTransfer): { files: File[]; hasFolder: boolean } {
+  const items = Array.from(data.items ?? []).filter(item => item.kind === "file");
+  if (items.length === 0) return { files: Array.from(data.files), hasFolder: false };
+  const files: File[] = [];
+  let hasFolder = false;
+  for (const item of items) {
+    if (item.webkitGetAsEntry?.()?.isDirectory) { hasFolder = true; continue; }
+    const file = item.getAsFile();
+    if (file) files.push(file);
+  }
+  return { files, hasFolder };
+}
+
+/**
  * The files that pass, in their order, and the first reason any file was
  * turned away: type before size, and both before count, so a person fixes
  * the file before the number of files.

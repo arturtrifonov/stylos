@@ -4,9 +4,9 @@
 import type { Component, Snippet } from "svelte";
 
 export type UploaderProps = {
-  /** Native availability. Hover, pressing and a file dragged over the zone are drawn by the component; disabled takes no drop and opens no picker. */
+  /** Native availability. Hover, pressing and a file dragged over the zone are drawn by the component; disabled takes no drop and opens no picker. A disabled fieldset around the zone has the same effect. */
   state?: "default" | "disabled";
-  /** A result the product reports, such as a server refusing a file. Error shows the error text in place of the description and marks the field invalid. The component reports files it rejects itself, whatever this is set to. */
+  /** A result the product reports, such as a server refusing a file. Error marks the field invalid and shows the error text, when there is one, in place of the description. The component reports files it rejects itself, whatever this is set to. One message is shown at a time, the newest: a rejection replaces the error text, and an error reported after it replaces the rejection. Set it to off when a new attempt starts: the same error text left in place is not seen as a new report. */
   validation?: "off" | "error";
   /** Off: the browse text is a link inside the line, and the whole zone opens the picker. On: the line stands alone and a Button under it, labelled with the browse text, opens the picker; the zone still takes drops. */
   hasButton?: boolean;
@@ -22,7 +22,7 @@ export type UploaderProps = {
   descriptionText?: string;
   /** The product's error, shown with validation error. */
   errorText?: string;
-  /** Shown when a file was not added because its type is not in accept. */
+  /** Shown when a file was not added because its type is not in accept, or because a folder was dropped. */
   typeErrorText?: string;
   /** Shown when a file was not added because it is larger than max size. */
   sizeErrorText?: string;
@@ -40,6 +40,6 @@ export type UploaderProps = {
   name?: string;
   /** ID of an associated form outside the component. */
   form?: string;
-  /** After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected; the input then keeps the files it held, so a form still submits them. */
+  /** After files are added, by a drop or by the picker. Read the accepted files from the input, event.currentTarget.files; rejected files never reach it. Not called when every file was rejected; the input then keeps the files it held, so a form still submits them. Resetting the form empties the input and clears the rejection without calling it; a reset made inside onchange keeps the rejection that came with the same files. */
   onchange?: (event: Event) => void;
 };

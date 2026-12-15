@@ -161,14 +161,14 @@ returns a registered drawing for code that renders marks itself.
 
 A shape the product owns — a service's logo, a symbol only this product uses —
 is not an icon and is not registered as one (FND-ICONS-15). `Mark` puts it in
-any icon slot at the icon footprint. `color="inherit"` (the default) paints it
-in the surrounding text colour, as an Icon is painted, whatever fills it
-carries; `color="own"` keeps its colours. It is always hidden from assistive
-technology, so an icon-only control still needs its accessible name.
+any icon slot at the icon footprint, in the drawing's own colours.
+`currentColor` paints the whole shape in the surrounding text colour instead,
+as an Icon is painted. It is always hidden from assistive technology, so an
+icon-only control still needs its accessible name.
 
 ```svelte
 {#snippet service()}
-  <Mark viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Z" /></Mark>
+  <Mark currentColor viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Z" /></Mark>
 {/snippet}
 <Button labelText="Open the pull request" hasLeadingIcon leadingIcon={service} />
 ```
@@ -245,16 +245,18 @@ finished Figma set and approved as **ready** on 2026-10-26
 wrappers across the core without changing rendering. Builds and examples do not
 promote readiness. The [alert and progress review](verification/alerts-progress-2026-10-25.md)
 records the documentation and DOM audit, fixes and outstanding release checks.
-**Divider** joined the starting set as a draft on 2026-12-13 (issue #99): a
-native `<hr>` in `border/secondary`, horizontal by default, vertical inside a
-flex row, with no margin or inset of its own.
-**Uploader** joined the same day as a draft (issue #104): a native file input
+**Divider** joined the starting set on 2026-12-13 (issue #99): a
+line in `border/secondary`, horizontal by default, vertical inside a flex row,
+with no margin or inset of its own. It is a decorative `<span>`;
+`element="hr"` makes it a native separator that looks the same.
+**Uploader** joined the same day (issue #104): a native file input
 in a drop zone. Without `hasButton` the zone is the input's label; with it, a
 small outline Button opens the picker. Dropped and chosen files pass the same
 `checkFiles` rules — `accept`, `maxSize` in bytes, `maxCount` — and the input
 keeps only the accepted files, so `onchange` reads them from
 `event.currentTarget.files` and a form submits them. A rejection shows its
 reason in place of the description. The zone does not list files.
+The owner approved **Divider**, **Mark** and **Uploader** as **ready** on 2026-12-15.
 
 Import components from `@stylos/ui` and the usual tokens/fonts. Each has an
 independent CSS export, for example `@stylos/ui/css/text-area.css`. Generated
