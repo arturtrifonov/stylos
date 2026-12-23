@@ -165,7 +165,13 @@ leave this record intact; style updates require a fresh Figma read.
 of 2026-11-25 it is a standalone editor in which Stylos is one project. It lives
 in [`arturtrifonov/colors`](https://github.com/arturtrifonov/colors) with its
 server, its Figma plugin and its deployment at `https://colors.arturtrifonov.com`;
-its plan and its design history are that repository's. This repository keeps the Stylos side of the contract:
+its plan and its design history are that repository's. This repository keeps the Stylos side of the contract.
+
+**Owner decision, 2026-12-24: Stylos gets one new service, and the service takes the
+functionality of Colors from its repository.** A project in the service is a version of
+Stylos: it holds the colours and the sizes together, under one address and one revision.
+There is one kind of project. The service is not built yet, and until it is, Colors
+runs as described here:
 
 - **The snapshot.** `tools/build-colors-data.mjs` projects `palette`, `color` and
   the special scale through `loadCanonical`, with semantic references, alpha and
