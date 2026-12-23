@@ -6,7 +6,8 @@ All notable changes to the Stylos Design System project (foundations, components
 
 - **The density settings are decided and recorded in `tokens/_density.yaml`.** All
   densities share one ladder of seven steps: compact takes every size one step lower
-  than regular, and spacious one step higher. A product may choose the height of a
+  than regular, and spacious one step higher. The gaps of a page follow the density
+  too. A product may choose the height of a
   medium object, from 32 to 48, and a difference of 16 % or 20 % between steps. Stylos
   holds the rest: the parts an icon and a text take, and the lowest object. Nothing is
   built from the record yet: no token, component or Figma value changes.

@@ -64,7 +64,9 @@ follow a density. Density is a setting of the base, not of a component.
 
 All densities share **one ladder of seven steps**. A step is an object height with its
 icon and its text. A size picks a step, and a density moves that choice by one: medium
-in compact is the same step as small in regular. The record has two parts:
+in compact is the same step as small in regular. The gaps of a page follow the density
+too: they take their values from the medium step of that density. The record has two
+parts:
 
 - **`settings`** is what a product may choose. The **anchor** is the height of a
   medium object in regular density. The **difference** is the difference in height
