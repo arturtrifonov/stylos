@@ -19,6 +19,7 @@ import { verifyCanonical } from "./lib/verify.mjs";
 import { loadEffectStyles, validateEffectStyles } from "./lib/effect-styles.mjs";
 import { loadSurfaceMotionProfile, validateSurfaceMotionProfile } from "./lib/surface-motion-profiles.mjs";
 import { loadSpecialScale, validateSpecialScale } from "./lib/special-colors.mjs";
+import { loadDensity, validateDensity } from "./lib/version.mjs";
 
 export function readNaming(root) {
   const file = path.join(root, "tokens/_naming.yaml");
@@ -104,6 +105,7 @@ export function runCheck({ root, strict = false }) {
     problems.errors.push(...validateEffectStyles(loadEffectStyles(root), collections));
     problems.errors.push(...validateSurfaceMotionProfile(loadSurfaceMotionProfile(root), collections));
     problems.errors.push(...checkSpecialScale(root, naming, collections));
+    problems.errors.push(...validateDensity(loadDensity(root), collections));
   } catch (error) {
     problems.errors.push(error.message);
   }

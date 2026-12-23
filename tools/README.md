@@ -157,6 +157,7 @@ npm run tokens:check               # verify tokens/ against itself
 npm run tokens:check -- --strict   # also fail on warnings
 npm run tokens:css                 # project tokens/ onto CSS custom properties
 npm run tokens:report              # render current values as Markdown, to stdout
+npm run version:report             # the density experiment as Markdown, to stdout
 npm test
 ```
 
@@ -185,6 +186,38 @@ existing gap-token aliases and recorded scales without level arithmetic;
 `tokens-report.mjs` includes the current values
 when reporting Motion. The generated manifest records this authored provenance
 rather than claiming that these properties were imported from Figma.
+
+## `version-report.mjs` — the density experiment
+
+Shows what every `dimension` role becomes at each anchor candidate in each density
+of `tokens/_density.yaml`, and whether the contracts still hold there. It exists so
+that the owner can decide the ratios, the rounding rule and the allowed anchors on
+real numbers. It writes no file, and no build reads its result.
+
+```bash
+npm run -s version:report > density.md     # failures of the recorded rounding rule
+npm run version:report -- nearest-dense    # failures of the rules you name
+```
+
+The report compares four rounding rules: two ways to round, each on today's scale
+and on a scale with every even step up to 64.
+
+- **Nearest** rounds every role alone.
+- **Fitted** looks at the size roles together. It takes the nearest even steps at
+  which the contracts still hold: neighbouring sizes stay different, and a box
+  stays at least as high as its text. Its result depends on the contracts, so a new
+  contract can move a step.
+
+The check reads the size rows of every contract, not of one component. A position
+fails when the anchor is missed, a size falls or merges with its neighbour, two
+fields of a row change places, a line of text no longer fits, or a density changes
+nothing. Merged gaps, broken sums, odd sizes and targets under 24 are counted, but
+do not fail a position. The report explains each of them.
+
+`lib/version.mjs` holds the calculation and the check as functions without side
+effects. Three facts about contracts are written there by hand, because a size row
+does not record them: which boxes stand beside their text, which fields Button
+Inner draws, and which values are the sum of others.
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

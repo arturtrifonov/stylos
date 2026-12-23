@@ -13,10 +13,11 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
+| `_density.yaml` | **authored, an experiment.** The anchor, the ratios and the rounding rule for density. Only `npm run version:report` reads it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
-The `_` prefix marks the files the pipeline treats specially, not the authored ones: `_naming.yaml`, `_special.yaml` and `_surface-motion.yaml` are authored, `_styles.yaml` records styles, and `_history.yaml` is generated. Everything without the prefix is a canonical collection, and every one of those is generated.
+The `_` prefix marks the files the pipeline treats specially, not the authored ones: `_naming.yaml`, `_special.yaml`, `_surface-motion.yaml` and `_density.yaml` are authored, `_styles.yaml` records styles, and `_history.yaml` is generated. Everything without the prefix is a canonical collection, and every one of those is generated.
 
 `focus/base` is emitted from `_styles.yaml` as the composite token
 `--stylos-focus-base`. Its halo preserves the original `Focus/Primary` values
@@ -55,6 +56,33 @@ treats generated roles as surviving the import. `tokens:check` validates the
 scale against the palette — every step it generates must exist for every hue
 group — and fails if `color.yaml` records a special role. `tokens:report color`
 shows the generated roles with the rest.
+
+## Authored density, an experiment
+
+`_density.yaml` records how the `dimension` roles would follow a density. The
+owner decided on 2026-12-23 that density is a setting of the base, not of a
+component. A product picks the **anchor**, the height of a medium object in
+regular density. Stylos keeps the ratios of compact and spacious to regular.
+
+**No value comes from this file yet.** `tokens:css`, the package and Figma do not
+read it. It feeds one report, from which the owner decides the ratios, the
+rounding rule and the allowed anchors:
+
+```bash
+npm run -s version:report > density.md     # every anchor, density and rounding rule
+npm run version:report -- fitted           # with the failures of the rule you name
+```
+
+A role takes its value today × anchor / default anchor × ratio, and then a step of
+`dimension-scale` by the rounding rule. The default anchor is the value the anchor
+role has today, so it is not written a second time. `font` does not follow density.
+Where the formula gives a wrong answer, a density can hold a step written by hand
+for one anchor (PRN-05); the file shows how.
+
+`tokens:check` validates the record: the anchor role and every manual step exist,
+candidates are even and include the default anchor, regular has the ratio 1, the
+ratios rise from compact to spacious, and the rounding rule needs no step that
+`dimension-scale` lacks.
 
 ## The nine canonical collections
 

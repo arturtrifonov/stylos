@@ -1,0 +1,47 @@
+# AUTHORED SYSTEM DECISION — not a Figma export, never written by tools/import-tokens.mjs.
+# How the size and gap roles follow a density. Owner decision 2026-12-23: density
+# is a setting of the base. A product picks the anchor, the height of a medium
+# object in regular density. The ratios between densities belong to Stylos.
+#
+# EXPERIMENT: only `npm run version:report` reads this file. No CSS, package or
+# Figma value comes from it. The ratios, the rounding rule and the candidates are
+# starting points, and the owner decides them from that report.
+source:
+  decided: "2026-12-23"
+  status: "experiment"
+# The role whose value is the anchor. Its value today is the default anchor.
+anchor:
+  role: "dimension/size/s-5_000"
+  candidates:
+    - 32
+    - 34
+    - 36
+    - 38
+    - 40
+    - 42
+    - 44
+    - 46
+    - 48
+# A role takes: today's value × anchor / default anchor × ratio, then a step of
+# dimension-scale by the rounding rule. 0.8 and 1.2 are today's small and large
+# objects divided by today's medium.
+#
+# Where the formula gives a wrong answer, write the step by hand and say in a
+# comment what it was judged against (PRN-05). A manual step belongs to one
+# density at one anchor:
+#
+#   compact:
+#     ratio: 0.8
+#     manual:
+#       "40":
+#         "dimension/size/s-2_250": "dimension-scale/s-2_000"
+densities:
+  compact:
+    ratio: 0.8
+  regular:
+    ratio: 1
+  spacious:
+    ratio: 1.2
+# One of the rules in tools/lib/version.mjs. The report compares all of them.
+# Of two equally near steps, the rule takes the larger one.
+rounding: "nearest"
