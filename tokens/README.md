@@ -13,7 +13,7 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
-| `_density.yaml` | **authored, an experiment.** The anchor, the ratios and the rounding rule for density. Only `npm run version:report` reads it. |
+| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. Only `npm run version:report` and the tests read it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
@@ -57,32 +57,37 @@ scale against the palette — every step it generates must exist for every hue
 group — and fails if `color.yaml` records a special role. `tokens:report color`
 shows the generated roles with the rest.
 
-## Authored density, an experiment
+## Authored density
 
-`_density.yaml` records how the `dimension` roles would follow a density. The
-owner decided on 2026-12-23 that density is a setting of the base, not of a
-component. A product picks the **anchor**, the height of a medium object in
-regular density. Stylos keeps the ratios of compact and spacious to regular.
+`_density.yaml` holds the owner's decisions of 2026-12-23 on how component sizes
+follow a density. Density is a setting of the base, not of a component. The record
+has two parts:
+
+- **`settings`** is what a product may choose. The **anchor** is the height of a
+  medium object in regular density. The **difference** is the step in height between
+  neighbouring sizes, as a part of the medium object. Which densities a product
+  turns on is its choice too, but it needs no list here.
+- **`system`** is what Stylos holds: the ratios of compact and spacious to regular,
+  the parts of an object that an icon and a text take, the lowest object, and the
+  even steps. A product does not see these, because a small change to one of them
+  can break a size.
 
 **No value comes from this file yet.** `tokens:css`, the package and Figma do not
-read it. It feeds one report, from which the owner decides the ratios, the
-rounding rule and the allowed anchors:
+read it. To see every setting, and where each value breaks, run:
 
 ```bash
-npm run -s version:report > density.md     # every anchor, density and rounding rule
-npm run version:report -- fitted           # with the failures of the rule you name
+npm run -s version:report > density.md
 ```
 
-A role takes its value today × anchor / default anchor × ratio, and then a step of
-`dimension-scale` by the rounding rule. The default anchor is the value the anchor
-role has today, so it is not written a second time. `font` does not follow density.
-Where the formula gives a wrong answer, a density can hold a step written by hand
-for one anchor (PRN-05); the file shows how.
+The parts are not the ones the components have today. At today's anchor and
+difference the heights stay the same, but icons from medium up and the text of a
+button from small up become larger. The report shows by how much.
 
-`tokens:check` validates the record: the anchor role and every manual step exist,
-candidates are even and include the default anchor, regular has the ratio 1, the
-ratios rise from compact to spacious, and the rounding rule needs no step that
-`dimension-scale` lacks.
+`tokens:check` validates the record: the anchor role exists, the anchors are even
+and include the value that role has today, regular has the ratio 1, and the ratios
+rise from compact to spacious. `npm test` checks that every combination of the
+settings keeps every contract and stays readable, so a new or changed contract that
+does not fit fails there.
 
 ## The nine canonical collections
 

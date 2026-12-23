@@ -29,7 +29,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Effect styles omitted by variable exports | Figma style record | `tokens/_styles.yaml` | recorded from Figma with style and variable IDs; checked by `tokens:check` |
 | Figma-to-Stylos collection and mode naming | YAML | `tokens/_naming.yaml` | by hand, validated by `npm run tokens:check` |
 | Special colour scale — the steps categorical roles take | YAML | `tokens/_special.yaml` | by hand, validated by `npm run tokens:check`; the roles are generated from it (FND-COLOR-14) |
-| Density — the anchor, the ratios and the rounding rule | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; an experiment, read only by `npm run version:report`, so no token value comes from it yet |
+| Density — what a product may choose, and what Stylos holds | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; decided but not built: only `npm run version:report` and the tests read it, so no token value comes from it yet |
 | Icon preset — instance and default registrations | YAML | `assets/icons/manifest.yaml` | by hand; with the pinned font it reproduces every mark (FND-ICONS-14) |
 | Compiled skill document | *derived* | `skills/dist/` | `tools/build-skills.mjs` |
 | Published documentation | *derived* | `build/` | `tools/build-site.mjs`; uploaded by hand — see §4 |

@@ -1,13 +1,13 @@
-// What the size and gap roles become at another anchor or density, and whether
-// every contract still holds there.
+// What every size and gap becomes at an anchor and a density, and whether every
+// contract still holds there and can be read.
 //
-// tokens/_density.yaml holds the authored part: the anchor, the ratios and the
-// rounding rule. This module turns it into alias tables, one step of
-// `dimension-scale` for every `dimension` role, and checks a table against the
-// size rows of all contracts. The `font` collection does not follow density.
+// tokens/_density.yaml holds the decisions: what a product may choose, and what
+// Stylos holds. This module turns them into one table per size, because the same
+// role means different things in different sizes: `size/s-3_000` is an extra small
+// button and also the icon of a medium one, and the two no longer move together.
 //
-// It is an experiment. Only tools/version-report.mjs and tokens:check use it, and
-// nothing here writes a file.
+// Nothing is built from it yet. tools/version-report.mjs, tokens:check and the tests
+// use it, and nothing here writes a file.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -17,24 +17,23 @@ import { resolve } from "./tokens.mjs";
 
 export const DENSITY_FILE = "tokens/_density.yaml";
 export const DENSITIES = ["compact", "regular", "spacious"];
+export const SIZES = ["extra small", "small", "medium", "large", "extra large"];
+const MEDIUM = SIZES.indexOf("medium");
 
 /** The minimum target size in CSS pixels, WCAG 2.2 SC 2.5.8. */
 export const MIN_TARGET = 24;
 
-/** The compared scale has every even step up to here. */
-export const DENSE_LIMIT = 64;
-
 /**
- * The rounding rules under comparison. `dense` rounds to the scale with every
- * even step up to DENSE_LIMIT, which `dimension-scale` does not have today.
- * `fitted` looks for the nearest steps at which the contracts still hold.
+ * What still reads well, judged on the reference object. Text takes between 0.4 and
+ * 0.6 of the height, an icon has at least 3 px above and below it, and two
+ * neighbouring objects differ by at least 4 px. Extra small and small are exempt from
+ * the last one: the owner accepted that they come close where compact meets the lowest
+ * object.
  */
-export const ROUNDING_RULES = new Map([
-  ["nearest", { label: "Nearest step, today's scale", dense: false, fitted: false }],
-  ["nearest-dense", { label: "Nearest step, dense scale", dense: true, fitted: false }],
-  ["fitted", { label: "Fitted to contracts, today's scale", dense: false, fitted: true }],
-  ["fitted-dense", { label: "Fitted to contracts, dense scale", dense: true, fitted: true }],
-]);
+export const READING = { text: [0.4, 0.6], air: 3, apart: 4 };
+
+/** The object whose text and icon set the parts for all others. */
+export const REFERENCE = "Button";
 
 /** The recommended level rows of FND-SIZING-07, and the gap run used beside them. */
 export const LADDERS = new Map([
@@ -45,8 +44,8 @@ export const LADDERS = new Map([
 ]);
 
 /**
- * What the check looks for. A kind that blocks makes a position unusable. The
- * others are counted, because a position with them can still be used.
+ * What the check looks for. A kind that blocks makes a setting unusable. The others
+ * are counted, because a setting with them can still be used.
  */
 export const KINDS = new Map([
   ["anchor", { label: "anchor missed", blocks: true,
@@ -56,17 +55,23 @@ export const KINDS = new Map([
   ["fields", { label: "fields swap", blocks: true,
     meaning: "Two fields of one row change places, for example an icon becomes larger than its box." }],
   ["line", { label: "text does not fit", blocks: true,
-    meaning: "A line of text is taller than the box or field that holds it. Text does not follow density." }],
+    meaning: "A line of text is taller than the box or field that holds it." }],
   ["merged", { label: "sizes merge", blocks: true,
     meaning: "Two neighbouring sizes of a box, icon or control differ today and become equal." }],
+  ["part", { label: "text out of proportion", blocks: true,
+    meaning: `The text of a ${REFERENCE} takes less than ${READING.text[0]} or more than ${READING.text[1]} of its height.` }],
+  ["mark", { label: "icon out of proportion", blocks: true,
+    meaning: `The icon of a ${REFERENCE} is smaller than its text, or has less than ${READING.air} px above and below it.` }],
+  ["close", { label: "sizes too close", blocks: true,
+    meaning: `Two neighbouring objects from small up differ by less than ${READING.apart} px.` }],
+  ["held", { label: "held at the lowest object", blocks: true,
+    meaning: "More than one size would be lower than the lowest object allowed." }],
   ["still", { label: "no effect", blocks: true,
-    meaning: "A size role that contracts use has the same step as in regular density. Counted per role." }],
+    meaning: "More than one object has the same height as in regular density." }],
   ["gaps", { label: "gaps merge", blocks: false,
     meaning: "Two neighbouring sizes of a gap or padding differ today and become equal. Height and text still tell the sizes apart." }],
   ["sums", { label: "sums break", blocks: false,
     meaning: "Parts that add up to another value today no longer do, because each one is rounded alone." }],
-  ["odd", { label: "odd size", blocks: false,
-    meaning: "A size lands on an odd step, so an even mark centred in it starts on half a pixel." }],
   ["target", { label: `target under ${MIN_TARGET}`, blocks: false,
     meaning: "An interactive target is lower than the WCAG 2.2 SC 2.5.8 minimum and depends on one of its exceptions, such as spacing." }],
 ]);
@@ -108,123 +113,115 @@ export const SUMS = [
 // ---------------------------------------------------------------------------
 // The authored record
 
+const SYSTEM_KEYS = ["densities", "element", "text", "min_object", "min_text", "even_steps_to"];
+
 export function loadDensity(root) {
   const file = path.join(root, DENSITY_FILE);
   if (!existsSync(file)) return null;
   const document = parse(readFileSync(file, "utf8"), { filename: DENSITY_FILE });
   const map = (value) => (value instanceof Map ? value : new Map());
-  const anchor = map(document.get("anchor"));
-  // A misspelled `manual` would otherwise be dropped without a word.
+  const settings = map(document.get("settings"));
+  const [anchor, difference, system] = [map(settings.get("anchor")), map(settings.get("difference")), map(document.get("system"))];
+  // A misspelled key would otherwise be dropped without a word.
   const extra = (node, known, at = "") =>
-    [...map(node).keys()].filter((key) => !known.includes(key)).map((key) => `${at}${key}`);
+    [...node.keys()].filter((key) => !known.includes(key)).map((key) => `${at}${key}`);
   return {
     unknown: [
-      ...extra(document, ["source", "anchor", "densities", "rounding"]),
-      ...extra(anchor, ["role", "candidates"], "anchor."),
-      ...[...map(document.get("densities"))].flatMap(([name, data]) => extra(data, ["ratio", "manual"], `${name}.`)),
+      ...extra(document, ["source", "settings", "system"]),
+      ...extra(settings, ["anchor", "difference"], "settings."),
+      ...extra(anchor, ["role", "candidates"], "settings.anchor."),
+      ...extra(difference, ["candidates"], "settings.difference."),
+      ...extra(system, SYSTEM_KEYS, "system."),
     ],
     source: Object.fromEntries(map(document.get("source"))),
     anchor: { role: anchor.get("role"), candidates: anchor.get("candidates") ?? [] },
-    densities: new Map([...map(document.get("densities"))].map(([name, data]) => [name, {
-      ratio: map(data).get("ratio"),
-      manual: new Map([...map(map(data).get("manual"))].map(([at, steps]) => [at, map(steps)])),
-    }])),
-    rounding: document.get("rounding"),
+    difference: { candidates: difference.get("candidates") ?? [] },
+    system: {
+      ...Object.fromEntries(SYSTEM_KEYS.map((key) => [key, system.get(key)])),
+      densities: map(system.get("densities")),
+    },
   };
 }
 
-/** Role and scale values the calculation starts from. */
+/** Role, scale and text values that the calculation starts from. */
 export function readBase(collections) {
   const names = (collection) => [...(collections.find((c) => c.name === collection)?.tokens.keys() ?? [])];
   const measure = (collection, name) => resolve(collections, collection, name, "default").value;
+  const rising = (a, b) => a.value - b.value;
   return {
     measure,
-    scale: names("dimension-scale")
-      .map((name) => ({ name, value: measure("dimension-scale", name) }))
-      .sort((a, b) => a.value - b.value),
-    roles: names("dimension").map((role) => ({
-      role, group: role.split("/")[0], value: measure("dimension", role),
-    })),
+    scale: names("dimension-scale").map((name) => ({ name, value: measure("dimension-scale", name) })).sort(rising),
+    roles: names("dimension").map((role) => ({ role, group: role.split("/")[0], value: measure("dimension", role) })),
+    // A text size with the line height it has in each kind of text.
+    fonts: names("font").filter((name) => name.startsWith("size/")).map((name) => {
+      const key = name.slice("size/".length);
+      return {
+        key, value: measure("font", name),
+        lines: new Map(names("font").filter((line) => line.startsWith("line height/") && line.endsWith(`/${key}`))
+          .map((line) => [line.split("/")[1], measure("font", line)])),
+      };
+    }).sort(rising),
   };
 }
 
-/** `40` → `s-5_000`: a step is named by its ratio to the base of 8 (FND-SPACING-01). */
-export const stepName = (value) => `s-${(value / 8).toFixed(3).replace(".", "_")}`;
-
-const localRole = (address) => String(address).replace(/^dimension\//, "");
-
-/** The anchor's value today, which is the default anchor. */
-export function defaultAnchor(density, base) {
-  return base.roles.find(({ role }) => role === localRole(density.anchor.role))?.value;
-}
+/** Every combination of the values a product may choose. */
+export const allSettings = (density) => density.anchor.candidates.flatMap((anchor) =>
+  density.difference.candidates.map((difference) => ({ anchor, difference })));
 
 export function validateDensity(density, collections) {
   if (!density) return [];
   const errors = [];
   const fail = (message) => errors.push(`${DENSITY_FILE}: ${message}`);
   const base = readBase(collections);
-  const roles = new Set(base.roles.map(({ role }) => `dimension/${role}`));
-  const steps = new Set(base.scale.map(({ name }) => `dimension-scale/${name}`));
+  const rising = (values) => values.every((value, i) => !i || value > values[i - 1]);
 
   for (const key of density.unknown ?? []) fail(`unknown key "${key}".`);
   if (!density.source?.decided) fail("the record needs the date of its decision.");
 
   const { role, candidates } = density.anchor;
-  const today = defaultAnchor(density, base);
-  if (!roles.has(role) || !String(role).startsWith("dimension/size/")) {
-    fail(`anchor.role must name an existing dimension/size role, not ${JSON.stringify(role)}.`);
+  const today = base.roles.find((entry) => `dimension/${entry.role}` === role && entry.group === "size")?.value;
+  if (today === undefined) {
+    fail(`settings.anchor.role must name an existing dimension/size role, not ${JSON.stringify(role)}.`);
   }
   if (!Array.isArray(candidates) || !candidates.length) {
-    fail("anchor.candidates needs at least one value.");
+    fail("settings.anchor.candidates needs at least one value.");
   } else {
     for (const value of candidates) {
       if (!Number.isInteger(value) || value <= 0 || value % 2) {
         fail(`anchor candidate ${JSON.stringify(value)} must be a positive even whole number.`);
       }
     }
-    if (candidates.some((value, i) => i && value <= candidates[i - 1])) {
-      fail("anchor candidates must be in rising order, without repeats.");
-    }
+    if (!rising(candidates)) fail("anchor candidates must be in rising order, without repeats.");
     if (today !== undefined && !candidates.includes(today)) {
       fail(`anchor candidates must include ${today}, the value the anchor role has today.`);
     }
   }
 
-  const names = [...density.densities.keys()];
+  const differences = density.difference.candidates;
+  if (!Array.isArray(differences) || !differences.length) {
+    fail("settings.difference.candidates needs at least one value.");
+  } else {
+    // At 0.5 an extra small object would have no height left.
+    for (const value of differences) {
+      if (!(value > 0 && value < 0.5)) fail(`difference ${JSON.stringify(value)} must be between 0 and 0.5.`);
+    }
+    if (!rising(differences)) fail("differences must be in rising order, without repeats.");
+  }
+
+  const { densities, element, text, ...pixels } = density.system;
+  const names = [...densities.keys()];
   if (names.join() !== DENSITIES.join()) {
-    fail(`densities must be ${DENSITIES.join(", ")}, in that order, not ${names.join(", ") || "empty"}.`);
+    fail(`system.densities must be ${DENSITIES.join(", ")}, in that order, not ${names.join(", ") || "empty"}.`);
   }
-  const ratios = [...density.densities.values()].map(({ ratio }) => ratio);
-  if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio <= 0)) {
-    fail("every density needs a ratio above zero.");
-  } else if (ratios.some((ratio, i) => i && ratio <= ratios[i - 1])) {
-    fail("the ratios must rise from one density to the next.");
+  const ratios = [...densities.values()];
+  if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio <= 0)) fail("every density needs a ratio above zero.");
+  else if (!rising(ratios)) fail("the ratios must rise from one density to the next.");
+  if (densities.get("regular") !== 1) fail("the ratio of regular must be 1.");
+  for (const [key, value] of Object.entries({ element, text })) {
+    if (!(value > 0 && value < 1)) fail(`system.${key} must be a part of the object, between 0 and 1.`);
   }
-  if (density.densities.get("regular")?.ratio !== 1) fail("the ratio of regular must be 1.");
-
-  const rule = ROUNDING_RULES.get(density.rounding);
-  if (!rule) {
-    fail(`rounding must be one of ${[...ROUNDING_RULES.keys()].join(", ")}, not ${JSON.stringify(density.rounding)}.`);
-  } else if (rule.dense) {
-    const missing = scaleFor(base, rule).filter(({ name }) => !steps.has(`dimension-scale/${name}`));
-    if (missing.length) {
-      fail(`rounding "${density.rounding}" needs steps that dimension-scale does not have: ` +
-        `${missing.map(({ value }) => value).join(", ")}.`);
-    }
-  }
-
-  for (const [name, { manual }] of density.densities) {
-    for (const [at, entries] of manual) {
-      const where = `${name}.manual."${at}"`;
-      if (!candidates.map(String).includes(at)) fail(`${where} is not an anchor candidate.`);
-      if (name === "regular" && Number(at) === today) {
-        fail(`${where} would change today's values, which regular density at the default anchor must keep.`);
-      }
-      for (const [from, to] of entries) {
-        if (!roles.has(from)) fail(`${where}: "${from}" is not a dimension role.`);
-        if (!steps.has(to)) fail(`${where}: "${to}" is not a step of dimension-scale.`);
-      }
-    }
+  for (const [key, value] of Object.entries(pixels)) {
+    if (!Number.isInteger(value) || value <= 0 || value % 2) fail(`system.${key} must be a positive even whole number.`);
   }
   return errors;
 }
@@ -234,35 +231,38 @@ export function validateDensity(density, collections) {
 
 /**
  * The size rows of every contract, with each field sorted by the shape of its
- * value: a `dimension` role, a line height, or a raw number. A font size is only
- * checked to exist. Any other value is an error: skipping it would hide a field
- * from the check.
+ * value: a `dimension` role, a line height, a text size, or a raw number. Any other
+ * value is an error: skipping it would hide a field from the check.
  */
 export function readContracts(entries, base) {
-  const known = new Map(base.roles.map(({ role, value }) => [role, value]));
+  const roles = new Set(base.roles.map(({ role }) => role));
+  const fonts = new Map(base.fonts.map((font) => [font.key, font]));
   const contracts = [];
   for (const entry of entries) {
     const sizes = entry.sizingModel?.sizes;
     if (!Array.isArray(sizes) || !sizes.length) continue;
+    if (sizes.map(({ size }) => size).join() !== SIZES.join()) {
+      throw new Error(`${entry.id} must have the sizes ${SIZES.join(", ")}, in that order.`);
+    }
     contracts.push({
       id: entry.id,
       interactive: ["trigger", "input"].includes(entry.role),
       rows: sizes.map(({ size, ...fields }) => {
-        const row = { size, roles: new Map(), lines: new Map(), numbers: new Map() };
+        const row = { size, roles: new Map(), lines: new Map(), texts: new Map(), numbers: new Map() };
         for (const [field, value] of Object.entries(fields)) {
           const where = `${entry.id}, ${size}: ${field}`;
+          const [, text] = /^size\/([\d_]+)$/.exec(value) ?? [];
+          const [, kind, line] = /^line height\/([^/]+)\/([\d_]+)$/.exec(value) ?? [];
           if (typeof value === "number") row.numbers.set(field, value);
           else if (/^(size\/s-|gap\/g-)/.test(value)) {
-            if (!known.has(value)) throw new Error(`${where} is "${value}", which is not a dimension role.`);
+            if (!roles.has(value)) throw new Error(`${where} is "${value}", which is not a dimension role.`);
             row.roles.set(field, value);
-          } else if (/^(size|line height)\//.test(value)) {
-            let measure;
-            try {
-              measure = base.measure("font", value);
-            } catch {
+          } else if (text || line) {
+            if (!(text ? fonts.has(text) : fonts.get(line)?.lines.has(kind))) {
               throw new Error(`${where} is "${value}", which is not a font token.`);
             }
-            if (value.startsWith("line height/")) row.lines.set(field, measure);
+            if (text) row.texts.set(field, text);
+            else row.lines.set(field, { kind, key: line });
           } else {
             throw new Error(`${where} is ${JSON.stringify(value)}, not a token name or a number.`);
           }
@@ -283,136 +283,159 @@ function textContainer(contract, row) {
 /** Every field that holds different roles in two neighbouring sizes. */
 function* neighbours(contract) {
   for (let i = 1; i < contract.rows.length; i++) {
-    const [before, after] = [contract.rows[i - 1], contract.rows[i]];
-    for (const [field, to] of after.roles) {
-      const from = before.roles.get(field);
-      if (from && from !== to) yield { field, from, to, size: `${before.size} – ${after.size}` };
+    for (const [field, to] of contract.rows[i].roles) {
+      const from = contract.rows[i - 1].roles.get(field);
+      if (from && from !== to) yield { field, from, to, i };
     }
   }
 }
 
-/** What the contracts ask of the size roles: the lowest height, and which roles must differ. */
-export function contractLimits(contracts) {
-  const floors = new Map();
-  const apart = [];
-  for (const contract of contracts) {
-    for (const row of contract.rows) {
-      const field = textContainer(contract, row);
-      if (!field) continue;
-      const role = row.roles.get(field);
-      floors.set(role, Math.max(floors.get(role) ?? 0, row.lines.get("line_height")));
-    }
-    for (const { from, to } of neighbours(contract)) {
-      if (from.startsWith("size/") && to.startsWith("size/")) apart.push([from, to]);
-    }
-  }
-  return { floors, apart };
+/** The object, icon and text of the reference object today, one entry per size. */
+export function readReference(base, contracts) {
+  const contract = contracts.find(({ id }) => id === REFERENCE);
+  const value = (role) => base.roles.find((entry) => entry.role === role).value;
+  return contract.rows.map(({ roles, texts }) => ({
+    object: roles.get("box"), element: roles.get("icon"),
+    height: value(roles.get("box")), icon: value(roles.get("icon")),
+    text: base.fonts.find(({ key }) => key === texts.get("font_size")).value,
+  }));
 }
 
 // ---------------------------------------------------------------------------
-// The alias table
-
-function scaleFor(base, rule) {
-  if (!rule.dense) return base.scale;
-  const values = new Set(base.scale.map(({ value }) => value));
-  for (let value = 10; value <= DENSE_LIMIT; value += 2) values.add(value);
-  return [...values].sort((a, b) => a - b).map((value) => ({ name: stepName(value), value }));
-}
+// The tables
 
 /** The nearest value; of two equally near ones, the larger. */
-function nearest(target, values) {
-  return values.reduce((best, value) => (Math.abs(value - target) <= Math.abs(best - target) ? value : best));
+const nearest = (target, values) =>
+  values.reduce((best, value) => (Math.abs(value - target) <= Math.abs(best - target) ? value : best));
+
+function above(value, values) {
+  const step = values.find((candidate) => candidate > value);
+  if (step === undefined) throw new Error(`no step above ${value}`);
+  return step;
+}
+
+/** The nearest steps in rising order. Where two would be equal, the larger size moves up. */
+const climb = (targets, values, lowest) => targets.reduce((steps, target) => {
+  const step = Math.max(lowest, nearest(target, values));
+  return [...steps, steps.length && step <= steps.at(-1) ? above(steps.at(-1), values) : step];
+}, []);
+
+const round = (value) => Number(value.toFixed(6));
+
+/** Every value a gap may take, in rising order. A size takes the even ones. */
+export const steps = (base, system) => [...new Set([
+  ...base.scale.map(({ value }) => value),
+  ...Array.from({ length: Math.floor((system.even_steps_to - 8) / 2) }, (_, i) => 10 + i * 2),
+])].sort((a, b) => a - b);
+
+/** The line height of a text size. A heading has none for the smallest sizes and takes the one of running text. */
+export function lineHeight(base, kind, size) {
+  const { lines } = base.fonts.find(({ value }) => value === size);
+  return lines.get(kind) ?? lines.get("text");
 }
 
 /**
- * The nearest even steps at which the contracts still hold.
+ * One density at one setting.
  *
- * Rounding each role alone lets two sizes fall on one step, or a box end up lower
- * than its text. This looks at the size roles together. It takes the steps with
- * the smallest total deviation from the formula, under four conditions: the order
- * of the roles stays, the roles in `apart` differ, no role goes below its floor,
- * and the anchor role keeps its nearest step. The deviation is relative and
- * squared, so one large correction costs more than several small ones. Of two equal
- * results it takes the larger steps, as `nearest` does.
+ * The object of each size comes first: medium is anchor × ratio, and each size away
+ * from it adds or takes off the same difference. An element and the text are parts of
+ * that object. Every other role, and every other text size, moves as much as the
+ * object or the text of its size does.
  *
- * The search goes role by role in rising order. For each step it keeps the best
- * way to reach it, together with the first role that shares the step: that is
- * enough to know whether two roles that must differ would meet.
- *
- * @returns {Map<string, number> | null} null where no set of steps holds
+ * A size takes the nearest even step. Rounding each role alone lets two sizes fall on
+ * one step, or a box end up lower than its text, so a value then moves up while a
+ * contract needs it: to hold its line, to differ from the size below it, or to keep
+ * the order of its row. Values only move up, so this ends.
  */
-function fit(sizes, steps, { floors, apart }, anchorRole) {
-  const at = new Map(sizes.map(({ role }, i) => [role, i]));
-  const lastConflict = sizes.map(() => -1);
-  for (const pair of apart) {
-    const [low, high] = pair.map((role) => at.get(role)).sort((a, b) => a - b);
-    lastConflict[high] = Math.max(lastConflict[high], low);
-  }
+export function densityTable(base, contracts, { anchor, difference, ratio, system }) {
+  const all = steps(base, system);
+  const even = all.filter((value) => value > 0 && value % 2 === 0);
+  const texts = base.fonts.map(({ value }) => value);
+  const today = readReference(base, contracts);
 
-  let reached = [{ step: -1, first: 0, cost: 0, path: [] }];
-  sizes.forEach(({ role, target }, i) => {
-    const best = new Map();
-    steps.forEach((value, step) => {
-      if (value < (floors.get(role) ?? 0)) return;
-      if (role === anchorRole && value !== nearest(target, steps)) return;
-      for (const from of reached) {
-        if (from.step > step || (from.step === step && from.first <= lastConflict[i])) continue;
-        const first = from.step === step ? from.first : i;
-        const cost = from.cost + ((value - target) / target) ** 2;
-        const key = `${step}/${first}`;
-        if (!best.has(key) || cost <= best.get(key).cost) {
-          best.set(key, { step, first, cost, path: [...from.path, value] });
+  const targets = SIZES.map((_, i) => round(anchor * ratio * (1 + (i - MEDIUM) * difference)));
+  const heights = climb(targets, even, system.min_object);
+  const text = climb(heights.map((height) => height * system.text), texts, system.min_text);
+
+  const sizes = SIZES.map((size, i) => {
+    const { object, element, height, text: textToday } = today[i];
+    return {
+      size, target: targets[i], text: text[i],
+      roles: new Map(base.roles.map(({ role, group, value }) => {
+        const target = role === object ? heights[i]
+          : role === element ? round(heights[i] * system.element)
+            : round((value * heights[i]) / height);
+        return [role, { target, value: nearest(target, group === "size" ? even : all) }];
+      })),
+      texts: new Map(texts.map((value) => [value,
+        Math.max(Math.min(value, system.min_text), nearest(round((value * text[i]) / textToday), texts))])),
+    };
+  });
+  const table = { ratio, sizes };
+
+  const before = new Map(base.roles.map(({ role, value }) => [role, value]));
+  const cell = (i, role) => sizes[i].roles.get(role);
+  const rules = [];
+  for (const contract of contracts) {
+    contract.rows.forEach((row, i) => {
+      const field = textContainer(contract, row);
+      if (field) {
+        const line = lineOf(base, table, i, row.lines.get("line_height"));
+        const box = cell(i, row.roles.get(field));
+        if (box.value < line) box.value = even.find((value) => value >= line);
+      }
+      const own = [...row.roles.values()].filter((role) => role.startsWith("size/"));
+      for (const low of own) {
+        for (const high of own) {
+          if (before.get(low) < before.get(high)) rules.push([cell(i, low), cell(i, high), false]);
         }
       }
     });
-    reached = [...best.values()];
-  });
-  if (!reached.length) return null;
-  const { path: chosen } = reached.reduce((a, b) => (b.cost <= a.cost ? b : a));
-  return new Map(sizes.map(({ role }, i) => [role, chosen[i]]));
-}
-
-/**
- * One alias table: for every `dimension` role, the exact result of the formula
- * and the step it takes. `manual` maps full role addresses to full step addresses
- * and wins over the rule.
- *
- * @returns {Map<string, {target: number, value: number, step: string}> | null}
- */
-export function aliasTable(base, { anchorRole, anchor, ratio, rule: id, limits, manual = new Map() }) {
-  const rule = ROUNDING_RULES.get(id);
-  if (!rule) throw new Error(`unknown rounding rule "${id}"`);
-  const today = base.roles.find(({ role }) => role === anchorRole).value;
-  const roles = base.roles.map((entry) => ({
-    // Without this, 16 × 0.8 is 12.8 plus a floating-point rest that can break a tie.
-    ...entry, target: Number(((entry.value * anchor * ratio) / today).toFixed(6)),
-  }));
-  const steps = scaleFor(base, rule).map(({ value }) => value);
-
-  let fitted = new Map();
-  if (rule.fitted) {
-    const sizes = roles.filter(({ group }) => group === "size").sort((a, b) => a.value - b.value);
-    fitted = fit(sizes, steps.filter((value) => value > 0 && value % 2 === 0), limits, anchorRole);
-    if (!fitted) return null;
+    for (const { from, to, i } of neighbours(contract)) {
+      if (before.get(from) < before.get(to)) rules.push([cell(i - 1, from), cell(i, to), from.startsWith("size/")]);
+    }
+  }
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const [low, high, apart] of rules) {
+      if (high.value > low.value || (!apart && high.value === low.value)) continue;
+      high.value = apart ? above(low.value, even) : low.value;
+      moved = true;
+    }
   }
 
-  const byStep = new Map(base.scale.map(({ name, value }) => [`dimension-scale/${name}`, value]));
-  return new Map(roles.map(({ role, target }) => {
-    const byHand = manual.get(`dimension/${role}`);
-    const value = byHand ? byStep.get(byHand) : fitted.get(role) ?? nearest(target, steps);
-    return [role, { target, value, step: byHand ?? `dimension-scale/${stepName(value)}` }];
-  }));
+  table.objects = today.map(({ object }, i) => cell(i, object).value);
+  table.icons = today.map(({ element }, i) => cell(i, element).value);
+  return table;
+}
+
+/** The line height that a contract's line token has in one size of a table. */
+function lineOf(base, table, i, { kind, key }) {
+  const size = base.fonts.find((font) => font.key === key).value;
+  return lineHeight(base, kind, table.sizes[i].texts.get(size));
+}
+
+/** Today's values in the same shape, to check them by the same rules. */
+export function todayTable(base, contracts) {
+  const today = readReference(base, contracts);
+  return {
+    ratio: 1, objects: today.map(({ height }) => height), icons: today.map(({ icon }) => icon),
+    sizes: SIZES.map((size, i) => ({
+      size, target: today[i].height, text: today[i].text,
+      roles: new Map(base.roles.map(({ role, value }) => [role, { target: value, value }])),
+      texts: new Map(base.fonts.map(({ value }) => [value, value])),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
 // The check
 
 /** The heights a person can hit in one row, with the field each comes from. */
-function targets(contract, row, valueOf) {
+function targets(contract, row, valueOf, line) {
   const found = [];
   const value = (field) => (row.roles.has(field) ? valueOf(row.roles.get(field)) : 0);
   if (contract.interactive) {
-    const line = row.lines.get("line_height") ?? 0;
     const own = ["box", "field_height", "track"].find((field) => row.roles.has(field));
     const padding = ["padding_block", "padding_y"].find((field) => row.roles.has(field));
     if (own) found.push([own, Math.max(value(own), line)]);
@@ -424,120 +447,97 @@ function targets(contract, row, valueOf) {
 }
 
 /**
- * Checks one table against every contract.
+ * Checks one table against every contract, and the reference object against READING.
  *
  * @param {object} options
- * @param {Map|null} options.table    the table to check; null fails outright
- * @param {number} options.anchor     the anchor the product asked for
- * @param {boolean} options.isRegular
- * @param {Map|null} options.regular  the regular table at the same anchor, to compare a density with
+ * @param {object} options.table        a result of densityTable or todayTable
+ * @param {number} [options.anchor]     the anchor to compare with; regular density only
+ * @param {object} [options.regular]    the regular table of the same setting, to compare a density with
+ * @param {number} options.minObject    the lowest object allowed
  * @returns {{works: boolean, counts: Map<string, number>, findings: object[]}}
  */
-export function checkTable(base, contracts, { table, anchor, anchorRole, isRegular, regular = null }) {
+export function checkTable(base, contracts, { table, anchor, regular, minObject }) {
   const counts = new Map([...KINDS.keys()].map((kind) => [kind, 0]));
   const findings = [];
-  if (!table) return { works: false, solved: false, counts, findings };
-  const add = (kind, contract, size, text, roles = []) => {
+  const add = (kind, contract, size, text) => {
     counts.set(kind, counts.get(kind) + 1);
-    findings.push({ kind, contract, size, text, roles });
+    findings.push({ kind, contract, size, text });
   };
   const before = new Map(base.roles.map(({ role, value }) => [role, value]));
-  const now = (role) => table.get(role).value;
+  const now = (i, role) => table.sizes[i].roles.get(role).value;
   const byId = new Map(contracts.map((contract) => [contract.id, contract]));
+  const { objects, icons } = table;
 
-  if (isRegular && now(anchorRole) !== anchor) {
-    add("anchor", null, null, `${anchor} becomes ${now(anchorRole)}`);
-  }
-
-  const used = new Map();
+  // -- the contracts
   for (const contract of contracts) {
-    for (const { field, from, to, size } of neighbours(contract)) {
-      const rising = before.get(to) > before.get(from);
-      if (rising && now(to) < now(from)) {
-        add("order", contract.id, size, `${field} falls from ${now(from)} to ${now(to)}`);
-      } else if (before.get(from) !== before.get(to) && now(from) === now(to)) {
-        add(from.startsWith("size/") ? "merged" : "gaps", contract.id, size, field, [from, to]);
-      }
+    for (const { field, from, to, i } of neighbours(contract)) {
+      const [low, high, size] = [now(i - 1, from), now(i, to), `${SIZES[i - 1]} – ${SIZES[i]}`];
+      if (before.get(to) <= before.get(from)) continue;
+      if (high < low) add("order", contract.id, size, `${field} falls from ${low} to ${high}`);
+      else if (high === low) add(from.startsWith("size/") ? "merged" : "gaps", contract.id, size, `${field} is ${low} in both`);
     }
-    for (const row of contract.rows) {
+    contract.rows.forEach((row, i) => {
       const fields = [...row.roles];
-      fields.forEach(([a, roleA], i) => {
-        if (roleA.startsWith("size/")) {
-          used.set(roleA, (used.get(roleA) ?? new Set()).add(contract.id));
-          if (now(roleA) % 2) add("odd", contract.id, row.size, `${a} ${now(roleA)}`);
-        }
-        for (const [b, roleB] of fields.slice(i + 1)) {
-          const was = before.get(roleA) - before.get(roleB);
-          if (was * (now(roleA) - now(roleB)) < 0) {
-            add("fields", contract.id, row.size, `${a} ${now(roleA)}, ${b} ${now(roleB)}`);
+      fields.forEach(([a, roleA], n) => {
+        for (const [b, roleB] of fields.slice(n + 1)) {
+          if ((before.get(roleA) - before.get(roleB)) * (now(i, roleA) - now(i, roleB)) < 0) {
+            add("fields", contract.id, row.size, `${a} ${now(i, roleA)}, ${b} ${now(i, roleB)}`);
           }
         }
       });
-
+      const line = row.lines.has("line_height") ? lineOf(base, table, i, row.lines.get("line_height")) : 0;
       const container = textContainer(contract, row);
-      if (container && now(row.roles.get(container)) < row.lines.get("line_height")) {
-        add("line", contract.id, row.size,
-          `${container} ${now(row.roles.get(container))}, line ${row.lines.get("line_height")}`);
+      if (container && now(i, row.roles.get(container)) < line) {
+        add("line", contract.id, row.size, `${container} ${now(i, row.roles.get(container))}, line ${line}`);
       }
-
-      const today = new Map(targets(contract, row, (role) => before.get(role)));
-      for (const [field, height] of targets(contract, row, now)) {
-        if (height >= MIN_TARGET) continue;
-        add("target", contract.id, row.size, `${field} ${height}, today ${today.get(field)}`);
-      }
-    }
-  }
-
-  if (!isRegular && regular) {
-    for (const [role, ids] of used) {
-      if (now(role) === regular.get(role).value) {
-        add("still", null, null, `${role} stays ${now(role)}: ${[...ids].join(", ")}`);
-      }
-    }
-  }
-
-  const border = base.measure("border", "width/normal");
-  for (const { whole, parts, borders, meaning } of SUMS) {
-    if (![whole, ...parts].every(([id]) => byId.has(id))) continue;
-    const read = ([id, field], i) => now(byId.get(id).rows[i].roles.get(field));
-    byId.get(whole[0]).rows.forEach((row, i) => {
-      const sum = parts.reduce((total, part) => total + read(part, i) * part[2], borders * border);
-      if (sum !== read(whole, i)) {
-        add("sums", whole[0], row.size, `${whole[1]} ${read(whole, i)}, parts ${sum} (${meaning})`);
+      for (const [field, height] of targets(contract, row, (role) => now(i, role), line)) {
+        if (height < MIN_TARGET) add("target", contract.id, row.size, `${field} ${height}`);
       }
     });
   }
+  const border = base.measure("border", "width/normal");
+  for (const { whole, parts, borders, meaning } of SUMS) {
+    if (![whole, ...parts].every(([id]) => byId.has(id))) continue;
+    SIZES.forEach((size, i) => {
+      const read = ([id, field]) => now(i, byId.get(id).rows[i].roles.get(field));
+      const sum = parts.reduce((total, part) => total + read(part) * part[2], borders * border);
+      if (sum !== read(whole)) add("sums", whole[0], size, `${whole[1]} ${read(whole)}, parts ${sum} (${meaning})`);
+    });
+  }
+
+  // -- the reference object
+  if (anchor !== undefined && objects[MEDIUM] !== anchor) {
+    add("anchor", REFERENCE, "medium", `${anchor} becomes ${objects[MEDIUM]}`);
+  }
+  SIZES.forEach((size, i) => {
+    const [height, icon, text] = [objects[i], icons[i], table.sizes[i].text];
+    const [low, high] = READING.text;
+    if (text < low * height || text > high * height) add("part", REFERENCE, size, `text ${text} in ${height}`);
+    if (icon < text || (height - icon) / 2 < READING.air) add("mark", REFERENCE, size, `icon ${icon} in ${height}, text ${text}`);
+    if (i > 1 && height - objects[i - 1] < READING.apart) add("close", REFERENCE, `${SIZES[i - 1]} – ${size}`, `${objects[i - 1]} and ${height}`);
+  });
+  const held = table.sizes.filter(({ target }) => target < minObject);
+  if (held.length > 1) add("held", REFERENCE, held.map(({ size }) => size).join(", "), `held at ${minObject}`);
+  if (regular) {
+    const same = SIZES.filter((_, i) => objects[i] === regular.objects[i]);
+    if (same.length > 1) add("still", REFERENCE, same.join(", "), "the same height as in regular density");
+  }
 
   const works = [...KINDS].every(([kind, { blocks }]) => !blocks || counts.get(kind) === 0);
-  return { works, solved: true, counts, findings };
+  return { works, counts, findings };
 }
 
-/**
- * Every density at one anchor under one rule: its table and the result of the
- * check. `ratios` replaces the recorded ratios, for a comparison. Manual steps
- * were judged against the recorded rule and ratios, so they apply only there.
- */
-export function resolveAnchor(base, density, contracts, { anchor, rule = density.rounding, ratios = null }) {
-  const anchorRole = localRole(density.anchor.role);
-  const limits = contractLimits(contracts);
-  const table = (ratio, manual) => aliasTable(base, { anchorRole, anchor, ratio, rule, limits, manual });
-  const manual = (name) =>
-    rule === density.rounding && !ratios ? density.densities.get(name)?.manual.get(String(anchor)) : undefined;
-
-  const regular = table(1, manual("regular"));
-  const wanted = ratios ?? new Map([...density.densities].map(([name, { ratio }]) => [name, ratio]));
-  return new Map([...wanted].map(([name, ratio]) => {
-    const own = ratio === 1 ? regular : table(ratio, manual(name));
-    return [name, {
-      ratio, table: own,
-      ...checkTable(base, contracts, { table: own, anchor, anchorRole, isRegular: ratio === 1, regular }),
-    }];
+/** Every density at one setting: its table and the result of the check. `system` replaces recorded values, for a comparison. */
+export function resolveSetting(base, density, contracts, { anchor, difference, system: other = {} }) {
+  const system = { ...density.system, ...other };
+  const build = (ratio) => densityTable(base, contracts, { anchor, difference, ratio, system });
+  const regular = build(1);
+  return new Map([...system.densities].map(([name, ratio]) => {
+    const table = ratio === 1 ? regular : build(ratio);
+    const against = ratio === 1 ? { anchor } : { regular };
+    return [name, { ...table, ...checkTable(base, contracts, { table, minObject: system.min_object, ...against }) }];
   }));
 }
 
-/** The five values of a ladder in a table, and how uneven its steps are. */
-export function ladder(table, name) {
-  const values = LADDERS.get(name).map((role) => table.get(role).value);
-  const steps = values.slice(1).map((value, i) => value - values[i]);
-  return { values, spread: Math.max(...steps) - Math.min(...steps) };
-}
+/** The five values of a ladder in a table. */
+export const ladder = (table, name) => LADDERS.get(name).map((role, i) => table.sizes[i].roles.get(role).value);

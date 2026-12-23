@@ -4,11 +4,14 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
-- **`npm run version:report` shows what density would do to every size and gap.**
-  It checks each anchor height from 32 to 48 in compact, regular and spacious
-  density against the size rows of all contracts, and compares four ways to round.
-  The starting ratios are in `tokens/_density.yaml`. This is an experiment for a
-  decision: no token, component or Figma value changes.
+- **The density settings are decided and recorded in `tokens/_density.yaml`.** A
+  product may choose the height of a medium object, from 32 to 48, and a difference
+  of 16 % or 20 % between sizes. Stylos holds the rest: compact at 80 % and spacious
+  at 125 %, the parts an icon and a text take, and the lowest object. Nothing is
+  built from the record yet: no token, component or Figma value changes.
+- **`npm run version:report` shows what each setting gives and where values break.**
+  `npm test` checks every combination of the settings against the size rows of all
+  contracts, so a component that does not fit one of them fails there.
 
 ## [0.4.0] — 2026-12-15
 

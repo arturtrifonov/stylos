@@ -157,7 +157,7 @@ npm run tokens:check               # verify tokens/ against itself
 npm run tokens:check -- --strict   # also fail on warnings
 npm run tokens:css                 # project tokens/ onto CSS custom properties
 npm run tokens:report              # render current values as Markdown, to stdout
-npm run version:report             # the density experiment as Markdown, to stdout
+npm run version:report             # every density setting as Markdown, to stdout
 npm test
 ```
 
@@ -187,37 +187,41 @@ existing gap-token aliases and recorded scales without level arithmetic;
 when reporting Motion. The generated manifest records this authored provenance
 rather than claiming that these properties were imported from Figma.
 
-## `version-report.mjs` — the density experiment
+## `version-report.mjs` — every density setting
 
-Shows what every `dimension` role becomes at each anchor candidate in each density
-of `tokens/_density.yaml`, and whether the contracts still hold there. It exists so
-that the owner can decide the ratios, the rounding rule and the allowed anchors on
-real numbers. It writes no file, and no build reads its result.
+Shows the heights, icons and text that each setting in `tokens/_density.yaml` gives
+in each density, and whether every contract still holds there. It also changes one
+value at a time and shows where it breaks, which is why some values are settings and
+the others are held by Stylos. It writes no file, and no build reads its result.
 
 ```bash
-npm run -s version:report > density.md     # failures of the recorded rounding rule
-npm run version:report -- nearest-dense    # failures of the rules you name
+npm run -s version:report > density.md
 ```
 
-The report compares four rounding rules: two ways to round, each on today's scale
-and on a scale with every even step up to 64.
-
-- **Nearest** rounds every role alone.
-- **Fitted** looks at the size roles together. It takes the nearest even steps at
-  which the contracts still hold: neighbouring sizes stay different, and a box
-  stays at least as high as its text. Its result depends on the contracts, so a new
-  contract can move a step.
-
-The check reads the size rows of every contract, not of one component. A position
-fails when the anchor is missed, a size falls or merges with its neighbour, two
-fields of a row change places, a line of text no longer fits, or a density changes
-nothing. Merged gaps, broken sums, odd sizes and targets under 24 are counted, but
-do not fail a position. The report explains each of them.
-
 `lib/version.mjs` holds the calculation and the check as functions without side
-effects. Three facts about contracts are written there by hand, because a size row
-does not record them: which boxes stand beside their text, which fields Button
-Inner draws, and which values are the sum of others.
+effects. It works in this order:
+
+1. The object of each size comes from the anchor, the difference and the ratio.
+2. The icon and the text are parts of that object. Every other size and gap moves as
+   much as the object of its size does, and every other text as much as the text.
+3. Each size takes the nearest even step. It then moves up while a contract needs it:
+   to hold its line of text, to differ from the size below, or to keep the order of
+   its row.
+
+The result is one table per size, not one per density. The same role means
+different things in different sizes: `size/s-3_000` is the object of an extra small
+button and the icon of a medium one, and the two no longer move together. How the
+tokens will express this is not decided yet.
+
+The check reads the size rows of every contract, and the proportions of Button. A
+setting fails when a size falls or merges with its neighbour, two fields of a row
+change places, a line of text no longer fits, text or icon is out of proportion,
+sizes come too close, or a density changes nothing. Merged gaps, broken sums and
+targets under 24 are counted, but do not fail a setting. The report explains each.
+
+Three facts about contracts are written in the module by hand, because a size row
+does not record them: which boxes stand beside their text, which fields Button Inner
+draws, and which values are the sum of others.
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

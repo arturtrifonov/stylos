@@ -1,47 +1,49 @@
 # AUTHORED SYSTEM DECISION — not a Figma export, never written by tools/import-tokens.mjs.
-# How the size and gap roles follow a density. Owner decision 2026-12-23: density
-# is a setting of the base. A product picks the anchor, the height of a medium
-# object in regular density. The ratios between densities belong to Stylos.
+# How component sizes follow an anchor and a density. Owner decisions 2026-12-23,
+# made on an interactive page with the real Button and checked against every contract.
 #
-# EXPERIMENT: only `npm run version:report` reads this file. No CSS, package or
-# Figma value comes from it. The ratios, the rounding rule and the candidates are
-# starting points, and the owner decides them from that report.
+# DECIDED, NOT BUILT: only `npm run version:report` and the tests read this file. No
+# CSS, package or Figma value comes from it yet.
 source:
   decided: "2026-12-23"
-  status: "experiment"
-# The role whose value is the anchor. Its value today is the default anchor.
-anchor:
-  role: "dimension/size/s-5_000"
-  candidates:
-    - 32
-    - 34
-    - 36
-    - 38
-    - 40
-    - 42
-    - 44
-    - 46
-    - 48
-# A role takes: today's value × anchor / default anchor × ratio, then a step of
-# dimension-scale by the rounding rule. 0.8 and 1.2 are today's small and large
-# objects divided by today's medium.
-#
-# Where the formula gives a wrong answer, write the step by hand and say in a
-# comment what it was judged against (PRN-05). A manual step belongs to one
-# density at one anchor:
-#
-#   compact:
-#     ratio: 0.8
-#     manual:
-#       "40":
-#         "dimension/size/s-2_250": "dimension-scale/s-2_000"
-densities:
-  compact:
-    ratio: 0.8
-  regular:
-    ratio: 1
-  spacious:
-    ratio: 1.2
-# One of the rules in tools/lib/version.mjs. The report compares all of them.
-# Of two equally near steps, the rule takes the larger one.
-rounding: "nearest"
+  status: "decided, not built"
+# What a product may choose. Every combination of these values keeps every contract
+# and stays readable; tools/lib/version.test.mjs fails when a contract breaks that.
+settings:
+  anchor:
+    # The role whose value is the anchor: a medium object in regular density.
+    role: "dimension/size/s-5_000"
+    candidates:
+      - 32
+      - 34
+      - 36
+      - 38
+      - 40
+      - 42
+      - 44
+      - 46
+      - 48
+  # The height difference between neighbouring sizes, as a part of the medium object.
+  # It is the same up and down from medium. 0.2 is today's: 8 of 40.
+  difference:
+    candidates:
+      - 0.16
+      - 0.2
+# What Stylos holds. A product does not see these values, because a small change to
+# one of them can break a size: `npm run version:report` shows where each one breaks.
+system:
+  # The medium object of each density, as a part of regular.
+  densities:
+    compact: 0.8
+    regular: 1
+    spacious: 1.25
+  # Parts of an object's height: an element, such as an icon, and the text of a button.
+  element: 0.64
+  text: 0.5
+  # No object is lower than this, in pixels. The smallest sizes of compact meet it.
+  min_object: 20
+  # The smallest text that a component uses today.
+  min_text: 10
+  # Sizes take even steps only: every one up to this value, then the steps that
+  # dimension-scale has.
+  even_steps_to: 64
