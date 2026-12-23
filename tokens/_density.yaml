@@ -2,6 +2,9 @@
 # How component sizes follow an anchor and a density. Owner decisions 2026-12-23,
 # made on an interactive page with the real Button and checked against every contract.
 #
+# There is one ladder of seven steps for all densities. A step is an object height with
+# its icon and its text. A size picks a step, and a density moves that choice.
+#
 # DECIDED, NOT BUILT: only `npm run version:report` and the tests read this file. No
 # CSS, package or Figma value comes from it yet.
 source:
@@ -23,8 +26,8 @@ settings:
       - 44
       - 46
       - 48
-  # The height difference between neighbouring sizes, as a part of the medium object.
-  # It is the same up and down from medium. 0.2 is today's: 8 of 40.
+  # The height difference between neighbouring steps, as a part of the medium object.
+  # It is the same up and down from medium.
   difference:
     candidates:
       - 0.16
@@ -32,15 +35,16 @@ settings:
 # What Stylos holds. A product does not see these values, because a small change to
 # one of them can break a size: `npm run version:report` shows where each one breaks.
 system:
-  # The medium object of each density, as a part of regular.
+  # How many steps a density moves every size from regular. Medium in compact is
+  # therefore the same step as small in regular.
   densities:
-    compact: 0.8
-    regular: 1
-    spacious: 1.25
+    compact: -1
+    regular: 0
+    spacious: 1
   # Parts of an object's height: an element, such as an icon, and the text of a button.
   element: 0.64
   text: 0.5
-  # No object is lower than this, in pixels. The smallest sizes of compact meet it.
+  # No object is lower than this, in pixels. The lowest step meets it.
   min_object: 20
   # The smallest text that a component uses today.
   min_text: 10

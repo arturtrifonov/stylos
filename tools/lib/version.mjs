@@ -1,10 +1,14 @@
-// What every size and gap becomes at an anchor and a density, and whether every
-// contract still holds there and can be read.
+// The one ladder that sizes and densities share, what every size and gap becomes on
+// it, and whether every contract still holds there and can be read.
 //
-// tokens/_density.yaml holds the decisions: what a product may choose, and what
-// Stylos holds. This module turns them into one table per size, because the same
-// role means different things in different sizes: `size/s-3_000` is an extra small
-// button and also the icon of a medium one, and the two no longer move together.
+// A step of the ladder is one object height with its icon and its text. A size picks
+// a step, and a density moves that choice down or up: medium in compact is the same
+// step as small in regular. tokens/_density.yaml holds the decisions: what a product
+// may choose, and what Stylos holds.
+//
+// A contract names roles such as `size/s-3_000`, and the same role is the object of
+// one size and the icon of another. On the ladder these two move apart, so the tables
+// here give a role one value per size.
 //
 // Nothing is built from it yet. tools/version-report.mjs, tokens:check and the tests
 // use it, and nothing here writes a file.
@@ -26,9 +30,8 @@ export const MIN_TARGET = 24;
 /**
  * What still reads well, judged on the reference object. Text takes between 0.4 and
  * 0.6 of the height, an icon has at least 3 px above and below it, and two
- * neighbouring objects differ by at least 4 px. Extra small and small are exempt from
- * the last one: the owner accepted that they come close where compact meets the lowest
- * object.
+ * neighbouring steps differ by at least 4 px. The two lowest steps are exempt from the
+ * last one: the owner accepted that they come close where they meet the lowest object.
  */
 export const READING = { text: [0.4, 0.6], air: 3, apart: 4 };
 
@@ -63,11 +66,7 @@ export const KINDS = new Map([
   ["mark", { label: "icon out of proportion", blocks: true,
     meaning: `The icon of a ${REFERENCE} is smaller than its text, or has less than ${READING.air} px above and below it.` }],
   ["close", { label: "sizes too close", blocks: true,
-    meaning: `Two neighbouring objects from small up differ by less than ${READING.apart} px.` }],
-  ["held", { label: "held at the lowest object", blocks: true,
-    meaning: "More than one size would be lower than the lowest object allowed." }],
-  ["still", { label: "no effect", blocks: true,
-    meaning: "More than one object has the same height as in regular density." }],
+    meaning: `Two neighbouring steps, apart from the lowest two, differ by less than ${READING.apart} px.` }],
   ["gaps", { label: "gaps merge", blocks: false,
     meaning: "Two neighbouring sizes of a gap or padding differ today and become equal. Height and text still tell the sizes apart." }],
   ["sums", { label: "sums break", blocks: false,
@@ -201,9 +200,9 @@ export function validateDensity(density, collections) {
   if (!Array.isArray(differences) || !differences.length) {
     fail("settings.difference.candidates needs at least one value.");
   } else {
-    // At 0.5 an extra small object would have no height left.
+    // At a third, the lowest step of compact would have no height left.
     for (const value of differences) {
-      if (!(value > 0 && value < 0.5)) fail(`difference ${JSON.stringify(value)} must be between 0 and 0.5.`);
+      if (!(value > 0 && value < 1 / 3)) fail(`difference ${JSON.stringify(value)} must be above 0 and below a third.`);
     }
     if (!rising(differences)) fail("differences must be in rising order, without repeats.");
   }
@@ -213,10 +212,10 @@ export function validateDensity(density, collections) {
   if (names.join() !== DENSITIES.join()) {
     fail(`system.densities must be ${DENSITIES.join(", ")}, in that order, not ${names.join(", ") || "empty"}.`);
   }
-  const ratios = [...densities.values()];
-  if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio <= 0)) fail("every density needs a ratio above zero.");
-  else if (!rising(ratios)) fail("the ratios must rise from one density to the next.");
-  if (densities.get("regular") !== 1) fail("the ratio of regular must be 1.");
+  const shifts = [...densities.values()];
+  if (!shifts.every(Number.isInteger)) fail("every density needs a whole number of steps from regular.");
+  else if (!rising(shifts)) fail("the densities must rise by at least one step each.");
+  if (densities.get("regular") !== 0) fail("regular must be 0 steps from itself.");
   for (const [key, value] of Object.entries({ element, text })) {
     if (!(value > 0 && value < 1)) fail(`system.${key} must be a part of the object, between 0 and 1.`);
   }
@@ -335,43 +334,60 @@ export function lineHeight(base, kind, size) {
 }
 
 /**
- * One density at one setting.
+ * The ladder at one setting: every step that some size takes in some density, from the
+ * lowest up. The middle size of regular is the anchor, and each step away from it adds
+ * or takes off the same difference.
+ */
+export function buildLadder(base, { anchor, difference, system }) {
+  const even = steps(base, system).filter((value) => value > 0 && value % 2 === 0);
+  const shifts = [...system.densities.values()];
+  const lowest = Math.min(...shifts) - MEDIUM;
+  const count = SIZES.length + Math.max(...shifts) - Math.min(...shifts);
+
+  const targets = Array.from({ length: count }, (_, n) => round(anchor * (1 + (lowest + n) * difference)));
+  const objects = climb(targets, even, system.min_object);
+  const texts = climb(objects.map((height) => height * system.text), base.fonts.map(({ value }) => value), system.min_text);
+  return objects.map((object, n) => ({
+    step: n + 1, target: targets[n], object, icon: nearest(round(object * system.element), even), text: texts[n],
+  }));
+}
+
+/** The steps that a density gives to the five sizes. */
+export const stepsOf = (ladder, system, shift) =>
+  ladder.slice(shift - Math.min(...system.densities.values())).slice(0, SIZES.length);
+
+/**
+ * One density at one setting: every role and every text size, for each size.
  *
- * The object of each size comes first: medium is anchor × ratio, and each size away
- * from it adds or takes off the same difference. An element and the text are parts of
- * that object. Every other role, and every other text size, moves as much as the
- * object or the text of its size does.
+ * The object, the icon and the text come from the step of that size. Every other role
+ * moves as much as the object does, and every other text as much as the text does.
  *
  * A size takes the nearest even step. Rounding each role alone lets two sizes fall on
- * one step, or a box end up lower than its text, so a value then moves up while a
+ * one value, or a box end up lower than its text, so a value then moves up while a
  * contract needs it: to hold its line, to differ from the size below it, or to keep
  * the order of its row. Values only move up, so this ends.
  */
-export function densityTable(base, contracts, { anchor, difference, ratio, system }) {
+export function densityTable(base, contracts, { ladder, shift, system }) {
   const all = steps(base, system);
   const even = all.filter((value) => value > 0 && value % 2 === 0);
   const texts = base.fonts.map(({ value }) => value);
   const today = readReference(base, contracts);
-
-  const targets = SIZES.map((_, i) => round(anchor * ratio * (1 + (i - MEDIUM) * difference)));
-  const heights = climb(targets, even, system.min_object);
-  const text = climb(heights.map((height) => height * system.text), texts, system.min_text);
+  const own = stepsOf(ladder, system, shift);
 
   const sizes = SIZES.map((size, i) => {
     const { object, element, height, text: textToday } = today[i];
+    const { step, target, object: now, icon, text } = own[i];
     return {
-      size, target: targets[i], text: text[i],
+      size, step, target, text,
       roles: new Map(base.roles.map(({ role, group, value }) => {
-        const target = role === object ? heights[i]
-          : role === element ? round(heights[i] * system.element)
-            : round((value * heights[i]) / height);
-        return [role, { target, value: nearest(target, group === "size" ? even : all) }];
+        const exact = role === object ? now : role === element ? icon : round((value * now) / height);
+        return [role, { target: exact, value: nearest(exact, group === "size" ? even : all) }];
       })),
       texts: new Map(texts.map((value) => [value,
-        Math.max(Math.min(value, system.min_text), nearest(round((value * text[i]) / textToday), texts))])),
+        Math.max(Math.min(value, system.min_text), nearest(round((value * text) / textToday), texts))])),
     };
   });
-  const table = { ratio, sizes };
+  const table = { shift, sizes };
 
   const before = new Map(base.roles.map(({ role, value }) => [role, value]));
   const cell = (i, role) => sizes[i].roles.get(role);
@@ -384,9 +400,9 @@ export function densityTable(base, contracts, { anchor, difference, ratio, syste
         const box = cell(i, row.roles.get(field));
         if (box.value < line) box.value = even.find((value) => value >= line);
       }
-      const own = [...row.roles.values()].filter((role) => role.startsWith("size/"));
-      for (const low of own) {
-        for (const high of own) {
+      const inRow = [...row.roles.values()].filter((role) => role.startsWith("size/"));
+      for (const low of inRow) {
+        for (const high of inRow) {
           if (before.get(low) < before.get(high)) rules.push([cell(i, low), cell(i, high), false]);
         }
       }
@@ -419,9 +435,9 @@ function lineOf(base, table, i, { kind, key }) {
 export function todayTable(base, contracts) {
   const today = readReference(base, contracts);
   return {
-    ratio: 1, objects: today.map(({ height }) => height), icons: today.map(({ icon }) => icon),
+    shift: 0, objects: today.map(({ height }) => height), icons: today.map(({ icon }) => icon),
     sizes: SIZES.map((size, i) => ({
-      size, target: today[i].height, text: today[i].text,
+      size, step: i + 2, target: today[i].height, text: today[i].text,
       roles: new Map(base.roles.map(({ role, value }) => [role, { target: value, value }])),
       texts: new Map(base.fonts.map(({ value }) => [value, value])),
     })),
@@ -452,11 +468,9 @@ function targets(contract, row, valueOf, line) {
  * @param {object} options
  * @param {object} options.table        a result of densityTable or todayTable
  * @param {number} [options.anchor]     the anchor to compare with; regular density only
- * @param {object} [options.regular]    the regular table of the same setting, to compare a density with
- * @param {number} options.minObject    the lowest object allowed
  * @returns {{works: boolean, counts: Map<string, number>, findings: object[]}}
  */
-export function checkTable(base, contracts, { table, anchor, regular, minObject }) {
+export function checkTable(base, contracts, { table, anchor }) {
   const counts = new Map([...KINDS.keys()].map((kind) => [kind, 0]));
   const findings = [];
   const add = (kind, contract, size, text) => {
@@ -514,14 +528,8 @@ export function checkTable(base, contracts, { table, anchor, regular, minObject 
     const [low, high] = READING.text;
     if (text < low * height || text > high * height) add("part", REFERENCE, size, `text ${text} in ${height}`);
     if (icon < text || (height - icon) / 2 < READING.air) add("mark", REFERENCE, size, `icon ${icon} in ${height}, text ${text}`);
-    if (i > 1 && height - objects[i - 1] < READING.apart) add("close", REFERENCE, `${SIZES[i - 1]} – ${size}`, `${objects[i - 1]} and ${height}`);
+    if (i && table.sizes[i].step > 2 && height - objects[i - 1] < READING.apart) add("close", REFERENCE, `${SIZES[i - 1]} – ${size}`, `${objects[i - 1]} and ${height}`);
   });
-  const held = table.sizes.filter(({ target }) => target < minObject);
-  if (held.length > 1) add("held", REFERENCE, held.map(({ size }) => size).join(", "), `held at ${minObject}`);
-  if (regular) {
-    const same = SIZES.filter((_, i) => objects[i] === regular.objects[i]);
-    if (same.length > 1) add("still", REFERENCE, same.join(", "), "the same height as in regular density");
-  }
 
   const works = [...KINDS].every(([kind, { blocks }]) => !blocks || counts.get(kind) === 0);
   return { works, counts, findings };
@@ -530,14 +538,12 @@ export function checkTable(base, contracts, { table, anchor, regular, minObject 
 /** Every density at one setting: its table and the result of the check. `system` replaces recorded values, for a comparison. */
 export function resolveSetting(base, density, contracts, { anchor, difference, system: other = {} }) {
   const system = { ...density.system, ...other };
-  const build = (ratio) => densityTable(base, contracts, { anchor, difference, ratio, system });
-  const regular = build(1);
-  return new Map([...system.densities].map(([name, ratio]) => {
-    const table = ratio === 1 ? regular : build(ratio);
-    const against = ratio === 1 ? { anchor } : { regular };
-    return [name, { ...table, ...checkTable(base, contracts, { table, minObject: system.min_object, ...against }) }];
+  const ladder = buildLadder(base, { anchor, difference, system });
+  return new Map([...system.densities].map(([name, shift]) => {
+    const table = densityTable(base, contracts, { ladder, shift, system });
+    return [name, { ...table, ...checkTable(base, contracts, { table, anchor: shift === 0 ? anchor : undefined }) }];
   }));
 }
 
-/** The five values of a ladder in a table. */
-export const ladder = (table, name) => LADDERS.get(name).map((role, i) => table.sizes[i].roles.get(role).value);
+/** The five values of one of LADDERS in a table. */
+export const levelRow = (table, name) => LADDERS.get(name).map((role, i) => table.sizes[i].roles.get(role).value);

@@ -189,10 +189,10 @@ rather than claiming that these properties were imported from Figma.
 
 ## `version-report.mjs` — every density setting
 
-Shows the heights, icons and text that each setting in `tokens/_density.yaml` gives
-in each density, and whether every contract still holds there. It also changes one
-value at a time and shows where it breaks, which is why some values are settings and
-the others are held by Stylos. It writes no file, and no build reads its result.
+Shows the ladder that each setting in `tokens/_density.yaml` gives, which steps each
+density takes, and whether every contract still holds there. It also changes one value
+at a time and shows where it breaks, which is why some values are settings and the
+others are held by Stylos. It writes no file, and no build reads its result.
 
 ```bash
 npm run -s version:report > density.md
@@ -201,22 +201,23 @@ npm run -s version:report > density.md
 `lib/version.mjs` holds the calculation and the check as functions without side
 effects. It works in this order:
 
-1. The object of each size comes from the anchor, the difference and the ratio.
-2. The icon and the text are parts of that object. Every other size and gap moves as
-   much as the object of its size does, and every other text as much as the text.
-3. Each size takes the nearest even step. It then moves up while a contract needs it:
+1. The ladder comes first. Its middle step is the anchor, and each step away from it
+   adds or takes off the difference. The icon and the text are parts of the object.
+2. A density picks five neighbouring steps for the five sizes. Every other size and gap
+   moves as much as the object of its size does, and every other text as much as the text.
+3. Each size takes the nearest even value. It then moves up while a contract needs it:
    to hold its line of text, to differ from the size below, or to keep the order of
    its row.
 
-The result is one table per size, not one per density. The same role means
-different things in different sizes: `size/s-3_000` is the object of an extra small
-button and the icon of a medium one, and the two no longer move together. How the
-tokens will express this is not decided yet.
+A role then has one value per size, because it means different things in different
+sizes: `size/s-3_000` is the object of an extra small button and the icon of a medium
+one, and the two no longer move together. How the tokens will express this is not
+decided yet.
 
 The check reads the size rows of every contract, and the proportions of Button. A
 setting fails when a size falls or merges with its neighbour, two fields of a row
 change places, a line of text no longer fits, text or icon is out of proportion,
-sizes come too close, or a density changes nothing. Merged gaps, broken sums and
+or steps come too close. Merged gaps, broken sums and
 targets under 24 are counted, but do not fail a setting. The report explains each.
 
 Three facts about contracts are written in the module by hand, because a size row

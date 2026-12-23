@@ -60,17 +60,19 @@ shows the generated roles with the rest.
 ## Authored density
 
 `_density.yaml` holds the owner's decisions of 2026-12-23 on how component sizes
-follow a density. Density is a setting of the base, not of a component. The record
-has two parts:
+follow a density. Density is a setting of the base, not of a component.
+
+All densities share **one ladder of seven steps**. A step is an object height with its
+icon and its text. A size picks a step, and a density moves that choice by one: medium
+in compact is the same step as small in regular. The record has two parts:
 
 - **`settings`** is what a product may choose. The **anchor** is the height of a
-  medium object in regular density. The **difference** is the step in height between
-  neighbouring sizes, as a part of the medium object. Which densities a product
+  medium object in regular density. The **difference** is the difference in height
+  between neighbouring steps, as a part of the medium object. Which densities a product
   turns on is its choice too, but it needs no list here.
-- **`system`** is what Stylos holds: the ratios of compact and spacious to regular,
-  the parts of an object that an icon and a text take, the lowest object, and the
-  even steps. A product does not see these, because a small change to one of them
-  can break a size.
+- **`system`** is what Stylos holds: how many steps each density moves, the parts of an
+  object that an icon and a text take, the lowest object, and the even values. A product
+  does not see these, because a small change to one of them can break a size.
 
 **No value comes from this file yet.** `tokens:css`, the package and Figma do not
 read it. To see every setting, and where each value breaks, run:
@@ -79,12 +81,8 @@ read it. To see every setting, and where each value breaks, run:
 npm run -s version:report > density.md
 ```
 
-The parts are not the ones the components have today. At today's anchor and
-difference the heights stay the same, but icons from medium up and the text of a
-button from small up become larger. The report shows by how much.
-
 `tokens:check` validates the record: the anchor role exists, the anchors are even
-and include the value that role has today, regular has the ratio 1, and the ratios
+and include the value that role has today, regular moves by 0 steps, and the densities
 rise from compact to spacious. `npm test` checks that every combination of the
 settings keeps every contract and stays readable, so a new or changed contract that
 does not fit fails there.

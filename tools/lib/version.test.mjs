@@ -10,8 +10,8 @@ import { loadRegistry } from "./registry.mjs";
 import { loadCanonical } from "./tokens.mjs";
 import {
   BOX_BESIDE_TEXT, DENSITIES, DENSITY_FILE, HALO_FIELDS, KINDS, LADDERS, READING, SIZES, SUMS,
-  allSettings, checkTable, ladder, lineHeight, loadDensity, readBase, readContracts, readReference,
-  resolveSetting, steps, todayTable, validateDensity,
+  allSettings, buildLadder, checkTable, levelRow, lineHeight, loadDensity, readBase, readContracts, readReference,
+  resolveSetting, steps, stepsOf, todayTable, validateDensity,
 } from "./version.mjs";
 import { renderVersionReport } from "../version-report.mjs";
 
@@ -26,6 +26,7 @@ const contracts = readContracts(loadRegistry(root), base);
 const settings = allSettings(density);
 const minObject = density.system.min_object;
 
+const ladderAt = (anchor, difference) => buildLadder(base, { anchor, difference, system: density.system });
 const at = (anchor, difference, system) => resolveSetting(base, density, contracts, { anchor, difference, system });
 const blocked = (result) => result.findings.filter(({ kind }) => KINDS.get(kind).blocks)
   .map(({ kind, contract, size, text }) => `${kind}: ${contract} ${size}: ${text}`);
@@ -43,13 +44,11 @@ test("every setting a product may choose works in every density", () => {
 });
 
 test("a value outside the record breaks a setting, so the check can fail", () => {
-  const densities = (name, ratio) => ({ densities: new Map([...density.system.densities, [name, ratio]]) });
   for (const [kind, name, results] of [
-    ["close", "compact", at(30, 0.16)],
-    ["close", "compact", at(32, 0.13)],
-    ["held", "compact", at(32, 0.22)],
-    ["held", "compact", at(32, 0.2, densities("compact", 0.75))],
-    ["still", "spacious", at(32, 0.16, densities("spacious", 1.05))],
+    ["close", "compact", at(28, 0.16)],
+    ["close", "regular", at(32, 0.1)],
+    ["close", "compact", at(32, 0.22)],
+    ["anchor", "regular", at(24, 0.16)],
     ["mark", "regular", at(40, 0.2, { element: 0.45 })],
     ["part", "compact", at(32, 0.2, { min_object: 16 })],
   ]) {
@@ -61,15 +60,29 @@ test("a value outside the record breaks a setting, so the check can fail", () =>
 
 // -- the tables -----------------------------------------------------------------
 
-test("the object ladders follow the anchor, the difference and the ratio", () => {
-  const objects = (...setting) => Object.fromEntries([...at(...setting)].map(([name, { objects: own }]) => [name, own.join("/")]));
-  assert.deepEqual(objects(32, 0.16), { compact: "20/22/26/30/34", regular: "22/26/32/38/42", spacious: "28/34/40/46/52" });
-  assert.deepEqual(objects(40, 0.2), { compact: "20/26/32/38/44", regular: "24/32/40/48/56", spacious: "30/40/50/60/72" });
+test("the ladder has one step more on each side than a density has sizes", () => {
+  const objects = (...setting) => ladderAt(...setting).map(({ object }) => object).join("/");
+  assert.equal(objects(32, 0.16), "20/22/26/32/38/42/48");
+  assert.equal(objects(32, 0.2), "20/22/26/32/38/44/52");
+  assert.equal(objects(40, 0.2), "20/24/32/40/48/56/64");
 });
 
-test("at today's anchor and difference the heights are today's", () => {
-  const today = todayTable(base, contracts);
-  assert.deepEqual(at(40, 0.2).get("regular").objects, today.objects);
+test("a density moves every size by one step, so medium in compact is small in regular", () => {
+  for (const { anchor, difference } of settings) {
+    const ladder = ladderAt(anchor, difference);
+    const results = at(anchor, difference);
+    for (const [name, shift] of density.system.densities) {
+      const { objects, icons, sizes } = results.get(name);
+      const own = stepsOf(ladder, density.system, shift);
+      const where = `anchor ${anchor}, difference ${difference}, ${name}`;
+      assert.deepEqual(objects, own.map(({ object }) => object), where);
+      assert.deepEqual(icons, own.map(({ icon }) => icon), where);
+      assert.deepEqual(sizes.map(({ text }) => text), own.map(({ text }) => text), where);
+    }
+    const [compact, regular, spacious] = DENSITIES.map((name) => results.get(name).objects);
+    assert.deepEqual(compact.slice(1), regular.slice(0, -1));
+    assert.deepEqual(regular.slice(1), spacious.slice(0, -1));
+  }
 });
 
 test("a size takes an even step, never falls and holds its text", () => {
@@ -111,7 +124,7 @@ const moved = (changes, options = {}) => {
   for (const { roles } of table.sizes) {
     for (const [role, value] of Object.entries(changes)) roles.set(role, { ...roles.get(role), value });
   }
-  return checkTable(base, contracts, { table: { ...table, ...options.table }, minObject, ...options.check });
+  return checkTable(base, contracts, { table: { ...table, ...options.table }, ...options.check });
 };
 const found = (result, kind) => result.findings.filter((finding) => finding.kind === kind);
 
@@ -155,10 +168,11 @@ test("a problem in the reference object is found and fails", () => {
   };
   const today = todayTable(base, contracts);
   assert.deepEqual(kinds({ check: { anchor: 38 } }), ["anchor"]);
-  assert.deepEqual(kinds({ check: { regular: today } }), ["still"]);
-  assert.deepEqual(kinds({ check: { minObject: 36 } }), ["held"]);
   assert.deepEqual(kinds({ table: { objects: [24, 32, 40, 42, 56] } }), ["close"]);
   assert.deepEqual(kinds({ table: { icons: [16, 20, 36, 38, 42] } }), ["mark"]);
+  const lowest = today.sizes.map((size, i) => ({ ...size, step: i + 1 }));
+  const pinched = { objects: [28, 30, 40, 48, 56], sizes: lowest.map((size, i) => (i < 2 ? { ...size, text: 14 } : size)) };
+  assert.equal(moved({}, { table: pinched }).works, true, "the two lowest steps may come close");
   const sizes = today.sizes.map((size, i) => (i === 2 ? { ...size, text: 14 } : size));
   assert.deepEqual(kinds({ table: { sizes } }), ["part"]);
 });
@@ -193,7 +207,7 @@ test("the reference object uses the anchor role and the recommended ladders", ()
   assert.deepEqual(reference.map(({ element }) => element), LADDERS.get("Element"));
   const table = todayTable(base, contracts);
   for (const [name, roles] of LADDERS) {
-    assert.deepEqual(ladder(table, name), roles.map((role) => base.roles.find((entry) => entry.role === role).value));
+    assert.deepEqual(levelRow(table, name), roles.map((role) => base.roles.find((entry) => entry.role === role).value));
   }
 });
 
@@ -237,7 +251,7 @@ test("the record is valid, and each kind of mistake in it is named", () => {
   const anchor = (candidates, role = density.anchor.role) => ({ anchor: { role, candidates } });
   const difference = (candidates) => ({ difference: { candidates } });
   const system = (changes) => ({ system: { ...density.system, ...changes } });
-  const ratios = (changes) => system({ densities: new Map([...density.system.densities, ...Object.entries(changes)]) });
+  const shifts = (changes) => system({ densities: new Map([...density.system.densities, ...Object.entries(changes)]) });
   for (const [change, message] of [
     [anchor([38, 39, 40]), /39 must be a positive even whole number/],
     [anchor([40, 38]), /rising order/],
@@ -246,11 +260,11 @@ test("the record is valid, and each kind of mistake in it is named", () => {
     [anchor([40], "dimension/gap/g-1_000"), /existing dimension\/size role/],
     [difference([]), /difference\.candidates needs at least one value/],
     [difference([0.2, 0.16]), /differences must be in rising order/],
-    [difference([16, 20]), /difference 16 must be between 0 and 0\.5/],
+    [difference([16, 20]), /difference 16 must be above 0 and below a third/],
     [system({ densities: new Map([...density.system.densities].reverse()) }), /in that order/],
-    [ratios({ compact: 1.1 }), /must rise/],
-    [ratios({ compact: 0 }), /ratio above zero/],
-    [ratios({ regular: 1.05 }), /ratio of regular must be 1/],
+    [shifts({ compact: 0.8 }), /whole number of steps/],
+    [shifts({ compact: 1 }), /must rise by at least one step/],
+    [shifts({ compact: 0, regular: 1, spacious: 2 }), /regular must be 0 steps/],
     [system({ element: 64 }), /system\.element must be a part of the object/],
     [system({ text: undefined }), /system\.text must be a part of the object/],
     [system({ min_object: 21 }), /system\.min_object must be a positive even whole number/],
@@ -267,11 +281,13 @@ test("the record is valid, and each kind of mistake in it is named", () => {
 
 test("the report shows every setting in every density, and marks each recorded value", () => {
   const report = renderVersionReport({ base, density, contracts });
-  const rows = report.split("\n").filter((line) => /^\| \d+ \| \d+ % \| (compact|regular|spacious) \| \d+\/\d+/.test(line));
+  const rows = report.split("\n").filter((line) => /^\| \d+ \| \d+ % \| (compact|regular|spacious) \| \d+ \|/.test(line));
   assert.equal(rows.length, settings.length * DENSITIES.length);
   assert.ok(report.includes(`${settings.length} of ${settings.length} settings work in every density.`));
-  const { densities, element, text } = density.system;
-  for (const part of [...density.difference.candidates, densities.get("compact"), densities.get("spacious"), element, text]) {
+  assert.ok(report.includes("| compact | extra small | small | medium | large | extra large |  |  |"));
+  assert.ok(report.includes("| 32 | 16 % | 20/22/26/32/38/42/48 |"));
+  const { element, text } = density.system;
+  for (const part of [...density.difference.candidates, element, text]) {
     assert.ok(report.includes(`**${Number((part * 100).toFixed(1))} %**`), `${part} is not among the values the report tries`);
   }
   assert.ok(report.includes(`**${minObject} px**`));
@@ -280,10 +296,10 @@ test("the report shows every setting in every density, and marks each recorded v
 });
 
 test("the report says why a setting fails", () => {
-  const record = { ...density, anchor: { ...density.anchor, candidates: [30, 40] } };
+  const record = { ...density, anchor: { ...density.anchor, candidates: [28, 40] } };
   const report = renderVersionReport({ base, density: record, contracts });
   assert.ok(report.includes("2 of 4 settings work"));
-  assert.match(report, /Anchor 30, 16 %, compact: \*\*sizes too close\*\* — Button/);
+  assert.match(report, /Anchor 28, 16 %, compact: \*\*sizes too close\*\* — Button/);
 });
 
 test("the reading limits are the ones the problems are described with", () => {
