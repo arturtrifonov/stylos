@@ -1,6 +1,7 @@
 # AUTHORED SYSTEM DECISION — not a Figma export, never written by tools/import-tokens.mjs.
 # How component sizes follow an anchor and a density. Owner decisions 2026-12-23,
 # made on an interactive page with the real Button and checked against every contract.
+# The rows, and how a part fits inside an object, are owner decisions of 2026-12-24.
 #
 # There is one ladder of seven steps for all densities. A step is an object height with
 # its icon and its text. A size picks a step, and a density moves that choice.
@@ -41,12 +42,38 @@ system:
     compact: -1
     regular: 0
     spacious: 1
-  # Parts of an object's height: an element, such as an icon, and the text of a button.
-  element: 0.64
-  text: 0.5
+  # What a component may take from its step. Each row is a part of the height of the
+  # step's object, and a gap is named by that part in percent. A contract names a row
+  # instead of a value, so 15 rows replace the sizes, gaps and texts listed per size.
+  #
+  # Three rules say how parts fit inside each other:
+  #   1. A nested component takes the size name of the component around it.
+  #   2. The space around a nested part is calculated, (outer - inner) / 2. It has no row.
+  #   3. An icon has no size of its own. The main icon takes `element` in an object and
+  #      `primitive` in an element. A small service icon, such as clear or validation,
+  #      takes `primitive` in an object too.
+  rows:
+    size:
+      object: 1
+      element: 0.64
+      primitive: 0.45
+      dot: 0.25
+    text:
+      title: 0.64
+      label: 0.5
+      body: 0.45
+      small: 0.35
+    gap:
+      gap-8: 0.08
+      gap-15: 0.15
+      gap-20: 0.2
+      gap-25: 0.25
+      gap-33: 0.33
+      gap-42: 0.42
+      gap-50: 0.5
   # No object is lower than this, in pixels. The lowest step meets it.
   min_object: 20
-  # The smallest text that a component uses today.
+  # The smallest text that a component uses today, and the smallest `primitive`.
   min_text: 10
   # Sizes take even steps only: every one up to this value, then the steps that
   # dimension-scale has.

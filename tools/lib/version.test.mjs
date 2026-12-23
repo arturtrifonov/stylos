@@ -11,7 +11,7 @@ import { loadCanonical } from "./tokens.mjs";
 import {
   BOX_BESIDE_TEXT, DENSITIES, DENSITY_FILE, HALO_FIELDS, KINDS, LADDERS, READING, SIZES, SUMS,
   allSettings, buildLadder, checkTable, levelRow, lineHeight, loadDensity, readBase, readContracts, readReference,
-  resolveSetting, steps, stepsOf, todayTable, validateDensity,
+  resolveSetting, rowsOf, spaceAround, steps, stepsOf, todayTable, validateDensity,
 } from "./version.mjs";
 import { renderVersionReport } from "../version-report.mjs";
 
@@ -97,6 +97,37 @@ test("a size takes an even step, never falls and holds its text", () => {
         assert.ok(Math.min(...texts.values()) >= Math.min(density.system.min_text, base.fonts[0].value), where);
         assert.ok(lineHeight(base, "text", table.sizes[i].text) <= table.objects[i], where);
       });
+    }
+  }
+});
+
+test("the rows keep their order on every step, and agree with the ladder", () => {
+  for (const { anchor, difference } of settings) {
+    for (const step of ladderAt(anchor, difference)) {
+      const row = rowsOf(base, density.system, step);
+      const where = `anchor ${anchor}, difference ${difference}, step ${step.step}`;
+      assert.equal(row.size, 15, where);
+      assert.deepEqual([row.get("object"), row.get("element"), row.get("label")], [step.object, step.icon, step.text], where);
+      for (const group of Object.values(density.system.rows)) {
+        const byPart = [...group].sort(([, a], [, b]) => a - b).map(([name]) => row.get(name));
+        assert.deepEqual(byPart, [...byPart].sort((a, b) => a - b), where);
+      }
+      assert.ok(row.get("object") > row.get("element") && row.get("element") > row.get("primitive"), where);
+      for (const text of ["title", "label", "body", "small"]) {
+        assert.ok(lineHeight(base, "string", row.get(text)) <= row.get("object"), `${where}: ${text}`);
+      }
+    }
+  }
+});
+
+test("a nested part of the same size sits in the middle, on whole pixels", () => {
+  for (const { anchor, difference } of settings) {
+    for (const step of ladderAt(anchor, difference)) {
+      const row = rowsOf(base, density.system, step);
+      for (const [outer, inner] of [["object", "element"], ["object", "primitive"], ["element", "primitive"]]) {
+        const space = spaceAround(row.get(outer), row.get(inner));
+        assert.ok(Number.isInteger(space) && space > 0, `anchor ${anchor}, step ${step.step}: ${inner} in ${outer} leaves ${space}`);
+      }
     }
   }
 });
@@ -237,7 +268,8 @@ test("reading the record reports the keys it does not know, at every level", () 
     assert.deepEqual(write("\nsystem:", "\nsytem:"), ["sytem"]);
     assert.deepEqual(write("  difference:", "  diference:"), ["settings.diference"]);
     assert.deepEqual(write("    role:", "    rol:"), ["settings.anchor.rol"]);
-    assert.deepEqual(write("  element:", "  icon:"), ["system.icon"]);
+    assert.deepEqual(write("  min_object:", "  lowest:"), ["system.lowest"]);
+    assert.deepEqual(write("    gap:", "    gaps:"), ["system.rows.gaps"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -251,6 +283,8 @@ test("the record is valid, and each kind of mistake in it is named", () => {
   const anchor = (candidates, role = density.anchor.role) => ({ anchor: { role, candidates } });
   const difference = (candidates) => ({ difference: { candidates } });
   const system = (changes) => ({ system: { ...density.system, ...changes } });
+  const rows = (group, name, part) =>
+    system({ rows: { ...density.system.rows, [group]: new Map([...density.system.rows[group], [name, part]]) } });
   const shifts = (changes) => system({ densities: new Map([...density.system.densities, ...Object.entries(changes)]) });
   for (const [change, message] of [
     [anchor([38, 39, 40]), /39 must be a positive even whole number/],
@@ -265,8 +299,11 @@ test("the record is valid, and each kind of mistake in it is named", () => {
     [shifts({ compact: 0.8 }), /whole number of steps/],
     [shifts({ compact: 1 }), /must rise by at least one step/],
     [shifts({ compact: 0, regular: 1, spacious: 2 }), /regular must be 0 steps/],
-    [system({ element: 64 }), /system\.element must be a part of the object/],
-    [system({ text: undefined }), /system\.text must be a part of the object/],
+    [system({ element: 64 }), /rows\.size\.element must be a part of the object/],
+    [system({ text: undefined }), /rows\.text\.label must be a part of the object/],
+    [rows("size", "object", 0.9), /rows\.size\.object must be 1/],
+    [rows("text", "small", 35), /rows\.text\.small must be above 0 and not above 1/],
+    [rows("gap", "gap-15", 0.16), /rows\.gap\.gap-15 must be named by its part in percent, gap-16/],
     [system({ min_object: 21 }), /system\.min_object must be a positive even whole number/],
     [system({ even_steps_to: undefined }), /system\.even_steps_to must be a positive even whole number/],
     [{ source: {} }, /date of its decision/],
@@ -286,6 +323,7 @@ test("the report shows every setting in every density, and marks each recorded v
   assert.ok(report.includes(`${settings.length} of ${settings.length} settings work in every density.`));
   assert.ok(report.includes("| compact | extra small | small | medium | large | extra large |  |  |"));
   assert.ok(report.includes("| 32 | 16 % | 20/22/26/32/38/42/48 |"));
+  assert.ok(report.includes("| `primitive` | 45 % | 10 | 10 | 12 | 14 |"));
   const { element, text } = density.system;
   for (const part of [...density.difference.candidates, element, text]) {
     assert.ok(report.includes(`**${Number((part * 100).toFixed(1))} %**`), `${part} is not among the values the report tries`);

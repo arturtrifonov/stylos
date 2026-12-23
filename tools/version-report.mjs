@@ -16,7 +16,7 @@ import { loadRegistry } from "./lib/registry.mjs";
 import { loadCanonical } from "./lib/tokens.mjs";
 import {
   DENSITY_FILE, KINDS, REFERENCE, SIZES,
-  allSettings, buildLadder, loadDensity, readBase, readContracts, resolveSetting, validateDensity,
+  allSettings, buildLadder, loadDensity, readBase, readContracts, resolveSetting, rowsOf, validateDensity,
 } from "./lib/version.mjs";
 
 /** Values to try around the recorded ones. The report marks the recorded ones. */
@@ -74,6 +74,16 @@ export function renderVersionReport({ base, density, contracts }) {
     "Object, icon and text of every step, from the lowest up:", "",
     ...table(["Anchor", "Difference", "Object", "Icon", "Text"], ladders.map(({ setting, ladder }) =>
       [setting.anchor, percent(setting.difference), row(ladder, "object"), row(ladder, "icon"), row(ladder, "text")])));
+
+  // -- the rows ------------------------------------------------------------------
+  const { rows } = density.system;
+  const [{ setting: first, ladder: own }] = ladders;
+  const values = own.map((step) => rowsOf(base, density.system, step));
+  lines.push("## The rows", "",
+    `What a component may take from its step, at anchor ${first.anchor} and ${percent(first.difference)}. ` +
+      "The space around a nested part is not a row: it is half of what the part leaves free.", "",
+    ...table(["Row", "Part of the object", ...own.map(({ step }) => `Step ${step}`)], Object.values(rows).flatMap((group) =>
+      [...group].map(([name, part]) => [`\`${name}\``, percent(part), ...values.map((step) => step.get(name))]))));
 
   // -- every setting -------------------------------------------------------------
   const works = recorded.filter(({ results }) => [...results.values()].every((result) => result.works));

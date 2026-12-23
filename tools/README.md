@@ -190,9 +190,10 @@ rather than claiming that these properties were imported from Figma.
 ## `version-report.mjs` — every density setting
 
 Shows the ladder that each setting in `tokens/_density.yaml` gives, which steps each
-density takes, and whether every contract still holds there. It also changes one value
-at a time and shows where it breaks, which is why some values are settings and the
-others are held by Stylos. It writes no file, and no build reads its result.
+density takes, the 15 rows on each step, and whether every contract still holds there.
+It also changes one value at a time and shows where it breaks, which is why some values
+are settings and the others are held by Stylos. It writes no file, and no build reads
+its result.
 
 ```bash
 npm run -s version:report > density.md

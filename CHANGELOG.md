@@ -9,8 +9,12 @@ All notable changes to the Stylos Design System project (foundations, components
   than regular, and spacious one step higher. The gaps of a page follow the density
   too. A product may choose the height of a
   medium object, from 32 to 48, and a difference of 16 % or 20 % between steps. Stylos
-  holds the rest: the parts an icon and a text take, and the lowest object. Nothing is
-  built from the record yet: no token, component or Figma value changes.
+  holds the rest, such as the lowest object. Nothing is built from the record yet: no
+  token, component or Figma value changes.
+- **The record names 15 rows that a component may take from its step**: four sizes, four
+  texts and seven gaps, each a part of the height of the object. It also says how a part
+  fits inside an object: the nested component has the same size name, and the space around
+  it is calculated. Contracts do not use the rows yet.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.

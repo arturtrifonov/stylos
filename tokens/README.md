@@ -59,8 +59,8 @@ shows the generated roles with the rest.
 
 ## Authored density
 
-`_density.yaml` holds the owner's decisions of 2026-12-23 on how component sizes
-follow a density. Density is a setting of the base, not of a component.
+`_density.yaml` holds the owner's decisions of 2026-12-23 and 2026-12-24 on how
+component sizes follow a density. Density is a setting of the base, not of a component.
 
 All densities share **one ladder of seven steps**. A step is an object height with its
 icon and its text. A size picks a step, and a density moves that choice by one: medium
@@ -72,9 +72,24 @@ parts:
   medium object in regular density. The **difference** is the difference in height
   between neighbouring steps, as a part of the medium object. Which densities a product
   turns on is its choice too, but it needs no list here.
-- **`system`** is what Stylos holds: how many steps each density moves, the parts of an
-  object that an icon and a text take, the lowest object, and the even values. A product
-  does not see these, because a small change to one of them can break a size.
+- **`system`** is what Stylos holds: how many steps each density moves, the rows, the
+  lowest object, and the even values. A product does not see these, because a small
+  change to one of them can break a size.
+
+A **row** is what a component may take from its step: four sizes, four texts and seven
+gaps. Each one is a part of the height of the step's object. A gap is named by that part
+in percent, so `gap-50` is half of the object. The 15 rows are to replace the sizes, gaps
+and texts that contracts list for each size today.
+
+Three rules say how parts fit inside each other:
+
+1. A nested component takes the size name of the component around it: a medium Badge goes
+   into a medium Tab Item.
+2. The space around a nested part is calculated, `(outer - inner) / 2`. It has no row,
+   because a row is rounded on its own and the part would sit off the middle.
+3. An icon has no size of its own. The main icon takes `element` in an object and
+   `primitive` in an element, such as Tag. A small service icon, such as clear or
+   validation, takes `primitive` in an object too.
 
 **No value comes from this file yet.** `tokens:css`, the package and Figma do not
 read it. To see every setting, and where each value breaks, run:
@@ -84,10 +99,11 @@ npm run -s version:report > density.md
 ```
 
 `tokens:check` validates the record: the anchor role exists, the anchors are even
-and include the value that role has today, regular moves by 0 steps, and the densities
-rise from compact to spacious. `npm test` checks that every combination of the
-settings keeps every contract and stays readable, so a new or changed contract that
-does not fit fails there.
+and include the value that role has today, regular moves by 0 steps, the densities rise
+from compact to spacious, and every row is a part of the object. `npm test` checks that
+every combination of the settings keeps every contract and stays readable, so a new or
+changed contract that does not fit fails there. It also checks that the rows keep their
+order on every step, and that a nested part sits in the middle on whole pixels.
 
 ## The nine canonical collections
 

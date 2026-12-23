@@ -112,7 +112,8 @@ export const SUMS = [
 // ---------------------------------------------------------------------------
 // The authored record
 
-const SYSTEM_KEYS = ["densities", "element", "text", "min_object", "min_text", "even_steps_to"];
+const SYSTEM_KEYS = ["densities", "rows", "min_object", "min_text", "even_steps_to"];
+const ROW_GROUPS = ["size", "text", "gap"];
 
 export function loadDensity(root) {
   const file = path.join(root, DENSITY_FILE);
@@ -121,6 +122,8 @@ export function loadDensity(root) {
   const map = (value) => (value instanceof Map ? value : new Map());
   const settings = map(document.get("settings"));
   const [anchor, difference, system] = [map(settings.get("anchor")), map(settings.get("difference")), map(document.get("system"))];
+  const written = map(system.get("rows"));
+  const rows = Object.fromEntries(ROW_GROUPS.map((group) => [group, map(written.get(group))]));
   // A misspelled key would otherwise be dropped without a word.
   const extra = (node, known, at = "") =>
     [...node.keys()].filter((key) => !known.includes(key)).map((key) => `${at}${key}`);
@@ -131,6 +134,7 @@ export function loadDensity(root) {
       ...extra(anchor, ["role", "candidates"], "settings.anchor."),
       ...extra(difference, ["candidates"], "settings.difference."),
       ...extra(system, SYSTEM_KEYS, "system."),
+      ...extra(written, ROW_GROUPS, "system.rows."),
     ],
     source: Object.fromEntries(map(document.get("source"))),
     anchor: { role: anchor.get("role"), candidates: anchor.get("candidates") ?? [] },
@@ -138,6 +142,10 @@ export function loadDensity(root) {
     system: {
       ...Object.fromEntries(SYSTEM_KEYS.map((key) => [key, system.get(key)])),
       densities: map(system.get("densities")),
+      rows,
+      // The ladder is built from these two, so they are not written a second time.
+      element: rows.size.get("element"),
+      text: rows.text.get("label"),
     },
   };
 }
@@ -207,7 +215,7 @@ export function validateDensity(density, collections) {
     if (!rising(differences)) fail("differences must be in rising order, without repeats.");
   }
 
-  const { densities, element, text, ...pixels } = density.system;
+  const { densities, rows, element, text, ...pixels } = density.system;
   const names = [...densities.keys()];
   if (names.join() !== DENSITIES.join()) {
     fail(`system.densities must be ${DENSITIES.join(", ")}, in that order, not ${names.join(", ") || "empty"}.`);
@@ -216,8 +224,17 @@ export function validateDensity(density, collections) {
   if (!shifts.every(Number.isInteger)) fail("every density needs a whole number of steps from regular.");
   else if (!rising(shifts)) fail("the densities must rise by at least one step each.");
   if (densities.get("regular") !== 0) fail("regular must be 0 steps from itself.");
-  for (const [key, value] of Object.entries({ element, text })) {
-    if (!(value > 0 && value < 1)) fail(`system.${key} must be a part of the object, between 0 and 1.`);
+  for (const [key, value] of Object.entries({ "size.element": element, "text.label": text })) {
+    if (!(value > 0 && value < 1)) fail(`system.rows.${key} must be a part of the object, between 0 and 1.`);
+  }
+  if (rows.size.get("object") !== 1) fail("system.rows.size.object must be 1, because every other row is a part of it.");
+  for (const group of ROW_GROUPS) {
+    for (const [name, part] of rows[group]) {
+      if (!(part > 0 && part <= 1)) fail(`system.rows.${group}.${name} must be above 0 and not above 1.`);
+      if (group === "gap" && name !== `gap-${round(part * 100)}`) {
+        fail(`system.rows.gap.${name} must be named by its part in percent, gap-${round(part * 100)}.`);
+      }
+    }
   }
   for (const [key, value] of Object.entries(pixels)) {
     if (!Number.isInteger(value) || value <= 0 || value % 2) fail(`system.${key} must be a positive even whole number.`);
@@ -351,6 +368,26 @@ export function buildLadder(base, { anchor, difference, system }) {
     step: n + 1, target: targets[n], object, icon: nearest(round(object * system.element), even), text: texts[n],
   }));
 }
+
+/**
+ * Every row at one step of the ladder. A size takes the nearest even step, a text the
+ * nearest size that `font` has, and a gap the nearest whole pixel. A primitive holds
+ * text, so it is never smaller than the smallest text.
+ */
+export function rowsOf(base, system, { object }) {
+  const even = steps(base, system).filter((value) => value > 0 && value % 2 === 0);
+  const fonts = base.fonts.map(({ value }) => value);
+  const take = {
+    size: (name, exact) => Math.max(name === "primitive" ? system.min_text : 0, nearest(exact, even)),
+    text: (_, exact) => Math.max(system.min_text, nearest(exact, fonts)),
+    gap: (_, exact) => Math.round(exact),
+  };
+  return new Map(ROW_GROUPS.flatMap((group) =>
+    [...system.rows[group]].map(([name, part]) => [name, take[group](name, round(object * part))])));
+}
+
+/** The space on each side of a part that sits in the middle of a larger one. */
+export const spaceAround = (outer, inner) => (outer - inner) / 2;
 
 /** The steps that a density gives to the five sizes. */
 export const stepsOf = (ladder, system, shift) =>
