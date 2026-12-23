@@ -53,4 +53,4 @@ Everything after the starting set. A milestone is a decision about distribution,
 - The proof stage this plan carried until 2026-12-15: a test screen built by an agent from published artifacts. Cancelled by the owner — Stylos is already built on in real products.
 - A native icon set, mobile support, framework adapters beyond Svelte, writing to Figma from the repository, a licence and a public distribution channel.
 
-Colors, the colour editor, is planned in [its own repository](https://github.com/arturtrifonov/colors).
+Colors, the colour editor, is planned in [its own repository](https://github.com/arturtrifonov/colors). The owner decided on 2026-12-24 that it becomes a section of one Stylos service ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1).
