@@ -12,7 +12,7 @@ import { fakeFigma } from "./stand-in.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const entries = loadRegistry(root);
 const SQUARE = "M0 0H960V-960H0Z";
-const ICONS = { add: SQUARE, check: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
+const ICONS = { add: SQUARE, check: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE, close: SQUARE, arrow_drop_down: SQUARE };
 const library = renderLibrary(root, entries, undefined, ICONS);
 
 const pageOf = (figma, name) => figma.root.children.find((page) => page.name === name);
@@ -51,7 +51,7 @@ test("an empty file gets every variable, shadow and variant of the library", asy
   assert.deepEqual(effects.map(({ offset, radius, spread }) => [offset.y, radius, spread]), layers.map(({ y, blur, spread }) => [y, blur, spread]).reverse());
   assert.equal(effects[0].boundVariables.color.id, variables.find(({ name }) => name === "shadow/primary").id);
   assert.deepEqual(report.sets.map(({ name, variants }) => [name, variants]), [["Button Base", 100], ["Button Outline", 100], ["Button Ghost", 100],
-    ["Dropdown Item Default", 40], ["Dropdown", 5], ["Label", 25], ["Input Text", 140]]);
+    ["Button Inner", 4], ["Dropdown Item Default", 40], ["Dropdown", 5], ["Label", 25], ["Input Text", 140], ["Select", 140]]);
   assert.deepEqual(report.unknown, []);
   assert.equal(setOf(figma, "Button Base").descriptionMarkdown, library.sets[0].description);
   // Otherwise Figma does not show the parts of a hidden icon, and a second run breaks.
@@ -131,6 +131,63 @@ test("a field is a column with its label, and binds what the library says", asyn
   assert.deepEqual(empty.children.map((node) => node.name), ["leading icon", "placeholder", "suffix text", "trailing icon"]);
   assert.equal(empty.children[1].visible, true, "the place stays without a placeholder");
   assert.deepEqual(linked(empty.children[1].children[0]), { visible: "has placeholder", characters: "placeholder text" });
+});
+
+test("a button inside a component has no size of its own, and what stands around it follows its size", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const set = setOf(figma, "Button Inner");
+  const [rest, hover, active, off] = set.children;
+  assert.deepEqual(set.children.map((variant) => variant.children.map(({ name }) => name)),
+    [["icon", "focus"], ["halo", "icon", "focus"], ["halo", "icon", "focus"], ["icon"]], "no halo at rest, and no ring where the keys do not come");
+  assert.ok([rest, hover, active, off].every(({ explicitVariableModes }) => !Object.keys(explicitVariableModes).length), "it takes the size of what it stands in");
+  const bound = await boundTo(figma, hover);
+  assert.deepEqual([bound.width, bound.height], ["component:button inner/height", "component:button inner/height"]);
+  const [halo, icon, ring] = hover.children;
+  const place = (node) => [node.x / hover.width, node.y / hover.height, node.width / hover.width, node.height / hover.height].map((part) => Number(part.toFixed(3)));
+  assert.deepEqual([place(halo), place(ring)], [[-0.2, -0.2, 1.4, 1.4], [-0.05, -0.05, 1.1, 1.1]]);
+  for (const node of [halo, ring]) assert.deepEqual([node.layoutPositioning, node.constraints], ["ABSOLUTE", { horizontal: "SCALE", vertical: "SCALE" }]);
+  assert.deepEqual([(await boundTo(figma, halo)).fills, (await boundTo(figma, active.children[0])).fills],
+    ["color:surface/subtle/base/hover", "color:surface/subtle/base/active"]);
+  assert.ok(icon, "the icon stands over the halo");
+
+  halo.x = 0;
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual([made, changes], [[], ["Button Inner: state=hover: halo: place"]]);
+  assert.deepEqual(place(halo), [-0.2, -0.2, 1.4, 1.4]);
+});
+
+test("a select has the button that empties it, and an arrow while a person can open it", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const set = setOf(figma, "Select");
+  const box = (state, validation, filled) => set.children
+    .find(({ name }) => name === `size=large, state=${state}, validation=${validation}, is filled=${filled}`).children[1];
+  const names = (node) => node.children.map(({ name }) => name);
+  assert.deepEqual(names(box("default", "error", "true")), ["leading icon", "value", "suffix text", "clear", "validation", "arrow"]);
+  assert.deepEqual(names(box("default", "off", "false")), ["leading icon", "placeholder", "suffix text", "arrow"], "an empty one has nothing to clear");
+  for (const state of ["read only", "disabled"]) assert.deepEqual(names(box(state, "off", "true")), ["leading icon", "value", "suffix text"]);
+
+  const clear = box("hover", "off", "true").children[3];
+  assert.equal(clear.componentPropertyReferences.visible.split("#")[0], "has clear button");
+  const [button] = clear.children;
+  const main = await button.getMainComponentAsync();
+  assert.deepEqual([main.parent.name, main.name], ["Button Inner", "state=default"]);
+  assert.equal(button.isExposedInstance, false, "a designer has nothing to change in it");
+  const own = await boundTo(figma, button);
+  assert.deepEqual([own.width, own.height], ["component:input/icon secondary", "component:input/icon secondary"], "it is as large as the mark");
+  const icon = () => Object.entries(button.componentProperties).find(([key]) => key.startsWith("icon#"))[1].value;
+  const iconNamed = (name) => pageOf(figma, "Icon").children.find((one) => one.name === name).id;
+  assert.equal(icon(), iconNamed("close"));
+
+  const arrow = box("hover", "off", "true").children.at(-1).children[0].children[0];
+  assert.deepEqual([(await arrow.getMainComponentAsync()).name, arrow.componentPropertyReferences], ["arrow_drop_down", undefined], "nobody chooses another arrow");
+
+  const [key] = Object.keys(button.componentProperties).filter((name) => name.startsWith("icon#"));
+  button.setProperties({ [key]: iconNamed("error") });
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual([made, changes], [[], ["Select: size=large, state=hover, validation=off, is filled=true: Button Inner: icon"]]);
+  assert.equal(icon(), iconNamed("close"));
 });
 
 test("the line under a label is always there for a result of a check, and a disabled label has no star", async () => {
@@ -270,7 +327,7 @@ test("another setting changes the numbers and the colours of the chosen tones, a
   const figma = fakeFigma();
   await applyLibrary(figma, library);
   const ids = async () => [...(await figma.variables.getLocalVariablesAsync()).filter(({ name }) => !name.startsWith("px ")).map(({ id }) => id),
-    ...["Button", "Dropdown Item Default", "Dropdown", "Label", "Input Text"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
+    ...["Button", "Button Inner", "Dropdown Item Default", "Dropdown", "Label", "Input Text", "Select"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
   const before = await ids();
   const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, difference: 0.16, primary: "teal", danger: "rose" }), ICONS);
   const { changes, unknown } = await applyLibrary(figma, other);
@@ -347,14 +404,14 @@ test("the report names a new thing once, and says what a value was and becomes",
   assert.deepEqual(changes, []);
   assert.deepEqual(made.filter((what) => /^(collection size|component|page)/.test(what)), [
     `collection size, ${Object.keys(library.collections.size.variables).length} variables`, "page Button", "component Button Base, 100 variants",
-    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Dropdown Item Default",
+    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Button Inner", "component Button Inner, 4 variants", "page Dropdown Item Default",
     "component Dropdown Item Default, 40 variants", "page Dropdown", "component Dropdown, 5 variants", "page Label", "component Label, 25 variants",
-    "page Input Text", "component Input Text, 140 variants",
+    "page Input Text", "component Input Text, 140 variants", "page Select", "component Select, 140 variants",
   ]);
   const steps = [];
   const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, primary: "teal" }), ICONS);
   const plan = await applyLibrary(figma, other, { write: false, step: async (one) => { steps.push(one); } });
   assert.ok(plan.changes.includes("density:object/height/medium in regular: px 40 → px 34"), plan.changes.join("\n"));
   assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));
-  assert.deepEqual([steps.length, steps[0], steps.pop()], [510, { name: "Button Base", done: 1, of: 510 }, { name: "Input Text", done: 510, of: 510 }]);
+  assert.deepEqual([steps.length, steps[0], steps.pop()], [654, { name: "Button Base", done: 1, of: 654 }, { name: "Select", done: 654, of: 654 }]);
 });

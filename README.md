@@ -44,7 +44,7 @@ Each directory has a `README.md` explaining what belongs in it.
 
 Figma holds the *values* — variables and styles — and `tokens/` imports them. It does **not** hold component contracts: those are authored here, and Figma is one implementation of them, checked against them ([`ARCHITECTURE.md`](ARCHITECTURE.md) §1).
 
-The repository **does not write to the library that people draw**. The library that Stylos makes from the contracts, with Button, Label, Input Text, Dropdown and Dropdown Item Default so far, is the opposite: only the generator writes it, and nobody edits it by hand ([`ARCHITECTURE.md`](ARCHITECTURE.md) §1).
+The repository **does not write to the library that people draw**. The library that Stylos makes from the contracts, with Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far, is the opposite: only the generator writes it, and nobody edits it by hand ([`ARCHITECTURE.md`](ARCHITECTURE.md) §1).
 
 Variables move one way. An export is made by hand and read once:
 

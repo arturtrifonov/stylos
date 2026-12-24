@@ -16,7 +16,7 @@ import { loadRegistry, slugPath } from "./lib/registry.mjs";
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (file) => readFileSync(path.join(root, file), "utf8");
 const entries = loadRegistry(root);
-const [button, label, field, option, list] = ["Button", "Label", "Input Text", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
+const [button, small, label, field, select, option, list] = ["Button", "Button Inner", "Label", "Input Text", "Select", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
 const [variants, tones, sizes] = ["variant", "tone", "size"].map((name) => valuesOf(button, name));
 
 // While the package has its own components, the made ones are held against them. The
@@ -60,6 +60,27 @@ test("every colour of Button is the one that the package has today", () => {
   assert.equal(compared, 60);
 });
 
+test("every colour of the button inside a component is the one that the package has today", () => {
+  const [today, made] = [declarations(read("packages/ui/src/components/button-inner/button-inner.css")), declarations(renderCss(small, entries))];
+  const own = ".stylos-button-inner";
+  const all = (sheet, selectors) => Object.assign({}, ...selectors.map((selector) => { assert.ok(sheet.has(own + selector), selector); return sheet.get(own + selector); }));
+  // A pressed button is under the pointer too.
+  const cases = {
+    default: [[""], [""]],
+    hover: [["", ':is(:hover, [data-state="hover"]):not(:disabled)'], ["", ":enabled:hover"]],
+    active: [["", ':is(:hover, [data-state="hover"]):not(:disabled)', ':is(:active, [data-state="active"]):not(:disabled)'], ["", ":enabled:hover", ":enabled:active"]],
+    disabled: [["", ':is(:disabled, [data-state="disabled"])'], ["", ":disabled"]],
+  };
+  for (const [state, [before, after]] of Object.entries(cases)) {
+    const [was, now] = [all(today, before), all(made, after)];
+    assert.equal(now["--_stylos-button-inner-fill-color"], was["--_stylos-button-inner-surface"], `fill of ${state}`);
+    // In the package whoever holds the button may give it another colour, but not while it is switched off.
+    const color = now.color === "var(--_stylos-button-inner-text-color)" ? now["--_stylos-button-inner-text-color"]
+      : now.color.replace("var(--_stylos-button-inner-text-color)", now["--_stylos-button-inner-text-color"]);
+    assert.equal(color, was["--_stylos-button-inner-foreground"], `icon of ${state}`);
+  }
+});
+
 test("the styles use the rows of a size, and no variable without a source", () => {
   const source = "packages/ui/src";
   for (const [entry, rows, today] of [
@@ -69,6 +90,10 @@ test("the styles use the rows of a size, and no variable without a source", () =
     [field, ["gap-icon-and-text", "gap-label-and-field", "object-height", "object-icon", "object-icon-secondary", "object-padding-1000",
       "object-text-1000", "object-text-800", "space-100"],
       ["behaviors/field.css", "behaviors/compact-field.css", "components/input-text/input-text.css"]],
+    [small, ["object-height"], ["components/button-inner/button-inner.css"]],
+    [select, ["gap-icon-and-text", "gap-label-and-field", "object-height", "object-icon", "object-icon-secondary", "object-padding-1000",
+      "object-text-1000", "object-text-800", "space-100"],
+      ["behaviors/field.css", "behaviors/compact-field.css", "components/select/select.css"]],
     [option, ["gap-icon-and-text", "gap-text-lines", "object-icon", "object-padding-700", "object-text-1000", "object-text-800"],
       ["behaviors/dropdown-item.css", "components/dropdown-item-default/dropdown-item-default.css"]],
     // The height of an option decides how high a list grows.
@@ -85,14 +110,14 @@ test("the styles use the rows of a size, and no variable without a source", () =
     assert.deepEqual(tokens.filter(isRow).sort(), rows.map((name) => `--stylos-${name}`), entry.id);
     const sheets = today.map((file) => read(`${source}/${file}`)).join("");
     for (const name of tokens.filter((token) => !isRow(token))) {
-      assert.ok(sheets.includes(`var(${name})`), `${name} is not a variable that ${entry.id} uses today`);
+      assert.ok([")", ","].some((end) => sheets.includes(`var(${name}${end}`)), `${name} is not a variable that ${entry.id} uses today`);
     }
     assert.doesNotMatch(css, /undefined|null|NaN/);
   }
 });
 
 test("a made sheet names the styles of the package that it needs", () => {
-  const shared = { Button: ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"] };
+  const shared = { Button: ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"], Select: ["surface"] };
   const made = entries.filter(({ look }) => look);
   for (const entry of made) {
     const css = renderCss(entry, entries);
@@ -186,7 +211,7 @@ test("the made components are written the same as the ones in the package", asyn
     return { made, count: () => compared, same(props) { assert.equal(plain(made, props), plain(today, props)); compared++; } };
   };
   try {
-    assert.deepEqual(buildComponents(root, path.join(out, "made")), ["Button", "Dropdown", "Dropdown Item Default", "Input Text", "Label"]);
+    assert.deepEqual(buildComponents(root, path.join(out, "made")), ["Button", "Button Inner", "Dropdown", "Dropdown Item Default", "Input Text", "Label", "Select"]);
     const icon = createRawSnippet(() => ({ render: () => "<svg></svg>" }));
 
     const buttons = await pair("Button", () => ({}));
@@ -213,7 +238,7 @@ test("the made components are written the same as the ones in the package", asyn
 
     // The drawing of a mark has its own tests, and nothing is measured on a server.
     await load("<script>let { name } = $props();</script><i data-name={name}></i>", "icon");
-    writeFileSync(path.join(out, "measure.mjs"), "export const inputTextBehavior = () => {};\n");
+    writeFileSync(path.join(out, "measure.mjs"), "export const inputTextBehavior = () => {};\nexport const singleSelectBehavior = () => {};\n");
     const fields = await pair("Input Text", (side) => ({ Label: `${side}-label`, Icon: "icon", "input-text": "measure" }));
     fields.same({});
     let at = 0;
@@ -262,6 +287,34 @@ test("the made components are written the same as the ones in the package", asyn
     }
     assert.equal(lists.count(), 321);
 
+    const inners = await pair("Button Inner", () => ({}));
+    inners.same({});
+    for (const state of ["default", "disabled"]) for (const accessibleName of ["", "Clear <the> field"]) for (const descriptionIds of ["", "hint"]) for (const id of [undefined, "clear"]) {
+      for (const inside of [undefined, icon]) inners.same({ state, accessibleName, descriptionIds, id, icon: inside });
+    }
+    assert.equal(inners.count(), 33);
+
+    const selects = await pair("Select", (side) => ({
+      Label: `${side}-label`, Icon: "icon", ButtonInner: `${side}-button-inner`, Dropdown: `${side}-dropdown`, "input-text": "measure", "single-select": "measure",
+    }));
+    selects.same({});
+    at = 0;
+    for (const state of ["default", "read only", "disabled"]) for (const validation of checks) for (const value of ["", "one"]) {
+      for (const hasLeadingIcon of yes) for (const hasClearButton of yes) for (const hasSuffixText of yes) for (const hasLabel of yes) {
+        at++;
+        selects.same({
+          size: sizes[at % 5], state, validation, value, hasLeadingIcon, hasClearButton, hasSuffixText, hasLabel, leadingIcon: icon,
+          hasPlaceholder: at % 3 > 0, hasAdditionalText: at % 5 > 2, isRequired: at % 4 === 1, suffixText: at % 7 ? "mm" : "", inputText: at % 2 ? "First <one>" : "",
+          id: at % 3 ? `select-${at}` : undefined, descriptionIds: at % 6 ? undefined : "hint", accessibleName: at % 9 ? "Contract" : undefined,
+          clearAccessibleName: at % 4 ? undefined : "Empty it", labelIds: at % 8 ? undefined : "head", name: "n", form: "f", maxHeight: at % 5 ? "" : "200px",
+          children: at % 2 ? inside : undefined,
+        });
+      }
+    }
+    assert.equal(selects.count(), 385);
+    const full = plain(selects.made, { value: "one", hasClearButton: true, validation: "warning" });
+    assert.match(full, /<i data-name="close">.*<i data-name="warning">.*<i data-name="arrow_drop_down">/s, "the button, the mark and the arrow, in this order");
+
     const both = await load(`<script>import List from "../List.svelte"; import Option from "../Option.svelte";</script>
       <List size="large">{#snippet contentSlot()}<Option size="small" />{/snippet}</List>`, "both", { List: "made-dropdown", Option: "made-dropdown-item-default" });
     assert.deepEqual(plain(both, {}).match(/data-size="[^"]*"/g), ['data-size="large"', 'data-size="large"'], "an option takes the size of its list");
@@ -291,6 +344,12 @@ test("a contract that does not say enough is refused, and nothing is written", (
   const stuck = structuredClone(field);
   delete stuck.api.find(({ name }) => name === "has suffix text").controls;
   assert.throws(() => renderComponent(stuck, vocabulary), /"text field" needs a boolean property that shows suffix text/);
+
+  const armed = structuredClone(select);
+  armed.look.parts = ["leading icon", "value", "suffix text", "arrow", "validation", "clear"];
+  assert.doesNotThrow(() => renderComponent(armed, vocabulary, entries), "the order after the value is free");
+  armed.look.parts = ["suffix text", "value", "clear", "validation", "arrow"];
+  assert.throws(() => renderComponent(armed, vocabulary, entries), /"select" takes one icon before the value/);
 
   const turned = structuredClone(option);
   turned.look.parts.reverse();

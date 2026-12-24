@@ -77,10 +77,10 @@ export const propOf = ({ name, default: value }) => `${camelName(name)}${value =
  *
  * `select(state, value)` gives the selector. Its states go from the weakest to the
  * strongest, because a focused field may be hovered too: a state that comes later takes
- * back what an earlier one changes. `removed` are the places that a recipe does not draw at
+ * back what an earlier one changes. Without `by` only the state changes a colour. `removed` are the places that a recipe does not draw at
  * all without a colour, so nothing has to paint them over.
  */
-export function colorRules(entry, { places, states, by, values, select, removed = [] }) {
+export function colorRules(entry, { places, states, by, values = [undefined], select, removed = [] }) {
   const { own } = ownNames(classOf(entry));
   const [rest, ...others] = states;
   const [usual, ...more] = values;

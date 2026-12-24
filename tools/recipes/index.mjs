@@ -2,9 +2,11 @@
 // kind of control and no certain component.
 
 import { button } from "./button.mjs";
+import { innerButton } from "./inner-button.mjs";
 import { label } from "./label.mjs";
 import { list } from "./list.mjs";
 import { option } from "./option.mjs";
+import { select } from "./select.mjs";
 import { textField } from "./text-field.mjs";
 
-export const RECIPES = { button, label, "text field": textField, option, list };
+export const RECIPES = { button, "inner button": innerButton, label, "text field": textField, select, option, list };

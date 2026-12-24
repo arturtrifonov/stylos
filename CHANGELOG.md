@@ -39,6 +39,13 @@ All notable changes to the Stylos Design System project (foundations, components
   It takes the new row `object/padding/300`. The focus ring of an option stands inside it,
   because a list with less space around its options would cut a ring outside. In Figma the
   options, the search, the way back and the buttons stand in slots of Dropdown.
+- **Select and Button Inner are made from their contracts too.** The block `look` can now
+  describe a select, with its clear button and its arrow, and a button that stands inside
+  another component. The markup, the colours and the states are the ones of the package, and
+  the sizes are the ones of the made Input Text. The mark of a check stands at the same
+  distance from the text as in Input Text, and the placeholder stands where the value
+  stands. In Figma the button has no size of its own, so an instance may have any size and
+  its halo and focus ring follow.
 - **The made components can have another height and other colours.**
   `npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose`
   writes the tokens, the sizes and the data for Figma of that setting. The files of the

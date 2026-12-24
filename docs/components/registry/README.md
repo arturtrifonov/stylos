@@ -300,7 +300,7 @@ What the system must be told to make the component (STD-08). A contract without 
 
 ```yaml
 look:
-  made_as: "button"                 # or "label", "text field", "option", "list"
+  made_as: "button"                 # or "inner button", "label", "text field", "select", "option", "list"
   height: "object/height"
   padding: "object/padding/1600"
   gap: "gap/icon and text"
@@ -332,13 +332,14 @@ look:
 | `icon_secondary`, `text_secondary` | the same, for the smaller icon and the smaller text of the component |
 | `radius` | a radius from `tokens/radius.yaml`, with the collection in the name |
 | `label`, `label_gap`, `label_padding` | the component that stands above the field, which has to be in `uses`; the space under it; and the space at its two sides |
+| `clear`, `list` | the button that empties a select, and the list that it opens. Both have to be in `uses` and to have a look of their own |
 | `option` | the component that stands in the list, which has to be in `uses` and to have a look of its own |
 | `visible_options` | how many options a list shows before it scrolls. A half says that the list goes on |
 | `padding_block`, `line_gap` | the space above and below the texts of an option, and the space between them |
 | `padding_end` | the space after the last option. `padding` is the space at the other three sides of the options, and between them |
 | `band_padding`, `band_gap`, `back_padding` | the space around the search and the buttons, the space between the buttons, and the space above and below the way back |
-| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls a part shows and hides it. A text field also names `value`, which is what a person types, and `validation`, which is the mark of a check. An option also names `is selected`, which is the mark of a chosen one |
-| `marks` | the icon for a value of a property: each result of a check in a field, and `"true"` for a chosen option. A value without an icon has no mark |
+| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls a part shows and hides it. A text field also names `value`, which is what a person types, and `validation`, which is the mark of a check. A select names both, and also `clear` and `arrow`. An option also names `is selected`, which is the mark of a chosen one |
+| `marks` | the icon for a value of a property: each result of a check in a field, and `"true"` for a chosen option. A value without an icon has no mark. A select also has the icons of `clear` and `arrow` here, and needs both |
 | `colors.layer` | the surface layer that the component sits on |
 | `colors.fill`, `border`, `text` and the others | a colour role for each place. `{tone}` and `{state}` take the current value. An absent `fill` or `border` of a button is not drawn |
 | `colors.fill_on` | the only states that draw the fill. Omit it when all of them do |
@@ -361,11 +362,11 @@ look:
       border: "border/danger"
 ```
 
-The places of a label are `text`, `marker`, which is the star of a required field, and `text_secondary`. The places of a text field are `fill`, `border`, `text`, `placeholder`, `text_secondary`, `mark` and `mark_fill`, which is the disc behind the mark. The places of an option are `fill`, `text` and `text_secondary`, and those of a list are `fill`, `border` and `divider`, which is the line between two bands.
+The places of a label are `text`, `marker`, which is the star of a required field, and `text_secondary`. The places of a text field are `fill`, `border`, `text`, `placeholder`, `text_secondary`, `mark` and `mark_fill`, which is the disc behind the mark, and a select has the same ones. The places of an inner button are `fill`, which is the round halo behind the icon, and `text`, which is the icon. The places of an option are `fill`, `text` and `text_secondary`, and those of a list are `fill`, `border` and `divider`, which is the line between two bands.
 
 **Names only, never values.** The same block has to serve every height, density and set of colours that a product may choose.
 
-**It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button and Input Text a test holds the heights, paddings and gaps of the two against each other. The text sizes differ, because the owner chose new ones on 2026-12-24: Label and Input Text take the rows `object/text/1000` and `object/text/800`, so a medium field has a text of 18 and not of 16.
+**It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button and Input Text a test holds the heights, paddings and gaps of the two against each other. The text sizes differ, because the owner chose new ones on 2026-12-24: Label, Input Text and Select take the rows `object/text/1000` and `object/text/800`, so a medium field has a text of 18 and not of 16.
 
 `npm run components:generate` makes the component from the block, in code and for Figma ([`tools/README.md`](../../../tools/README.md)).
 
