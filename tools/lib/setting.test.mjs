@@ -14,7 +14,7 @@ import { projectCoordinate } from "./color-changes/projection.mjs";
 import { hex2rgb, rgb2xyz } from "./color-changes/utils.mjs";
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
-import { loadRegistry } from "./registry.mjs";
+import { loadRegistry, slugPath } from "./registry.mjs";
 import { TODAY, TONES, applySetting, huesOf, toneDraft, toneHue } from "./setting.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
@@ -205,9 +205,11 @@ test("the two files of tokens have every variable that the made components use",
   const known = new Set([...`${today.css}${readSizes()}`.matchAll(/(--stylos-[\w-]+):/g)].map(([, name]) => name));
   for (const entry of entries.filter(({ look }) => look)) {
     const css = renderCss(entry, entries);
-    const used = [...css.matchAll(/var\((--stylos-[\w-]+)/g)].map(([, name]) => name);
+    const used = [...css.matchAll(/var\((--stylos-[\w-]+)(,?)/g)].map(([, name, comma]) => ({ name, other: Boolean(comma) }));
     assert.ok(used.length);
-    for (const name of used) assert.ok(known.has(name), `${entry.id}: nothing gives ${name}`);
+    // Whoever holds a component may set a variable with its name, and it does without.
+    const offered = ({ name, other }) => other && name.startsWith(`--stylos-${slugPath(entry.id)}-`);
+    for (const one of used) assert.ok(known.has(one.name) || offered(one), `${entry.id}: nothing gives ${one.name}`);
   }
 });
 

@@ -39,12 +39,21 @@ type MarkPart = Common & { type: "mark"; size: string; disc: string; icon: strin
 type TextPart = Common & {
   type: "text"; property?: string; text?: string; size: string; weight: string; color: string; upper?: boolean; width?: string; cut?: boolean;
 };
-type InnerPart = Common & { type: "component"; page: string; set: string; variant: string; axes: string[]; width?: string; texts?: Record<string, string> };
-type RingPart = Common & { type: "ring"; offset: number; radius: string; color: string; width: string };
-type Part = RowPart | SlotPart | IconPart | MarkPart | TextPart | InnerPart | RingPart;
+/** `texts` and `icons` fill the properties of the inner component, which are `closed` when a designer has no use for them. */
+type InnerPart = Common & {
+  type: "component"; page: string; set: string; variant: string; axes: string[]; width?: string; height?: string;
+  texts?: Record<string, string>; icons?: Record<string, string>; closed?: boolean;
+};
+/** How far a shape stands out of the component: by pixels in every size, or by a part of the size. */
+type Around = { offset: number; share?: undefined } | { share: number; offset?: undefined };
+type RingPart = Common & Around & { type: "ring"; radius: string; color: string; width: string };
+type HaloPart = Common & Around & { type: "halo"; radius: string; fill: string };
+type Part = RowPart | SlotPart | IconPart | MarkPart | TextPart | InnerPart | RingPart | HaloPart;
 type Property = { name: string; type: "BOOLEAN" | "TEXT" | "INSTANCE_SWAP"; value?: string | boolean };
 type LibrarySet = {
-  page: string; name: string; description: string; axes: When; start: Variant; across?: string[]; mode: { collection: string; axis: string };
+  page: string; name: string; description: string; axes: When; start: Variant; across?: string[];
+  /** Without a mode the component has the size of whatever it stands in. */
+  mode?: { collection: string; axis: string };
   properties: Property[]; colorsBy: string[]; colors: Record<string, Colors>; frame: Box; parts: Part[];
 };
 export type Library = {
@@ -255,7 +264,7 @@ export async function applyLibrary(
   // -- one node -------------------------------------------------------------------------
 
   const points = (alias: VariableAlias | undefined, name: string) => Boolean(alias) && alias?.id === variables[name]?.id;
-  const bind = (node: Frame | TextNode | RectangleNode, key: Bound, name: string) => {
+  const bind = (node: Frame | TextNode | RectangleNode | InstanceNode, key: Bound, name: string) => {
     if (!wanted[name]) throw new Error(`${node.name}: there is no variable ${name}`);
     const bound = node.boundVariables;
     // Figma keeps a border as four sides, and the size of a text as a list of runs.
@@ -498,10 +507,16 @@ export async function applyLibrary(
     if (!main && write) throw new Error(`${parent.name}: there is no ${part.set} with ${wants.map((pair) => pair.join("=")).join(", ")}`);
     return child(parent, part.name, at, () => there(main, part.set).createInstance(), async (inner) => {
       await swap(inner, main);
-      set(inner, "layoutSizingHorizontal", part.width === "fill" ? "FILL" : "HUG");
+      for (const [key, side, size] of [["layoutSizingHorizontal", "width", part.width], ["layoutSizingVertical", "height", part.height]] as const) {
+        const own = size !== undefined && size !== "fill";
+        // The height of an inner component is its own, unless this one gives it another.
+        if (own || side === "width") set(inner, key, own ? "FIXED" : size ? "FILL" : "HUG");
+        if (own) bind(inner, side, size);
+      }
       // What stands in a slot is open to a designer without that.
-      if (parent.type !== "SLOT") set(inner, "isExposedInstance", true);
-      for (const [name, value] of Object.entries(part.texts ?? {})) {
+      if (parent.type !== "SLOT") set(inner, "isExposedInstance", !part.closed);
+      const wanted = [...Object.entries(part.texts ?? {}), ...Object.entries(part.icons ?? {}).map(([name, icon]) => [name, iconNamed(icon)?.id ?? ""] as const)];
+      for (const [name, value] of wanted) {
         const key = Object.keys(inner.componentProperties).find((id) => id.split("#")[0] === name);
         const now = key && inner.componentProperties[key]?.value;
         keep(now === value, `${inner.name}: ${name}`, () => inner.setProperties({ [there(key, `property ${name} of ${part.set}`)]: value }));
@@ -509,23 +524,35 @@ export async function applyLibrary(
     });
   };
 
-  /** A ring around the whole component. It takes no place in the row. */
-  const drawRing = (parent: Frame, at: number, part: RingPart) => child(parent, part.name, at, () => {
+  /** Puts a shape around the whole component. It takes no place in the row, and follows the size. */
+  const around = (node: RectangleNode, parent: Frame, { offset, share }: Around) => {
+    const [x, y] = share === undefined ? [offset, offset] : [parent.width * share, parent.height * share];
+    const at = (now: number, right: number) => Math.abs(now - right) < 0.01;
+    keep(node.layoutPositioning === "ABSOLUTE" && at(node.x, -x) && at(node.y, -y), `${node.name}: place`, () => {
+      node.layoutPositioning = "ABSOLUTE";
+      node.x = -x;
+      node.y = -y;
+      node.resize(parent.width + 2 * x, parent.height + 2 * y);
+      const side = share === undefined ? "STRETCH" : "SCALE";
+      node.constraints = { horizontal: side, vertical: side };
+    });
+  };
+  const shape = () => {
     const node = figma.createRectangle();
     node.fills = [];
     node.strokeAlign = "OUTSIDE";
     return node;
-  }, (ring) => {
-    keep(ring.layoutPositioning === "ABSOLUTE" && ring.x === -part.offset && ring.y === -part.offset, `${ring.name}: place`, () => {
-      ring.layoutPositioning = "ABSOLUTE";
-      ring.x = -part.offset;
-      ring.y = -part.offset;
-      ring.resize(parent.width + 2 * part.offset, parent.height + 2 * part.offset);
-      ring.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
-    });
+  };
+  const drawRing = (parent: Frame, at: number, part: RingPart) => child(parent, part.name, at, shape, (ring) => {
+    around(ring, parent, part);
     paint(ring, "strokes", part.color);
     bind(ring, "strokeWeight", part.width);
     corners(ring, part.radius);
+  });
+  const drawHalo = (parent: Frame, at: number, part: HaloPart, { color }: At) => child(parent, part.name, at, shape, (halo) => {
+    around(halo, parent, part);
+    paint(halo, "fills", color(part.fill));
+    corners(halo, part.radius);
   });
 
   const drawPart = (parent: Frame, at: number, part: Part, it: At): Promise<SceneNode | undefined> => {
@@ -537,6 +564,7 @@ export async function applyLibrary(
       case "text": return drawText(parent, at, part, it);
       case "component": return drawInner(parent, at, part, it);
       case "ring": return drawRing(parent, at, part);
+      case "halo": return drawHalo(parent, at, part, it);
     }
   };
   const fits = (when: When, at: Variant) => Object.entries(when).every(([axis, values]) => values.includes(at[axis] ?? ""));
@@ -589,10 +617,13 @@ export async function applyLibrary(
         return typeof value === "string" ? value : null;
       };
       const draw = async (variant: ComponentNode) => {
-        const collection = collections.find((item) => item.name === made.mode.collection);
-        const mode = modes[made.mode.collection]?.find((item) => item.name === one[made.mode.axis])?.id;
-        keep(Boolean(collection && mode) && variant.explicitVariableModes[collection?.id ?? ""] === mode, `${name}: size`, () =>
-          variant.setExplicitVariableModeForCollection(there(collection, made.mode.collection), there(mode, `mode ${one[made.mode.axis]}`)));
+        if (made.mode) {
+          const { collection: name, axis } = made.mode;
+          const collection = collections.find((item) => item.name === name);
+          const mode = modes[name]?.find((item) => item.name === one[axis])?.id;
+          keep(Boolean(collection && mode) && variant.explicitVariableModes[collection?.id ?? ""] === mode, `${variant.name}: size`, () =>
+            variant.setExplicitVariableModeForCollection(there(collection, name), there(mode, `mode ${one[axis]}`)));
+        }
         await box(variant, made.frame, color);
         await drawParts(variant, made.parts, { at: one, colors, color, link, properties: made.properties });
       };

@@ -231,7 +231,7 @@ draws, and which values are the sum of others.
 ## `build-components.mjs` — a component from its contract
 
 Makes a component from the `look` block of its contract (STD-08), in code and for Figma.
-Button, Label, Input Text, Dropdown and Dropdown Item Default have this block so far.
+Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default have this block so far.
 
 ```bash
 npm run components:generate
@@ -249,10 +249,12 @@ npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --da
 
 The generator does not know any component by name. A recipe in `recipes/` says what a kind
 of control does, such as the native attributes of a button, and the contract says the rest.
-There are five: `button`, `label`, `text field`, `option` and `list`. Each one writes the
-styles, the Svelte file and the drawing for Figma. A recipe can read the look of a component
-that stands inside or around its own: a list needs the height of an option to know how high
-it may grow. The other known facts are the ones that no product changes:
+There are seven: `button`, `inner button`, `label`, `text field`, `select`, `option` and
+`list`. Each one writes the styles, the Svelte file and the drawing for Figma. A text field
+and a select are the same box in a form, and what they share is in `recipes/field.mjs`. A
+recipe can read the look of a component that stands inside or around its own: a list needs
+the height of an option to know how high it may grow. The other known facts are the ones
+that no product changes:
 focus, reduced motion, forced colours, and the icon that moves out by a tenth of its size.
 A property that the kind of control does not know stops the build, because the made
 component would silently ignore it.
@@ -262,20 +264,30 @@ name that does not exist fails there, before anything is made.
 
 **The package does not use the result yet.** Its own components are still built by hand,
 and other components share their styles: Button with Button Icon, Modal, Drawer, Uploader
-and Alert, and Input Text with Select, Input Search and Text Area. The made styles name
+and Alert, and Input Text and Select with Input Search and Text Area. The made styles name
 rows such as `--stylos-object-height`. Those are in the made `sizes.css`, and the package
 does not have that file yet. Until then `npm test` holds the made components against the
 ones in the package: the same markup in every state, with and without the parts that can be
-switched off, and for Button and an option the same colours. Some things still come from the
-package: the script that measures the parts at the sides of a field
+switched off, and for the two buttons and an option the same colours. Some things still
+come from the package: the script that measures the parts at the sides of a field
 (`behaviors/input-text.ts`), the shadow of a surface, how a list comes and goes, and the
 styles of a scrollbar. A made sheet names each shared sheet that it needs with `@import`.
-What opens a list and moves through its options is behaviour, and it stays in the package.
-It finds the parts by their class names, so the made ones have the same names.
+What opens a list and moves through its options is behaviour, and it stays in the package
+(`behaviors/single-select.ts`). It finds the parts by their class names, so the made ones
+have the same names.
 
-**The focus ring of an option stands inside it.** The package draws it outside, where it
-needs 4 px around the option. A list cuts what lies outside, and in small sizes, in compact
-density or at a low anchor there are only 1 to 3 px.
+**The made components differ from the package in four things, beside the sizes:**
+
+- **The focus ring of an option stands inside it.** The package draws it outside, where it
+  needs 4 px around the option. A list cuts what lies outside, and in small sizes, in compact
+  density or at a low anchor there are only 1 to 3 px.
+- **The mark of a check in Select takes the place of its whole square**, as in Input Text.
+  In the package it hangs out by 2 px, so the same mark stands at two distances from the text.
+- **The placeholder of Select stands where the value stands.** The package cuts the space
+  above and below it, which moves it by up to 0.6 px in four of the five sizes.
+- **Button Inner alone is as high as an object of the size and density around it.** In the
+  package it is always 40 px. Whoever holds the button gives it another size: Select gives
+  it the size of a small icon.
 
 ### The setting of a product
 

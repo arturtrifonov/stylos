@@ -10,7 +10,7 @@ import { loadDensity } from "./version.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const vocabulary = readVocabulary(root);
 const entries = loadRegistry(root);
-const [button, label, field, option, list] = ["Button", "Label", "Input Text", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
+const [button, inner, label, field, select, option, list] = ["Button", "Button Inner", "Label", "Input Text", "Select", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
 
 const changed = (change, from = button) => {
   const entry = structuredClone(from);
@@ -27,7 +27,7 @@ const named = (from, mistakes) => {
 };
 
 test("every look in the registry can be made, and a contract without one is left alone", () => {
-  for (const entry of [button, label, field, option, list]) assert.ok(entry.look, entry.id);
+  for (const entry of [button, inner, label, field, select, option, list]) assert.ok(entry.look, entry.id);
   for (const entry of entries) assert.deepEqual(lookErrors(entry, vocabulary), [], entry.id);
   assert.deepEqual(lookErrors({ ...button, look: null }, vocabulary), []);
 });
@@ -35,7 +35,7 @@ test("every look in the registry can be made, and a contract without one is left
 test("each kind of mistake in a look is named", () => {
   named(button, [
     [/look\.colour is not a known field/, (look) => { look.colour = {}; }],
-    [/look\.made_as is "link"\. Expected one of button, label, text field, option, list/, (look) => { look.made_as = "link"; }],
+    [/look\.made_as is "link"\. Expected one of button, inner button, label, text field, select, option, list/, (look) => { look.made_as = "link"; }],
     [/needs the variant property "tone" in api/, (look, entry) => { entry.api = entry.api.filter(({ name }) => name !== "tone"); }],
     [/look\.radius is missing/, (look) => { delete look.radius; }],
     [/look\.padding points to "object\/padding\/900"/, (look) => { look.padding = "object/padding/900"; }],
@@ -87,6 +87,30 @@ test("a label and a text field have mistakes of their own", () => {
     [/look\.colors\.layer must be a whole number/, (look) => { delete look.colors.layer; }],
     [/look\.except\[3\]\.state is "active"/, (look) => { look.except[3].state = "active"; }],
     [/look takes the colour "border\/loud"/, (look) => { look.except[3].border = "border/loud"; }],
+  ]);
+});
+
+test("a select and the button inside it have mistakes of their own", () => {
+  named(inner, [
+    [/look\.height is missing/, (look) => { delete look.height; }],
+    [/look\.icon is not a known field/, (look) => { look.icon = "object/icon"; }],
+    [/look\.parts is not a known field/, (look) => { look.parts = ["icon"]; }],
+    [/look\.colors\.border is not a known field/, (look) => { look.colors.border = "border/default"; }],
+    [/look\.except\[0\]\.state is "off"/, (look) => { look.except[0].state = "off"; }],
+    [/look takes the colour "surface\/loud\/base\/hover"/, (look) => { look.colors.fill = "surface/loud/base/{state}"; }],
+  ]);
+  named(select, [
+    [/look\.clear is missing/, (look) => { delete look.clear; }],
+    [/look\.clear is "Tag", which is not in the list `uses`/, (look) => { look.clear = "Tag"; }],
+    [/look\.list is "Table", which is not in the list `uses`/, (look) => { look.list = "Table"; }],
+    [/look\.parts needs "clear"/, (look) => { look.parts = look.parts.filter((name) => name !== "clear"); }],
+    [/look\.parts needs "arrow"/, (look) => { look.parts.pop(); }],
+    [/look\.marks\.arrow is missing/, (look) => { delete look.marks.arrow; }],
+    [/look\.marks\.clear is missing/, (look) => { delete look.marks.clear; }],
+    [/look\.marks\.open is not a known field/, (look) => { look.marks.open = "close"; }],
+    [/look\.marks has the icon "cross", which is not registered/, (look) => { look.marks.clear = "cross"; }],
+    [/look gives the mark of "warning" no colour for mark/, (look) => { delete look.except[1].mark; }],
+    [/look\.icon_secondary points to "gap\/icon and text"/, (look) => { look.icon_secondary = "gap/icon and text"; }],
   ]);
 });
 

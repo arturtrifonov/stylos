@@ -138,6 +138,19 @@ api:
     name: "onclick"
     kind: "event"
     description: "Native click callback for pointer, Enter and Space activation. This local-action button always uses type=button and does not submit its surrounding form. Disabled controls do not activate."
+look:
+  made_as: "inner button"
+  height: "object/height"
+  colors:
+    fill: "surface/subtle/base/{state}"
+    fill_on:
+      - "hover"
+      - "active"
+    text: "text/base"
+  except:
+    -
+      state: "disabled"
+      text: "text/disabled"
 limitations:
   - "No size run or tone property. CSS --stylos-button-inner-footprint defaults to size/s-5_000; a parent can set it to another size token. --stylos-button-inner-color defaults to text/base and can inherit a parent-supplied text-role token. Disabled always uses text/disabled."
   - "Figma leaves the 56-unit halo unbound. Its SCALE constraint makes it 140% of the footprint; CSS preserves that proportion and the exact exported halo SVG. The target extends beyond the layout box even at rest."
