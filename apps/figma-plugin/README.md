@@ -5,10 +5,15 @@ setting of the product or the release of Stylos changes. The library is the one 
 `npm run components:generate` describes: the variables, the shadows and the component sets
 ([`tools/README.md`](../../tools/README.md)).
 
-**It is in the Figma account of the owner, and nobody else has it yet.** Figma builds it, and
-it has not run inside Figma yet. The panel and the code are tested against a stand-in, and the
-look without writing was also run in the real test file. The saved version, one step back and
-the panel in the two themes of Figma can only be checked there.
+**It is in the Figma account of the owner, and nobody else has it yet.** On 2026-12-24 it
+changed the library of the test file from 34 px, 16 % and `teal` to 40 px, 20 % and `indigo`:
+
+- Every value became the one of the chosen file, and every variant kept its identifier.
+- The version of the file was saved before the run.
+- One step back returned the values and the sizes of the components to what they were before.
+- The first screen of the panel follows the light and the dark theme of Figma.
+
+It has not made a library in an empty Figma file yet. `npm test` does that with a stand-in.
 
 ## What a person does
 
@@ -25,9 +30,11 @@ the panel in the two themes of Figma can only be checked there.
   `tools/figma/apply.mts`), so the list is what the run does. The size of a hidden text is
   the one thing that only a run can check.
 - **It saves a named version of the file before it writes.** If Figma cannot save one, nothing
-  is changed. One step back in Figma undoes the whole run.
+  is changed. One step back in Figma undoes the whole run. Figma also counts a change of the
+  page as a step.
 - **It finds everything by name, puts differences right in place and deletes nothing**, so the
-  links from other files stay. What the library does not know is listed.
+  links from other files stay. What the library does not know is listed. So the hidden
+  collection `scale` keeps the numbers of an earlier setting.
 - **A run that stopped can be applied again**, and then it finishes.
 - **The file knows what it has.** The release and the setting are kept in the data of the
   file, so the next person sees them too.
