@@ -54,3 +54,5 @@ Everything after the starting set. A milestone is a decision about distribution,
 - A native icon set, mobile support, framework adapters beyond Svelte, writing to Figma from the repository, a licence and a public distribution channel.
 
 Colors, the colour editor, is planned in [its own repository](https://github.com/arturtrifonov/colors).
+
+The owner decided on 2026-12-24 to build one new service where a product sets up its own version of Stylos. The service takes the functionality of Colors ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1). The system generates the components of a version, and they keep the look and the set that Stylos has today.

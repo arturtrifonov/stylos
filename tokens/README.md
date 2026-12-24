@@ -13,10 +13,11 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
+| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. Only `npm run version:report` and the tests read it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
-The `_` prefix marks the files the pipeline treats specially, not the authored ones: `_naming.yaml`, `_special.yaml` and `_surface-motion.yaml` are authored, `_styles.yaml` records styles, and `_history.yaml` is generated. Everything without the prefix is a canonical collection, and every one of those is generated.
+The `_` prefix marks the files the pipeline treats specially, not the authored ones: `_naming.yaml`, `_special.yaml`, `_surface-motion.yaml` and `_density.yaml` are authored, `_styles.yaml` records styles, and `_history.yaml` is generated. Everything without the prefix is a canonical collection, and every one of those is generated.
 
 `focus/base` is emitted from `_styles.yaml` as the composite token
 `--stylos-focus-base`. Its halo preserves the original `Focus/Primary` values
@@ -55,6 +56,97 @@ treats generated roles as surviving the import. `tokens:check` validates the
 scale against the palette — every step it generates must exist for every hue
 group — and fails if `color.yaml` records a special role. `tokens:report color`
 shows the generated roles with the rest.
+
+## Authored density
+
+`_density.yaml` holds the owner's decisions of 2026-12-23 and 2026-12-24 on how
+component sizes follow a density. Density is a setting of the base, not of a component.
+
+All densities share **one ladder of seven steps**. A step is an object height with its
+icon and its text. A size picks a step, and a density moves that choice by one: medium
+in compact is the same step as small in regular. The record has two parts:
+
+- **`settings`** is what a product may choose. The **anchor** is the height of a
+  medium object in regular density. The **difference** is the difference in height
+  between neighbouring steps, as a part of the medium object. Which densities a product
+  turns on is its choice too, but it needs no list here.
+- **`system`** is what Stylos holds: the four levels of sizes. A product does not see
+  these values, because a small change to one of them can break a size.
+
+Each level points only to the one before it:
+
+| Level | What it holds | Its modes | Example |
+| --- | --- | --- | --- |
+| 1. `scale` | the allowed numbers; people do not see it | none | 10, 12, 16 |
+| 2. `density` | steps with a number for each density | the densities | `space/1000` is 10, 12 or 16 |
+| 3. `size` | object, element, primitive, dot, gap, widget, layout | the sizes | `object/padding/1000` is `space/1000` in medium |
+| 4. `component` | the properties of a component | none | `input/padding` is `object/padding/1000` |
+
+**The number in a name is a ratio, not pixels.** The centre is 1000, the padding of a
+medium input, so `space/1600` is about 1.6 of `space/1000`. The value of a step depends on
+the density and on the anchor, and its name never changes. Other names were rejected:
+pixels stop being true in another density, percent is hard to read, and words such as
+"wide" read like sizes.
+
+Heights, icons and texts come from the ladder, and spaces come from the steps of the
+second level.
+
+**A step grows with the anchor.** The record gives every step its value at anchor 40 in
+regular density. At another anchor the step grows as much as the anchor does and takes the
+nearest allowed value, so every space stays a whole number. Each step also stays larger
+than the one before it, and only the lowest two may both be 1. The owner chose this on
+2026-12-24, on a page with the real Button and Input Text, over moving all steps together
+with fewer allowed values. The padding of a medium button in regular density:
+
+| Anchor | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `space/1600` | 16 | 18 | 18 | 20 | 20 | 22 | 22 | 24 | 24 |
+| Moving all steps together | 16 | 16 | 16 | 20 | 20 | 20 | 20 | 20 | 24 |
+
+The padding stays within 1 px of half the height there, and moving all steps together left
+up to 3 px. The cost is three more allowed values, 14, 18 and 22, and less even distances
+between neighbouring sizes.
+
+**An object has several rows of padding and of text**, because a button is fuller than a
+field: `object/padding/700` to `object/padding/1600`, and `object/text/800` to
+`object/text/1100`. A component takes a whole row and not a value for each size. In a row
+of padding, medium takes the step in the name and the other sizes take its neighbours.
+
+**A property of a component points to a row of `size` and never past it.** There are two
+exceptions: a space that is the same in every size points to a step, as the padding of a
+table does, and a radius points to `radius`. The record lists the components that have
+been tried: Button, Label, the input fields, and the padding of a table. The others follow
+when they are built, and today's contracts do not use the levels yet.
+
+The gaps of a page follow the density too. They take the rows `gap` and `layout` in the
+medium size of that density.
+
+Three rules say how parts fit inside each other:
+
+1. A nested component takes the size name of the component around it: a medium Badge goes
+   into a medium Tab Item.
+2. The space around a nested part is calculated, `(outer - inner) / 2`. It has no row,
+   because a row is rounded on its own and the part would sit off the middle.
+3. An icon has no size of its own. The main icon is as high as an element in an object,
+   and as a primitive in an element, such as Tag. A small service icon, such as clear or
+   validation, is as high as a primitive in an object too.
+
+**No value comes from this file yet.** `tokens:css`, the package and Figma do not
+read it. To see every setting, and where each value breaks, run:
+
+```bash
+npm run -s version:report > density.md
+```
+
+`tokens:check` validates the record: the anchor role exists, the anchors are even
+and include the value that role has today, regular moves by 0 steps, the densities rise
+from compact to spacious, every step has an allowed value at every anchor, every row is
+named by its ratio, and every property of a component points to a row, a step or a radius
+that exists. `npm test` checks that every combination of the settings keeps every contract and
+stays readable, so a new or changed contract that does not fit fails there. It also checks
+that the rows keep their order in every size, that a nested part sits in the middle on
+whole pixels, that neighbouring sizes of Button and Input Text never get the same padding,
+and that both keep today's heights, paddings and gaps at anchor 40 and 20 %.
 
 ## The nine canonical collections
 

@@ -157,6 +157,7 @@ npm run tokens:check               # verify tokens/ against itself
 npm run tokens:check -- --strict   # also fail on warnings
 npm run tokens:css                 # project tokens/ onto CSS custom properties
 npm run tokens:report              # render current values as Markdown, to stdout
+npm run version:report             # every density setting as Markdown, to stdout
 npm test
 ```
 
@@ -185,6 +186,46 @@ existing gap-token aliases and recorded scales without level arithmetic;
 `tokens-report.mjs` includes the current values
 when reporting Motion. The generated manifest records this authored provenance
 rather than claiming that these properties were imported from Figma.
+
+## `version-report.mjs` — every density setting
+
+Shows the ladder that each setting in `tokens/_density.yaml` gives, which steps each
+density takes, the steps, rows and component properties of the four levels of sizes, and
+whether every contract still holds there.
+It also changes one value at a time and shows where it breaks, which is why some values
+are settings and the others are held by Stylos. It writes no file, and no build reads
+its result.
+
+```bash
+npm run -s version:report > density.md
+```
+
+`lib/version.mjs` holds the calculation and the check as functions without side
+effects. It works in this order:
+
+1. The ladder comes first. Its middle step is the anchor, and each step away from it
+   adds or takes off the difference. The icon and the text are parts of the object.
+2. A density picks five neighbouring steps for the five sizes. Every other size and gap
+   moves as much as the object of its size does, and every other text as much as the text.
+3. Each size takes the nearest even value. It then moves up while a contract needs it:
+   to hold its line of text, to differ from the size below, or to keep the order of
+   its row.
+
+A role then has one value per size, because it means different things in different
+sizes: `size/s-3_000` is the object of an extra small button and the icon of a medium
+one, and the two no longer move together. The rows of the `size` level solve this, because
+the object and its icon have different names there. Contracts do not use the rows yet, so
+the check still moves today's roles.
+
+The check reads the size rows of every contract, and the proportions of Button. A
+setting fails when a size falls or merges with its neighbour, two fields of a row
+change places, a line of text no longer fits, text or icon is out of proportion,
+or steps come too close. Merged gaps, broken sums and
+targets under 24 are counted, but do not fail a setting. The report explains each.
+
+Three facts about contracts are written in the module by hand, because a size row
+does not record them: which boxes stand beside their text, which fields Button Inner
+draws, and which values are the sum of others.
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

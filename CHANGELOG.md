@@ -4,6 +4,24 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **The density settings are decided and recorded in `tokens/_density.yaml`.** All
+  densities share one ladder of seven steps: compact takes every size one step lower
+  than regular, and spacious one step higher. The gaps of a page follow the density
+  too. A product may choose the height of a
+  medium object, from 32 to 48, and a difference of 16 % or 20 % between steps. Stylos
+  holds the rest, such as the lowest object. Nothing is built from the record yet: no
+  token, component or Figma value changes.
+- **The record gives sizes four levels: the allowed numbers, the steps of a density, the
+  rows of a size, and the properties of a component.** Each level points only to the one
+  before it. The number in a name is the ratio to 1000, the padding of a medium input, so
+  `space/800` or `object/padding/1600` stays true in every density. A step grows with the
+  height that the product chose, and takes the nearest allowed value. The record also says
+  how a part fits inside an object: the nested component has the same size name, and the
+  space around it is calculated. Contracts do not use the levels yet.
+- **`npm run version:report` shows what each setting gives and where values break.**
+  `npm test` checks every combination of the settings against the size rows of all
+  contracts, so a component that does not fit one of them fails there.
+
 ## [0.4.0] — 2026-12-15
 
 Three components join the core, which is now 51 entries, every one **ready**.

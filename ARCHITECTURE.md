@@ -29,6 +29,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Effect styles omitted by variable exports | Figma style record | `tokens/_styles.yaml` | recorded from Figma with style and variable IDs; checked by `tokens:check` |
 | Figma-to-Stylos collection and mode naming | YAML | `tokens/_naming.yaml` | by hand, validated by `npm run tokens:check` |
 | Special colour scale — the steps categorical roles take | YAML | `tokens/_special.yaml` | by hand, validated by `npm run tokens:check`; the roles are generated from it (FND-COLOR-14) |
+| Density and the four levels of sizes — what a product may choose, and what Stylos holds | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; decided but not built: only `npm run version:report` and the tests read it, so no token value comes from it yet |
 | Icon preset — instance and default registrations | YAML | `assets/icons/manifest.yaml` | by hand; with the pinned font it reproduces every mark (FND-ICONS-14) |
 | Compiled skill document | *derived* | `skills/dist/` | `tools/build-skills.mjs` |
 | Published documentation | *derived* | `build/` | `tools/build-site.mjs`; uploaded by hand — see §4 |
@@ -164,7 +165,13 @@ leave this record intact; style updates require a fresh Figma read.
 of 2026-11-25 it is a standalone editor in which Stylos is one project. It lives
 in [`arturtrifonov/colors`](https://github.com/arturtrifonov/colors) with its
 server, its Figma plugin and its deployment at `https://colors.arturtrifonov.com`;
-its plan and its design history are that repository's. This repository keeps the Stylos side of the contract:
+its plan and its design history are that repository's. This repository keeps the Stylos side of the contract.
+
+**Owner decision, 2026-12-24: Stylos gets one new service, and the service takes the
+functionality of Colors from its repository.** A project in the service is a version of
+Stylos: it holds the colours and the sizes together, under one address and one revision.
+There is one kind of project. The service is not built yet, and until it is, Colors
+runs as described here:
 
 - **The snapshot.** `tools/build-colors-data.mjs` projects `palette`, `color` and
   the special scale through `loadCanonical`, with semantic references, alpha and
