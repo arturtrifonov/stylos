@@ -6,6 +6,9 @@
 // step as small in regular. tokens/_density.yaml holds the decisions: what a product
 // may choose, and what Stylos holds.
 //
+// Sizes have four levels: the allowed numbers, the steps of a density, the rows that a
+// size gives, and the properties of a component. Each one points to the one before it.
+//
 // A contract names roles such as `size/s-3_000`, and the same role is the object of
 // one size and the icon of another. On the ladder these two move apart, so the tables
 // here give a role one value per size.
@@ -37,6 +40,12 @@ export const READING = { text: [0.4, 0.6], air: 3, apart: 4 };
 
 /** The object whose text and icon set the parts for all others. */
 export const REFERENCE = "Button";
+
+/** The space step that all others are named after: the padding of a medium input. */
+export const CENTRE = 1000;
+
+/** The rows that the ladder is built from: the icon and the text of the reference object. */
+const LADDER_ROWS = { element: ["height", "object/icon"], text: ["text", "object/text/1100"] };
 
 /** The recommended level rows of FND-SIZING-07, and the gap run used beside them. */
 export const LADDERS = new Map([
@@ -112,8 +121,11 @@ export const SUMS = [
 // ---------------------------------------------------------------------------
 // The authored record
 
-const SYSTEM_KEYS = ["densities", "rows", "min_object", "min_text", "even_steps_to"];
-const ROW_GROUPS = ["size", "text", "gap"];
+const LEVEL_KEYS = {
+  scale: ["even_steps_to", "min_object", "min_text", "space"],
+  density: ["shift", "centre", "space"],
+  size: ["height", "text", "space"],
+};
 
 export function loadDensity(root) {
   const file = path.join(root, DENSITY_FILE);
@@ -122,8 +134,8 @@ export function loadDensity(root) {
   const map = (value) => (value instanceof Map ? value : new Map());
   const settings = map(document.get("settings"));
   const [anchor, difference, system] = [map(settings.get("anchor")), map(settings.get("difference")), map(document.get("system"))];
-  const written = map(system.get("rows"));
-  const rows = Object.fromEntries(ROW_GROUPS.map((group) => [group, map(written.get(group))]));
+  const [scale, density, written] = Object.keys(LEVEL_KEYS).map((level) => map(system.get(level)));
+  const size = Object.fromEntries(LEVEL_KEYS.size.map((group) => [group, map(written.get(group))]));
   // A misspelled key would otherwise be dropped without a word.
   const extra = (node, known, at = "") =>
     [...node.keys()].filter((key) => !known.includes(key)).map((key) => `${at}${key}`);
@@ -133,19 +145,27 @@ export function loadDensity(root) {
       ...extra(settings, ["anchor", "difference"], "settings."),
       ...extra(anchor, ["role", "candidates"], "settings.anchor."),
       ...extra(difference, ["candidates"], "settings.difference."),
-      ...extra(system, SYSTEM_KEYS, "system."),
-      ...extra(written, ROW_GROUPS, "system.rows."),
+      ...extra(system, [...Object.keys(LEVEL_KEYS), "component"], "system."),
+      ...Object.entries(LEVEL_KEYS).flatMap(([level, known]) => extra(map(system.get(level)), known, `system.${level}.`)),
     ],
     source: Object.fromEntries(map(document.get("source"))),
     anchor: { role: anchor.get("role"), candidates: anchor.get("candidates") ?? [] },
     difference: { candidates: difference.get("candidates") ?? [] },
     system: {
-      ...Object.fromEntries(SYSTEM_KEYS.map((key) => [key, system.get(key)])),
-      densities: map(system.get("densities")),
-      rows,
+      // Level 1, the allowed numbers.
+      even_steps_to: scale.get("even_steps_to"),
+      min_object: scale.get("min_object"),
+      min_text: scale.get("min_text"),
+      line: scale.get("space") ?? [],
+      // Level 2, the steps of a density.
+      densities: map(density.get("shift")),
+      centre: density.get("centre"),
+      spaces: density.get("space") ?? [],
+      // Levels 3 and 4, the rows of a size and the properties of a component.
+      size,
+      component: new Map([...map(system.get("component"))].map(([name, properties]) => [name, map(properties)])),
       // The ladder is built from these two, so they are not written a second time.
-      element: rows.size.get("element"),
-      text: rows.text.get("label"),
+      ...Object.fromEntries(Object.entries(LADDER_ROWS).map(([key, [group, name]]) => [key, size[group].get(name)])),
     },
   };
 }
@@ -215,31 +235,89 @@ export function validateDensity(density, collections) {
     if (!rising(differences)) fail("differences must be in rising order, without repeats.");
   }
 
-  const { densities, rows, element, text, ...pixels } = density.system;
-  const names = [...densities.keys()];
-  if (names.join() !== DENSITIES.join()) {
-    fail(`system.densities must be ${DENSITIES.join(", ")}, in that order, not ${names.join(", ") || "empty"}.`);
+  const { system } = density;
+  for (const key of ["even_steps_to", "min_object", "min_text"]) {
+    const value = system[key];
+    if (!Number.isInteger(value) || value <= 0 || value % 2) fail(`system.scale.${key} must be a positive even whole number.`);
   }
-  const shifts = [...densities.values()];
+  const names = [...system.densities.keys()];
+  if (names.join() !== DENSITIES.join()) {
+    fail(`system.density.shift must have ${DENSITIES.join(", ")}, in that order, not ${names.join(", ") || "nothing"}.`);
+  }
+  const shifts = [...system.densities.values()];
   if (!shifts.every(Number.isInteger)) fail("every density needs a whole number of steps from regular.");
   else if (!rising(shifts)) fail("the densities must rise by at least one step each.");
-  if (densities.get("regular") !== 0) fail("regular must be 0 steps from itself.");
-  for (const [key, value] of Object.entries({ "size.element": element, "text.label": text })) {
-    if (!(value > 0 && value < 1)) fail(`system.rows.${key} must be a part of the object, between 0 and 1.`);
+  if (system.densities.get("regular") !== 0) fail("regular must be 0 steps from itself.");
+  errors.push(...spaceErrors(density, base), ...sizeErrors(system), ...componentErrors(system, collections));
+  return errors;
+}
+
+/** Levels 1 and 2: the values a space may take, and the steps named after the centre. */
+function spaceErrors({ anchor, system }, base) {
+  const errors = [];
+  const fail = (message) => errors.push(`${DENSITY_FILE}: ${message}`);
+  const { line, spaces, centre } = system;
+  const rising = (values) => values.length > 0 && values.every((value, i) => value > 0 && (!i || value > values[i - 1]));
+  if (!rising(line)) fail("system.scale.space must rise from above 0, without repeats.");
+  for (const value of line) {
+    if (!base.scale.some((step) => step.value === value)) fail(`system.scale.space has ${JSON.stringify(value)}, which dimension-scale does not have.`);
   }
-  if (rows.size.get("object") !== 1) fail("system.rows.size.object must be 1, because every other row is a part of it.");
-  for (const group of ROW_GROUPS) {
-    for (const [name, part] of rows[group]) {
-      if (!(part > 0 && part <= 1)) fail(`system.rows.${group}.${name} must be above 0 and not above 1.`);
-      if (group === "gap" && name !== `gap-${round(part * 100)}`) {
-        fail(`system.rows.gap.${name} must be named by its part in percent, gap-${round(part * 100)}.`);
+  if (!rising(spaces)) fail("system.density.space must rise from above 0, without repeats.");
+  if (!spaces.includes(CENTRE)) fail(`system.density.space must have ${CENTRE}, the step that the others are named after.`);
+  if (!(centre > 0 && centre < 1)) fail("system.density.centre must be a part of the anchor, between 0 and 1.");
+  if (errors.length || !Array.isArray(anchor.candidates)) return errors;
+
+  // Below the scale a step keeps its first value. Above it there is nothing to take.
+  const shift = Math.max(...system.densities.values());
+  for (const height of anchor.candidates) {
+    for (const name of spaces) {
+      if (spaceOf(system, { anchor: height, shift }, name) === undefined) {
+        fail(`space/${name} has no value at anchor ${height}: system.scale.space ends at ${line.at(-1)}.`);
       }
     }
   }
-  for (const [key, value] of Object.entries(pixels)) {
-    if (!Number.isInteger(value) || value <= 0 || value % 2) fail(`system.${key} must be a positive even whole number.`);
+  return errors;
+}
+
+/** Level 3: every row is a part of the object or a run of steps, and its number says which. */
+function sizeErrors({ spaces, size }) {
+  const errors = [];
+  const fail = (group, name, message) => errors.push(`${DENSITY_FILE}: system.size.${group}.${name} ${message}`);
+  if (size.height.get("object/height") !== 1) fail("height", "object/height", "must be 1, because every other row is a part of it.");
+  for (const [group, name] of Object.values(LADDER_ROWS)) {
+    if (!size[group].has(name)) fail(group, name, "is missing, and the ladder is built from it.");
+  }
+  const usual = size.text.get(`object/text/${CENTRE}`);
+  if (!usual) fail("text", `object/text/${CENTRE}`, "is missing, and the other texts are named after it.");
+  for (const group of ["height", "text"]) {
+    for (const [name, part] of size[group]) {
+      if (!(part > 0 && part <= 1)) fail(group, name, "must be above 0 and not above 1.");
+      const [, number] = /\/(\d+)$/.exec(name) ?? [];
+      const ratio = Math.round((part / usual) * 10) * 100;
+      if (usual && number && Number(number) !== ratio) fail(group, name, `must be named by its ratio to the usual text, ${ratio}.`);
+    }
+  }
+  for (const [name, step] of size.space) {
+    const [, number] = /\/(\d+)$/.exec(name) ?? [];
+    if (number && Number(number) !== step) fail("space", name, `must take the step it is named after, not ${JSON.stringify(step)}.`);
+    const run = runOf(spaces, step);
+    if (run.length !== SIZES.length || !run.every((value) => spaces.includes(value))) {
+      fail("space", name, `needs a step for each of the ${SIZES.length} sizes.`);
+    } else if (run.some((value, i) => i && value < run[i - 1])) fail("space", name, "must not fall from one size to the next.");
   }
   return errors;
+}
+
+/** Level 4: a property points to a row of level 3, to one step for all sizes, or to a radius. */
+function componentErrors({ spaces, size, component }, collections) {
+  const rows = new Set(Object.values(size).flatMap((group) => [...group.keys()]));
+  const radii = collections.find(({ name }) => name === "radius")?.tokens ?? new Map();
+  return [...component].flatMap(([id, properties]) => [...properties].filter(([, target]) => {
+    const [, step] = /^space\/(\d+)$/.exec(target) ?? [];
+    const [, radius] = /^radius\/(.+)$/.exec(target) ?? [];
+    return !(step ? spaces.includes(Number(step)) : radius ? radii.has(radius) : rows.has(target));
+  }).map(([property, target]) => `${DENSITY_FILE}: system.component.${id}.${property} points to ${JSON.stringify(target)}, ` +
+    "which is not a row of system.size, a step of system.density.space or a radius."));
 }
 
 // ---------------------------------------------------------------------------
@@ -369,21 +447,42 @@ export function buildLadder(base, { anchor, difference, system }) {
   }));
 }
 
+/** One space step at one anchor and density. The centre follows the anchor, and the others stand beside it. */
+export function spaceOf({ line, spaces, centre }, { anchor, shift = 0 }, name) {
+  const middle = line.indexOf(nearest(round(anchor * centre), line));
+  return line[Math.max(0, middle + spaces.indexOf(name) - spaces.indexOf(CENTRE) + shift)];
+}
+
+/** The steps that a row of spaces gives to the five sizes. One step stands for medium, and the others are its neighbours. */
+const runOf = (spaces, step) =>
+  Array.isArray(step) ? step : SIZES.map((_, i) => spaces[spaces.indexOf(step) - MEDIUM + i]);
+
 /**
- * Every row at one step of the ladder. A size takes the nearest even step, a text the
- * nearest size that `font` has, and a gap the nearest whole pixel. A primitive holds
- * text, so it is never smaller than the smallest text.
+ * Level 3 in one density: every row, with a value for each size. A height takes the
+ * nearest even step, a text the nearest size that `font` has, and a space its own step.
  */
-export function rowsOf(base, system, { object }) {
+export function sizeRows(base, system, { ladder, anchor, shift }) {
   const even = steps(base, system).filter((value) => value > 0 && value % 2 === 0);
   const fonts = base.fonts.map(({ value }) => value);
-  const take = {
-    size: (name, exact) => Math.max(name === "primitive" ? system.min_text : 0, nearest(exact, even)),
-    text: (_, exact) => Math.max(system.min_text, nearest(exact, fonts)),
-    gap: (_, exact) => Math.round(exact),
+  const own = stepsOf(ladder, system, shift);
+  const { height, text, space } = system.size;
+  return new Map([
+    ...[...height].map(([name, part]) => [name, own.map(({ object }) => nearest(round(object * part), even))]),
+    ...[...text].map(([name, part]) => [name, own.map(({ object }) => Math.max(system.min_text, nearest(round(object * part), fonts)))]),
+    ...[...space].map(([name, step]) => [name, runOf(system.spaces, step).map((value) => spaceOf(system, { anchor, shift }, value))]),
+  ]);
+}
+
+/** Level 4 in one density: every property with what it points to and its value for each size. */
+export function componentRows(base, system, { ladder, anchor, shift }) {
+  const rows = sizeRows(base, system, { ladder, anchor, shift });
+  const valuesOf = (target) => {
+    const [, group, name] = /^(space|radius)\/(.+)$/.exec(target) ?? [];
+    if (!group) return rows.get(target);
+    return SIZES.map(() => (group === "space" ? spaceOf(system, { anchor, shift }, Number(name)) : base.measure("radius", name)));
   };
-  return new Map(ROW_GROUPS.flatMap((group) =>
-    [...system.rows[group]].map(([name, part]) => [name, take[group](name, round(object * part))])));
+  return new Map([...system.component].flatMap(([id, properties]) =>
+    [...properties].map(([property, target]) => [`${id}/${property}`, { target, values: valuesOf(target) }])));
 }
 
 /** The space on each side of a part that sits in the middle of a larger one. */

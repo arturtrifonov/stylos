@@ -190,7 +190,8 @@ rather than claiming that these properties were imported from Figma.
 ## `version-report.mjs` — every density setting
 
 Shows the ladder that each setting in `tokens/_density.yaml` gives, which steps each
-density takes, the 15 rows on each step, and whether every contract still holds there.
+density takes, the steps, rows and component properties of the four levels of sizes, and
+whether every contract still holds there.
 It also changes one value at a time and shows where it breaks, which is why some values
 are settings and the others are held by Stylos. It writes no file, and no build reads
 its result.
@@ -212,8 +213,9 @@ effects. It works in this order:
 
 A role then has one value per size, because it means different things in different
 sizes: `size/s-3_000` is the object of an extra small button and the icon of a medium
-one, and the two no longer move together. How the tokens will express this is not
-decided yet.
+one, and the two no longer move together. The rows of the `size` level solve this, because
+the object and its icon have different names there. Contracts do not use the rows yet, so
+the check still moves today's roles.
 
 The check reads the size rows of every contract, and the proportions of Button. A
 setting fails when a size falls or merges with its neighbour, two fields of a row

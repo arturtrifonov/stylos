@@ -1,7 +1,8 @@
 # AUTHORED SYSTEM DECISION — not a Figma export, never written by tools/import-tokens.mjs.
-# How component sizes follow an anchor and a density. Owner decisions 2026-12-23,
-# made on an interactive page with the real Button and checked against every contract.
-# The rows, and how a part fits inside an object, are owner decisions of 2026-12-24.
+# How component sizes follow an anchor and a density. The settings are owner decisions of
+# 2026-12-23, made on an interactive page with the real Button and checked against every
+# contract. The four levels of sizes, their names, and how a part fits inside an object
+# are owner decisions of 2026-12-24.
 #
 # There is one ladder of seven steps for all densities. A step is an object height with
 # its icon and its text. A size picks a step, and a density moves that choice.
@@ -35,46 +36,145 @@ settings:
       - 0.2
 # What Stylos holds. A product does not see these values, because a small change to
 # one of them can break a size: `npm run version:report` shows where each one breaks.
+#
+# Sizes have four levels, and each one points only to the one before it:
+#   1. scale      the allowed numbers. People do not see it.
+#   2. density    steps with a number for each density. The density is the mode.
+#   3. size       object, element, gap and so on. The size is the mode.
+#   4. component  the properties of a component. They have no mode of their own.
 system:
-  # How many steps a density moves every size from regular. Medium in compact is
-  # therefore the same step as small in regular.
-  densities:
-    compact: -1
-    regular: 0
-    spacious: 1
-  # What a component may take from its step. Each row is a part of the height of the
-  # step's object, and a gap is named by that part in percent. A contract names a row
-  # instead of a value, so 15 rows replace the sizes, gaps and texts listed per size.
+  scale:
+    # Sizes take even values only: every one up to this value, then those that
+    # dimension-scale has.
+    even_steps_to: 64
+    # No object is lower than this, in pixels. The lowest step of the ladder meets it.
+    min_object: 20
+    # The smallest text that a component uses today.
+    min_text: 10
+    # The values that a space may take, in rising order.
+    space:
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 10
+      - 12
+      - 16
+      - 20
+      - 24
+      - 28
+      - 32
+      - 36
+      - 40
+  density:
+    # How many steps a density moves every size and every space from regular. Medium in
+    # compact is therefore the same step as small in regular.
+    shift:
+      compact: -1
+      regular: 0
+      spacious: 1
+    # `space/1000` is the centre: the padding of a medium input. It takes the value of the
+    # scale that is nearest to this part of the anchor, 12 at 40. The other steps stand
+    # beside it in the order of the scale, so the anchor moves all of them together.
+    centre: 0.3
+    # The names of the steps. The number is the ratio to the centre, and not pixels,
+    # because the value depends on the density and on the anchor. Names never change.
+    space:
+      - 50
+      - 100
+      - 200
+      - 300
+      - 400
+      - 500
+      - 600
+      - 700
+      - 800
+      - 1000
+      - 1200
+      - 1600
+      - 2000
+      - 2400
+      - 2800
+  # What a component may take. An object has several rows of padding and of text, because
+  # a button is fuller than a field. The number in the name is the ratio to the usual one,
+  # 1000. A component takes a whole row, and not a value for each size.
   #
   # Three rules say how parts fit inside each other:
   #   1. A nested component takes the size name of the component around it.
   #   2. The space around a nested part is calculated, (outer - inner) / 2. It has no row.
-  #   3. An icon has no size of its own. The main icon takes `element` in an object and
-  #      `primitive` in an element. A small service icon, such as clear or validation,
-  #      takes `primitive` in an object too.
-  rows:
-    size:
-      object: 1
-      element: 0.64
-      primitive: 0.45
-      dot: 0.25
+  #   3. An icon has no size of its own. The main icon is as high as an element in an
+  #      object, and as a primitive in an element. A small service icon, such as clear or
+  #      validation, is as high as a primitive in an object too.
+  size:
+    # A part of the height of the step's object. The parts are for the calculation only,
+    # and no name shows them.
+    height:
+      "object/height": 1
+      "object/icon": 0.64
+      "object/icon secondary": 0.45
+      "element/height": 0.64
+      "element/icon": 0.45
+      "primitive/height": 0.45
+      "dot/height": 0.25
+    # A part of the same height, as the nearest size that `font` has.
     text:
-      title: 0.64
-      label: 0.5
-      body: 0.45
-      small: 0.35
-    gap:
-      gap-8: 0.08
-      gap-15: 0.15
-      gap-20: 0.2
-      gap-25: 0.25
-      gap-33: 0.33
-      gap-42: 0.42
-      gap-50: 0.5
-  # No object is lower than this, in pixels. The lowest step meets it.
-  min_object: 20
-  # The smallest text that a component uses today, and the smallest `primitive`.
-  min_text: 10
-  # Sizes take even steps only: every one up to this value, then the steps that
-  # dimension-scale has.
-  even_steps_to: 64
+      "object/text/800": 0.35
+      "object/text/1000": 0.45
+      "object/text/1100": 0.5
+      "element/text": 0.35
+      "widget/title": 0.64
+      "layout/title": 0.64
+    # The step that medium takes. The other sizes take its neighbours, one step each. A
+    # row that does not go step by step lists all five, from extra small to extra large.
+    space:
+      "object/padding/700": 700
+      "object/padding/800": 800
+      "object/padding/1000": 1000
+      "object/padding/1200": 1200
+      "object/padding/1600": 1600
+      "gap/text lines":
+        - 100
+        - 200
+        - 200
+        - 300
+        - 300
+      "gap/label and field": 300
+      "gap/icon and text": 500
+      "gap/components": 800
+      "gap/sections": 1600
+      "widget/padding": 1200
+      "layout/padding": 1600
+  # A property points to a row of `size` and never past it. There are two exceptions: a
+  # space that is the same in every size points to a step, and a radius to `radius`.
+  # Only the components that have been tried are here. The others follow when they are built.
+  component:
+    button:
+      height: "object/height"
+      padding: "object/padding/1600"
+      gap: "gap/icon and text"
+      icon: "object/icon"
+      text: "object/text/1100"
+      radius: "radius/medium"
+    label:
+      gap: "gap/text lines"
+      text: "object/text/1000"
+      "text secondary": "object/text/800"
+    # Shared by every input field.
+    input:
+      height: "object/height"
+      padding: "object/padding/1000"
+      gap: "gap/icon and text"
+      icon: "object/icon"
+      "icon secondary": "object/icon secondary"
+      text: "object/text/1000"
+      "text secondary": "object/text/800"
+      "label gap": "gap/label and field"
+      "label padding": "space/100"
+      radius: "radius/medium"
+    # The same in every size, so that a small table lines up inside a large one.
+    table:
+      padding: "space/800"

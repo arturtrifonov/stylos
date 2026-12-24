@@ -64,22 +64,46 @@ component sizes follow a density. Density is a setting of the base, not of a com
 
 All densities share **one ladder of seven steps**. A step is an object height with its
 icon and its text. A size picks a step, and a density moves that choice by one: medium
-in compact is the same step as small in regular. The gaps of a page follow the density
-too: they take their values from the medium step of that density. The record has two
-parts:
+in compact is the same step as small in regular. The record has two parts:
 
 - **`settings`** is what a product may choose. The **anchor** is the height of a
   medium object in regular density. The **difference** is the difference in height
   between neighbouring steps, as a part of the medium object. Which densities a product
   turns on is its choice too, but it needs no list here.
-- **`system`** is what Stylos holds: how many steps each density moves, the rows, the
-  lowest object, and the even values. A product does not see these, because a small
-  change to one of them can break a size.
+- **`system`** is what Stylos holds: the four levels of sizes. A product does not see
+  these values, because a small change to one of them can break a size.
 
-A **row** is what a component may take from its step: four sizes, four texts and seven
-gaps. Each one is a part of the height of the step's object. A gap is named by that part
-in percent, so `gap-50` is half of the object. The 15 rows are to replace the sizes, gaps
-and texts that contracts list for each size today.
+Each level points only to the one before it:
+
+| Level | What it holds | Its modes | Example |
+| --- | --- | --- | --- |
+| 1. `scale` | the allowed numbers; people do not see it | none | 10, 12, 16 |
+| 2. `density` | steps with a number for each density | the densities | `space/1000` is 10, 12 or 16 |
+| 3. `size` | object, element, primitive, dot, gap, widget, layout | the sizes | `object/padding/1000` is `space/1000` in medium |
+| 4. `component` | the properties of a component | none | `input/padding` is `object/padding/1000` |
+
+**The number in a name is a ratio, not pixels.** The centre is 1000, the padding of a
+medium input, so `space/1600` is about 1.6 of `space/1000`. The value of a step depends on
+the density and on the anchor, and its name never changes. Other names were rejected:
+pixels stop being true in another density, percent is hard to read, and words such as
+"wide" read like sizes.
+
+Heights, icons and texts come from the ladder, and spaces come from the steps of the
+second level.
+
+**An object has several rows of padding and of text**, because a button is fuller than a
+field: `object/padding/700` to `object/padding/1600`, and `object/text/800` to
+`object/text/1100`. A component takes a whole row and not a value for each size. In a row
+of padding, medium takes the step in the name and the other sizes take its neighbours.
+
+**A property of a component points to a row of `size` and never past it.** There are two
+exceptions: a space that is the same in every size points to a step, as the padding of a
+table does, and a radius points to `radius`. The record lists the components that have
+been tried: Button, Label, the input fields, and the padding of a table. The others follow
+when they are built, and today's contracts do not use the levels yet.
+
+The gaps of a page follow the density too. They take the rows `gap` and `layout` in the
+medium size of that density.
 
 Three rules say how parts fit inside each other:
 
@@ -87,9 +111,9 @@ Three rules say how parts fit inside each other:
    into a medium Tab Item.
 2. The space around a nested part is calculated, `(outer - inner) / 2`. It has no row,
    because a row is rounded on its own and the part would sit off the middle.
-3. An icon has no size of its own. The main icon takes `element` in an object and
-   `primitive` in an element, such as Tag. A small service icon, such as clear or
-   validation, takes `primitive` in an object too.
+3. An icon has no size of its own. The main icon is as high as an element in an object,
+   and as a primitive in an element, such as Tag. A small service icon, such as clear or
+   validation, is as high as a primitive in an object too.
 
 **No value comes from this file yet.** `tokens:css`, the package and Figma do not
 read it. To see every setting, and where each value breaks, run:
@@ -100,10 +124,13 @@ npm run -s version:report > density.md
 
 `tokens:check` validates the record: the anchor role exists, the anchors are even
 and include the value that role has today, regular moves by 0 steps, the densities rise
-from compact to spacious, and every row is a part of the object. `npm test` checks that
-every combination of the settings keeps every contract and stays readable, so a new or
-changed contract that does not fit fails there. It also checks that the rows keep their
-order on every step, and that a nested part sits in the middle on whole pixels.
+from compact to spacious, every step has a value at every anchor, every row is named by
+its ratio, and every property of a component points to a row, a step or a radius that
+exists. `npm test` checks that every combination of the settings keeps every contract and
+stays readable, so a new or changed contract that does not fit fails there. It also checks
+that the rows keep their order in every size, that a nested part sits in the middle on
+whole pixels, and that Button and Input Text keep today's heights, paddings and gaps at
+anchor 40 and 20 %.
 
 ## The nine canonical collections
 

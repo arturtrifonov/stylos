@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders the density decisions as Markdown: the ladder at every setting a product may
-// choose, every density checked against all contracts, and where the values that
-// Stylos holds would break.
+// choose, the four levels of sizes, every density checked against all contracts, and
+// where the values that Stylos holds would break.
 //
 //   npm run version:report
 //
@@ -15,8 +15,9 @@ import { fileURLToPath } from "node:url";
 import { loadRegistry } from "./lib/registry.mjs";
 import { loadCanonical } from "./lib/tokens.mjs";
 import {
-  DENSITY_FILE, KINDS, REFERENCE, SIZES,
-  allSettings, buildLadder, loadDensity, readBase, readContracts, resolveSetting, rowsOf, validateDensity,
+  CENTRE, DENSITY_FILE, KINDS, REFERENCE, SIZES,
+  allSettings, buildLadder, componentRows, loadDensity, readBase, readContracts, resolveSetting, sizeRows, spaceOf,
+  validateDensity,
 } from "./lib/version.mjs";
 
 /** Values to try around the recorded ones. The report marks the recorded ones. */
@@ -43,8 +44,9 @@ const counted = [...KINDS].filter(([, { blocks }]) => !blocks);
 export function renderVersionReport({ base, density, contracts }) {
   const lines = [];
   const settings = allSettings(density);
-  const { densities, element, text, min_object: minObject, min_text: minText, even_steps_to: evenTo } = density.system;
-  const resolveAt = (setting, system) => resolveSetting(base, density, contracts, { ...setting, system });
+  const { system } = density;
+  const { densities, element, text, centre, min_object: minObject, min_text: minText, even_steps_to: evenTo } = system;
+  const resolveAt = (setting, changed) => resolveSetting(base, density, contracts, { ...setting, system: changed });
   const recorded = settings.map((setting) => ({ setting, results: resolveAt(setting) }));
 
   lines.push("# Density", "",
@@ -59,12 +61,14 @@ export function renderVersionReport({ base, density, contracts }) {
       ["Steps that a density moves every size", "Stylos", [...densities].map(([name, shift]) => `${name} ${shift > 0 ? "+" : ""}${shift}`).join(", ")],
       ["Icon, as a part of its object", "Stylos", percent(element)],
       ["Text, as a part of a button", "Stylos", percent(text)],
+      [`\`space/${CENTRE}\`, the centre of all spaces, as a part of the anchor`, "Stylos", percent(centre)],
       ["The lowest object, the smallest text", "Stylos", `${minObject} px, ${minText} px`],
-      ["Allowed values", "Stylos", `every even one up to ${evenTo}, then those of \`dimension-scale\``],
+      ["Allowed values of a size", "Stylos", `every even one up to ${evenTo}, then those of \`dimension-scale\``],
+      ["Allowed values of a space", "Stylos", system.line.join(", ")],
     ]));
 
   // -- the ladder ----------------------------------------------------------------
-  const ladders = settings.map((setting) => ({ setting, ladder: buildLadder(base, { ...setting, system: density.system }) }));
+  const ladders = settings.map((setting) => ({ setting, ladder: buildLadder(base, { ...setting, system }) }));
   const row = (ladder, key) => ladder.map((step) => step[key]).join("/");
   const lowest = Math.min(...densities.values());
   lines.push("## The ladder", "",
@@ -75,15 +79,34 @@ export function renderVersionReport({ base, density, contracts }) {
     ...table(["Anchor", "Difference", "Object", "Icon", "Text"], ladders.map(({ setting, ladder }) =>
       [setting.anchor, percent(setting.difference), row(ladder, "object"), row(ladder, "icon"), row(ladder, "text")])));
 
-  // -- the rows ------------------------------------------------------------------
-  const { rows } = density.system;
-  const [{ setting: first, ladder: own }] = ladders;
-  const values = own.map((step) => rowsOf(base, density.system, step));
-  lines.push("## The rows", "",
-    `What a component may take from its step, at anchor ${first.anchor} and ${percent(first.difference)}. ` +
+  // -- the levels ----------------------------------------------------------------
+  // Shown at today's height of a medium object, where they are easy to compare with today.
+  const today = base.roles.find(({ role }) => `dimension/${role}` === density.anchor.role).value;
+  const shown = ladders.findLast(({ setting }) => setting.anchor === today) ?? ladders.at(-1);
+  const at = (shift) => ({ ladder: shown.ladder, anchor: shown.setting.anchor, shift });
+  const inEach = (rowsAt) => [...densities.values()].map((shift) => rowsAt(at(shift)));
+  const where = `at anchor ${shown.setting.anchor} and ${percent(shown.setting.difference)}`;
+  lines.push("## The steps of a density", "",
+    `The number in a name is the ratio to the centre, \`space/${CENTRE}\`, and not pixels. ` +
+      "The anchor moves all steps together, and a density moves each one to its neighbour.", "",
+    ...table(["Step", ...density.anchor.candidates.map((anchor) => `Regular, anchor ${anchor}`)], system.spaces.map((name) =>
+      [`\`space/${name}\``, ...density.anchor.candidates.map((anchor) => spaceOf(system, { anchor }, name))])),
+    `In every density, ${where}:`, "",
+    ...table(["Step", ...densities.keys()], system.spaces.map((name) =>
+      [`\`space/${name}\``, ...inEach((setting) => spaceOf(system, setting, name))])));
+
+  const sizes = inEach((setting) => sizeRows(base, system, setting));
+  lines.push("## The rows of a size", "",
+    `What a component may take, from ${SIZES[0]} to ${SIZES.at(-1)}, ${where}. ` +
       "The space around a nested part is not a row: it is half of what the part leaves free.", "",
-    ...table(["Row", "Part of the object", ...own.map(({ step }) => `Step ${step}`)], Object.values(rows).flatMap((group) =>
-      [...group].map(([name, part]) => [`\`${name}\``, percent(part), ...values.map((step) => step.get(name))]))));
+    ...table(["Row", ...densities.keys()], [...sizes[0].keys()].map((name) =>
+      [`\`${name}\``, ...sizes.map((rows) => rows.get(name).join("/"))])));
+
+  const components = inEach((setting) => componentRows(base, system, setting));
+  lines.push("## The properties of a component", "",
+    `A property points to a row, and the size of the component picks the value. The same sizes, ${where}:`, "",
+    ...table(["Property", "Points to", ...densities.keys()], [...components[0]].map(([name, { target }]) =>
+      [`\`${name}\``, `\`${target}\``, ...components.map((rows) => rows.get(name).values.join("/"))])));
 
   // -- every setting -------------------------------------------------------------
   const works = recorded.filter(({ results }) => [...results.values()].every((result) => result.works));
@@ -147,6 +170,7 @@ export function renderVersionReport({ base, density, contracts }) {
     .map((field) => `${id} \`${field}\``));
   lines.push("## What this does not cover", "",
     ...(raw.length ? [`- Raw numbers in size rows do not follow density: ${raw.join(", ")}.`] : []),
+    "- Contracts do not use the rows of a size yet. The check moves the gaps they name today in proportion to the height, not by the steps.",
     "- Component CSS is not read. Values there that are not in a size row, such as optical corrections, are not checked.",
     `- Text and icon proportions are checked on ${REFERENCE} only. Other contracts are checked for order, fit and merged sizes.`,
     "- The two lowest steps may differ by less than 4 px where they meet the lowest object. The owner accepted this.",
