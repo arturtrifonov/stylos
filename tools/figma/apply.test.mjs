@@ -12,7 +12,7 @@ import { fakeFigma } from "./stand-in.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const entries = loadRegistry(root);
 const SQUARE = "M0 0H960V-960H0Z";
-const ICONS = { add: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
+const ICONS = { add: SQUARE, check: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
 const library = renderLibrary(root, entries, undefined, ICONS);
 
 const pageOf = (figma, name) => figma.root.children.find((page) => page.name === name);
@@ -50,7 +50,8 @@ test("an empty file gets every variable, shadow and variant of the library", asy
   const { effects } = styles.find(({ name }) => name === "elevation/3");
   assert.deepEqual(effects.map(({ offset, radius, spread }) => [offset.y, radius, spread]), layers.map(({ y, blur, spread }) => [y, blur, spread]).reverse());
   assert.equal(effects[0].boundVariables.color.id, variables.find(({ name }) => name === "shadow/primary").id);
-  assert.deepEqual(report.sets.map(({ name, variants }) => [name, variants]), [["Button Base", 100], ["Button Outline", 100], ["Button Ghost", 100], ["Label", 25], ["Input Text", 140]]);
+  assert.deepEqual(report.sets.map(({ name, variants }) => [name, variants]), [["Button Base", 100], ["Button Outline", 100], ["Button Ghost", 100],
+    ["Dropdown Item Default", 40], ["Dropdown", 5], ["Label", 25], ["Input Text", 140]]);
   assert.deepEqual(report.unknown, []);
   assert.equal(setOf(figma, "Button Base").descriptionMarkdown, library.sets[0].description);
   // Otherwise Figma does not show the parts of a hidden icon, and a second run breaks.
@@ -145,6 +146,68 @@ test("the line under a label is always there for a result of a check, and a disa
   assert.deepEqual(variant("disabled", "off").children[0].children.map(({ name }) => name), ["label text"]);
 });
 
+test("an option stands level with its icon, and only a chosen one has the mark", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const set = setOf(figma, "Dropdown Item Default");
+  const variant = (size, state, chosen) => set.children.find(({ name }) => name === `size=${size}, state=${state}, is selected=${chosen}`);
+  const own = (name) => `component:dropdown item/${name}`;
+  const row = variant("medium", "hover", true);
+  const bound = await boundTo(figma, row);
+  assert.deepEqual([bound.paddingLeft, bound.paddingRight, bound.paddingTop, bound.paddingBottom, bound.itemSpacing, bound.topLeftRadius, bound.fills],
+    [own("padding"), own("padding"), own("padding block"), own("padding block"), own("gap"), own("radius"), "color:surface/subtle/primary/hover"]);
+  assert.equal(row.counterAxisAlignItems, "MIN");
+  assert.deepEqual(row.children.map(({ name }) => name), ["icon", "texts", "check", "focus"]);
+  const [icon, texts, check, ring] = row.children;
+  assert.deepEqual([icon.primaryAxisAlignItems, check.primaryAxisAlignItems], ["MAX", "MIN"], "each one hangs out towards its own edge");
+  const lines = await boundTo(figma, texts);
+  assert.deepEqual([lines.paddingTop, lines.paddingBottom, lines.itemSpacing], [own("text inset"), own("text inset"), own("line gap")]);
+  assert.deepEqual(texts.children.map(({ name, visible }) => [name, visible]), [["label text", true], ["additional text", false]]);
+
+  const sign = check.children[0].children[0];
+  assert.equal((await sign.getMainComponentAsync()).name, "check");
+  assert.deepEqual([sign.componentPropertyReferences, (await boundTo(figma, sign.children[0])).fills], [undefined, "color:text/primary"], "nobody chooses another mark");
+  assert.deepEqual(variant("medium", "hover", false).children.map(({ name }) => name), ["icon", "texts", "focus"]);
+  assert.deepEqual(variant("medium", "disabled", true).children.map(({ name }) => name), ["icon", "texts", "check"], "nobody comes to a disabled one with the keys");
+  // A list has little space around its options, so the ring stands inside.
+  assert.deepEqual([ring.x, ring.y, ring.width, ring.height], [2, 2, row.width - 4, row.height - 4]);
+  ring.x = -2;
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual([made, changes, ring.x], [[], [`Dropdown Item Default: ${row.name}: focus: place`], 2]);
+});
+
+test("a list has a slot for its options, and its bands are off until they are needed", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const set = setOf(figma, "Dropdown");
+  const list = set.children.find(({ name }) => name === "size=large");
+  const own = (name) => `component:dropdown/${name}`;
+  assert.deepEqual([list.layoutMode, list.width, list.clipsContent, list.strokesIncludedInLayout], ["VERTICAL", 220, true, true]);
+  assert.deepEqual(list.children.map(({ type, name, visible }) => [type, name, visible]),
+    [["SLOT", "back slot", false], ["SLOT", "search slot", false], ["SLOT", "content slot", true], ["SLOT", "actions slot", false]]);
+  const [back, search, content, actions] = list.children;
+  assert.deepEqual(Object.keys(back.componentPropertyReferences).sort(), ["slotContentId", "visible"], "a slot keeps its own property beside the switch");
+  const inside = await boundTo(figma, content);
+  assert.equal(search.height, 40, "an empty slot is as high as a field, and not 100");
+  assert.deepEqual([inside.paddingLeft, inside.paddingTop, inside.paddingBottom, inside.itemSpacing], [own("padding"), own("padding"), own("padding end"), own("padding")]);
+  // A border on one side: the line between two bands.
+  const edges = async (slot) => [Object.keys(await boundTo(figma, slot)).filter((key) => key.startsWith("stroke")), slot.strokeRightWeight];
+  assert.deepEqual([await edges(back), await edges(actions)], [[["strokeBottomWeight", "strokes"], 0], [["strokeTopWeight", "strokes"], 0]]);
+
+  const texts = (slot) => slot.children.map((node) => Object.entries(node.componentProperties).find(([key]) => key.startsWith("label text"))[1].value);
+  assert.deepEqual([texts(back), texts(search), texts(content)], [["Back"], [], [1, 2, 3, 4, 5, 6].map((i) => `Option ${i}`)]);
+  const main = await content.children[0].getMainComponentAsync();
+  assert.deepEqual([main.parent.name, main.name], ["Dropdown Item Default", "size=large, state=default, is selected=false"]);
+  assert.equal(content.children[0].layoutSizingHorizontal, "FILL");
+
+  // What was changed by hand comes back, in a slot that is hidden too.
+  content.children[1].setProperties({ [Object.keys(main.parent.definitions).find((key) => key.startsWith("label text"))]: "Mine" });
+  back.layoutAlign = "INHERIT";
+  search.strokeLeftWeight = 1;
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual([made, changes], [[], ["back slot: layoutAlign", "search slot: strokeLeftWeight", "option 2: label text"].map((what) => `Dropdown: size=large: ${what}`)]);
+});
+
 test("a second run changes nothing", async () => {
   const figma = fakeFigma();
   await applyLibrary(figma, library);
@@ -207,7 +270,7 @@ test("another setting changes the numbers and the colours of the chosen tones, a
   const figma = fakeFigma();
   await applyLibrary(figma, library);
   const ids = async () => [...(await figma.variables.getLocalVariablesAsync()).filter(({ name }) => !name.startsWith("px ")).map(({ id }) => id),
-    ...["Button", "Label", "Input Text"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
+    ...["Button", "Dropdown Item Default", "Dropdown", "Label", "Input Text"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
   const before = await ids();
   const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, difference: 0.16, primary: "teal", danger: "rose" }), ICONS);
   const { changes, unknown } = await applyLibrary(figma, other);
@@ -257,6 +320,9 @@ test("a run without writing says what a run would do, and changes nothing", asyn
       drop(pageOf(figma, "Icon").children, ({ name }) => name === "error");
       for (const name of ["button/height", "px 40", "shadow/base"]) figma.lose(name);
       figma.lose("elevation/2");
+      const option = setOf(figma, "Dropdown Item Default");
+      delete option.definitions[Object.keys(option.definitions).find((key) => key.startsWith("label text"))];
+      drop(setOf(figma, "Dropdown").children[1].children, (slot) => slot.name === "content slot");
       const label = setOf(figma, "Label").children[3];
       label.children[0].children[0].visible = false;
     },
@@ -281,7 +347,8 @@ test("the report names a new thing once, and says what a value was and becomes",
   assert.deepEqual(changes, []);
   assert.deepEqual(made.filter((what) => /^(collection size|component|page)/.test(what)), [
     `collection size, ${Object.keys(library.collections.size.variables).length} variables`, "page Button", "component Button Base, 100 variants",
-    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Label", "component Label, 25 variants",
+    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Dropdown Item Default",
+    "component Dropdown Item Default, 40 variants", "page Dropdown", "component Dropdown, 5 variants", "page Label", "component Label, 25 variants",
     "page Input Text", "component Input Text, 140 variants",
   ]);
   const steps = [];
@@ -289,5 +356,5 @@ test("the report names a new thing once, and says what a value was and becomes",
   const plan = await applyLibrary(figma, other, { write: false, step: async (one) => { steps.push(one); } });
   assert.ok(plan.changes.includes("density:object/height/medium in regular: px 40 → px 34"), plan.changes.join("\n"));
   assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));
-  assert.deepEqual([steps.length, steps[0], steps.pop()], [465, { name: "Button Base", done: 1, of: 465 }, { name: "Input Text", done: 465, of: 465 }]);
+  assert.deepEqual([steps.length, steps[0], steps.pop()], [510, { name: "Button Base", done: 1, of: 510 }, { name: "Input Text", done: 510, of: 510 }]);
 });

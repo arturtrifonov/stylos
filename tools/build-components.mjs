@@ -33,30 +33,33 @@ import { loadRegistry, slugPath } from "./lib/registry.mjs";
 import { TODAY, TONES, applySetting } from "./lib/setting.mjs";
 import { renderSizes } from "./lib/size-css.mjs";
 import { RECIPES } from "./recipes/index.mjs";
+import { connect } from "./recipes/shared.mjs";
 
 export const OUT_DIR = "build/generated";
 export const FIGMA_LIBRARY = "figma-library.json";
 
-/** The styles of one component. */
-export const renderCss = (entry) => RECIPES[entry.look.made_as].css(entry);
+/** The styles of one component. `entries` are the contracts, where it stands with others. */
+export const renderCss = (entry, entries = []) => RECIPES[entry.look.made_as].css(entry, connect(entry, entries));
 /** The Svelte file of one component. */
-export const renderSvelte = (entry) => RECIPES[entry.look.made_as].svelte(entry);
+export const renderSvelte = (entry, entries = []) => RECIPES[entry.look.made_as].svelte(entry, connect(entry, entries));
 
 /** Every file of one component, by name. Fails where the contract does not say enough. */
-export function renderComponent(entry, vocabulary) {
+export function renderComponent(entry, vocabulary, entries = []) {
   const errors = lookErrors(entry, vocabulary);
   if (errors.length) throw new Error(errors.join("\n"));
   return new Map([
-    [`${slugPath(entry.id)}.css`, renderCss(entry)],
-    [`${pascalName(entry.id)}.svelte`, renderSvelte(entry)],
+    [`${slugPath(entry.id)}.css`, renderCss(entry, entries)],
+    [`${pascalName(entry.id)}.svelte`, renderSvelte(entry, entries)],
     ["props.ts", renderProps(entry)],
+    ...(RECIPES[entry.look.made_as].files?.(entry) ?? []),
   ]);
 }
 
 export function buildComponents(root, out = path.join(root, OUT_DIR)) {
   const vocabulary = readVocabulary(root);
-  const made = loadRegistry(root).filter(({ look }) => look)
-    .map((entry) => ({ entry, files: renderComponent(entry, vocabulary) }));
+  const entries = loadRegistry(root);
+  const made = entries.filter(({ look }) => look)
+    .map((entry) => ({ entry, files: renderComponent(entry, vocabulary, entries) }));
   rmSync(out, { recursive: true, force: true });
   for (const { entry, files } of made) {
     const dir = path.join(out, slugPath(entry.id));

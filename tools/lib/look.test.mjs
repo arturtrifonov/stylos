@@ -10,7 +10,7 @@ import { loadDensity } from "./version.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const vocabulary = readVocabulary(root);
 const entries = loadRegistry(root);
-const [button, label, field] = ["Button", "Label", "Input Text"].map((id) => entries.find((entry) => entry.id === id));
+const [button, label, field, option, list] = ["Button", "Label", "Input Text", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
 
 const changed = (change, from = button) => {
   const entry = structuredClone(from);
@@ -27,7 +27,7 @@ const named = (from, mistakes) => {
 };
 
 test("every look in the registry can be made, and a contract without one is left alone", () => {
-  for (const entry of [button, label, field]) assert.ok(entry.look, entry.id);
+  for (const entry of [button, label, field, option, list]) assert.ok(entry.look, entry.id);
   for (const entry of entries) assert.deepEqual(lookErrors(entry, vocabulary), [], entry.id);
   assert.deepEqual(lookErrors({ ...button, look: null }, vocabulary), []);
 });
@@ -35,7 +35,7 @@ test("every look in the registry can be made, and a contract without one is left
 test("each kind of mistake in a look is named", () => {
   named(button, [
     [/look\.colour is not a known field/, (look) => { look.colour = {}; }],
-    [/look\.made_as is "link"\. Expected one of button, label, text field/, (look) => { look.made_as = "link"; }],
+    [/look\.made_as is "link"\. Expected one of button, label, text field, option, list/, (look) => { look.made_as = "link"; }],
     [/needs the variant property "tone" in api/, (look, entry) => { entry.api = entry.api.filter(({ name }) => name !== "tone"); }],
     [/look\.radius is missing/, (look) => { delete look.radius; }],
     [/look\.padding points to "object\/padding\/900"/, (look) => { look.padding = "object/padding/900"; }],
@@ -90,6 +90,27 @@ test("a label and a text field have mistakes of their own", () => {
   ]);
 });
 
+test("an option and a list have mistakes of their own", () => {
+  named(option, [
+    [/needs the variant property "is selected" in api/, (look, entry) => { entry.api = entry.api.filter(({ name }) => name !== "is selected"); }],
+    [/look\.line_gap is missing/, (look) => { delete look.line_gap; }],
+    [/look\.padding_block points to "object\/height"/, (look) => { look.padding_block = "object/height"; }],
+    [/look\.parts needs "is selected"/, (look) => { look.parts.pop(); }],
+    [/look\.marks\.yes is not a known field/, (look) => { look.marks.yes = "check"; }],
+    [/look\.marks has the icon "tick", which is not registered/, (look) => { look.marks.true = "tick"; }],
+    [/look\.except\[0\]\.is selected is "yes"/, (look) => { look.except[0]["is selected"] = "yes"; }],
+    [/look takes the colour "surface\/subtle\/loud\/hover"/, (look) => { look.except[0].fill = "surface/subtle/loud/{state}"; }],
+  ]);
+  named(list, [
+    [/look\.option is "Tag", which is not in the list `uses`/, (look) => { look.option = "Tag"; }],
+    [/look\.visible_options must be a number from 1/, (look) => { look.visible_options = "6.5"; }],
+    [/look\.padding points to "object\/padding\/350"/, (look) => { look.padding = "object/padding/350"; }],
+    [/look\.colors\.divider is missing/, (look) => { delete look.colors.divider; }],
+    [/look\.parts is not a known field/, (look) => { look.parts = ["content slot"]; }],
+    [/look\.colors\.layer must be a whole number/, (look) => { delete look.colors.layer; }],
+  ]);
+});
+
 test("a look that is not a group is an error, and not a contract without a look", () => {
   assert.deepEqual(lookErrors({ ...button, look: "button" }, vocabulary), [`${button.file}: look must be a group of fields`]);
 });
@@ -113,6 +134,11 @@ test("the sizes of a look are the properties of the component, and are written o
   });
   assert.equal(held.get("label").get("text secondary"), "object/text/800");
   assert.equal(held.get("input").get("label padding"), "space/100", "every input field shares the properties of its family");
+  assert.deepEqual(Object.fromEntries(held.get("dropdown")), {
+    padding: "object/padding/300", "padding end": "object/padding/1000", "band padding": "object/padding/1000",
+    "band gap": "gap/components", "back padding": "object/padding/700", radius: "radius/medium",
+  });
+  assert.equal(held.get("dropdown item").get("padding"), "object/padding/700", "every kind of option shares them too");
   assert.deepEqual([...loadDensity(root).system.component.keys()], ["table"]);
 
   const entry = (id, family, look) => ({ id, family, look });

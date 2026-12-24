@@ -15,17 +15,18 @@ import { loadRegistry, slugPath } from "./lib/registry.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (file) => readFileSync(path.join(root, file), "utf8");
-const [button, label, field] = ["Button", "Label", "Input Text"].map((id) => loadRegistry(root).find((entry) => entry.id === id));
+const entries = loadRegistry(root);
+const [button, label, field, option, list] = ["Button", "Label", "Input Text", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
 const [variants, tones, sizes] = ["variant", "tone", "size"].map((name) => valuesOf(button, name));
 
 // While the package has its own components, the made ones are held against them. The
 // computed styles were compared in a browser; here are the parts that a change can break
 // without one.
 
-/** What each selector of a sheet declares, later rules over earlier ones. */
+/** What each selector of a sheet declares, later rules over earlier ones. What a certain device asks for is left out. */
 function declarations(css) {
   const found = new Map();
-  for (const [, selectors, body] of css.replaceAll(/\/\*[\s\S]*?\*\/|@import [^;]+;/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const [, selectors, body] of css.replaceAll(/\/\*[\s\S]*?\*\/|@import [^;]+;|@media [^{]+\{(?:[^{}]+\{[^{}]*\})*\s*\}/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     for (const selector of selectors.split(",\n").map((item) => item.trim())) {
       const own = found.get(selector) ?? found.set(selector, {}).get(selector);
       for (const [, name, value] of body.matchAll(/([\w-]+):\s*([^;]+);/g)) own[name] = value;
@@ -68,9 +69,15 @@ test("the styles use the rows of a size, and no variable without a source", () =
     [field, ["gap-icon-and-text", "gap-label-and-field", "object-height", "object-icon", "object-icon-secondary", "object-padding-1000",
       "object-text-1000", "object-text-800", "space-100"],
       ["behaviors/field.css", "behaviors/compact-field.css", "components/input-text/input-text.css"]],
+    [option, ["gap-icon-and-text", "gap-text-lines", "object-icon", "object-padding-700", "object-text-1000", "object-text-800"],
+      ["behaviors/dropdown-item.css", "components/dropdown-item-default/dropdown-item-default.css"]],
+    // The height of an option decides how high a list grows.
+    [list, ["gap-components", "gap-icon-and-text", "object-icon", "object-padding-1000", "object-padding-300", "object-padding-700"],
+      ["components/dropdown/dropdown.css"]],
   ]) {
-    const css = renderCss(entry);
-    const set = new Set([...css.matchAll(/(--[\w-]+):/g)].map(([, name]) => name));
+    const css = renderCss(entry, entries);
+    const files = [...renderComponent(entry, readVocabulary(root), entries).values()].join("");
+    const set = new Set([...css.matchAll(/(--[\w-]+):/g), ...files.matchAll(/style:(--[\w-]+)=/g)].map(([, name]) => name));
     const used = new Set([...css.matchAll(/var\((--[\w-]+)[,)]/g)].map(([, name]) => name));
     const tokens = [...used].filter((name) => !set.has(name));
     // Rows and steps, which tokens.css does not have yet.
@@ -81,6 +88,31 @@ test("the styles use the rows of a size, and no variable without a source", () =
       assert.ok(sheets.includes(`var(${name})`), `${name} is not a variable that ${entry.id} uses today`);
     }
     assert.doesNotMatch(css, /undefined|null|NaN/);
+  }
+});
+
+test("a made sheet styles no component but its own", () => {
+  // Kinds of options share the names of their parts, and their sheets stand on one page.
+  // The place around a list has no class, and every component that opens a list has one.
+  for (const entry of entries.filter(({ look }) => look)) {
+    const css = renderCss(entry, entries).replace(/\/\*[\s\S]*?\*\/|@import [^;]+;/g, "");
+    const own = entry === list ? /\.stylos-dropdown(?!\w)|^\[data-dropdown-positioner\]/ : new RegExp(`\\.stylos-${slugPath(entry.id)}(?!\\w)`);
+    const selectors = [...css.matchAll(/([^{};]+)\{/g)].map(([, head]) => head.trim()).filter((head) => !head.startsWith("@"));
+    assert.ok(selectors.length, entry.id);
+    for (const selector of selectors.flatMap((head) => head.split(/,\s*(?![^(]*\))/))) assert.match(selector, own, entry.id);
+  }
+});
+
+test("a made sheet names the styles of the package that it needs", () => {
+  const shared = { Button: ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"] };
+  const made = entries.filter(({ look }) => look);
+  for (const entry of made) {
+    const css = renderCss(entry, entries);
+    const files = [...css.matchAll(/^@import "\.\.\/\.\.\/behaviors\/([\w-]+)\.css";$/gm)].map(([, name]) => name);
+    assert.deepEqual(files, shared[entry.id] ?? [], entry.id);
+    // A private variable without a value of its own to fall back on has to come from somewhere.
+    const all = css + files.map((name) => read(`packages/ui/src/behaviors/${name}.css`)).join("");
+    for (const [, name] of css.matchAll(/var\((--_[\w-]+)\)/g)) assert.ok(all.includes(`${name}:`), `${entry.id}: nothing gives ${name}`);
   }
 });
 
@@ -111,6 +143,26 @@ test("a stronger state answers what a weaker one changes for one result of a che
   assert.equal(at("[readonly]", error), "var(--stylos-color-border-secondary)");
 });
 
+test("every colour of an option is the one that the package has today", () => {
+  const today = declarations(read("packages/ui/src/behaviors/dropdown-item.css"));
+  const made = declarations(renderCss(option, entries));
+  const [row, chosen, off] = [".stylos-dropdown-item", '[data-is-selected="true"]', '[data-state="disabled"]'];
+  // From the weakest rule to the strongest one: a chosen option under the pointer takes all four.
+  const cases = { "": [], hover: [`:not(${off}):hover`], active: [`:not(${off}):hover`, `:not(${off}):active`], off: [off] };
+  let compared = 0;
+  for (const [name, states] of Object.entries(cases)) for (const is of ["", chosen]) {
+    const all = ["", ...states].flatMap((state) => (is ? [state, is + state] : [state]));
+    const from = (sheet, own) => Object.assign({}, ...all.map((selector) => sheet.get(own + selector)));
+    const now = from(made, `${row}-default`);
+    const worth = (value) => { const [, inner] = value?.match(/^var\((--_[\w-]+)\)$/) ?? []; return inner ? now[inner] : value; };
+    const before = from(today, row);
+    assert.equal(worth(now.color), before.color, `text of ${name}${is}`);
+    assert.equal(worth(now["background-color"]), before["background-color"] ?? before.background, `fill of ${name}${is}`);
+    compared++;
+  }
+  assert.equal(compared, 8);
+});
+
 test("a mark without a colour is not drawn", () => {
   const hidden = (entry) => [...declarations(renderCss(entry))].filter(([, { display }]) => display === "none").map(([selector]) => selector);
   assert.deepEqual(hidden(label), ['.stylos-label[data-state="disabled"] > span[aria-hidden]']);
@@ -131,7 +183,7 @@ test("the made components are written the same as the ones in the package", asyn
     const { js } = compile(source, { generate: "server", filename: `${name}.svelte` });
     const module = path.join(out, `${name}.mjs`);
     writeFileSync(module, js.code.replaceAll(/^import ['"].*\.css['"];$/gm, "")
-      .replaceAll(/from ['"]\.\.\/.*\/([\w-]+)\.(?:svelte|ts)['"]/g, (_, file) => `from "./${inner[file]}.mjs"`));
+      .replaceAll(/from ['"]\.{1,2}\/(?:.*\/)?([\w-]+)\.(?:svelte|ts)['"]/g, (_, file) => `from "./${inner[file]}.mjs"`));
     return (await import(pathToFileURL(module))).default;
   };
   // Svelte leaves its own marks in comments, and the order of attributes means nothing.
@@ -146,7 +198,7 @@ test("the made components are written the same as the ones in the package", asyn
     return { made, count: () => compared, same(props) { assert.equal(plain(made, props), plain(today, props)); compared++; } };
   };
   try {
-    assert.deepEqual(buildComponents(root, path.join(out, "made")), ["Button", "Input Text", "Label"]);
+    assert.deepEqual(buildComponents(root, path.join(out, "made")), ["Button", "Dropdown", "Dropdown Item Default", "Input Text", "Label"]);
     const icon = createRawSnippet(() => ({ render: () => "<svg></svg>" }));
 
     const buttons = await pair("Button", () => ({}));
@@ -198,6 +250,33 @@ test("the made components are written the same as the ones in the package", asyn
     const marked = (validation) => /stylos-input-text-validation/.test(plain(quiet, { validation }));
     assert.deepEqual(["error", "warning", "off"].map(marked), [false, true, false], "a result without an icon has no mark");
     assert.match(plain(quiet, { validation: "error" }), /aria-invalid="true"/, "and is still told");
+
+    for (const [side, dir] of [["made", path.join(out, "made/dropdown")], ["today", path.join(root, "packages/ui/src/components/dropdown")]]) {
+      writeFileSync(path.join(out, `${side}-context.mjs`), readFileSync(path.join(dir, "context.ts"), "utf8"));
+    }
+    const options = await pair("Dropdown Item Default", (side) => ({ Icon: "icon", context: `${side}-context` }));
+    options.same({ value: "" });
+    for (const interaction of ["option", "action"]) for (const size of [undefined, ...sizes]) for (const state of ["default", "disabled"]) {
+      for (const isSelected of ["false", "true"]) for (const value of ["", "one"]) for (const hasIcon of yes) for (const hasAdditionalText of yes) {
+        options.same({ interaction, size, state, isSelected, value, hasIcon, hasAdditionalText, icon, labelText: "One <of> them", additionalText: "More" });
+      }
+    }
+    assert.equal(options.count(), 385);
+    assert.match(plain(options.made, { isSelected: "true" }), /<i data-name="check">/, "the mark is drawn");
+
+    const lists = await pair("Dropdown", (side) => ({ context: `${side}-context` }));
+    const inside = createRawSnippet(() => ({ render: () => "<li>One</li>" }));
+    lists.same({});
+    for (const size of sizes) for (const contentRole of ["listbox", "group"]) for (const contentSlot of [undefined, inside]) {
+      for (const backSlot of [undefined, inside]) for (const searchSlot of [undefined, inside]) for (const actionsSlot of [undefined, inside]) {
+        for (const more of [{}, { id: "list", accessibleName: "Kinds", maxHeight: "200px" }]) lists.same({ size, contentRole, contentSlot, backSlot, searchSlot, actionsSlot, ...more });
+      }
+    }
+    assert.equal(lists.count(), 321);
+
+    const both = await load(`<script>import List from "../List.svelte"; import Option from "../Option.svelte";</script>
+      <List size="large">{#snippet contentSlot()}<Option size="small" />{/snippet}</List>`, "both", { List: "made-dropdown", Option: "made-dropdown-item-default" });
+    assert.deepEqual(plain(both, {}).match(/data-size="[^"]*"/g), ['data-size="large"', 'data-size="large"'], "an option takes the size of its list");
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -224,4 +303,15 @@ test("a contract that does not say enough is refused, and nothing is written", (
   const stuck = structuredClone(field);
   delete stuck.api.find(({ name }) => name === "has suffix text").controls;
   assert.throws(() => renderComponent(stuck, vocabulary), /"text field" needs a boolean property that shows suffix text/);
+
+  const turned = structuredClone(option);
+  turned.look.parts.reverse();
+  assert.throws(() => renderComponent(turned, vocabulary), /"option" takes one icon, two texts and the mark of a chosen option, in this order/);
+
+  // A list is as high as its options, so it has to find them.
+  const lonely = entries.map((entry) => (entry.id === option.id ? { ...entry, look: null } : entry));
+  assert.throws(() => renderComponent(list, vocabulary, lonely), /look\.option is "Dropdown Item Default", which has no look of its own/);
+  const short = structuredClone(list);
+  short.api = short.api.filter(({ name }) => name !== "search slot");
+  assert.throws(() => renderComponent(short, vocabulary, entries), /"list" needs search slot in api/);
 });

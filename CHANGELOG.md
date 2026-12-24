@@ -32,7 +32,14 @@ All notable changes to the Stylos Design System project (foundations, components
   label above it, the marks of a check, and the colours of each state. In code both are the
   same as the ones in the package at today's sizes. The package does not use them yet. Their
   text takes the new rows of sizes, so a medium field will have a text of 18 instead of 16.
-- **The three made components can have another height and other colours.**
+- **Dropdown and Dropdown Item Default are made from their contracts too.** The block `look`
+  can now describe an option and a list. The colours, the states and the markup are the ones
+  of the package. The sizes follow the rows, so a medium option is 38 high instead of 36, and
+  the space around the options grows with the size: 2, 3, 4, 5 and 6 instead of 4 everywhere.
+  It takes the new row `object/padding/300`. The focus ring of an option stands inside it,
+  because a list with less space around its options would cut a ring outside. In Figma the
+  options, the search, the way back and the buttons stand in slots of Dropdown.
+- **The made components can have another height and other colours.**
   `npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose`
   writes the tokens, the sizes and the data for Figma of that setting. The files of the
   components stay the same, and in Figma only the values of variables change. A product

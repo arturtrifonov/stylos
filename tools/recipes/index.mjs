@@ -3,6 +3,8 @@
 
 import { button } from "./button.mjs";
 import { label } from "./label.mjs";
+import { list } from "./list.mjs";
+import { option } from "./option.mjs";
 import { textField } from "./text-field.mjs";
 
-export const RECIPES = { button, label, "text field": textField };
+export const RECIPES = { button, label, "text field": textField, option, list };

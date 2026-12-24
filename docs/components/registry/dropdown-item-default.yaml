@@ -196,6 +196,40 @@ api:
     values:
       -
         value: "workspace"
+look:
+  made_as: "option"
+  padding: "object/padding/700"
+  padding_block: "gap/icon and text"
+  gap: "gap/icon and text"
+  line_gap: "gap/text lines"
+  icon: "object/icon"
+  text: "object/text/1000"
+  text_secondary: "object/text/800"
+  radius: "radius/small"
+  parts:
+    - "icon"
+    - "label text"
+    - "additional text"
+    - "is selected"
+  marks:
+    "true": "check"
+  colors:
+    fill: "surface/subtle/base/{state}"
+    fill_on:
+      - "hover"
+      - "active"
+    text: "text/base"
+    text_secondary: "text/secondary"
+  except:
+    -
+      "is selected": "true"
+      fill: "surface/subtle/primary/{state}"
+      text: "text/primary"
+    -
+      state: "disabled"
+      fill: null
+      text: "text/disabled"
+      text_secondary: "text/disabled"
 limitations:
   - "One line for the option and one for its qualifier, both truncated. There is no wrapping, so a list of long options becomes a list of identical prefixes."
   - "The tick is fixed. Nothing changes the mark that says an option is chosen, and there is no mark for a partially chosen one."

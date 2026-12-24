@@ -10,7 +10,8 @@ import path from "node:path";
 
 import { property } from "../build-css.mjs";
 import { RECIPES } from "../recipes/index.mjs";
-import { lookErrors, overhang, readVocabulary } from "./look.mjs";
+import { connect } from "../recipes/shared.mjs";
+import { INNER, lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
 import { applySetting } from "./setting.mjs";
 import { resolve } from "./tokens.mjs";
@@ -94,6 +95,9 @@ function sizeCollections(base, system, { anchor, difference }) {
   const size = {};
   const kinds = new Map(Object.entries(system.size).flatMap(([kind, rows]) => [...rows.keys()].map((name) => [name, kind])));
   const icons = new Set([...system.component.values()].map((properties) => properties.get("icon")).filter(Boolean));
+  // A text with a line under it stands level with the icon beside it.
+  const beside = new Map([...system.component.values()].filter((properties) => properties.has("line gap"))
+    .map((properties) => [properties.get("text"), properties.get("icon")]));
   /** A row that has its own number in each size and density, so it needs a step for each size. */
   const measured = (name, values, more) => {
     SIZES.forEach((one, i) => { density[`${name}/${one}`] = { values: values.map((list) => list[i]), scopes: [] }; });
@@ -122,6 +126,11 @@ function sizeCollections(base, system, { anchor, difference }) {
         scopes: [], about: "For the drawing only: the place of an icon in its row. It is narrower than the icon, because the drawing has empty sides",
       });
     }
+    if (beside.has(name)) {
+      measured(`${name} inset`, at.map(({ rows }) => rows.get(beside.get(name)).map((icon, i) => (icon - rows.get(name)[i]) / 2)), {
+        scopes: [], about: "For the drawing only: the space above and below a text that stands level with an icon",
+      });
+    }
   }
 
   const component = {};
@@ -134,6 +143,7 @@ function sizeCollections(base, system, { anchor, difference }) {
       ...(group === "space" ? {} : { code: code(target) }),
     };
     if (name === "icon") component[`${id}/icon place`] = { values: [`size:${target} place`], scopes: [] };
+    if (name === "text" && properties.has("line gap")) component[`${id}/text inset`] = { values: [`size:${target} inset`], scopes: [] };
   }
 
   const scale = Object.fromEntries([...numbers].sort((a, b) => a - b).map((value) => [`px ${value}`, { values: [value], scopes: [] }]));
@@ -165,10 +175,7 @@ function shadows({ tokens }, styles) {
 function inOrder(made) {
   const ordered = new Set();
   const add = (entry) => {
-    const { label } = entry.look;
-    const inner = made.find(({ id }) => id === label);
-    if (label && !inner) throw new Error(`${entry.file}: look.label is "${label}", which has no look of its own`);
-    if (inner) add(inner);
+    for (const key of INNER) if (entry.look[key]) add(connect(entry, made).inner(key));
     ordered.add(entry);
   };
   made.forEach(add);
@@ -214,6 +221,7 @@ export function renderLibrary(root, entries, { setting, collections, effectStyle
     sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
       own: (name) => `component:${(entry.family ?? entry.id).toLowerCase()}/${name}`,
       measure,
+      ...connect(entry, made),
       description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
     })),
   };

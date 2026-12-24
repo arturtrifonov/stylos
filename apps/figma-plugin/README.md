@@ -50,6 +50,8 @@ the same as in the test file.
 
 ## What it does not do yet
 
+- **Make Dropdown and Dropdown Item Default.** The code here can, but the plugin in the
+  account is older and does not know slots. Until it is uploaded again, a session makes them.
 - **Read the address of a project.** There is no service yet that keeps the setting of a
   product, so the library comes as a file. The address comes with the service.
 - **Show the release and the setting on the canvas.** Only the panel shows them.

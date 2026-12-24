@@ -17,7 +17,7 @@ import { SIZES, allSettings, buildLadder, loadDensity, readBase, sizeRows, space
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const collections = loadCanonical(root);
 const entries = loadRegistry(root);
-const [button, label, field] = ["Button", "Label", "Input Text"].map((id) => entries.find((entry) => entry.id === id));
+const [button, label, field, option, list] = ["Button", "Label", "Input Text", "Dropdown Item Default", "Dropdown"].map((id) => entries.find((entry) => entry.id === id));
 const density = loadDensity(root, entries);
 const base = readBase(collections);
 const library = renderLibrary(root, entries);
@@ -50,12 +50,13 @@ test("every variable has a value in each mode, and points only to a variable tha
 
 test("Figma offers a variable where it fits, and offers no inner number", () => {
   const offered = (collection, start) => [...new Set(Object.entries(library.collections[collection].variables)
-    .filter(([name]) => name.startsWith(start)).map(([, { scopes }]) => scopes.join()))];
+    .filter(([name]) => name.startsWith(start) && !name.endsWith(" inset")).map(([, { scopes }]) => scopes.join()))];
   const fill = "FRAME_FILL,SHAPE_FILL";
   assert.deepEqual(["surface/", "background/", "text/", "border/", "shadow/"].map((start) => offered("color", start)),
     [[fill], [fill], ["TEXT_FILL,SHAPE_FILL"], ["STROKE_COLOR"], [""]]);
   assert.deepEqual(["object/height", "object/padding", "object/text", "gap/"].map((start) => offered("size", start)),
     [["WIDTH_HEIGHT"], ["GAP"], ["FONT_SIZE,LINE_HEIGHT"], ["GAP"]]);
+  assert.deepEqual(library.collections.component.variables["dropdown item/text inset"].scopes, [], "the inset is for the drawing only");
   assert.deepEqual([offered("palette.light", ""), offered("palette.dark", ""), offered("scale", ""), offered("density", "object/")], [[""], [""], [""], [""]]);
 });
 
@@ -65,11 +66,11 @@ test("each level of sizes points only to the one before it", () => {
   assert.deepEqual(targets("component"), new Set(["size", "radius", "density"]));
   assert.deepEqual(targets("size"), new Set(["density"]));
   assert.deepEqual(targets("density"), new Set(["scale", "a number"]));
-  // The exceptions: a step that is the same in every size, and the place of an icon.
+  // The exceptions: a step that is the same in every size, the place of an icon, and the space around a text beside it.
   const past = (name, target) => Object.entries(library.collections[name].variables)
     .filter(([, { values }]) => values.some((value) => (target ? String(value).startsWith(target) : typeof value === "number"))).map(([key]) => key);
   assert.deepEqual(past("component", "density:"), ["input/label padding", "table/padding"]);
-  assert.ok(past("density").every((key) => key.startsWith("object/icon place/")));
+  assert.ok(past("density").every((key) => /^object\/(icon place|text\/1000 inset)\//.test(key)));
 });
 
 test("in every setting, size and density the variables give the sizes of the record, in whole pixels", () => {
@@ -90,6 +91,11 @@ test("in every setting, size and density the variables give the sizes of the rec
         const icon = rows.get("object/icon")[i];
         assert.equal(worth(made, "component:button/icon place", on), icon - overhang(icon));
         assert.equal(worth(made, "component:button/padding", on), rows.get("object/padding/1600")[i]);
+        const inset = worth(made, "component:dropdown item/text inset", on);
+        assert.ok(inset > 0 && Number.isInteger(inset));
+        assert.equal(rows.get("object/text/1000")[i] + 2 * inset, icon, "a line of an option is as high as its icon");
+        const text = 1 + rows.get("object/padding/300")[i] + rows.get("object/padding/700")[i];
+        assert.ok(Math.abs(text - rows.get("object/padding/1000")[i]) <= 3, "the text of an option stays near the text of the field above it");
       });
       for (const [step, value] of spacesOf(system, at)) assert.equal(worth(made, `density:space/${step}`, { density: mode }), value);
     }
@@ -97,7 +103,7 @@ test("in every setting, size and density the variables give the sizes of the rec
       for (const value of values) assert.ok(Number.isInteger(typeof value === "string" ? Number(value.slice("scale:px ".length)) : value));
     }
   }
-  assert.equal(compared, allSettings(density).length * 3 * SIZES.length * 25);
+  assert.equal(compared, allSettings(density).length * 3 * SIZES.length * 26);
 });
 
 test("at today's setting a medium component has the sizes of the record", () => {
@@ -110,6 +116,10 @@ test("at today's setting a medium component has the sizes of the record", () => 
   assert.deepEqual(sizes("input"), {
     height: 40, padding: 12, gap: 6, icon: 26, "icon place": 23, "icon secondary": 18, text: 18, "text secondary": 14, "label gap": 4, "label padding": 2, radius: 6,
   });
+  assert.deepEqual(sizes("dropdown item"), {
+    padding: 8, "padding block": 6, gap: 6, "line gap": 3, icon: 26, "icon place": 23, text: 18, "text inset": 4, "text secondary": 14, radius: 4,
+  });
+  assert.deepEqual(sizes("dropdown"), { padding: 4, "padding end": 12, "band padding": 12, "band gap": 10, "back padding": 8, radius: 6 });
 });
 
 test("the theme is switched in one place, and every colour is then the recorded one", () => {
@@ -157,8 +167,8 @@ test("a name in CSS exists: in tokens.css, or in the styles that are made", () =
     }
   }
   const rows = new Set(Object.values(library.collections.size.variables).map(({ code }) => code));
-  for (const [entry, least] of [[button, 5], [label, 3], [field, 8]]) {
-    const used = [...renderCss(entry).matchAll(/var\(--stylos-(?:object|gap)-[\w-]+\)/g)].map(([name]) => name);
+  for (const [entry, least] of [[button, 5], [label, 3], [field, 8], [option, 7], [list, 7]]) {
+    const used = [...renderCss(entry, entries).matchAll(/var\(--stylos-(?:object|gap)-[\w-]+\)/g)].map(([name]) => name);
     assert.ok(used.length >= least);
     for (const name of used) assert.ok(rows.has(name), `${entry.id}: ${name} is no row in Figma`);
   }
@@ -202,32 +212,36 @@ test("Button has a set for each variant, with the properties of its contract", (
   assert.equal(worth(library, sets[0].parts.at(-1).radius, {}), 8);
 });
 
-test("Figma and code take the same colour for every state and result of a check of a label and a field", () => {
+test("Figma and code take the same colour for every state and result of a check of a label and a field, and of an option", () => {
   /** What the made styles give where these attributes and conditions are on, as a browser chooses. */
   const cascade = (entry, on) => {
     const found = {};
-    const rules = [...renderCss(entry).replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const rules = [...renderCss(entry).replaceAll(/\/\*[\s\S]*?\*\/|@import [^;]+;/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .map(([, selector, body]) => ({ selector: selector.trim(), body })).filter(({ body }) => /-color: /.test(body));
     const weight = (selector) => (selector.match(/\[|:(?!has|not)|\.|input/g) ?? []).length;
     for (const { selector, body } of rules.sort((a, b) => weight(a.selector) - weight(b.selector))) {
-      const wants = selector.replace(/^\.stylos-[\w-]+/, "").match(/\[data-[^\]]+\]|:has\(.*\)$/g) ?? [];
+      const wants = selector.replace(/^\.stylos-[\w-]+/, "").match(/:not\(\[data-[^\]]+\]\)(?::\w+)?|\[data-[^\]]+\]|:has\(.*\)$/g) ?? [];
       if (wants.every((want) => on.includes(want))) for (const [, name, value] of body.matchAll(/--_stylos-[\w-]+?-((?:text-secondary|mark-fill|fill|border|text|placeholder|mark|marker)-color): ([^;]+);/g)) found[name] = value;
     }
     return found;
   };
   const typed = (pseudo) => `:has(> .stylos-input-text-field > input${pseudo})`;
   const open = ":enabled:not([readonly])";
+  const enabled = ':not([data-state="disabled"])';
   const states = {
     Label: { disabled: ['[data-state="disabled"]'] },
     // Whoever clicks a field is also over it, so a focused one is hovered too.
     "Input Text": {
       hover: [typed(`${open}:hover`)], focus: [typed(`${open}:hover`), typed(`${open}:focus`)], "read only": [typed("[readonly]")], disabled: [typed(":disabled")],
     },
+    "Dropdown Item Default": { hover: [`${enabled}:hover`], active: [`${enabled}:hover`, `${enabled}:active`], disabled: ['[data-state="disabled"]'] },
   };
+  // What a selector asks for: attributes, and the last condition whole.
+  const by = { Label: "data-validation", "Input Text": "data-validation", "Dropdown Item Default": "data-is-selected" };
   let compared = 0;
-  for (const entry of [label, field]) for (const [at, colors] of Object.entries(setOf(entry.id).colors)) {
-    const [state, validation] = at.split("/");
-    const css = cascade(entry, [...(states[entry.id][state] ?? []), `[data-validation="${validation}"]`]);
+  for (const entry of [label, field, option]) for (const [at, colors] of Object.entries(setOf(entry.id).colors)) {
+    const [state, value] = at.split("/");
+    const css = cascade(entry, [...(states[entry.id][state] ?? []), `[${by[entry.id]}="${value}"]`]);
     for (const [place, color] of Object.entries(colors)) {
       const inCode = css[`${place.replaceAll("_", "-")}-color`];
       if (!inCode) continue;
@@ -240,7 +254,7 @@ test("Figma and code take the same colour for every state and result of a check 
       compared++;
     }
   }
-  assert.equal(compared, 5 * 3 - 1 + 14 * 7);
+  assert.equal(compared, 5 * 3 - 1 + 14 * 7 + 8 * 3);
 });
 
 test("a label and a field have the parts and the properties of their contracts", () => {
@@ -280,8 +294,30 @@ test("a label and a field have the parts and the properties of their contracts",
   }
 });
 
+test("an option and a list have the parts and the properties of their contracts", () => {
+  const row = setOf("Dropdown Item Default");
+  const panel = setOf("Dropdown");
+  // The options stand in the list, so Figma needs them first.
+  assert.ok(library.sets.indexOf(row) < library.sets.indexOf(panel));
+  assert.deepEqual(row.properties.map(({ name }) => name), ["is focused", "has icon", "icon", "label text", "has additional text", "additional text"]);
+  assert.deepEqual([Object.keys(row.axes), Object.keys(row.colors).length, row.start], [["size", "state", "is selected"], 8,
+    { size: "medium", state: "default", "is selected": "false" }]);
+  // The ring stands inside a corner of 4, and is 2 wide.
+  assert.equal(worth(library, row.parts.at(-1).radius, {}), 2);
+
+  const slots = list.api.filter(({ kind }) => kind === "slot").map(({ name }) => name);
+  assert.deepEqual(panel.parts.map(({ type, name }) => `${type} ${name}`).sort(), slots.map((name) => `slot ${name}`).sort());
+  assert.deepEqual(panel.properties.map(({ name }) => name), panel.parts.map(({ shownBy }) => shownBy).filter(Boolean));
+  const inside = panel.parts.flatMap(({ parts }) => parts);
+  assert.ok(inside.length === 7 && inside.every(({ type, set, page }) => type === "component" && set === row.name && page === row.page));
+  for (const set of [row, panel]) assert.ok(set.description.endsWith(NOTE));
+});
+
 test("a look that cannot be drawn is refused", () => {
   assert.throws(() => renderLibrary(root, change(button, (look) => { look.height = "40px"; })), /look\.height points to "40px"/);
   assert.throws(() => renderLibrary(root, change(button, (look) => { look.radius = "radius/extra large"; })), /no radius is 12, which the focus ring needs/);
   assert.throws(() => renderLibrary(root, change(label, (_, entry) => { delete entry.look; })), /input-text\.yaml: look\.label is "Label", which has no look of its own/);
+  assert.throws(() => renderLibrary(root, change(option, (_, entry) => { delete entry.look; })), /dropdown\.yaml: look\.option is "Dropdown Item Default", which has no look of its own/);
+  assert.throws(() => renderLibrary(root, change(option, (look) => { look.radius = "radius/medium"; look.colors.text = "text/loud"; })), /takes the colour "text\/loud"/);
+  assert.throws(() => renderLibrary(root, change(option, (look) => { look.radius = "radius/round"; })), /no radius is \d+, which the focus ring needs inside radius\/round/);
 });

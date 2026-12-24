@@ -21,7 +21,7 @@ function css(entry) {
   const validations = valuesOf(entry, "validation");
   const select = (state, validation) => `.${className}${state === "default" ? "" : `[data-state="${state}"]`}` +
     (validation ? `[data-validation="${validation}"]` : "");
-  const { start, rules } = colorRules(entry, { places, states, validations, select, removed: ["marker"] });
+  const { start, rules } = colorRules(entry, { places, states, by: "validation", values: validations, select, removed: ["marker"] });
   const line = "> span:not([aria-hidden], [data-label-text])";
 
   rule(`.${className}`, [

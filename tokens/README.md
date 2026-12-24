@@ -108,17 +108,30 @@ up to 3 px. The cost is three more allowed values, 14, 18 and 22, and less even 
 between neighbouring sizes.
 
 **An object has several rows of padding and of text**, because a button is fuller than a
-field: `object/padding/700` to `object/padding/1600`, and `object/text/800` to
-`object/text/1100`. A component takes a whole row and not a value for each size. In a row
+field and a list has only a little: `object/padding/300` to `object/padding/1600`, and
+`object/text/800` to `object/text/1100`. A component takes a whole row and not a value for each size. In a row
 of padding, medium takes the step in the name and the other sizes take its neighbours.
 
 **A property of a component points to a row of `size` and never past it.** There are two
 exceptions: a space that is the same in every size points to a step, as the padding of a
 table does, and a radius points to `radius`. A component that the system makes keeps its
-properties in its contract, in the block `look` (STD-08), as Button, Label and Input Text
-do. The record holds the properties only of components that have been tried and have no such
+properties in its contract, in the block `look` (STD-08), as Button, Input Text and
+Dropdown do. The record holds the properties only of components that have been tried and have no such
 block yet, which is now the padding of a table. A component written in both places is an
 error. All fields of the family Input share one set of properties.
+
+**A list and its options have a row each.** The owner decided this on 2026-12-24. The space
+around the options is `object/padding/300`, the sides of an option are `object/padding/700`,
+and both grow with the size. So the text of an option stands under the text of the field that
+opens the list, or up to 1 px beside it at today's setting. Among all settings, densities and
+sizes, 17 of 135 are 2 or 3 px off, because each row is rounded on its own. The other way
+was to calculate the sides of an option from the field. It is exact, but the option would
+then need a field, and a list is also opened by other things.
+
+| `object/…`, at today's setting | Extra small | Small | Medium | Large | Extra large |
+| --- | --- | --- | --- | --- | --- |
+| `padding/300`, around the options | 2 | 3 | 4 | 5 | 6 |
+| `padding/700`, the sides of an option | 6 | 7 | 8 | 10 | 12 |
 
 The gaps of a page follow the density too. They take the rows `gap` and `layout` in the
 medium size of that density.

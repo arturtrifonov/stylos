@@ -25,18 +25,23 @@ type Colors = Record<string, string | null | Variant>;
 type End = "start" | "center" | "end";
 type Box = {
   direction?: "row" | "column"; align?: End; across?: End; clip?: boolean; width?: Value; height?: Value;
-  padding?: string; gap?: string; radius?: string; fill?: string; border?: string; shadow?: string;
+  padding?: string; top?: string; bottom?: string; gap?: string; radius?: string; fill?: string; border?: string; shadow?: string;
+  /** Whether the border takes a place of its own, and the side that it stands on, if it is only one. */
+  takesBorder?: boolean; borderAt?: "top" | "bottom";
 };
 type Common = { name: string; shownBy?: string; onlyIn?: When; alwaysIn?: When };
 type RowPart = Common & Box & { type: "row"; parts: Part[] };
-type IconPart = Common & { type: "icon"; property: string; size: string; width: string; align: End; color: string };
+/** A place that a designer fills. Its parts are what stands there first. */
+type SlotPart = Common & Box & { type: "slot"; parts: Part[] };
+/** An icon that a designer chooses by a property, or a certain one. */
+type IconPart = Common & { type: "icon"; property?: string; icon?: string; size: string; width: string; align: End; color: string };
 type MarkPart = Common & { type: "mark"; size: string; disc: string; icon: string; color: string; fill: string };
 type TextPart = Common & {
   type: "text"; property?: string; text?: string; size: string; weight: string; color: string; upper?: boolean; width?: string; cut?: boolean;
 };
-type InnerPart = Common & { type: "component"; page: string; set: string; variant: string; axes: string[]; width?: string };
+type InnerPart = Common & { type: "component"; page: string; set: string; variant: string; axes: string[]; width?: string; texts?: Record<string, string> };
 type RingPart = Common & { type: "ring"; offset: number; radius: string; color: string; width: string };
-type Part = RowPart | IconPart | MarkPart | TextPart | InnerPart | RingPart;
+type Part = RowPart | SlotPart | IconPart | MarkPart | TextPart | InnerPart | RingPart;
 type Property = { name: string; type: "BOOLEAN" | "TEXT" | "INSTANCE_SWAP"; value?: string | boolean };
 type LibrarySet = {
   page: string; name: string; description: string; axes: When; start: Variant; across?: string[]; mode: { collection: string; axis: string };
@@ -54,7 +59,7 @@ export type Outcome = {
 export type Step = (at: { name: string; done: number; of: number }) => Promise<void>;
 
 /** What a node holds together with the variables behind it. */
-type Frame = FrameNode | ComponentNode;
+type Frame = FrameNode | ComponentNode | SlotNode;
 type Bound = VariableBindableNodeField | VariableBindableTextField;
 type Painted = { name: string } & Pick<MinimalFillsMixin, "fills"> & Pick<MinimalStrokesMixin, "strokes">;
 type References = Partial<Record<"visible" | "characters" | "mainComponent", string>>;
@@ -287,21 +292,29 @@ export async function applyLibrary(
     // Figma draws the spread of a shadow only around a frame that clips what is inside.
     set(node, "clipsContent", look.clip ?? false);
     for (const [key, side, size] of [["layoutSizingHorizontal", "width", look.width], ["layoutSizingVertical", "height", look.height]] as const) {
-      set(node, key, size === undefined ? "HUG" : size === "fill" ? "FILL" : "FIXED");
+      // Figma says that a hidden slot is fixed where it fills, and an older field still says so.
+      if (size === "fill" && node.type === "SLOT" && !node.visible) set(node, "layoutAlign", "STRETCH");
+      else set(node, key, size === undefined ? "HUG" : size === "fill" ? "FILL" : "FIXED");
       if (typeof size === "number") {
         keep(node[side] === size, `${node.name}: ${side}`, () => (side === "width" ? node.resize(size, node.height) : node.resize(node.width, size)));
       } else if (size && size !== "fill") bind(node, side, size);
     }
     if (look.padding) for (const key of ["paddingLeft", "paddingRight"] as const) bind(node, key, look.padding);
+    if (look.top) bind(node, "paddingTop", look.top);
+    if (look.bottom) bind(node, "paddingBottom", look.bottom);
     if (look.gap) bind(node, "itemSpacing", look.gap);
     if (look.radius) corners(node, look.radius);
     paint(node, "fills", look.fill && color(look.fill));
     if (look.border) {
-      // The border is drawn over the inside and takes no place, as in the styles.
-      set(node, "strokesIncludedInLayout", false);
+      // Most borders are drawn over the inside and take no place, as in the styles.
+      set(node, "strokesIncludedInLayout", look.takesBorder ?? false);
       set(node, "strokeAlign", "INSIDE");
       paint(node, "strokes", color(look.border));
-      if (color(look.border)) bind(node, "strokeWeight", "border:width/normal");
+      if (look.borderAt) {
+        const own = look.borderAt === "top" ? "strokeTopWeight" : "strokeBottomWeight";
+        for (const side of ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"] as const) if (side !== own) set(node, side, 0);
+        bind(node, own, "border:width/normal");
+      } else if (color(look.border)) bind(node, "strokeWeight", "border:width/normal");
     }
     if (look.shadow) {
       const name = color(look.shadow);
@@ -412,11 +425,25 @@ export async function applyLibrary(
     await drawParts(node, part.parts, it);
   });
 
+  /** Figma makes a slot only inside a component, and its name is the name of the property. */
+  const drawSlot = (parent: Frame, at: number, part: SlotPart, it: At) => child(parent, part.name, at, () => {
+    if (parent.type !== "COMPONENT") throw new Error(`${parent.name}: ${part.name} has to stand in the component itself`);
+    const slot = parent.createSlot();
+    slot.fills = [];
+    // An empty slot keeps this height until something stands in it, and Figma gives it 100.
+    slot.resize(100, 40);
+    return slot;
+  }, async (node) => {
+    await box(node, part, it.color);
+    await drawParts(node, part.parts, it);
+  });
+
   const drawIcon = (parent: Frame, at: number, part: IconPart, { color, link }: At) => child(parent, part.name, at, frame, async (node) => {
     await box(node, { width: part.width, height: part.size, align: part.align });
     await child(node, "icon size", 0, frame, async (square) => {
       await box(square, { width: part.size, height: part.size, across: "start" });
-      link(await iconIn(square, firstIcon, color(part.color), true), { mainComponent: part.property });
+      const icon = await iconIn(square, part.icon ? iconNamed(part.icon) : firstIcon, color(part.color), !part.icon);
+      if (part.property) link(icon, { mainComponent: part.property });
     });
   });
 
@@ -472,7 +499,13 @@ export async function applyLibrary(
     return child(parent, part.name, at, () => there(main, part.set).createInstance(), async (inner) => {
       await swap(inner, main);
       set(inner, "layoutSizingHorizontal", part.width === "fill" ? "FILL" : "HUG");
-      set(inner, "isExposedInstance", true);
+      // What stands in a slot is open to a designer without that.
+      if (parent.type !== "SLOT") set(inner, "isExposedInstance", true);
+      for (const [name, value] of Object.entries(part.texts ?? {})) {
+        const key = Object.keys(inner.componentProperties).find((id) => id.split("#")[0] === name);
+        const now = key && inner.componentProperties[key]?.value;
+        keep(now === value, `${inner.name}: ${name}`, () => inner.setProperties({ [there(key, `property ${name} of ${part.set}`)]: value }));
+      }
     });
   };
 
@@ -483,7 +516,7 @@ export async function applyLibrary(
     node.strokeAlign = "OUTSIDE";
     return node;
   }, (ring) => {
-    keep(ring.layoutPositioning === "ABSOLUTE", `${ring.name}: place`, () => {
+    keep(ring.layoutPositioning === "ABSOLUTE" && ring.x === -part.offset && ring.y === -part.offset, `${ring.name}: place`, () => {
       ring.layoutPositioning = "ABSOLUTE";
       ring.x = -part.offset;
       ring.y = -part.offset;
@@ -498,6 +531,7 @@ export async function applyLibrary(
   const drawPart = (parent: Frame, at: number, part: Part, it: At): Promise<SceneNode | undefined> => {
     switch (part.type) {
       case "row": return drawRow(parent, at, part, it);
+      case "slot": return drawSlot(parent, at, part, it);
       case "icon": return drawIcon(parent, at, part, it);
       case "mark": return drawMark(parent, at, part, it);
       case "text": return drawText(parent, at, part, it);
@@ -600,7 +634,10 @@ export async function applyLibrary(
       place.variant = variant;
       const next: Record<string, string | undefined> = {};
       for (const [key, name] of Object.entries(properties)) next[key] = ids[name];
-      const now: Record<string, string | undefined> = node.componentPropertyReferences ?? {};
+      const now: Record<string, string | undefined> = { ...node.componentPropertyReferences };
+      // A slot points to its own property, which Figma made together with it.
+      const { slotContentId } = now;
+      if (slotContentId) next.slotContentId = slotContentId;
       const right = Object.keys({ ...now, ...next }).every((key) => now[key] === next[key]);
       const put = () => {
         keep(right, `${node.name}: property`, () => { node.componentPropertyReferences = next; });
