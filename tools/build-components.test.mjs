@@ -91,6 +91,18 @@ test("the styles use the rows of a size, and no variable without a source", () =
   }
 });
 
+test("a made sheet styles no component but its own", () => {
+  // Kinds of options share the names of their parts, and their sheets stand on one page.
+  // The place around a list has no class, and every component that opens a list has one.
+  for (const entry of entries.filter(({ look }) => look)) {
+    const css = renderCss(entry, entries).replace(/\/\*[\s\S]*?\*\/|@import [^;]+;/g, "");
+    const own = entry === list ? /\.stylos-dropdown(?!\w)|^\[data-dropdown-positioner\]/ : new RegExp(`\\.stylos-${slugPath(entry.id)}(?!\\w)`);
+    const selectors = [...css.matchAll(/([^{};]+)\{/g)].map(([, head]) => head.trim()).filter((head) => !head.startsWith("@"));
+    assert.ok(selectors.length, entry.id);
+    for (const selector of selectors.flatMap((head) => head.split(/,\s*(?![^(]*\))/))) assert.match(selector, own, entry.id);
+  }
+});
+
 test("a made sheet names the styles of the package that it needs", () => {
   const shared = { Button: ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"] };
   const made = entries.filter(({ look }) => look);

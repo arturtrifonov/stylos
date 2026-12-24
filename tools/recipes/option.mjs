@@ -79,13 +79,15 @@ function css(entry) {
   rule(`${row}${chosen} > .stylos-icon:last-child`, ["display: block"]);
 
   note("A line is as high as the icon, so the two stand level. Each text is cut at the end, and lends the\n" +
-    " * space above and below it to the letters that are higher or lower than their line.");
-  rule(`.${family}-content`, ["display: flex", "flex-direction: column", "flex: 1", "min-width: 0", `padding-block: ${use("text inset")}`, `gap: ${use("line_gap")}`]);
-  rule([`.${family}-label`, `.${family}-additional`], [
+    " * space above and below it to the letters that are higher or lower than their line. Other kinds\n" +
+    " * of options have parts with the same names, so each rule begins with this one.");
+  rule(`${row} > .${family}-content`, ["display: flex", "flex-direction: column", "flex: 1", "min-width: 0", `padding-block: ${use("text inset")}`, `gap: ${use("line_gap")}`]);
+  const [name, more] = ["label", "additional"].map((part) => `${row} > .${family}-content > .${family}-${part}`);
+  rule([name, more], [
     "display: block", `padding-block: ${use("text inset")}`, `margin-block: calc(-1 * ${use("text inset")})`,
     "white-space: nowrap", "overflow: hidden", "text-overflow: ellipsis",
   ]);
-  rule(`.${family}-additional`, [
+  rule(more, [
     "font-weight: var(--stylos-font-weight-base)", `font-size: ${use("text_secondary")}`, `line-height: ${use("text_secondary")}`, `color: ${use("text_secondary color")}`,
   ]);
 
