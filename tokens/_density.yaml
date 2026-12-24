@@ -7,8 +7,8 @@
 # There is one ladder of seven steps for all densities. A step is an object height with
 # its icon and its text. A size picks a step, and a density moves that choice.
 #
-# DECIDED, NOT BUILT: only `npm run version:report` and the tests read this file. No
-# CSS, package or Figma value comes from it yet.
+# DECIDED, NOT BUILT: the report, the checks and the generator of components read this
+# file. No value in the CSS, the package or Figma comes from it yet.
 source:
   decided: "2026-12-23"
   status: "decided, not built"
@@ -158,15 +158,9 @@ system:
       "layout/padding": 1600
   # A property points to a row of `size` and never past it. There are two exceptions: a
   # space that is the same in every size points to a step, and a radius to `radius`.
-  # Only the components that have been tried are here. The others follow when they are built.
+  # A component keeps its properties in its contract, in the block `look`. Here are only
+  # those that have been tried and have no such block yet.
   component:
-    button:
-      height: "object/height"
-      padding: "object/padding/1600"
-      gap: "gap/icon and text"
-      icon: "object/icon"
-      text: "object/text/1100"
-      radius: "radius/medium"
     label:
       gap: "gap/text lines"
       text: "object/text/1000"

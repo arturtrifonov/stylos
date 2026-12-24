@@ -727,6 +727,11 @@ function renderDetail() {
     host.appendChild(el("p", { class: "note", text: entry.notes }));
   }
 
+  if (entry.look) {
+    host.appendChild(el("h3", { text: "Look" }));
+    host.appendChild(describe(entry.look));
+  }
+
   if (entry.figma) {
     host.appendChild(el("h3", { text: "Figma record" }));
     host.appendChild(describe(entry.figma));
@@ -852,6 +857,7 @@ export function buildViewData(root, entries) {
         children: entry.children,
         parents: entry.parents,
         notes: entry.notes,
+        look: entry.look,
         figma: entry.figma,
         figma_url: figmaUrl(entry.figma),
         import: entry.import,

@@ -44,6 +44,7 @@ import {
 } from "./lib/registry.mjs";
 import { SIZING_TOKEN_FIELDS, createTokenResolver } from "./lib/sizing.mjs";
 import { readPlan, plannedIds } from "./lib/plan.mjs";
+import { lookErrors, readVocabulary } from "./lib/look.mjs";
 
 // Most entries carry none of the contract fields — they are the Airtable
 // inventory and nothing more. Absence is never a failure: every check below
@@ -68,7 +69,7 @@ function daysSince(date, today) {
 
 export function checkRegistry(
   entries,
-  { today = new Date(), resolveToken = null, planned = null, systemVersion = null } = {}
+  { today = new Date(), resolveToken = null, vocabulary = null, planned = null, systemVersion = null } = {}
 ) {
   const errors = [];
   const reports = [];
@@ -196,6 +197,7 @@ export function checkRegistry(
   for (const entry of entries) {
     if (!entry.id) continue;
     checkContract(entry, byId, errors, resolveToken, systemVersion);
+    if (vocabulary) errors.push(...lookErrors(entry, vocabulary));
     reportContract(entry, entries, reports, today);
   }
 
@@ -705,6 +707,7 @@ if (isMain) {
   const plan = readPlan(root);
   const { ok, errors, reports } = checkRegistry(entries, {
     resolveToken: createTokenResolver(root),
+    vocabulary: readVocabulary(root),
     planned: plan ? plannedIds(plan, entries) : null,
     systemVersion: JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version,
   });

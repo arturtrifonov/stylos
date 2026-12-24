@@ -13,8 +13,8 @@
 // one size and the icon of another. On the ladder these two move apart, so the tables
 // here give a role one value per size.
 //
-// Nothing is built from it yet. tools/version-report.mjs, tokens:check and the tests
-// use it, and nothing here writes a file.
+// No size is built from it yet. tools/version-report.mjs, tokens:check, the reader of
+// looks and the tests use it, and nothing here writes a file.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -127,7 +127,17 @@ const LEVEL_KEYS = {
   size: ["height", "text", "space"],
 };
 
-export function loadDensity(root) {
+/**
+ * Level 4 in a contract: the sizes that a look may name, and where each one points. The
+ * first three are groups of level 3, a space may also be a step, and a radius a radius.
+ */
+export const LOOK_SIZES = { height: "height", padding: "space", gap: "space", icon: "height", text: "text", radius: "radius" };
+
+/**
+ * The record. A component keeps its level 4 in its contract, so the contracts that have a
+ * look are read with it. A family shares one group, as every input field does.
+ */
+export function loadDensity(root, contracts = []) {
   const file = path.join(root, DENSITY_FILE);
   if (!existsSync(file)) return null;
   const document = parse(readFileSync(file, "utf8"), { filename: DENSITY_FILE });
@@ -163,11 +173,29 @@ export function loadDensity(root) {
       spaces: new Map([...map(density.get("space"))].map(([name, value]) => [Number(name), value])),
       // Levels 3 and 4, the rows of a size and the properties of a component.
       size,
-      component: new Map([...map(system.get("component"))].map(([name, properties]) => [name, map(properties)])),
+      component: withLooks(new Map([...map(system.get("component"))].map(([name, properties]) => [name, map(properties)])), contracts),
       // The ladder is built from these two, so they are not written a second time.
       ...Object.fromEntries(Object.entries(LADDER_ROWS).map(([key, [group, name]]) => [key, size[group].get(name)])),
     },
   };
+}
+
+/** Level 4 from the contracts, before what the record still holds. */
+function withLooks(written, contracts) {
+  const component = new Map();
+  for (const { id, family, look } of contracts) {
+    if (!look) continue;
+    const name = (family ?? id).toLowerCase();
+    if (written.has(name)) throw new Error(`${DENSITY_FILE}: system.component.${name} is already in the contract of ${id}.`);
+    const properties = component.get(name) ?? component.set(name, new Map()).get(name);
+    for (const key of Object.keys(LOOK_SIZES).filter((size) => look[size] !== undefined)) {
+      if (properties.has(key) && properties.get(key) !== look[key]) {
+        throw new Error(`${id}: look.${key} is ${look[key]}, and another ${family} has ${properties.get(key)}.`);
+      }
+      properties.set(key, look[key]);
+    }
+  }
+  return new Map([...component, ...written]);
 }
 
 /** Role, scale and text values that the calculation starts from. */

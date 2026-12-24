@@ -18,6 +18,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Components — the *contract* | YAML registry | `docs/components/registry/` | by hand, validated by `npm run validate:registry`, read with `npm run registry:view` |
 | Components in Figma — one *implementation* of that contract | Figma | Figma cloud | by hand, or via skills through Figma Agent |
 | Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice; validated by `npm run ui:check` and `npm run lint:css` |
+| Components made from their contract — Button so far | *derived* | `build/generated/` | `tools/build-components.mjs`, from the `look` block of the contract; the package does not use the result yet |
 | Rules — the visual language, behaviour, patterns, content | Markdown | `docs/foundations/`, `docs/behavior/`, `docs/patterns/`, `docs/content/` | by hand, validated by `npm run validate:rules` |
 | Figma-specific authoring conventions | Markdown | `figma/`, including naming, foundations, icons and component readiness | by hand, applied by Figma skills; not rules of the global design language |
 | How a rule is written, identified and cited | Markdown | `docs/RULES.md` | by hand |
@@ -29,12 +30,14 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Effect styles omitted by variable exports | Figma style record | `tokens/_styles.yaml` | recorded from Figma with style and variable IDs; checked by `tokens:check` |
 | Figma-to-Stylos collection and mode naming | YAML | `tokens/_naming.yaml` | by hand, validated by `npm run tokens:check` |
 | Special colour scale — the steps categorical roles take | YAML | `tokens/_special.yaml` | by hand, validated by `npm run tokens:check`; the roles are generated from it (FND-COLOR-14) |
-| Density and the four levels of sizes — what a product may choose, and what Stylos holds | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; decided but not built: only `npm run version:report` and the tests read it, so no token value comes from it yet |
+| Density and the four levels of sizes — what a product may choose, and what Stylos holds | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; decided but not built: the report, the checks and the generator of components read its names, and no token value comes from it yet. A component whose contract has a `look` block keeps its sizes there |
 | Icon preset — instance and default registrations | YAML | `assets/icons/manifest.yaml` | by hand; with the pinned font it reproduces every mark (FND-ICONS-14) |
 | Compiled skill document | *derived* | `skills/dist/` | `tools/build-skills.mjs` |
 | Published documentation | *derived* | `build/` | `tools/build-site.mjs`; uploaded by hand — see §4 |
 
 **Values are authored where they are judged by eye; contracts are authored where they can bind more than one implementation.** Colours and dimensions are decided in Figma, so Figma holds them and `tokens/` imports them. A component's contract cannot be held by Figma, because Figma is one of the two things that must satisfy it — the Svelte package is the other, and neither can be authoritative over the other. A limitation of one tool would otherwise become a rule of the system. See [`docs/components/README.md`](docs/components/README.md).
+
+**Amended 2026-12-24 — the look of a component lives in its contract, by the owner's decision.** The system will make the components of a product's version, in Figma and in code, so the sizes, parts and colours of a component need one place that both are made from. That place is the `look` block of the contract (STD-08). The block names rows and roles and holds no values, so one block serves every height, density and set of colours. Button is the only component with this block so far. The others are still built by hand.
 
 Contract completeness follows STD-04 and is independent of implementation links. Component readiness requires a complete contract and verified Figma representation under [STD-05](docs/components/STANDARD.md#std-05--readiness-includes-verification-of-the-implementation); a code implementation alone cannot establish `ready`, unless the component has nothing of its own to draw and its contract says so in `figma.not_drawn`. The local validator checks required data and recorded verification evidence. Live implementation review and the error-free state of published components belong to [figma/components.md](figma/components.md).
 

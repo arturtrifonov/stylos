@@ -21,8 +21,9 @@ import { renderVersionReport } from "../version-report.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const collections = loadCanonical(root);
 const base = readBase(collections);
-const density = loadDensity(root);
-const contracts = readContracts(loadRegistry(root), base);
+const entries = loadRegistry(root);
+const density = loadDensity(root, entries);
+const contracts = readContracts(entries, base);
 const settings = allSettings(density);
 const { system: held } = density;
 const minObject = held.min_object;
@@ -306,7 +307,7 @@ test("a target is the whole control: the text beside a box, the padding of a row
 
 test("every contract with sizes is read, and the named exceptions exist in them", () => {
   const byId = new Map(contracts.map((contract) => [contract.id, contract]));
-  const withSizes = loadRegistry(root).filter(({ sizingModel }) => sizingModel?.sizes?.length);
+  const withSizes = entries.filter(({ sizingModel }) => sizingModel?.sizes?.length);
   assert.equal(contracts.length, withSizes.length);
   for (const id of BOX_BESIDE_TEXT) assert.ok(byId.get(id)?.rows.every(({ roles, lines }) => roles.has("box") && lines.has("line_height")), id);
   for (const [id, field] of HALO_FIELDS) assert.ok(byId.get(id)?.rows.every(({ roles }) => roles.has(field)), id);

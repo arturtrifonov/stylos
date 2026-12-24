@@ -185,12 +185,13 @@ if (isMain) {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   try {
     const collections = loadCanonical(root);
-    const density = loadDensity(root);
+    const entries = loadRegistry(root);
+    const density = loadDensity(root, entries);
     if (!density) throw new Error(`${DENSITY_FILE} is missing.`);
     const errors = validateDensity(density, collections);
     if (errors.length) throw new Error(errors.join("\n"));
     const base = readBase(collections);
-    const contracts = readContracts(loadRegistry(root), base);
+    const contracts = readContracts(entries, base);
     process.stdout.write(renderVersionReport({ base, density, contracts }));
   } catch (error) {
     console.error(error.message);

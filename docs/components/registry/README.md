@@ -257,7 +257,7 @@ FND-ACCESSIBILITY-03 defines source citations. A finding can describe a consumer
 
 Accessibility does not get a section. A finding attaches to the thing it is about: `size = extra small` is 16 tall, so the finding is on that value; focus is unmodelled, so the finding is on `state`; a component with no name of its own places a `requires` on itself.
 
-**Implementation is not recorded here.** Which HTML element it maps to, which ARIA attribute carries which value — those belong to `@stylos/ui`, not to the contract.
+**Implementation is not recorded here.** Which HTML element it maps to, which ARIA attribute carries which value — those belong to `@stylos/ui`, not to the contract. A component that the system makes has one line about it, `look.made_as`, and the generator knows the rest.
 
 ### `sizing_model`
 
@@ -294,6 +294,54 @@ Typography has no separate block. Size, gap, font size and line height change to
 
 `flow_behavior` predates this block and remains as historical inventory metadata. Where `sizing_model` is present, its axes are authoritative for sizing. Entries without a sizing model remain incomplete inventory; their old flow values do not supply a contract.
 
+### `look`
+
+What the system must be told to make the component (STD-08). A contract without this block is still built by hand. The owner decided on 2026-12-24 that the look lives in the contract.
+
+```yaml
+look:
+  made_as: "button"                 # what it is made as; only "button" so far
+  height: "object/height"
+  padding: "object/padding/1600"
+  gap: "gap/icon and text"
+  icon: "object/icon"
+  text: "object/text/1100"
+  radius: "radius/medium"
+  text_case: "uppercase"            # omit it for normal text
+  parts:                            # in reading order, by their names in api
+    - "leading icon"
+    - "label text"
+    - "trailing icon"
+  colors:
+    outline:                        # one group for each value of `variant`
+      layer: 1
+      fill: "surface/subtle/{tone}/{state}"
+      border: "border/{tone}"
+      text: "text/{tone}"
+  except:
+    -
+      variant: "outline"
+      state: "disabled"
+      border: "border/secondary"
+```
+
+| Field | |
+| --- | --- |
+| `made_as` | the native control it becomes. From this the system knows the element, its attributes, its states, focus and forced colours |
+| `height`, `padding`, `gap`, `icon`, `text` | a row of the `size` level in [`tokens/_density.yaml`](../../../tokens/README.md#authored-density). A row has a value for each size, so the block has no list of sizes. A space that is the same in every size names a step, such as `space/1000` |
+| `radius` | a radius from `tokens/radius.yaml`, with the collection in the name |
+| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls an icon shows and hides it |
+| `colors.*.layer` | the surface layer that the variant sits on |
+| `colors.*.fill`, `border`, `text` | a colour role. `{tone}` and `{state}` take the current value. An absent `fill` or `border` is not drawn |
+| `colors.*.fill_on` | the only states that draw the fill. Omit it when all of them do |
+| `except` | colours that do not follow the pattern. Each item names a variant, a tone or a state, or several of them, and the last item that fits wins |
+
+**Names only, never values.** The same block has to serve every height, density and set of colours that a product may choose.
+
+**It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button a test holds the two against each other, so they cannot drift.
+
+`npm run components:generate` makes the component from the block ([`tools/README.md`](../../../tools/README.md)).
+
 ### `motion`
 
 Present only on a component whose animation is part of what it is, rather than a transition applied to it. Loader is the case: its Figma prototype steps an angle, while its public API has no properties and its contract describes continuous rotation.
@@ -321,7 +369,7 @@ A sequence of strings recording **how the Figma library happens to implement thi
 
 Nothing in this block constrains an implementation. `@stylos/ui` satisfies the contract by whatever means it likes; a note saying Figma repeats a property on a parent because it cannot drive a nested one is a fact about Figma's model, not an instruction to repeat it in code.
 
-Keep it to what a reader would otherwise misread. Layer names, auto-layout settings, stroke positions and token bindings are still not recorded here — Figma answers those on demand, and *Working rules* in [STANDARD.md](../STANDARD.md) still holds.
+Keep it to what a reader would otherwise misread. Layer names, auto-layout settings, stroke positions and token bindings are still not recorded here — Figma answers those on demand (STD-09). The sizes and colours of a component that the system makes are in `look`.
 
 ### `limitations`, `figma`, `notes`
 

@@ -24,7 +24,7 @@ These checks cover reference integrity, bindings and naming. Review also confirm
 
 ## Inspection
 
-Read token bindings, layer names, auto-layout settings and stroke positions from the Figma file when needed. They are implementation details covered by STD-07, rather than a second set of contract fields. The registry records the public decisions and explicit representation differences, not a copy of the layer tree.
+Read token bindings, layer names, auto-layout settings and stroke positions from the Figma file when needed. They are implementation details covered by STD-09, rather than a second set of contract fields. A component whose contract has a `look` block is different: its sizes and colours are decided there (STD-08), and its bindings in Figma follow them. The registry records the public decisions and explicit representation differences, not a copy of the layer tree.
 
 STD-06 defines the evidence behind recorded facts and reasons. Measurements come from inspecting the implementation; chosen values and calculations are identified as such.
 

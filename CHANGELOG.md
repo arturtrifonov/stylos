@@ -17,7 +17,11 @@ All notable changes to the Stylos Design System project (foundations, components
   `space/800` or `object/padding/1600` stays true in every density. A step grows with the
   height that the product chose, and takes the nearest allowed value. The record also says
   how a part fits inside an object: the nested component has the same size name, and the
-  space around it is calculated. Contracts do not use the levels yet.
+  space around it is calculated.
+- **A contract can hold the look of its component, and Button is the first.** The new block
+  `look` names the sizes, the parts and the colours, and `npm run components:generate` makes
+  the Svelte file and the styles from it. The made Button is the same as the one in the
+  package, which does not use it yet. STD-08 and STD-09 replace STD-07.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.
