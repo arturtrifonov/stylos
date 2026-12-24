@@ -235,13 +235,13 @@ Button, Label and Input Text have this block so far.
 
 ```bash
 npm run components:generate
-npm run components:generate -- --anchor 34 --difference 0.16 --main teal --out build/teal
+npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose --out build/teal
 ```
 
 | Written to `build/generated/`, or to `--out` | What it holds | Changes with the setting |
 | --- | --- | --- |
 | `<name>/` | the styles, the Svelte file and `props.ts` of a component | no |
-| `tokens.css` | the colours and the other tokens | with the main colour |
+| `tokens.css` | the colours and the other tokens | with the colours of the tones |
 | `sizes.css` | the rows of sizes in every density | with the anchor and the difference |
 | `figma-library.json` | the data of the Figma library | only the values of variables |
 
@@ -262,34 +262,44 @@ name that does not exist fails there, before anything is made.
 and other components share their styles: Button with Button Icon, Modal, Drawer, Uploader
 and Alert, and Input Text with Select, Input Search and Text Area. The made styles name
 rows such as `--stylos-object-height`. Those are in the made `sizes.css`, and the package
-does not have that file yet. Until then `npm test` holds the made components against the ones in the package: the same markup
-in every state, with and without the parts that can be switched off, and for Button the
-same colours. The made Input Text takes one thing from the package: the script that
-measures the parts at the sides of the text, `behaviors/input-text.ts`.
+does not have that file yet. Until then `npm test` holds the made components against the
+ones in the package: the same markup in every state, with and without the parts that can be
+switched off, and for Button the same colours. The made Input Text takes one thing from the
+package: the script that measures the parts at the sides of the text,
+`behaviors/input-text.ts`.
 
 ### The setting of a product
 
 `lib/setting.mjs` takes what a product chooses and gives the tokens of that product. Without
-a choice the result is Stylos as it is today: 40, 0.2 and `indigo`.
+a choice the result is Stylos as it is today.
 
-| Option | What it is | Allowed values |
-| --- | --- | --- |
-| `--anchor` | the height of a medium object in regular density, in pixels | even numbers from 32 to 48 |
-| `--difference` | the difference between neighbouring sizes, as a part of the anchor | 0.16, 0.2 |
-| `--main` | the hue of the main colour | the 22 hues of the palette, without black and white |
+| Option | What it is | Allowed values | Today |
+| --- | --- | --- | --- |
+| `--anchor` | the height of a medium object in regular density, in pixels | even numbers from 32 to 48 | 40 |
+| `--difference` | the difference between neighbouring sizes, as a part of the anchor | 0.16, 0.2 | 0.2 |
+| `--primary` | the hue of the main colour | a hue of the palette, but not black and white | `indigo` |
+| `--info` | the hue of information | the same | `blue` |
+| `--success` | the hue of success | the same | `green` |
+| `--warning` | the hue of a warning | the same | `amber` |
+| `--danger` | the hue of danger | the same | `red` |
+| `--colors` | a draft downloaded from Colors, with hues that a person added or changed | a file | none |
 
-- **The main colour is a hue and not any colour.** Every hue of the palette has the same
-  steps, tuned by hand for both themes. So each role of the tone `primary` takes the same
-  step of the new hue, and no colour is calculated. `npm test` checks that text can be read
-  with every hue. A colour of a brand that the palette does not have is a new hue, which
-  a person makes in Colors.
+- **The colour of a tone is a hue and not any colour.** Every hue of the palette has the same
+  steps, tuned by hand for both themes. So each role of the tone takes the same step of the
+  new hue, and no colour is calculated. `npm test` checks with all 22 hues that text can be
+  read: at least 4.5, and at least 3 on the surfaces of success, warning and danger in the
+  light theme, where the hues of today have 3.1 to 3.4.
+- **Any tone can have any hue.** A product whose main colour is red takes another red for
+  danger, or makes its own. Nothing warns when two tones look the same. In the dark theme
+  `red` and `rose` nearly do, and so do `amber` and `yellow`.
+- **A hue of one's own comes from Colors.** A person adds it there and downloads the draft.
+  With `--colors` it can be chosen like the others. Nothing checks here that text can be read
+  on it. A role that the person gave another hue in Colors keeps that hue.
+- **The grey of text, borders and pages is not a choice.** That is the tone `base`.
 - **The choice becomes a draft in the format of Colors**, and the reader of those drafts
-  checks it. The other tones and the roles named after a hue do not change.
+  checks it. The roles named after a hue do not change.
 - **The halo of a focused field follows the main colour.** It is recorded as a colour and not
   as a role, so it takes the step nearest to the recorded colour. Its opacity stays.
-- **A hue can have the colour of another tone.** `slate` is the colour of `base` and `blue`
-  that of `info`. In the dark theme `red` is also the same as `danger`, `green` as `success`
-  and `amber` as `warning`. Nothing refuses such a choice now.
 
 `lib/size-css.mjs` writes the sizes. An element with `data-size` picks the steps of its
 size, and the nearest `data-density` around it says how large they are: `compact`,
@@ -330,8 +340,8 @@ its connection to Figma, and only in a test file.
 `npm test` holds the data against the record in every setting, against `tokens.css` and
 against the made styles, and draws it into a small stand-in for the Plugin API. The
 stand-in has no layout, so sizes on the canvas are compared with a browser by hand, at
-today's setting and at 34, 0.16 and `teal`. Figma
-rounds the width of a text, so a button there may be up to 1 px wider or narrower.
+today's setting and at 34, 0.16 and `teal`. Figma rounds the width of a text, so a button
+there may be up to 1 px wider or narrower.
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

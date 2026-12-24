@@ -1,55 +1,69 @@
 // What a product chooses, and the tokens that follow from it. The sizes are worked out in
-// version.mjs from the anchor and the difference. The main colour is a hue of the palette.
-// It becomes a draft in the format of Colors, so the reader of those drafts checks it.
+// version.mjs from the anchor and the difference. The colour of a tone is a hue of the palette.
+// The choice becomes a draft in the format of Colors, so the reader of those drafts checks it.
 
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
-import { MODES, assignRole, createDraft, exportChanges, noAssignments, rampPaths } from "./color-changes/model.mjs";
+import {
+  MODES, assignRole, createDraft, exportChanges, importAssignments, importChanges, noAssignments, rampPaths, withDraftRoles,
+} from "./color-changes/model.mjs";
 import { prepareColorDraft } from "./color-draft.mjs";
 import { DENSITY_FILE, loadDensity } from "./version.mjs";
 
 /** The setting that Stylos has today. Which one a new product starts with is not decided. */
-export const TODAY = { anchor: 40, difference: 0.2, main: "indigo" };
+export const TODAY = {
+  anchor: 40, difference: 0.2,
+  primary: "indigo", info: "blue", success: "green", warning: "amber", danger: "red",
+};
 
-/** The tone that a product recolours. The other tones say what a thing means, so they keep their hues. */
-const TONE = "primary";
+/** The tones that a product colours. `base` is not one of them: it is the grey of text, borders and pages. */
+export const TONES = ["primary", "info", "success", "warning", "danger"];
 
 const refOf = ({ ref }, mode) => ref[mode] ?? ref.default;
 const hueOf = (ref) => ref.split("/")[1];
 
-/** The hues that can be the main colour: every one with numbered steps, so not black and white. */
-export const mainHues = ({ palette, specialScale }) =>
+/** The hues that a tone can have: every one with numbered steps, so not black and white. */
+export const huesOf = ({ specialScale }, palette) =>
   [...new Set(Object.keys(palette).map((name) => name.split("/")[0]))].filter((hue) => !specialScale.exclude.includes(hue));
 
-/** The hue that the main tone has now. */
-export const mainHue = ({ roles }) => hueOf(refOf(roles.find(({ path }) => path === `border/${TONE}`), MODES[0]));
+/** The hue that a tone has in Stylos. */
+export const toneHue = ({ roles }, tone) => hueOf(refOf(roles.find(({ path }) => path === `border/${tone}`), MODES[0]));
 
-/** A draft in the format of Colors, where every role of the main tone has another hue and the same step. */
-export function mainDraft(snapshot, hue) {
-  const from = mainHue(snapshot);
-  let assignments = noAssignments();
-  for (const role of snapshot.roles.filter(({ path, generated }) => !generated && path.split("/").includes(TONE))) {
-    for (const mode of MODES) {
-      const ref = refOf(role, mode);
-      // A disabled surface is grey in every tone.
-      if (hueOf(ref) === from) assignments = assignRole(snapshot, assignments, role.path, mode, ref.replace(`/${from}/`, `/${hue}/`));
+/**
+ * A draft in the format of Colors, where every role of a tone has the chosen hue and the same
+ * step. It starts from a draft that a person made in Colors, when there is one. A role that
+ * the person gave another hue there keeps it.
+ */
+export function toneDraft(snapshot, tones, colors) {
+  const palette = colors ? importChanges(snapshot, colors) : createDraft(snapshot);
+  let assignments = colors ? importAssignments(snapshot, colors, palette) : noAssignments();
+  const { roles } = withDraftRoles(snapshot, palette, assignments);
+  for (const [tone, hue] of Object.entries(tones)) {
+    const from = toneHue(snapshot, tone);
+    for (const role of roles.filter(({ path, generated }) => !generated && path.split("/").includes(tone))) {
+      for (const mode of MODES) {
+        const ref = refOf(role, mode);
+        // A disabled surface is grey in every tone.
+        if (hueOf(ref) === from) assignments = assignRole(snapshot, assignments, role.path, mode, ref.replace(`/${from}/`, `/${hue}/`));
+      }
     }
   }
-  return exportChanges(snapshot, createDraft(snapshot), {}, assignments);
+  return exportChanges(snapshot, palette, colors?.coordinates, assignments);
 }
 
 const channels = (hex) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
 const distance = (one, other) => Math.hypot(...channels(one).map((value, i) => value - channels(other)[i]));
 
 /**
- * The shadows at another main hue. The halo of a focused field is recorded as a colour and
- * not as a role, so it takes the step of the old hue that is nearest to it, in the new hue.
+ * The shadows of the product. The halo of a focused field is recorded as a colour and not as a
+ * role, so it takes the step of Stylos's main hue that is nearest to it, in the hue of the
+ * product. Where that step has not changed, the recorded colour stays.
  */
-function withHalo(styles, { palette }, from, to) {
-  if (from === to) return styles;
+function withHalo(styles, was, palette, from, to) {
   const moved = (value, mode) => {
-    const [nearest] = rampPaths(palette, from).sort((a, b) => distance(palette[a][mode], value) - distance(palette[b][mode], value));
-    return palette[nearest.replace(`${from}/`, `${to}/`)][mode];
+    const [nearest] = rampPaths(was, from).sort((a, b) => distance(was[a][mode], value) - distance(was[b][mode], value));
+    const now = palette[nearest.replace(`${from}/`, `${to}/`)][mode];
+    return now === was[nearest][mode] ? value : now;
   };
   return new Map([...styles].map(([name, style]) => [name, {
     ...style,
@@ -60,8 +74,11 @@ function withHalo(styles, { palette }, from, to) {
 }
 
 /** Stops at a choice that a product does not have. */
-function checkSetting(density, snapshot, setting) {
-  const allowed = { anchor: density.anchor.candidates, difference: density.difference.candidates, main: mainHues(snapshot) };
+function checkSetting(density, hues, setting) {
+  const allowed = {
+    anchor: density.anchor.candidates, difference: density.difference.candidates,
+    ...Object.fromEntries(TONES.map((tone) => [tone, hues])),
+  };
   for (const [name, values] of Object.entries(allowed)) {
     if (!values.includes(setting[name])) throw new Error(`${name} is ${JSON.stringify(setting[name])}. A product may choose ${values.join(", ")}`);
   }
@@ -69,12 +86,17 @@ function checkSetting(density, snapshot, setting) {
   if (extra.length) throw new Error(`A setting has no ${extra.join(", ")}. ${DENSITY_FILE} and the palette hold the rest`);
 }
 
-/** The tokens of one product: every collection with its colours, the recorded shadows, and tokens.css. */
-export function applySetting(root, choices = {}) {
+/**
+ * The tokens of one product: every collection with its colours, the recorded shadows, and
+ * tokens.css. `colors` is a draft from Colors, with the hues that a person added or changed.
+ */
+export function applySetting(root, choices = {}, colors) {
   const setting = { ...TODAY, ...choices };
   const snapshot = buildColorsSnapshot(root);
-  checkSetting(loadDensity(root), snapshot, setting);
-  const effectStyles = withHalo(loadEffectStyles(root), snapshot, mainHue(snapshot), setting.main);
-  const { collections, css } = prepareColorDraft(root, mainDraft(snapshot, setting.main), { effectStyles });
+  const palette = colors ? importChanges(snapshot, colors) : snapshot.palette;
+  checkSetting(loadDensity(root), huesOf(snapshot, palette), setting);
+  const tones = Object.fromEntries(TONES.map((tone) => [tone, setting[tone]]));
+  const effectStyles = withHalo(loadEffectStyles(root), snapshot.palette, palette, toneHue(snapshot, "primary"), setting.primary);
+  const { collections, css } = prepareColorDraft(root, toneDraft(snapshot, tones, colors), { effectStyles });
   return { setting, collections, effectStyles, css };
 }

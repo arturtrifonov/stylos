@@ -140,7 +140,7 @@ designer reads it in Figma beside the variable.
 library that people draw in Figma. What `components:generate` makes does: the library for
 Figma, and `sizes.css` with the rows, such as `--stylos-object-height`, in every density
 ([`tools/README.md`](../tools/README.md)). The same command takes the anchor and the
-difference that a product chose, and its main colour.
+difference that a product chose, and a hue for each tone.
 
 To see every setting, and where each value breaks, run:
 

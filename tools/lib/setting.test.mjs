@@ -8,10 +8,11 @@ import { buildCss } from "../build-css.mjs";
 import { renderCss } from "../build-components.mjs";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { readNaming } from "../check-tokens.mjs";
+import { addHue, assignRole, exportChanges, noAssignments } from "./color-changes/model.mjs";
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { loadRegistry } from "./registry.mjs";
-import { TODAY, applySetting, mainDraft, mainHue, mainHues } from "./setting.mjs";
+import { TODAY, TONES, applySetting, huesOf, toneDraft, toneHue } from "./setting.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
@@ -27,37 +28,77 @@ test("today's setting gives today's tokens", () => {
   const { css } = buildCss({ collections: loadCanonical(root), naming: readNaming(root), effectStyles: loadEffectStyles(root), surfaceMotion: loadSurfaceMotionProfile(root) });
   assert.equal(today.css, css);
   assert.deepEqual(today.setting, TODAY);
-  assert.equal(mainHue(snapshot), TODAY.main);
 });
 
-test("another main colour moves the roles of the main tone to the same steps of its hue, and nothing else", () => {
-  const { roles, changes, scale } = mainDraft(snapshot, "teal");
-  assert.deepEqual([changes, scale], [[], []]);
-  for (const { before, after } of roles) assert.equal(after, before.replace("/indigo/", "/teal/"));
-
-  const teal = applySetting(root, { main: "teal" });
-  const moved = new Set(roles.map(({ path: role }) => role));
-  const expected = snapshot.roles.map(({ path: role }) => role).filter((role) => role.split("/").includes("primary") && !role.endsWith("/disabled"));
-  assert.deepEqual([...moved].sort(), expected.sort());
+/** What moves and what stays when a product has other hues for its tones. */
+function compare(tones, product, before = today) {
+  const moved = new Set(snapshot.roles.map(({ path: role }) => role)
+    .filter((role) => role.split("/").some((part) => part in tones) && !role.endsWith("/disabled")));
   for (const { path: role } of snapshot.roles) for (const mode of ["light", "dark"]) {
-    const [before, after] = [today, teal].map((product) => colorOf(product, role, mode));
-    assert.equal(after.alpha, before.alpha, role);
-    if (!moved.has(role)) assert.equal(after.value, before.value, role);
+    const [was, is] = [before, product].map((one) => colorOf(one, role, mode));
+    assert.equal(is.alpha, was.alpha, role);
+    assert[moved.has(role) ? "notEqual" : "equal"](is.value, was.value, `${role}, ${mode}`);
   }
-  // A role that is named after a hue keeps it, also where the hue was the main one.
-  assert.equal(colorOf(teal, "text/special/indigo", "light").value, colorOf(today, "text/special/indigo", "light").value);
+  return moved;
+}
+
+test("another hue moves the roles of its tone to the same steps, and nothing else", () => {
+  assert.deepEqual(TONES.map((tone) => toneHue(snapshot, tone)), TONES.map((tone) => TODAY[tone]));
+  for (const [tone, hue] of [["primary", "teal"], ["info", "sky"], ["success", "emerald"], ["warning", "orange"], ["danger", "rose"]]) {
+    const { roles, changes, scale } = toneDraft(snapshot, { [tone]: hue });
+    assert.deepEqual([changes, scale], [[], []]);
+    for (const { before, after } of roles) assert.equal(after, before.replace(`/${TODAY[tone]}/`, `/${hue}/`));
+    const product = applySetting(root, { [tone]: hue });
+    const moved = compare({ [tone]: hue }, product);
+    assert.deepEqual([...new Set(roles.map(({ path: role }) => role))].sort(), [...moved].sort());
+    // A role that is named after a hue keeps it, also where a tone had the hue.
+    const special = `text/special/${TODAY[tone]}`;
+    assert.equal(colorOf(product, special, "light").value, colorOf(today, special, "light").value);
+  }
 });
+
+test("a product with a red main colour can have another red for danger", () => {
+  const colors = { primary: "red", danger: "rose", success: "emerald", warning: "yellow" };
+  const product = applySetting(root, colors);
+  compare(colors, product);
+  for (const mode of ["light", "dark"]) {
+    const [main, danger] = ["primary", "danger"].map((tone) => colorOf(product, `surface/bold/${tone}/default`, mode).value);
+    assert.notEqual(main, danger, mode);
+  }
+});
+
+test("a tone can have a hue that a person made in Colors", () => {
+  const palette = addHue(snapshot.palette, "brick", "red");
+  for (const name of Object.keys(palette).filter((one) => one.startsWith("brick/"))) palette[name] = { light: "#a03020", dark: "#f0b0a0" };
+  const own = exportChanges(snapshot, palette, {}, assignRole(snapshot, noAssignments(), "border/danger", "light", "palette/pink/700"));
+  const product = applySetting(root, { danger: "brick", primary: "brick" }, own);
+  assert.equal(colorOf(product, "surface/bold/danger/default", "light").value, "#a03020");
+  assert.equal(colorOf(product, "surface/bold/danger/hover", "dark").value, "#f0b0a0");
+  assert.match(product.css, /--stylos-color-surface-bold-danger-default: var\(--stylos-palette-light-brick-600\)/);
+  assert.deepEqual([...halo(product).values], [["light", "#a03020"], ["dark", "#f0b0a0"]]);
+  // What the person chose for one role in Colors is stronger than the choice for the tone.
+  assert.equal(colorOf(product, "border/danger", "light").value, snapshot.palette["pink/700"].light);
+  assert.equal(colorOf(product, "border/danger", "dark").value, "#f0b0a0");
+  // Like every hue it has roles of its own, and in Figma it is in the palette of both themes.
+  assert.ok(product.collections.find(({ name }) => name === "color").tokens.has("text/special/brick"));
+  const { collections } = renderLibrary(root, entries, product);
+  assert.equal(Object.values(collections).filter(({ variables }) => "brick/600" in variables).length, 2);
+  assert.throws(() => applySetting(root, { danger: "brick" }), /danger is "brick"\. A product may choose slate/);
+});
+
+const halo = ({ effectStyles }) => effectStyles.get("focus/base").layers.find(({ color }) => !color.ref).color;
 
 test("the halo of a focused field follows the main colour in both themes, as strong as it was", () => {
-  const halo = ({ effectStyles }) => effectStyles.get("focus/base").layers.find(({ color }) => !color.ref).color;
   const { palette } = snapshot;
-  const [was, is] = [halo(today), halo(applySetting(root, { main: "teal" }))];
+  const [was, is] = [halo(today), halo(applySetting(root, { primary: "teal" }))];
   assert.deepEqual([...is.values], [["light", palette["teal/900"].light], ["dark", palette["teal/800"].dark]]);
   assert.deepEqual(is.alpha, was.alpha);
-  assert.deepEqual([...halo(today).values], [...loadEffectStyles(root).get("focus/base").layers.find(({ color }) => !color.ref).color.values]);
+  const recorded = [...halo({ effectStyles: loadEffectStyles(root) }).values];
+  assert.deepEqual([...was.values], recorded);
+  assert.deepEqual([...halo(applySetting(root, { danger: "rose" })).values], recorded);
 });
 
-test("text on the main colour can be read with every hue that a product may choose", () => {
+test("text can be read on every tone with every hue that a product may choose", () => {
   const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
       .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
@@ -67,16 +108,20 @@ test("text on the main colour can be read with every hue that a product may choo
     const [dark, light] = [luminance(one), luminance(other)].sort((a, b) => a - b);
     return (light + 0.05) / (dark + 0.05);
   };
-  assert.equal(mainHues(snapshot).length, 22);
-  for (const main of mainHues(snapshot)) {
-    const product = applySetting(root, { main });
-    for (const mode of ["light", "dark"]) {
+  const hues = huesOf(snapshot, snapshot.palette);
+  assert.equal(hues.length, 22);
+  for (const hue of hues) {
+    const product = applySetting(root, Object.fromEntries(TONES.map((tone) => [tone, hue])));
+    for (const tone of TONES) for (const mode of ["light", "dark"]) {
       const at = (role) => colorOf(product, role, mode).value;
       const holds = (text, surface, least) => assert.ok(contrast(at(text), at(surface)) >= least,
-        `${main}, ${mode}: ${text} on ${surface} is ${contrast(at(text), at(surface)).toFixed(2)}`);
-      for (const state of ["default", "hover", "active"]) holds("text/inverted", `surface/bold/primary/${state}`, 4.5);
-      for (const state of ["default", "hover"]) holds("text/primary", `surface/subtle/primary/${state}`, 4.5);
-      holds("text/primary", "background/base", 4.5);
+        `${hue}, ${mode}: ${text} on ${surface} is ${contrast(at(text), at(surface)).toFixed(2)}`);
+      // In light these three tones take a lighter step than the other two, and with the hues
+      // of today their surfaces have a contrast of 3.1 to 3.4.
+      const least = mode === "light" && ["success", "warning", "danger"].includes(tone) ? 3 : 4.5;
+      for (const state of ["default", "hover", "active"]) holds("text/inverted", `surface/bold/${tone}/${state}`, least);
+      for (const state of ["default", "hover"]) holds(`text/${tone}`, `surface/subtle/${tone}/${state}`, least);
+      holds(`text/${tone}`, "background/base", 4.5);
     }
   }
 });
@@ -84,7 +129,7 @@ test("text on the main colour can be read with every hue that a product may choo
 test("a choice that a product does not have is refused, and the message names the ones it has", () => {
   assert.throws(() => applySetting(root, { anchor: 33 }), /anchor is 33\. A product may choose 32, 34, 36/);
   assert.throws(() => applySetting(root, { difference: 0.18 }), /difference is 0\.18\. A product may choose 0\.16, 0\.2/);
-  assert.throws(() => applySetting(root, { main: "mono" }), /main is "mono"\. A product may choose slate/);
+  assert.throws(() => applySetting(root, { warning: "mono" }), /warning is "mono"\. A product may choose slate/);
   assert.throws(() => applySetting(root, { icon: 0.7 }), /A setting has no icon/);
 });
 

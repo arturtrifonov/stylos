@@ -4,10 +4,11 @@
 // library of a Figma file.
 //
 //   npm run components:generate
-//   npm run components:generate -- --anchor 34 --difference 0.16 --main teal --out build/teal
+//   npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose --out build/teal
 //
-// The three options are what a product chooses (lib/setting.mjs). Without them the result
-// is Stylos as it is today.
+// The options are what a product chooses (lib/setting.mjs): the sizes, and a hue for each
+// tone. `--colors <file>` adds a draft from Colors, with a hue of one's own. Without options
+// the result is Stylos as it is today.
 //
 // A contract with a `look` block is enough. Nothing here knows a particular
 // component: what a button or a text field does is in tools/recipes/, and what Button or
@@ -19,7 +20,7 @@
 // the same in every setting, because they name only roles and rows. The package does not
 // use the result yet: its components are still the ones in packages/ui/src/components/.
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -29,7 +30,7 @@ import { lookErrors, readVocabulary } from "./lib/look.mjs";
 import { renderLibrary } from "./lib/figma-library.mjs";
 import { drawIcon, openFont, readManifest } from "./lib/icon-preset.mjs";
 import { loadRegistry, slugPath } from "./lib/registry.mjs";
-import { applySetting } from "./lib/setting.mjs";
+import { TODAY, TONES, applySetting } from "./lib/setting.mjs";
 import { renderSizes } from "./lib/size-css.mjs";
 import { RECIPES } from "./recipes/index.mjs";
 
@@ -69,8 +70,8 @@ export function buildComponents(root, out = path.join(root, OUT_DIR)) {
  * What the choices of a product change: the tokens in CSS, and the library for Figma. An
  * icon slot starts with the first registered icon, and the marks follow.
  */
-export async function buildProduct(root, out = path.join(root, OUT_DIR), choices = {}) {
-  const product = applySetting(root, choices);
+export async function buildProduct(root, out = path.join(root, OUT_DIR), choices = {}, colors) {
+  const product = applySetting(root, choices, colors);
   const manifest = readManifest(root);
   const entries = loadRegistry(root);
   const font = await openFont(manifest);
@@ -89,17 +90,18 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   try {
-    const { values } = parseArgs({ options: Object.fromEntries(["anchor", "difference", "main", "out"].map((name) => [name, { type: "string" }])) });
-    const { out: dir = OUT_DIR, ...given } = values;
-    const choices = Object.fromEntries(Object.entries(given).map(([name, value]) => [name, name === "main" ? value : Number(value)]));
+    const { values } = parseArgs({ options: Object.fromEntries([...Object.keys(TODAY), "colors", "out"].map((name) => [name, { type: "string" }])) });
+    const { out: dir = OUT_DIR, colors: file, ...given } = values;
+    const choices = Object.fromEntries(Object.entries(given).map(([name, value]) => [name, TONES.includes(name) ? value : Number(value)]));
+    const colors = file && JSON.parse(readFileSync(path.resolve(file), "utf8"));
     const out = path.resolve(root, dir);
     if (!out.startsWith(path.join(root, "build") + path.sep)) throw new Error(`--out is ${dir}. The directory is emptied first, so it has to be inside build/`);
     // The choices are checked before anything is deleted.
-    applySetting(root, choices);
+    applySetting(root, choices, colors);
     console.log(`OK: ${buildComponents(root, out).join(", ")} generated into ${dir}/`);
-    const { sets, settings } = await buildProduct(root, out, choices);
+    const { sets, settings } = await buildProduct(root, out, choices, colors);
     console.log(`OK: ${sets.map(({ name }) => name).join(", ")} for Figma in ${dir}/${FIGMA_LIBRARY}`);
-    console.log(`OK: the sizes start from ${settings.anchor} px with a difference of ${settings.difference}, and the main colour is ${settings.main}`);
+    console.log(`OK: the sizes start from ${settings.anchor} px with a difference of ${settings.difference}, and the colours are ${TONES.map((tone) => `${tone} ${settings[tone]}`).join(", ")}`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
