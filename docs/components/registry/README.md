@@ -300,7 +300,7 @@ What the system must be told to make the component (STD-08). A contract without 
 
 ```yaml
 look:
-  made_as: "button"                 # what it is made as; only "button" so far
+  made_as: "button"                 # or "label", or "text field"
   height: "object/height"
   padding: "object/padding/1600"
   gap: "gap/icon and text"
@@ -327,18 +327,40 @@ look:
 
 | Field | |
 | --- | --- |
-| `made_as` | the native control it becomes. From this the system knows the element, its attributes, its states, focus and forced colours |
+| `made_as` | the native control it becomes. From this the system knows the element, its attributes, its states, focus and forced colours. It also decides which of the fields below the block has |
 | `height`, `padding`, `gap`, `icon`, `text` | a row of the `size` level in [`tokens/_density.yaml`](../../../tokens/README.md#authored-density). A row has a value for each size, so the block has no list of sizes. A space that is the same in every size names a step, such as `space/1000` |
+| `icon_secondary`, `text_secondary` | the same, for the smaller icon and the smaller text of the component |
 | `radius` | a radius from `tokens/radius.yaml`, with the collection in the name |
-| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls an icon shows and hides it |
-| `colors.*.layer` | the surface layer that the variant sits on |
-| `colors.*.fill`, `border`, `text` | a colour role. `{tone}` and `{state}` take the current value. An absent `fill` or `border` is not drawn |
-| `colors.*.fill_on` | the only states that draw the fill. Omit it when all of them do |
-| `except` | colours that do not follow the pattern. Each item names a variant, a tone or a state, or several of them, and the last item that fits wins |
+| `label`, `label_gap`, `label_padding` | the component that stands above the field, which has to be in `uses`; the space under it; and the space at its two sides |
+| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls a part shows and hides it. A text field also names `value`, which is what a person types, and `validation`, which is the mark of a check |
+| `marks` | the icon that shows each result of a check. A result without an icon has no mark |
+| `colors.layer` | the surface layer that the component sits on |
+| `colors.fill`, `border`, `text` and the others | a colour role for each place. `{tone}` and `{state}` take the current value. An absent `fill` or `border` of a button is not drawn |
+| `colors.fill_on` | the only states that draw the fill. Omit it when all of them do |
+| `except` | colours that do not follow the pattern. Each item names a variant, a tone, a state or a validation, or several of them, and the last item that fits wins. `null` means that the place is not drawn there |
+
+`colors` has one group for each value of `variant`. A component without variants has its places directly in `colors`:
+
+```yaml
+look:
+  made_as: "text field"
+  marks:
+    error: "error"                  # the name of an icon
+  colors:
+    layer: 1
+    fill: "background/base"
+    border: "border/default"
+  except:
+    -
+      validation: "error"
+      border: "border/danger"
+```
+
+The places of a label are `text`, `marker`, which is the star of a required field, and `text_secondary`. The places of a text field are `fill`, `border`, `text`, `placeholder`, `text_secondary`, `mark` and `mark_fill`, which is the disc behind the mark.
 
 **Names only, never values.** The same block has to serve every height, density and set of colours that a product may choose.
 
-**It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button a test holds the two against each other, so they cannot drift.
+**It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button and Input Text a test holds the heights, paddings and gaps of the two against each other. The text sizes differ, because the owner chose new ones on 2026-12-24: Label and Input Text take the rows `object/text/1000` and `object/text/800`, so a medium field has a text of 18 and not of 16.
 
 `npm run components:generate` makes the component from the block, in code and for Figma ([`tools/README.md`](../../../tools/README.md)).
 

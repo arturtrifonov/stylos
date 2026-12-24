@@ -84,7 +84,7 @@ Why: the system now makes a component from its contract, so the sizes and colour
 
 Why: Figma and code are both made from this block, so they cannot differ. A second record of the same look would let them.
 
-Checked by: `npm run validate:registry` checks that every name in the block exists and that every variant, tone and state has its colours.
+Checked by: `npm run validate:registry` checks that every name in the block exists and that every variant, tone, state and result of a check has its colours.
 
 ### STD-09 — Other implementation details are inspected at their source
 

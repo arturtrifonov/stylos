@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { buildCss, composeShadows } from "../build-css.mjs";
 import { renderCss } from "../build-components.mjs";
 import { NOTE, TODAY, renderLibrary } from "./figma-library.mjs";
+import { loadEffectStyles } from "./effect-styles.mjs";
 import { overhang, valuesOf } from "./look.mjs";
 import { readNaming } from "../check-tokens.mjs";
 import { loadRegistry } from "./registry.mjs";
@@ -15,10 +16,17 @@ import { SIZES, allSettings, buildLadder, loadDensity, readBase, sizeRows, space
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const collections = loadCanonical(root);
 const entries = loadRegistry(root);
-const button = entries.find(({ id }) => id === "Button");
+const [button, label, field] = ["Button", "Label", "Input Text"].map((id) => entries.find((entry) => entry.id === id));
 const density = loadDensity(root, entries);
 const base = readBase(collections);
 const library = renderLibrary(root, entries);
+const setOf = (name) => library.sets.find((set) => set.name === name);
+/** Changes the contract of one component, and leaves the others as they are. */
+const change = (from, fix) => {
+  const entry = structuredClone(from);
+  fix(entry.look, entry);
+  return entries.map((other) => (other === from ? entry : other));
+};
 
 /** What a variable is worth where these modes are on: a value, whatever it points through. */
 function worth({ collections: made }, name, on) {
@@ -91,15 +99,24 @@ test("in every setting, size and density the variables give the sizes of the rec
   assert.equal(compared, allSettings(density).length * 3 * SIZES.length * 25);
 });
 
-test("a medium button at today's setting has the sizes of the record", () => {
+test("at today's setting a medium component has the sizes of the record", () => {
   assert.deepEqual(library.settings, TODAY);
   const on = { density: "regular", size: "medium" };
-  const of = (name) => worth(library, `component:button/${name}`, on);
-  assert.deepEqual(["height", "padding", "gap", "icon", "icon place", "text", "radius"].map(of), [40, 20, 6, 26, 23, 20, 6]);
+  const sizes = (id) => Object.fromEntries(Object.keys(library.collections.component.variables)
+    .filter((name) => name.startsWith(`${id}/`)).map((name) => [name.slice(id.length + 1), worth(library, `component:${name}`, on)]));
+  assert.deepEqual(sizes("button"), { height: 40, padding: 20, gap: 6, icon: 26, "icon place": 23, text: 20, radius: 6 });
+  assert.deepEqual(sizes("label"), { gap: 3, text: 18, "text secondary": 14 });
+  assert.deepEqual(sizes("input"), {
+    height: 40, padding: 12, gap: 6, icon: 26, "icon place": 23, "icon secondary": 18, text: 18, "text secondary": 14, "label gap": 4, "label padding": 2, radius: 6,
+  });
 });
 
 test("the theme is switched in one place, and every colour is then the recorded one", () => {
-  for (const [name, { values, code }] of Object.entries(library.collections.color.variables)) {
+  // The halo of a focused field has a colour that is no role, so it is recorded with the shadow.
+  const [halo] = loadEffectStyles(root).get("focus/base").layers.map(({ color }) => color).filter(({ ref }) => !ref);
+  const { "focus/primary": own, ...roles } = library.collections.color.variables;
+  assert.deepEqual(own, { values: ["light", "dark"].map((theme) => `${halo.values.get(theme)}@${halo.alpha}`), scopes: [] }, "no name in CSS, and offered nowhere");
+  for (const [name, { values, code }] of Object.entries(roles)) {
     ["light", "dark"].forEach((theme, i) => {
       const { value, alpha } = resolve(collections, "color", name, theme);
       assert.equal(worth(library, `color:${name}`, { color: theme }), alpha === 1 ? value : `${value}@${alpha}`);
@@ -134,28 +151,44 @@ test("a name in CSS exists: in tokens.css, or in the styles that are made", () =
   const { css } = buildCss({ collections, naming: readNaming(root) });
   for (const name of ["color", "radius", "border", "font", "palette.light", "palette.dark"]) {
     for (const [key, { code }] of Object.entries(library.collections[name].variables)) {
+      if (!code) continue;
       assert.ok(css.includes(`${code.slice(4, -1)}:`), `${name}:${key} is ${code}, which tokens.css does not have`);
     }
   }
   const rows = new Set(Object.values(library.collections.size.variables).map(({ code }) => code));
-  const used = [...renderCss(button).matchAll(/var\(--stylos-(?:object|gap)-[\w-]+\)/g)].map(([name]) => name);
-  assert.ok(used.length >= 5);
-  for (const name of used) assert.ok(rows.has(name), `${name} is no row in Figma`);
+  for (const [entry, least] of [[button, 5], [label, 3], [field, 8]]) {
+    const used = [...renderCss(entry).matchAll(/var\(--stylos-(?:object|gap)-[\w-]+\)/g)].map(([name]) => name);
+    assert.ok(used.length >= least);
+    for (const name of used) assert.ok(rows.has(name), `${entry.id}: ${name} is no row in Figma`);
+  }
 });
 
 test("a shadow has the layers that the CSS has, in the same order", () => {
   const composed = composeShadows(collections.find(({ name }) => name === "effect"), []);
-  assert.equal(Object.keys(library.shadows).length, composed.length);
+  const styles = loadEffectStyles(root);
+  assert.equal(Object.keys(library.shadows).length, composed.length + styles.size);
+  const colorOf = (color) => library.collections.color.variables[color.replace("color:", "")];
   for (const { level, layers } of composed) {
-    const own = library.shadows[`elevation/${level}`].map(({ color, y, blur, spread }) =>
-      `0 ${y}px ${blur}px ${spread}px ${library.collections.color.variables[color.replace("color:", "")].code}`);
+    const own = library.shadows[`elevation/${level}`].map(({ color, y, blur, spread }) => `0 ${y}px ${blur}px ${spread}px ${colorOf(color).code}`);
     assert.deepEqual(own, layers);
   }
+
+  // The halo of a focused field is recorded whole, and a colour in it may be no role.
+  const { css } = buildCss({ collections, naming: readNaming(root), effectStyles: styles });
+  const halos = [...css.matchAll(/--stylos-focus-base:\s*([^;]+);/g)].map(([, value]) => value.replaceAll(/\s+/g, " "));
+  const own = ["light", "dark"].map((_, i) => library.shadows["focus/base"].map(({ color, x = 0, y, blur, spread }) => {
+    const { code, values } = colorOf(color);
+    const [hex, alpha] = values[i].split("@");
+    const channels = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(" ");
+    return `${x}px ${y}px ${blur}px ${spread}px ${code ?? `rgb(${channels} / ${alpha})`}`;
+  }).join(", "));
+  assert.deepEqual(own, [...new Set(halos)]);
 });
 
 test("Button has a set for each variant, with the properties of its contract", () => {
-  assert.deepEqual(library.sets.map(({ name }) => name), button.figma.sources.map(({ name }) => name));
-  for (const set of library.sets) {
+  const sets = library.sets.filter(({ page }) => page === "Button");
+  assert.deepEqual(sets.map(({ name }) => name), button.figma.sources.map(({ name }) => name));
+  for (const set of sets) {
     assert.deepEqual(set.start, { tone: "primary", size: "medium", state: "default" });
     assert.deepEqual(set.properties.map(({ name }) => name), ["is focused", "has leading icon", "leading icon", "label text", "has trailing icon", "trailing icon"]);
     assert.deepEqual(set.parts.map(({ name }) => name), [...button.look.parts, "focus"]);
@@ -165,15 +198,89 @@ test("Button has a set for each variant, with the properties of its contract", (
     }
   }
   // The ring stands 2 px away from a corner of 6, so its own corner is 8.
-  assert.equal(worth(library, library.sets[0].parts.at(-1).radius, {}), 8);
+  assert.equal(worth(library, sets[0].parts.at(-1).radius, {}), 8);
+});
+
+test("Figma and code take the same colour for every state and result of a check of a label and a field", () => {
+  /** What the made styles give where these attributes and conditions are on, as a browser chooses. */
+  const cascade = (entry, on) => {
+    const found = {};
+    const rules = [...renderCss(entry).replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map(([, selector, body]) => ({ selector: selector.trim(), body })).filter(({ body }) => /-color: /.test(body));
+    const weight = (selector) => (selector.match(/\[|:(?!has|not)|\.|input/g) ?? []).length;
+    for (const { selector, body } of rules.sort((a, b) => weight(a.selector) - weight(b.selector))) {
+      const wants = selector.replace(/^\.stylos-[\w-]+/, "").match(/\[data-[^\]]+\]|:has\(.*\)$/g) ?? [];
+      if (wants.every((want) => on.includes(want))) for (const [, name, value] of body.matchAll(/--_stylos-[\w-]+?-((?:text-secondary|mark-fill|fill|border|text|placeholder|mark|marker)-color): ([^;]+);/g)) found[name] = value;
+    }
+    return found;
+  };
+  const typed = (pseudo) => `:has(> .stylos-input-text-field > input${pseudo})`;
+  const open = ":enabled:not([readonly])";
+  const states = {
+    Label: { disabled: ['[data-state="disabled"]'] },
+    // Whoever clicks a field is also over it, so a focused one is hovered too.
+    "Input Text": {
+      hover: [typed(`${open}:hover`)], focus: [typed(`${open}:hover`), typed(`${open}:focus`)], "read only": [typed("[readonly]")], disabled: [typed(":disabled")],
+    },
+  };
+  let compared = 0;
+  for (const entry of [label, field]) for (const [at, colors] of Object.entries(setOf(entry.id).colors)) {
+    const [state, validation] = at.split("/");
+    const css = cascade(entry, [...(states[entry.id][state] ?? []), `[data-validation="${validation}"]`]);
+    for (const [place, color] of Object.entries(colors)) {
+      const inCode = css[`${place.replaceAll("_", "-")}-color`];
+      if (!inCode) continue;
+      // A label that is switched off keeps the colour of its star, and does not show it.
+      if (place === "marker" && color === null) {
+        assert.match(renderCss(entry), /\[data-state="disabled"\] > span\[aria-hidden\] \{\s*display: none;/);
+        continue;
+      }
+      assert.equal(color ? library.collections.color.variables[color.replace("color:", "")].code : "transparent", inCode, `${entry.id}: ${place} in ${at}`);
+      compared++;
+    }
+  }
+  assert.equal(compared, 5 * 3 - 1 + 14 * 7);
+});
+
+test("a label and a field have the parts and the properties of their contracts", () => {
+  const names = (parts) => parts.map(({ name, parts: inner }) => (inner ? { [name]: names(inner) } : name));
+  const properties = (set) => set.properties.map(({ name }) => name);
+  // The label stands inside the field, so Figma needs it first.
+  assert.deepEqual(library.sets.map(({ name }) => name).slice(-2), ["Label", "Input Text"]);
+
+  const name = setOf("Label");
+  assert.deepEqual(names(name.parts), [{ name: ["label text", "required"] }, "additional text"]);
+  assert.deepEqual(properties(name), ["label text", "is required", "has additional text", "additional text"]);
+  assert.deepEqual(Object.keys(name.colors), ["default/off", "default/error", "default/warning", "default/success", "disabled/off"]);
+  assert.deepEqual(name.parts[1].alwaysIn, { validation: ["error", "warning", "success"] }, "a result of a check always has its line");
+
+  const input = setOf("Input Text");
+  assert.deepEqual(names(input.parts), [{ label: ["Label"] },
+    { field: ["leading icon", "value", { placeholder: ["placeholder text"] }, "suffix text", "validation", "trailing icon"] }]);
+  assert.deepEqual(properties(input), ["has label", "value", "has placeholder", "placeholder text", "has leading icon", "leading icon",
+    "has trailing icon", "trailing icon", "has suffix text", "suffix text"]);
+  assert.equal(Object.keys(input.colors).length, 14, "a field that nobody can type in has no result of a check");
+  const at = (key) => [input.colors[key].shadow, input.colors[key].sign, input.colors[key].label];
+  assert.deepEqual(at("default/error"), ["elevation/1", "error", { state: "default", validation: "error" }]);
+  assert.deepEqual(at("focus/success"), ["focus/base", "check_circle", { state: "default", validation: "off" }]);
+  assert.deepEqual(at("disabled/off"), [null, null, { state: "disabled", validation: "off" }]);
+
+  for (const set of [name, input]) {
+    const known = new Set(properties(set));
+    const check = ({ parts = [], property, shownBy, size, width, height, padding, gap, radius, disc }) => {
+      for (const one of [property, shownBy].filter(Boolean)) assert.ok(known.has(one), `${set.name} has no property ${one}`);
+      for (const one of [size, width, height, padding, gap, radius, disc]) {
+        if (typeof one === "string" && one !== "fill") assert.notEqual(worth(library, one, {}) ?? null, null, `${set.name}: ${one}`);
+      }
+      parts.forEach(check);
+    };
+    check({ ...set.frame, parts: set.parts });
+    assert.ok(set.description.endsWith(NOTE));
+  }
 });
 
 test("a look that cannot be drawn is refused", () => {
-  const change = (fix) => {
-    const entry = structuredClone(button);
-    fix(entry.look);
-    return entries.map((other) => (other.id === "Button" ? entry : other));
-  };
-  assert.throws(() => renderLibrary(root, change((look) => { look.height = "40px"; })), /look\.height points to "40px"/);
-  assert.throws(() => renderLibrary(root, change((look) => { look.radius = "radius/extra large"; })), /no radius is 12, which the focus ring needs/);
+  assert.throws(() => renderLibrary(root, change(button, (look) => { look.height = "40px"; })), /look\.height points to "40px"/);
+  assert.throws(() => renderLibrary(root, change(button, (look) => { look.radius = "radius/extra large"; })), /no radius is 12, which the focus ring needs/);
+  assert.throws(() => renderLibrary(root, change(label, (_, entry) => { delete entry.look; })), /input-text\.yaml: look\.label is "Label", which has no look of its own/);
 });

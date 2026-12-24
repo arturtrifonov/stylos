@@ -6,7 +6,9 @@
 // of another variable with its collection, such as "size:object/height".
 
 import { property } from "../build-css.mjs";
-import { FOCUS, MADE_AS, PLACES, colorAt, iconsOf, lookErrors, overhang, readVocabulary, valuesOf } from "./look.mjs";
+import { RECIPES } from "../recipes/index.mjs";
+import { loadEffectStyles } from "./effect-styles.mjs";
+import { lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
 import { SIZES, buildLadder, loadDensity, readBase, runOf, sizeRows, spacesOf } from "./version.mjs";
@@ -28,13 +30,15 @@ const SCOPES = {
 };
 
 const code = (...parts) => `var(${property(...parts)})`;
+/** The variable of a colour in a shadow. A colour that is no role has its name from Figma. */
+const shadowColor = ({ ref, variable }) => ref?.replace("color/", "") ?? variable.toLowerCase();
 
 /**
  * The variables that hold colours. Each theme has a palette of its own, without modes
  * (figma/foundations.md): Figma chooses the mode of every collection on its own, so with
  * one palette a designer would have to switch the theme twice.
  */
-function colorCollections(collections) {
+function colorCollections(collections, styles) {
   const own = (name) => [...collections.find((collection) => collection.name === name).tokens.keys()];
   const value = (collection, name) => (theme) => {
     const { value: hex, alpha, chain } = resolve(collections, collection, name, theme);
@@ -42,12 +46,17 @@ function colorCollections(collections) {
     if (alpha !== 1) return `${hex}@${alpha}`;
     return chain[1]?.replace("palette/", `palette.${theme}:`) ?? hex;
   };
+  // Only a shadow uses such a colour, so nothing in Figma offers it.
+  const inShadows = [...styles.values()].flatMap(({ layers }) => layers.map(({ color }) => color)).filter(({ ref }) => !ref);
   return {
     color: {
       modes: THEMES,
-      variables: Object.fromEntries(own("color").map((name) => [name, {
-        values: THEMES.map(value("color", name)), scopes: SCOPES[`color/${name.split("/")[0]}`], code: code("color", name),
-      }])),
+      variables: Object.fromEntries([
+        ...own("color").map((name) => [name, {
+          values: THEMES.map(value("color", name)), scopes: SCOPES[`color/${name.split("/")[0]}`], code: code("color", name),
+        }]),
+        ...inShadows.map((color) => [shadowColor(color), { values: THEMES.map((theme) => `${color.values.get(theme)}@${color.alpha}`), scopes: [] }]),
+      ]),
     },
     ...Object.fromEntries(THEMES.map((theme) => [`palette.${theme}`, {
       modes: ["default"],
@@ -136,78 +145,40 @@ function sizeCollections(base, system, { anchor, difference }) {
   };
 }
 
-/** The shadow of each layer: every level up to it in the base colour, and its own once more in the main one. */
-function shadows({ tokens }) {
+/**
+ * The shadow of each layer: every level up to it in the base colour, and its own once more
+ * in the main one. After them come the shadows that are recorded whole, such as the halo of
+ * a focused field.
+ */
+function shadows({ tokens }, styles) {
   const at = (kind, level) => tokens.get(`shadow/${kind}/level-${level}`)?.values.get("default");
   const levels = [...tokens.keys()].flatMap((name) => /^shadow\/elevation\/level-(\d+)$/.exec(name)?.[1] ?? []).map(Number);
   const one = (color) => (level) => ({ color: `color:shadow/${color}`, y: at("elevation", level), blur: at("elevation", level), spread: at("spread", level) });
-  return Object.fromEntries(levels.map((level) =>
-    [`elevation/${level}`, [...levels.filter((other) => other <= level).map(one("base")), one("primary")(level)]]));
+  return Object.fromEntries([
+    ...levels.map((level) => [`elevation/${level}`, [...levels.filter((other) => other <= level).map(one("base")), one("primary")(level)]]),
+    ...[...styles].map(([name, { layers }]) => [name, layers.map(({ color, x, y, blur, spread }) =>
+      ({ color: `color:${shadowColor(color)}`, ...(x ? { x } : {}), y, blur, spread }))]),
+  ]);
 }
 
-const title = (text) => text.replaceAll(/(^| )\w/g, (letter) => letter.toUpperCase());
-
-/** How each kind of control is drawn: a set for every variant, and one tree of parts for all of a set. */
-const DRAWN_AS = {
-  button(entry, { family, measure }) {
-    const { look } = entry;
-    const { states } = MADE_AS.button;
-    const own = (name) => `component:${family}/${name}`;
-    const of = (name) => entry.api.find((item) => item.name === name);
-    const axes = { tone: valuesOf(entry, "tone"), size: valuesOf(entry, "size"), state: states };
-    const icons = new Map(iconsOf(entry).map((icon) => [icon.name, icon]));
-
-    // The ring stands away from the button, so its corner is rounder by that distance.
-    const [offset, corner] = [measure("border", FOCUS.offset), measure("radius", look.radius.replace("radius/", ""))];
-    const round = measure.nameOf("radius", corner + offset);
-    if (!round) throw new Error(`${entry.file}: no radius is ${corner + offset}, which the focus ring needs around ${look.radius}`);
-
-    const parts = look.parts.map((name) => {
-      const icon = icons.get(name);
-      if (!icon) return { type: "text", name, property: name, size: own("text"), weight: "font:weight/emphasis", color: "text", upper: look.text_case === "uppercase" };
-      // An icon at an edge has a narrower place and hangs out of it, towards that edge.
-      const place = icon.side ? { width: own("icon place"), align: icon.side === "start" ? "end" : "start" } : { width: own("icon"), align: "start" };
-      return { type: "icon", name, property: name, shownBy: icon.shownBy, size: own("icon"), color: "text", ...place };
-    });
-    const colors = (variant) => Object.fromEntries(axes.tone.flatMap((tone) => states.map((state) => {
-      const { layer } = look.colors[variant];
-      const ref = (place) => colorAt(look, place, { variant, tone, state });
-      return [`${tone}/${state}`, {
-        ...Object.fromEntries(PLACES.map((place) => [place, ref(place) && `color:${ref(place)}`])),
-        shadow: layer && state !== "disabled" ? `elevation/${layer}` : null,
-      }];
-    })));
-
-    return valuesOf(entry, "variant").map((variant) => ({
-      page: entry.id,
-      name: `${entry.id} ${title(variant)}`,
-      description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
-      axes,
-      start: { tone: of("tone").default, size: of("size").default, state: states[0] },
-      // The size of a variant switches the variables, so all sizes use the same ones.
-      mode: { collection: "size", axis: "size" },
-      properties: [
-        { name: "is focused", type: "BOOLEAN", value: false },
-        ...look.parts.flatMap((name) => {
-          const icon = icons.get(name);
-          if (!icon) return [{ name, type: "TEXT", value: of(name).default }];
-          return [...(icon.shownBy ? [{ name: icon.shownBy, type: "BOOLEAN", value: of(icon.shownBy).default }] : []), { name, type: "INSTANCE_SWAP" }];
-        }),
-      ],
-      colorsBy: ["tone", "state"],
-      colors: colors(variant),
-      frame: { height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"), fill: "fill", border: "border", shadow: "shadow" },
-      parts: [...parts, {
-        type: "ring", name: "focus", shownBy: "is focused", offset, radius: `radius:${round}`,
-        color: `color:${FOCUS.color}`, width: `border:${FOCUS.width}`, notIn: { state: ["disabled"] },
-      }],
-    }));
-  },
-};
+/** A component that stands inside another one comes before it, because Figma needs it there first. */
+function inOrder(made) {
+  const ordered = new Set();
+  const add = (entry) => {
+    const { label } = entry.look;
+    const inner = made.find(({ id }) => id === label);
+    if (label && !inner) throw new Error(`${entry.file}: look.label is "${label}", which has no look of its own`);
+    if (inner) add(inner);
+    ordered.add(entry);
+  };
+  made.forEach(add);
+  return [...ordered];
+}
 
 /**
- * The whole library at one setting. `icons` are the drawings that an icon slot starts
- * with, by name: the outline of a 960 square, as lib/icon-preset.mjs draws it.
+ * The whole library at one setting. `icons` are drawings by name: the outline of a 960
+ * square, as lib/icon-preset.mjs draws it. An icon slot starts with the first one, and the
+ * others are the marks that a look names.
  */
 export function renderLibrary(root, entries, { anchor, difference } = TODAY, icons = {}) {
   const vocabulary = readVocabulary(root);
@@ -222,7 +193,8 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
   measure.nameOf = (collection, value) => [...collections.find((item) => item.name === collection).tokens]
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
-  const { color, ...palettes } = colorCollections(collections);
+  const styles = loadEffectStyles(root);
+  const { color, ...palettes } = colorCollections(collections, styles);
   const { component, size, density, scale } = sizeCollections(base, system, { anchor, difference });
   return {
     format: "stylos-figma-library",
@@ -236,8 +208,12 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
       font: plainCollection(collections, "font", (name) => SCOPES[`font/${name.split("/")[0]}`], (name) => `font/${name.split("/")[0]}` in SCOPES),
       ...palettes, scale,
     },
-    shadows: shadows(collections.find(({ name }) => name === "effect")),
+    shadows: shadows(collections.find(({ name }) => name === "effect"), styles),
     icons,
-    sets: made.flatMap((entry) => DRAWN_AS[entry.look.made_as](entry, { family: (entry.family ?? entry.id).toLowerCase(), measure })),
+    sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
+      own: (name) => `component:${(entry.family ?? entry.id).toLowerCase()}/${name}`,
+      measure,
+      description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
+    })),
   };
 }

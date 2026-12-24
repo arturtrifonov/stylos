@@ -27,6 +27,11 @@ All notable changes to the Stylos Design System project (foundations, components
   three Button sets. The code in `tools/figma/` draws it inside Figma and changes nothing
   when it runs again. Only the generator writes such a library, and nobody edits it by hand.
   The Stylos files that people draw are not written to. The Figma plugin is not built yet.
+- **Label and Input Text are made from their contracts too, in code and in Figma.** The block
+  `look` can now describe a label and a text field: the parts at the sides of the text, the
+  label above it, the marks of a check, and the colours of each state. In code both are the
+  same as the ones in the package at today's sizes. The package does not use them yet. Their
+  text takes the new rows of sizes, so a medium field will have a text of 18 instead of 16.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.
