@@ -13,7 +13,7 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
-| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. The report, the checks and the generator of components read it, and no token value comes from it. |
+| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. The report, the checks and the generator of components read it, the Figma library made by Stylos takes its sizes from it, and no token value comes from it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
@@ -133,9 +133,15 @@ Three rules say how parts fit inside each other:
    and as a primitive in an element, such as Tag. A small service icon, such as clear or
    validation, is as high as a primitive in an object too.
 
-**No value comes from this file yet.** `tokens:css`, the package and Figma do not
-read it. The styles that `components:generate` makes name the rows, such as
-`--stylos-object-height`, and `tokens.css` does not have them yet. To see every setting, and where each value breaks, run:
+**Every row of `size` has a line in `system.about`** that says what the row is for. A
+designer reads it in Figma beside the variable.
+
+**The package takes no value from this file yet.** Neither do `tokens:css` and the
+library that people draw in Figma. The library that `components:generate` makes for Figma
+does. The styles from the same command name the rows, such as `--stylos-object-height`,
+and `tokens.css` does not have them yet.
+
+To see every setting, and where each value breaks, run:
 
 ```bash
 npm run -s version:report > density.md
@@ -144,7 +150,7 @@ npm run -s version:report > density.md
 `tokens:check` validates the record: the anchor role exists, the anchors are even
 and include the value that role has today, regular moves by 0 steps, the densities rise
 from compact to spacious, every step has an allowed value at every anchor, every row is
-named by its ratio, and every property of a component points to a row, a step or a radius
+named by its ratio and has its line in `system.about`, and every property of a component points to a row, a step or a radius
 that exists. `npm test` checks that every combination of the settings keeps every contract and
 stays readable, so a new or changed contract that does not fit fails there. It also checks
 that the rows keep their order in every size, that a nested part sits in the middle on

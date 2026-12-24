@@ -51,8 +51,8 @@ Everything after the starting set. A milestone is a decision about distribution,
 
 - A consumer surface for someone without access to this repository: `registry.json`, a consumer skill, a consumer Stylelint config, a preview bundle for Claude Design, Code Connect files. Deferred until such a consumer exists.
 - The proof stage this plan carried until 2026-12-15: a test screen built by an agent from published artifacts. Cancelled by the owner — Stylos is already built on in real products.
-- A native icon set, mobile support, framework adapters beyond Svelte, writing to Figma from the repository, a licence and a public distribution channel.
+- A native icon set, mobile support, framework adapters beyond Svelte, writing to the Figma library that people draw, a licence and a public distribution channel.
 
 Colors, the colour editor, is planned in [its own repository](https://github.com/arturtrifonov/colors).
 
-The owner decided on 2026-12-24 to build one new service where a product sets up its own version of Stylos. The service takes the functionality of Colors ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1). The system generates the components of a version, and they keep the look and the set that Stylos has today.
+The owner decided on 2026-12-24 to build one new service where a product sets up its own version of Stylos. The service takes the functionality of Colors ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1). The system generates the components of a version, in code and in Figma, and they keep the look and the set that Stylos has today.

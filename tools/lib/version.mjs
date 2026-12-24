@@ -155,7 +155,7 @@ export function loadDensity(root, contracts = []) {
       ...extra(settings, ["anchor", "difference"], "settings."),
       ...extra(anchor, ["role", "candidates"], "settings.anchor."),
       ...extra(difference, ["candidates"], "settings.difference."),
-      ...extra(system, [...Object.keys(LEVEL_KEYS), "component"], "system."),
+      ...extra(system, [...Object.keys(LEVEL_KEYS), "about", "component"], "system."),
       ...Object.entries(LEVEL_KEYS).flatMap(([level, known]) => extra(map(system.get(level)), known, `system.${level}.`)),
     ],
     source: Object.fromEntries(map(document.get("source"))),
@@ -173,6 +173,7 @@ export function loadDensity(root, contracts = []) {
       spaces: new Map([...map(density.get("space"))].map(([name, value]) => [Number(name), value])),
       // Levels 3 and 4, the rows of a size and the properties of a component.
       size,
+      about: map(system.get("about")),
       component: withLooks(new Map([...map(system.get("component"))].map(([name, properties]) => [name, map(properties)])), contracts),
       // The ladder is built from these two, so they are not written a second time.
       ...Object.fromEntries(Object.entries(LADDER_ROWS).map(([key, [group, name]]) => [key, size[group].get(name)])),
@@ -310,7 +311,7 @@ function spaceErrors({ anchor, system }, base) {
 }
 
 /** Level 3: every row is a part of the object or a run of steps, and its number says which. */
-function sizeErrors({ spaces, size }) {
+function sizeErrors({ spaces, size, about }) {
   const errors = [];
   const fail = (group, name, message) => errors.push(`${DENSITY_FILE}: system.size.${group}.${name} ${message}`);
   if (size.height.get("object/height") !== 1) fail("height", "object/height", "must be 1, because every other row is a part of it.");
@@ -335,6 +336,9 @@ function sizeErrors({ spaces, size }) {
       fail("space", name, `needs a step for each of the ${SIZES.length} sizes.`);
     } else if (run.some((value, i) => i && value < run[i - 1])) fail("space", name, "must not fall from one size to the next.");
   }
+  const rows = Object.values(size).flatMap((group) => [...group.keys()]);
+  for (const name of rows) if (!about.get(name)) errors.push(`${DENSITY_FILE}: system.about.${name} is missing, and a designer reads it in Figma.`);
+  for (const name of about.keys()) if (!rows.includes(name)) errors.push(`${DENSITY_FILE}: system.about.${name} is not a row of system.size.`);
   return errors;
 }
 
@@ -511,7 +515,7 @@ export function spacesOf({ line, spaces, spacesAt }, { anchor, shift = 0 }) {
 }
 
 /** The steps that a row of spaces gives to the five sizes. One step stands for medium, and the others are its neighbours. */
-function runOf(spaces, step) {
+export function runOf(spaces, step) {
   if (Array.isArray(step)) return step;
   const names = [...spaces.keys()];
   return SIZES.map((_, i) => names[names.indexOf(step) - MEDIUM + i]);

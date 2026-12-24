@@ -22,6 +22,11 @@ All notable changes to the Stylos Design System project (foundations, components
   `look` names the sizes, the parts and the colours, and `npm run components:generate` makes
   the Svelte file and the styles from it. The made Button is the same as the one in the
   package, which does not use it yet. STD-08 and STD-09 replace STD-07.
+- **The same contract makes Button in Figma.** `npm run components:generate` also writes the
+  data of a Figma library: every colour, the sizes in three densities, the shadows and the
+  three Button sets. The code in `tools/figma/` draws it inside Figma and changes nothing
+  when it runs again. Only the generator writes such a library, and nobody edits it by hand.
+  The Stylos files that people draw are not written to. The Figma plugin is not built yet.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.

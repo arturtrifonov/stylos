@@ -143,7 +143,7 @@ The one thing not inlined is the fonts: four woff2 subsets under `build/assets/f
 
 **Token names are resolved, not printed.** `sizing_model` carries addresses into `tokens/` — `box: "size/s-2_000"`, `line_height: "line height/string/0_750"` — and the page shows the resolved value with the name beneath it. A table of bare names is unreadable; a table of bare numbers loses the scale. `lib/sizing.mjs` holds the field-to-collection map, because `size/s-2_000` is a dimension and `size/0_750` is a font measure and only the field name says which. The join happens on every build and nothing is copied into the contract.
 
-It also holds the composer for a component's Figma description, which is derived from `summary`, the first `use_when` and the first `do_not_use_when` rather than authored. Nothing writes it to Figma from here — the repository does not write to Figma at all ([ARCHITECTURE.md](../ARCHITECTURE.md) §1) — but whatever does will take the text from one place.
+It also holds the composer for a component's Figma description, which is derived from `summary`, `use_when` and `do_not_use_when` rather than authored ([form](../docs/components/registry/README.md#the-figma-description-is-derived-never-authored)). The library that Stylos makes for Figma takes its descriptions from it.
 
 Both are deliberately dependency-free — the CSV parser and the YAML reader are small and purpose-built rather than pulling in a real CSV/YAML library, per the "keep tools/ small" rule below. If the registry schema grows meaningfully more complex, that trade-off should be revisited rather than the regexes stretched further.
 
@@ -230,8 +230,9 @@ draws, and which values are the sum of others.
 
 ## `build-components.mjs` — a component from its contract
 
-Makes a component from the `look` block of its contract (STD-08): the styles, the Svelte
-file and `props.ts`. The result goes to `build/generated/<name>/`.
+Makes a component from the `look` block of its contract (STD-08), in code and for Figma.
+The styles, the Svelte file and `props.ts` go to `build/generated/<name>/`, and the data of
+the Figma library goes to `build/generated/figma-library.json`.
 
 ```bash
 npm run components:generate
@@ -251,6 +252,32 @@ its styles also serve Button Icon, Modal, Drawer, Uploader and Alert. The made s
 rows such as `--stylos-object-height`, and `tokens.css` does not have those yet. Until
 then `npm test` holds the made Button against the one in the package: the same markup in
 every variant, tone, size and state, with and without icons, and the same colours.
+
+### The library in Figma
+
+`lib/figma-library.mjs` turns the record of sizes, the tokens and the contracts into plain
+data: the variables, the shadows, the icons and the component sets. `figma/apply.mjs` draws
+that data. It runs inside Figma and gets the Plugin API as an argument, so a plugin can use
+it as it is. **The plugin is not built yet.** Until then a session runs the function through
+its connection to Figma, and only in a test file.
+
+- **The library has every colour, not only those of the made components**, because a
+  designer also builds components of their own from it.
+- **A designer picks a size by its meaning.** Each row of `size` has a line in
+  `tokens/_density.yaml` that says what it is for, and Figma shows it. The allowed numbers
+  are in the collection `scale`, which is hidden from other files.
+- **It finds everything by name.** What is missing it makes, and what differs it puts right
+  in place, so the links from other files stay. A second run changes nothing. An icon that
+  is there already keeps its drawing.
+- **It deletes nothing.** A variable or a variant that the library does not know is listed
+  in the report, and a person decides.
+- **An icon has a place narrower than itself.** Figma has no negative margin, so the icon
+  hangs out of a frame of the row `object/icon place`, towards the edge of the button.
+
+`npm test` holds the data against the record in every setting, against `tokens.css` and
+against the made styles, and draws it into a small stand-in for the Plugin API. The
+stand-in has no layout, so sizes on the canvas are compared with a browser by hand. Figma
+rounds the width of a text, so a button there may be up to 1 px wider or narrower.
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 
@@ -346,7 +373,7 @@ Shared, dependency-free modules for the above.
 
 ## Future candidates
 
-Not built yet. The reasoning was decision 0001; what survives of it is the one-directional rule in [`ARCHITECTURE.md`](../ARCHITECTURE.md) §1:
+Not built yet. The reasoning was decision 0001; what survives of it is the rule that a Figma library has one author, in [`ARCHITECTURE.md`](../ARCHITECTURE.md) §1:
 
 - A Figma REST API script to pull variable snapshots and/or component screenshots automatically, now that a real component inventory exists to point it at (`docs/components/registry/`).
 - Link/heading/duplicate-rule validation across skill sources (not implemented — `build-skills.mjs` currently only validates structural completeness, not cross-skill rule conflicts).

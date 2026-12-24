@@ -248,8 +248,12 @@ test("composes the Figma description from three fields, never from one of its ow
     const [entry] = loadRegistry(root);
     assert.deepEqual(composeFigmaDescription(entry).split("\n"), [
       "One cell of text.",
-      "Use when: A table cell holds a string.",
-      "Do not use when: The cell holds a number. Use Badge instead.",
+      "",
+      "**Use when**",
+      "- A table cell holds a string.",
+      "",
+      "**Do not use when**",
+      "- The cell holds a number. Use Badge instead.",
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -268,15 +272,15 @@ test("names every alternative when instead is a list", () => {
   try {
     const [entry] = loadRegistry(root);
     assert.equal(
-      composeFigmaDescription(entry).split("\n")[2],
-      "Do not use when: The cell holds a number. Use Badge, Icon or Loader instead."
+      composeFigmaDescription(entry).split("\n").at(-1),
+      "- The cell holds a number. Use Badge, Icon or Loader instead."
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("composes nothing where one of the three lines is missing", () => {
+test("composes nothing where one of the three fields is missing", () => {
   const root = fixture({ "docs/components/registry/badge.yaml": badge });
   try {
     assert.equal(composeFigmaDescription(loadRegistry(root)[0]), null);

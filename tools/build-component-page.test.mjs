@@ -658,15 +658,12 @@ test("escapes every string out of the YAML — no field is trusted markup", () =
   assert.match(html, /&lt;script&gt;alert\(1\)/);
 });
 
-test("composes the Figma description to exactly three lines", () => {
-  const lines = composeFigmaDescription(contract()).split("\n");
-  assert.equal(lines.length, 3);
-  assert.equal(lines[0], "The checkbox control alone.");
-  assert.match(lines[1], /^Use when: The surrounding content identifies/);
-  assert.equal(
-    lines[2],
-    "Do not use when: The option is standalone. Use Checkbox Label instead."
-  );
+test("composes the Figma description from the summary and both lists", () => {
+  const [summary, use, avoid, ...rest] = composeFigmaDescription(contract()).split("\n\n");
+  assert.equal(rest.length, 0);
+  assert.equal(summary, "The checkbox control alone.");
+  assert.match(use, /^\*\*Use when\*\*\n- The surrounding content identifies/);
+  assert.equal(avoid, "**Do not use when**\n- The option is standalone. Use Checkbox Label instead.");
 });
 
 test("reaches nothing over the network — no CDN, no remote font, no fetch", () => {
