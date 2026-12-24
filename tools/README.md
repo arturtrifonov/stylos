@@ -214,8 +214,9 @@ effects. It works in this order:
 A role then has one value per size, because it means different things in different
 sizes: `size/s-3_000` is the object of an extra small button and the icon of a medium
 one, and the two no longer move together. The rows of the `size` level solve this, because
-the object and its icon have different names there. Contracts do not use the rows yet, so
-the check still moves today's roles.
+the object and its icon have different names there. Only the `look` block of a contract
+uses the rows, and the size rows of the contracts do not, so the check still moves today's
+roles.
 
 The check reads the size rows of every contract, and the proportions of Button. A
 setting fails when a size falls or merges with its neighbour, two fields of a row
@@ -226,6 +227,30 @@ targets under 24 are counted, but do not fail a setting. The report explains eac
 Three facts about contracts are written in the module by hand, because a size row
 does not record them: which boxes stand beside their text, which fields Button Inner
 draws, and which values are the sum of others.
+
+## `build-components.mjs` — a component from its contract
+
+Makes a component from the `look` block of its contract (STD-08): the styles, the Svelte
+file and `props.ts`. The result goes to `build/generated/<name>/`.
+
+```bash
+npm run components:generate
+```
+
+The generator does not know any component by name. `RECIPES` says what a kind of control
+does, such as the native attributes of a button, and the contract says the rest. The other
+known facts are the ones that no product changes: focus, reduced motion, forced colours,
+and the icon that moves out by a tenth of its size. A property that the kind of control
+does not know stops the build, because the made component would silently ignore it.
+
+`lib/look.mjs` reads and checks the block. `validate:registry` runs the same check, so a
+name that does not exist fails there, before anything is made.
+
+**The package does not use the result yet.** Its own Button is still built by hand, and
+its styles also serve Button Icon, Modal, Drawer, Uploader and Alert. The made styles name
+rows such as `--stylos-object-height`, and `tokens.css` does not have those yet. Until
+then `npm test` holds the made Button against the one in the package: the same markup in
+every variant, tone, size and state, with and without icons, and the same colours.
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

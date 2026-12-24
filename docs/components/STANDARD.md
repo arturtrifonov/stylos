@@ -74,6 +74,20 @@ Serves: PRN-05.
 
 ### STD-07 — Inspect implementation details at their source
 
-**MUST.** Inspect current implementation details where they live instead of copying them into the contract as system requirements.
+**RETIRED** 2026-12-24. Every implementation detail had to be inspected where it lived, and none could be copied into the contract as a system requirement.
 
-Why: implementation state can change without changing the component's intended behaviour.
+Why: the system now makes a component from its contract, so the sizes and colours of that component are decided there. STD-08 and STD-09 replace this rule.
+
+### STD-08 — The look of a made component is in its contract
+
+**MUST.** Record the sizes, parts and colours of a component that the system makes in the `look` block of its contract.
+
+Why: Figma and code are both made from this block, so they cannot differ. A second record of the same look would let them.
+
+Checked by: `npm run validate:registry` checks that every name in the block exists and that every variant, tone and state has its colours.
+
+### STD-09 — Other implementation details are inspected at their source
+
+**MUST.** Inspect an implementation detail that the `look` block does not hold where it lives, instead of copying it into the contract.
+
+Why: such a detail can change without changing what the component is for or how it looks, and the copy would then be wrong.

@@ -13,7 +13,7 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
-| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. Only `npm run version:report` and the tests read it. |
+| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. The report, the checks and the generator of components read it, and no token value comes from it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
@@ -114,9 +114,11 @@ of padding, medium takes the step in the name and the other sizes take its neigh
 
 **A property of a component points to a row of `size` and never past it.** There are two
 exceptions: a space that is the same in every size points to a step, as the padding of a
-table does, and a radius points to `radius`. The record lists the components that have
-been tried: Button, Label, the input fields, and the padding of a table. The others follow
-when they are built, and today's contracts do not use the levels yet.
+table does, and a radius points to `radius`. A component that the system makes keeps its
+properties in its contract, in the block `look` (STD-08), and Button is the first one. The
+record holds the properties only of components that have been tried and have no such block
+yet: Label, the input fields, and the padding of a table. A component written in both
+places is an error.
 
 The gaps of a page follow the density too. They take the rows `gap` and `layout` in the
 medium size of that density.
@@ -132,7 +134,8 @@ Three rules say how parts fit inside each other:
    validation, is as high as a primitive in an object too.
 
 **No value comes from this file yet.** `tokens:css`, the package and Figma do not
-read it. To see every setting, and where each value breaks, run:
+read it. The styles that `components:generate` makes name the rows, such as
+`--stylos-object-height`, and `tokens.css` does not have them yet. To see every setting, and where each value breaks, run:
 
 ```bash
 npm run -s version:report > density.md

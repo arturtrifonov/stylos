@@ -253,6 +253,48 @@ api:
     name: "onclick"
     kind: "event"
     description: "Native click callback for pointer and keyboard activation. It receives a MouseEvent; preventDefault cancels the native submit/reset action. Disabled controls do not activate."
+look:
+  made_as: "button"
+  height: "object/height"
+  padding: "object/padding/1600"
+  gap: "gap/icon and text"
+  icon: "object/icon"
+  text: "object/text/1100"
+  radius: "radius/medium"
+  text_case: "uppercase"
+  parts:
+    - "leading icon"
+    - "label text"
+    - "trailing icon"
+  colors:
+    base:
+      layer: 1
+      fill: "surface/bold/{tone}/{state}"
+      text: "text/inverted"
+    outline:
+      layer: 1
+      fill: "surface/subtle/{tone}/{state}"
+      border: "border/{tone}"
+      text: "text/{tone}"
+    ghost:
+      layer: 0
+      fill: "surface/subtle/{tone}/{state}"
+      fill_on:
+        - "hover"
+        - "active"
+      text: "text/{tone}"
+  except:
+    -
+      variant: "outline"
+      tone: "base"
+      border: "border/default"
+    -
+      variant: "outline"
+      state: "disabled"
+      border: "border/secondary"
+    -
+      state: "disabled"
+      text: "text/disabled"
 limitations:
   - "The focus ring is absent from every disabled variant, and disabled controls do not receive keyboard focus. A disabled control is outside the tab order."
   - "The base tone measures 4.55:1 against its own label in light mode, clearing 4.5:1 by less than rounding. Any move of surface/bold/base/default or text/inverted is a contrast change, not a colour change."
