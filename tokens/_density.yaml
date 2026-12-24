@@ -8,7 +8,7 @@
 # its icon and its text. A size picks a step, and a density moves that choice.
 #
 # DECIDED, NOT BUILT: the report, the checks and the generator of components read this
-# file. No value in the CSS, the package or Figma comes from it yet.
+# file. No value in the package or in the Figma files that people draw comes from it yet.
 source:
   decided: "2026-12-23"
   status: "decided, not built"

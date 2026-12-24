@@ -11,7 +11,8 @@ import { readNaming, runCheck } from '../check-tokens.mjs';
 import { loadEffectStyles } from './effect-styles.mjs';
 import { loadSurfaceMotionProfile } from './surface-motion-profiles.mjs';
 
-export function prepareColorDraft(root, input) {
+/** `effectStyles` are the recorded shadows, for a caller whose draft changes them too. */
+export function prepareColorDraft(root, input, { effectStyles = loadEffectStyles(root) } = {}) {
   const check = runCheck({ root });
   if (!check.ok) throw new Error(check.errors.join('\n'));
   const snapshot = buildColorsSnapshot(root);
@@ -41,7 +42,7 @@ export function prepareColorDraft(root, input) {
   const proposed = collections.map(collection => collection === color ? withSpecialRoles(collection, palette, scale) : collection);
   verifyCanonical({ collections: proposed }, problems);
   if (problems.errors.length) throw new Error(problems.errors.join('\n'));
-  const output = buildCss({ collections: proposed, naming: readNaming(root), effectStyles: loadEffectStyles(root), surfaceMotion: loadSurfaceMotionProfile(root) });
+  const output = buildCss({ collections: proposed, naming: readNaming(root), effectStyles, surfaceMotion: loadSurfaceMotionProfile(root) });
   if (output.errors.length) throw new Error(output.errors.join('\n'));
 
   const project = withDraftRoles(snapshot, draft, assignments);
@@ -54,5 +55,5 @@ export function prepareColorDraft(root, input) {
       after: after.value, alpha: after.alpha, generated: Boolean(role.generated),
     });
   }
-  return { snapshot, draft, patch, outside, affected, scale, css: output.css, manifest: output.manifest };
+  return { snapshot, draft, patch, outside, affected, scale, collections: proposed, css: output.css, manifest: output.manifest };
 }

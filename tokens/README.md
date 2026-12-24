@@ -13,7 +13,7 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
-| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. The report, the checks and the generator of components read it, the Figma library made by Stylos takes its sizes from it, and no token value comes from it. |
+| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. The report, the checks and the generator of components read it, the Figma library and the `sizes.css` made by Stylos take their sizes from it, and no token value comes from it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
@@ -137,9 +137,10 @@ Three rules say how parts fit inside each other:
 designer reads it in Figma beside the variable.
 
 **The package takes no value from this file yet.** Neither do `tokens:css` and the
-library that people draw in Figma. The library that `components:generate` makes for Figma
-does. The styles from the same command name the rows, such as `--stylos-object-height`,
-and `tokens.css` does not have them yet.
+library that people draw in Figma. What `components:generate` makes does: the library for
+Figma, and `sizes.css` with the rows, such as `--stylos-object-height`, in every density
+([`tools/README.md`](../tools/README.md)). The same command takes the anchor and the
+difference that a product chose, and a hue for each tone.
 
 To see every setting, and where each value breaks, run:
 

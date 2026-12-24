@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { renderLibrary } from "../lib/figma-library.mjs";
 import { loadRegistry } from "../lib/registry.mjs";
+import { applySetting } from "../lib/setting.mjs";
 import { applyLibrary } from "./apply.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -365,15 +366,21 @@ test("a part of a field that was changed by hand is put right", async () => {
   assert.deepEqual((await applyLibrary(figma, library)).changes, []);
 });
 
-test("another setting changes the numbers, and every variant and variable stays the same one", async () => {
+test("another setting changes the numbers and the colours of the chosen tones, and every variant and variable stays the same one", async () => {
   const figma = fakeFigma();
   await applyLibrary(figma, library);
   const ids = async () => [...(await figma.variables.getLocalVariablesAsync()).filter(({ name }) => !name.startsWith("px ")).map(({ id }) => id),
     ...["Button", "Label", "Input Text"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
   const before = await ids();
-  const { changes, unknown } = await applyLibrary(figma, renderLibrary(root, entries, { anchor: 34, difference: 0.16 }, ICONS));
+  const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, difference: 0.16, primary: "teal", danger: "rose" }), ICONS);
+  const { changes, unknown } = await applyLibrary(figma, other);
   assert.deepEqual(await ids(), before);
-  assert.ok(changes.length && changes.every((what) => what.startsWith("density:") || what.startsWith("scale:")), changes.join(", "));
+  const colors = changes.filter((what) => what.startsWith("color:"));
+  assert.ok(["primary", "danger"].every((tone) => colors.some((what) => what.includes(tone))));
+  assert.ok(colors.every((what) => /primary|danger/.test(what)), colors.join(", "));
+  const numbers = changes.filter((what) => !what.startsWith("color:"));
+  assert.ok(numbers.length && numbers.every((what) => what.startsWith("density:") || what.startsWith("scale:")), numbers.join(", "));
+  assert.deepEqual((await applyLibrary(figma, other)).changes, []);
   // Numbers that no step takes any more are left for a person to delete.
   assert.ok(unknown.length && unknown.every((name) => name.startsWith("scale:px ")), unknown.join(", "));
 });
