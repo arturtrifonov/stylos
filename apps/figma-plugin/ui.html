@@ -17,7 +17,8 @@
 }
 html, body { height: 100%; margin: 0; background: var(--bg); }
 #plugin-root { display: flex; flex-direction: column; height: 100vh; color: var(--text); background: var(--bg); font: 12px/1.5 Inter, system-ui, sans-serif; }
-#plugin-root * { box-sizing: border-box; }
+/* Figma puts styles of its own on plain elements, such as a padding on a section. */
+#plugin-root * { all: revert; box-sizing: border-box; }
 #plugin-root [hidden] { display: none !important; }
 #plugin-root fig-content { display: block; flex: 1; min-height: 0; overflow: auto; }
 #plugin-root #content { padding: 16px; display: grid; gap: 16px; }
@@ -53,6 +54,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
 #plugin-root label.check input { margin: 2px 0 0; accent-color: var(--brand); }
 #plugin-root progress { width: 100%; height: 6px; accent-color: var(--brand); }
 #plugin-root fig-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+#plugin-root fig-footer:not(:has(> :not([hidden]))) { display: none; }
 #plugin-root #hint { margin-right: auto; }
 </style>
 </head>
