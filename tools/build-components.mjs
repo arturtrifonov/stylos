@@ -78,9 +78,15 @@ export function renderCss(entry) {
   const [variants, tones] = [valuesOf(entry, "variant"), valuesOf(entry, "tone")];
   const everyLook = variants.flatMap((variant) => tones.map((tone) => ({ variant, tone })));
   const color = (place, at, state) => colorAt(look, place, { ...at, state });
-  /** The states where a place has another colour than at rest, in any variant and tone. */
-  const changes = Object.fromEntries(PLACES.map((place) =>
-    [place, others.filter((state) => everyLook.some((at) => color(place, at, state) !== color(place, at, rest)))]));
+  /**
+   * The states that set the colour of a place: the first one where it differs from rest, in
+   * any variant and tone, and every state after it. A pressed button is hovered too, so
+   * active has to take back what only hover changes.
+   */
+  const changes = Object.fromEntries(PLACES.map((place) => {
+    const first = others.findIndex((state) => everyLook.some((at) => color(place, at, state) !== color(place, at, rest)));
+    return [place, first < 0 ? [] : others.slice(first)];
+  }));
   const has = (place, variant) => tones.some((tone) => states.some((state) => color(place, { variant, tone }, state)));
   const bordered = variants.filter((variant) => has("border", variant));
 

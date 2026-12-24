@@ -74,6 +74,18 @@ test("the styles use the rows of a size, and no variable without a source", () =
   assert.doesNotMatch(css, /undefined|null|NaN/);
 });
 
+test("a colour that only hover changes does not stay when the button is pressed", () => {
+  const entry = structuredClone(button);
+  entry.look.except.push({ variant: "base", state: "hover", text: "text/primary" });
+  const sheet = declarations(renderCss(entry));
+  const now = "--_stylos-button-text-color-now";
+  const own = sheet.get('.stylos-button-base[data-tone="danger"]');
+  assert.equal(sheet.get(".stylos-button:enabled:hover")[now], "var(--_stylos-button-text-color-hover)");
+  assert.equal(own["--_stylos-button-text-color-hover"], "var(--stylos-color-text-primary)");
+  assert.equal(sheet.get(".stylos-button:enabled:active")[now], "var(--_stylos-button-text-color-active)");
+  assert.equal(own["--_stylos-button-text-color-active"], "var(--stylos-color-text-inverted)");
+});
+
 test("Button is written the same as the one in the package, in every variant", async () => {
   mkdirSync(path.join(root, "build"), { recursive: true });
   // Inside the repository, so that a module written there finds Svelte.
