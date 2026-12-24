@@ -30,14 +30,14 @@ function readMark(): Mark | null {
   }
 }
 
-/** Tells the panel how far the work is, and lets Figma draw it. */
+/** Tells the panel how far the work is, and waits for one frame, or Figma does not draw it. */
 function progress(doing: string): Step {
   let last = 0;
   return async ({ name, done, of }) => {
     if (Date.now() - last < 100 && done < of) return;
     last = Date.now();
     send("progress", { doing, name, done, of });
-    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+    await new Promise<void>((resolve) => { setTimeout(resolve, 16); });
   };
 }
 

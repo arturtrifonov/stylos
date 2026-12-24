@@ -137,7 +137,8 @@ export function fakeFigma() {
         return variable;
       },
       setBoundVariableForPaint: bound,
-      setBoundVariableForEffect: bound,
+      // Figma loses the spread of the shadow here.
+      setBoundVariableForEffect: (effect, field, variable) => ({ ...bound(effect, field, variable), spread: 0 }),
     },
     getLocalEffectStylesAsync: async () => [...styles],
     createEffectStyle() {

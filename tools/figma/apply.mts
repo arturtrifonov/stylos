@@ -226,10 +226,14 @@ export async function applyLibrary(
       : [effect.boundVariables?.color?.id, effect.offset.x, effect.offset.y, effect.radius, effect.spread, effect.showShadowBehindNode].join())).join("|");
     const right = next.map(({ color, x = 0, y, blur, spread }) => [variables[color]?.id, x, y, blur, spread, false].join()).join("|");
     const put = (style: EffectStyle) => keep(now(style) === right, `shadow ${name}`, () => {
-      style.effects = next.map(({ color, x = 0, y, blur, spread }) => figma.variables.setBoundVariableForEffect({
-        type: "DROP_SHADOW", visible: true, blendMode: "NORMAL", color: { r: 0, g: 0, b: 0, a: 1 },
-        offset: { x, y }, radius: blur, spread, showShadowBehindNode: false,
-      }, "color", there(variables[color], color)));
+      style.effects = next.map(({ color, x = 0, y, blur, spread }) => ({
+        ...figma.variables.setBoundVariableForEffect({
+          type: "DROP_SHADOW", visible: true, blendMode: "NORMAL", color: { r: 0, g: 0, b: 0, a: 1 },
+          offset: { x, y }, radius: blur, spread, showShadowBehindNode: false,
+        }, "color", there(variables[color], color)),
+        // Figma sets the spread to 0 when it binds the colour.
+        spread,
+      } as DropShadowEffect));
     });
     const old = styles[name];
     if (old) put(old);

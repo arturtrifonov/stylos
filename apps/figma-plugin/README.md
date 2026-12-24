@@ -13,7 +13,10 @@ changed the library of the test file from 34 px, 16 % and `teal` to 40 px, 20 % 
 - One step back returned the values and the sizes of the components to what they were before.
 - The first screen of the panel follows the light and the dark theme of Figma.
 
-It has not made a library in an empty Figma file yet. `npm test` does that with a stand-in.
+On the same day it made the library in an empty file, 40 px, 20 % and `indigo`, in about a
+minute. The variables, the 465 variants and their layers are the same as in the test file.
+Only the spread of the shadows was lost, because Figma sets it to 0 when it binds a colour.
+The plugin now writes the spread once more. This version has not run in Figma yet.
 
 ## What a person does
 

@@ -18,7 +18,7 @@
 html, body { height: 100%; margin: 0; background: var(--bg); }
 #plugin-root { display: flex; flex-direction: column; height: 100vh; color: var(--text); background: var(--bg); font: 12px/1.5 Inter, system-ui, sans-serif; }
 /* Figma puts styles of its own on plain elements, such as a padding on a section. */
-#plugin-root * { all: revert; box-sizing: border-box; }
+#plugin-root *, #plugin-root ::before, #plugin-root ::after { all: revert; box-sizing: border-box; }
 #plugin-root [hidden] { display: none !important; }
 #plugin-root fig-content { display: block; flex: 1; min-height: 0; overflow: auto; }
 #plugin-root #content { padding: 16px; display: grid; gap: 16px; }
@@ -46,7 +46,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
 #plugin-root summary::before { content: "›"; width: 8px; color: var(--muted); }
 #plugin-root details[open] summary::before { transform: rotate(90deg); }
 #plugin-root summary small { margin-left: auto; font: inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
-#plugin-root details ul { max-height: 200px; overflow: auto; padding: 0 0 8px 16px; list-style: none; font-size: 11px; overflow-wrap: anywhere; }
+#plugin-root details ul { padding: 0 0 8px 16px; list-style: none; font-size: 11px; overflow-wrap: anywhere; }
 #plugin-root li { padding: 2px 0; }
 #plugin-root .note { padding: 10px 12px; border-radius: 6px; background: var(--soft); overflow-wrap: anywhere; }
 #plugin-root .note.wrong { color: var(--danger); }
@@ -96,7 +96,9 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   let plan = null;
   let ready = false;
 
-  const fit = () => requestAnimationFrame(() => post("resize", { height: one("content").offsetHeight + one("footer").offsetHeight }));
+  // A line may be half a pixel high, and without it the panel would scroll.
+  const heightOf = (id) => one(id).getBoundingClientRect().height;
+  const fit = () => requestAnimationFrame(() => post("resize", { height: Math.ceil(heightOf("content") + heightOf("footer")) }));
   const changesIn = () => (plan ? plan.groups.filter((group) => !group.stays).reduce((sum, group) => sum + group.lines.length, 0) : 0);
 
   function buttons(working) {
@@ -126,7 +128,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       const group = make("details");
       const summary = make("summary", name);
       summary.append(make("small", String(lines.length)));
-      const list = make("ul", undefined, { tabIndex: 0 });
+      const list = make("ul");
       list.append(...lines.slice(0, LINES).map((line) => make("li", line)));
       if (lines.length > LINES) list.append(make("li", "and " + (lines.length - LINES) + " more", { className: "muted" }));
       group.append(summary, list);
