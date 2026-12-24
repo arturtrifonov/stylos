@@ -100,7 +100,7 @@ html: "<label><input type=\"radio\"> Label text</label>"
 
 ### The Figma description is derived, never authored
 
-A component's Figma `descriptionMarkdown` is composed from the entry by [`stylos-description-sync`](../../../skills/src/description-sync/SKILL.md), which is the only thing that writes it:
+A component's Figma `descriptionMarkdown` is composed from the entry. In the library that people draw, only [`stylos-description-sync`](../../../skills/src/description-sync/SKILL.md) writes it. In the library that Stylos makes, `composeFigmaDescription` gives the same text, and a line after it says that the component is made. The text is:
 
 1. `summary`, as a bare opening paragraph
 2. **Use when** — every entry of `use_when`, as a list
@@ -340,7 +340,7 @@ look:
 
 **It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button a test holds the two against each other, so they cannot drift.
 
-`npm run components:generate` makes the component from the block ([`tools/README.md`](../../../tools/README.md)).
+`npm run components:generate` makes the component from the block, in code and for Figma ([`tools/README.md`](../../../tools/README.md)).
 
 ### `motion`
 

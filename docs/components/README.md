@@ -37,7 +37,7 @@ The distinction matters. "Exceptions are allowed" means every difference is acce
 
 In practice a component is tried in Figma before it is written down: that is where it is designed. The contract is then written **from** it, after review — and the review is the step where mistakes and accumulated dirt are filtered out rather than transcribed. From that point Figma follows the contract, and is checked against it.
 
-The repository still never writes to Figma ([`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1). Checking is not editing.
+The repository does not write to that library ([`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1). Checking is not editing. A component whose contract has a `look` block can also be made in Figma, in a separate library that only the generator writes.
 
 ### One component or a variant
 

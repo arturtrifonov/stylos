@@ -156,6 +156,33 @@ system:
       "gap/sections": 1600
       "widget/padding": 1200
       "layout/padding": 1600
+  # What each row is for. A designer reads these lines in Figma, beside the variable.
+  about:
+    "object/height": "The height of a button, a field or a tab"
+    "object/icon": "The main icon inside an object"
+    "object/icon secondary": "A small service icon inside an object, such as clear or error"
+    "object/padding/700": "The tightest sides of an object: a menu item"
+    "object/padding/800": "Tight sides of an object"
+    "object/padding/1000": "The usual sides of an object: a field or a tab"
+    "object/padding/1200": "Wide sides of an object: a notice"
+    "object/padding/1600": "The widest sides of an object: a button"
+    "object/text/800": "A hint or a second line"
+    "object/text/1000": "The usual text of an object: a field or a tab"
+    "object/text/1100": "The largest text of an object: a button"
+    "element/height": "The height of a tag, a checkbox or a switch"
+    "element/icon": "The icon inside an element"
+    "element/text": "The text inside an element"
+    "primitive/height": "The height of a badge"
+    "dot/height": "The height of a dot, the smallest mark"
+    "gap/text lines": "Between two lines of the same thing"
+    "gap/label and field": "Between a label and its field"
+    "gap/icon and text": "Between an icon and a text"
+    "gap/components": "Between two components side by side"
+    "gap/sections": "Between the parts of a window"
+    "widget/padding": "The sides of a card or a popover"
+    "widget/title": "The title of a card"
+    "layout/padding": "The sides of a window or a sidebar"
+    "layout/title": "The title of a window"
   # A property points to a row of `size` and never past it. There are two exceptions: a
   # space that is the same in every size points to a step, and a radius to `radius`.
   # A component keeps its properties in its contract, in the block `look`. Here are only

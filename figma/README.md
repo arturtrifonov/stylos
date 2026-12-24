@@ -35,6 +35,8 @@ Four Stylos files, plus one external library:
 | [Stylos Playground](https://www.figma.com/design/Fx2BP5qzqL9Gkas8JTFKz6/Stylos-Playground) | `Fx2BP5qzqL9Gkas8JTFKz6` | scratch file for testing how components actually behave. Not a source of anything |
 | [Default Kit / Material Icons](https://www.figma.com/design/mal5Fp20UXdswiLoBTVDvI/Default-Kit--Material-Icons) | `mal5Fp20UXdswiLoBTVDvI` | **external** — the currently unaligned Figma icon library. The repository's default preset is documented in [icons.md](../docs/foundations/icons.md) |
 
+People draw these files, and the repository does not write to them. The library that Stylos makes from the contracts is always a separate file, which only the generator writes ([`ARCHITECTURE.md`](../ARCHITECTURE.md) §1, [`tools/README.md`](../tools/README.md)).
+
 The keys are the segment of each URL after `/design/`. They are what the Figma REST API addresses a file by, and the reason they are written down: without them nothing can ask Figma what it contains.
 
 The planned dedicated icon file and its preset scope are described in [Icons](icons.md#library-structure). Its key will be added to the table once the file exists.

@@ -407,6 +407,8 @@ test("the record is valid, and each kind of mistake in it is named", () => {
     [row("space", "gap/components", 2800), /gap\/components needs a step for each of the 5 sizes/],
     [row("space", "gap/text lines", [100, 200, 200, 300]), /gap\/text lines needs a step for each of the 5 sizes/],
     [row("space", "gap/text lines", [100, 200, 200, 300, 200]), /gap\/text lines must not fall/],
+    [system({ about: new Map([...held.about].filter(([name]) => name !== "gap/sections")) }), /system\.about\.gap\/sections is missing/],
+    [system({ about: new Map([...held.about, ["gap/words", "Between two words"]]) }), /system\.about\.gap\/words is not a row/],
     [points("object/padding/900"), /button\.padding points to "object\/padding\/900", which is not a row/],
     [points("space/900"), /button\.padding points to "space\/900"/],
     [points("radius/huge"), /button\.padding points to "radius\/huge"/],

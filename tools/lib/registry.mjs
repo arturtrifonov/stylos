@@ -339,22 +339,20 @@ function orList(names) {
 }
 
 /**
- * The three lines that go into the component's Figma `descriptionMarkdown`,
- * composed from fields that already exist rather than read from a field of
- * their own — see docs/components/registry/README.md, "The Figma description is
- * derived, never authored". Returns null where any of the three is missing:
- * two lines of a three-line description is worse than none.
- *
- * Nothing writes this to Figma yet. It is composed here so that whatever does
- * write it takes the text from one place.
+ * The component's Figma `descriptionMarkdown`: the summary, then both lists in
+ * full, composed from fields that already exist rather than read from a field of
+ * their own. Its form is set in docs/components/registry/README.md, "The Figma
+ * description is derived, never authored". Returns null where any of the three
+ * is missing: a part of a description is worse than none.
  */
 export function composeFigmaDescription(entry) {
-  const summary = entry.summary;
-  const first = entry.useWhen[0];
-  const avoid = entry.doNotUseWhen[0];
-  if (!summary || !first || !avoid?.text) return null;
+  const { summary, useWhen, doNotUseWhen } = entry;
+  if (!summary || !useWhen?.length || !doNotUseWhen?.length || doNotUseWhen.some((item) => !item.text)) return null;
 
-  const alternatives = insteadIds(avoid);
-  const instead = alternatives.length > 0 ? ` Use ${orList(alternatives)} instead.` : "";
-  return [`${summary}`, `Use when: ${first}`, `Do not use when: ${avoid.text}${instead}`].join("\n");
+  const avoid = doNotUseWhen.map((item) => {
+    const alternatives = insteadIds(item);
+    return alternatives.length > 0 ? `${item.text} Use ${orList(alternatives)} instead.` : item.text;
+  });
+  const list = (title, items) => [`**${title}**`, ...items.map((item) => `- ${item}`)].join("\n");
+  return [summary, list("Use when", useWhen), list("Do not use when", avoid)].join("\n\n");
 }
