@@ -268,9 +268,10 @@ does not have that file yet. Until then `npm test` holds the made components aga
 ones in the package: the same markup in every state, with and without the parts that can be
 switched off, and for Button and an option the same colours. Some things still come from the
 package: the script that measures the parts at the sides of a field
-(`behaviors/input-text.ts`), the shadow of a surface, and the styles of a scrollbar. What
-opens a list and moves through its options is behaviour, and it stays in the package. It
-finds the parts by their class names, so the made ones have the same names.
+(`behaviors/input-text.ts`), the shadow of a surface, how a list comes and goes, and the
+styles of a scrollbar. A made sheet names each shared sheet that it needs with `@import`.
+What opens a list and moves through its options is behaviour, and it stays in the package.
+It finds the parts by their class names, so the made ones have the same names.
 
 **The focus ring of an option stands inside it.** The package draws it outside, where it
 needs 4 px around the option. A list cuts what lies outside, and in small sizes, in compact

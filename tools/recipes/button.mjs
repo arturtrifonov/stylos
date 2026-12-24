@@ -49,7 +49,7 @@ function css(entry) {
   const has = (place, variant) => tones.some((tone) => states.some((state) => color(place, { variant, tone }, state)));
   const bordered = variants.filter((variant) => has("border", variant));
 
-  const { rule, note, text } = sheet(entry);
+  const { rule, note, text } = sheet(entry, ["surface"]);
   rule(`.${className}`, [
     ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${rowVar(look[size])}`),
     icons.length && `${own("overhang")}: max(${OVERHANG.least}px, round(calc(${use("icon")} / ${OVERHANG.part}), 1px))`,

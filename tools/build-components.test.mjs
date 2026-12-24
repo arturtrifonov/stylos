@@ -91,6 +91,19 @@ test("the styles use the rows of a size, and no variable without a source", () =
   }
 });
 
+test("a made sheet names the styles of the package that it needs", () => {
+  const shared = { Button: ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"] };
+  const made = entries.filter(({ look }) => look);
+  for (const entry of made) {
+    const css = renderCss(entry, entries);
+    const files = [...css.matchAll(/^@import "\.\.\/\.\.\/behaviors\/([\w-]+)\.css";$/gm)].map(([, name]) => name);
+    assert.deepEqual(files, shared[entry.id] ?? [], entry.id);
+    // A private variable without a value of its own to fall back on has to come from somewhere.
+    const all = css + files.map((name) => read(`packages/ui/src/behaviors/${name}.css`)).join("");
+    for (const [, name] of css.matchAll(/var\((--_[\w-]+)\)/g)) assert.ok(all.includes(`${name}:`), `${entry.id}: nothing gives ${name}`);
+  }
+});
+
 test("a colour that only hover changes does not stay when the button is pressed", () => {
   const entry = structuredClone(button);
   entry.look.except.push({ variant: "base", state: "hover", text: "text/primary" });

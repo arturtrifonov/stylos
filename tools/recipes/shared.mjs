@@ -38,8 +38,11 @@ export const ownNames = (className) => {
   return { own, use: (name) => `var(${own(name)})` };
 };
 
-/** One sheet of styles, block by block. An empty line in a rule is left out. */
-export function sheet(entry) {
+/**
+ * One sheet of styles, block by block. An empty line in a rule is left out. `shared` are the
+ * styles of the package that the component needs beside its own, such as the shadow of a surface.
+ */
+export function sheet(entry, shared = []) {
   const blocks = [];
   return {
     rule(selectors, lines, within) {
@@ -51,7 +54,7 @@ export function sheet(entry) {
       blocks.push(within ? `${within} {\n${text}\n}` : text);
     },
     note(text) { blocks.push(`/* ${text} */`); },
-    text: () => `/* ${header(entry)} */\n${blocks.join("\n\n").replaceAll(/\*\/\n\n/g, "*/\n")}\n`,
+    text: () => `/* ${header(entry)} */\n${shared.map((name) => `@import "../../behaviors/${name}.css";\n`).join("")}${blocks.join("\n\n").replaceAll(/\*\/\n\n/g, "*/\n")}\n`,
   };
 }
 

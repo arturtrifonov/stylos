@@ -46,7 +46,7 @@ function css(entry) {
   const { leading, trailing, suffix } = read(entry);
   const className = classOf(entry);
   const { own, use } = ownNames(className);
-  const { rule, note, text } = sheet(entry);
+  const { rule, note, text } = sheet(entry, ["surface"]);
   const [box, input] = [`.${className}-field`, `.${className}-field > input`];
   const [lead, trail, icon, words, mark] = ["leading", "trailing", "icon", "suffix", "validation"].map((name) => `.${className}-${name}`);
 

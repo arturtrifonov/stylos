@@ -216,7 +216,7 @@ test("Figma and code take the same colour for every state and result of a check 
   /** What the made styles give where these attributes and conditions are on, as a browser chooses. */
   const cascade = (entry, on) => {
     const found = {};
-    const rules = [...renderCss(entry).replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const rules = [...renderCss(entry).replaceAll(/\/\*[\s\S]*?\*\/|@import [^;]+;/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .map(([, selector, body]) => ({ selector: selector.trim(), body })).filter(({ body }) => /-color: /.test(body));
     const weight = (selector) => (selector.match(/\[|:(?!has|not)|\.|input/g) ?? []).length;
     for (const { selector, body } of rules.sort((a, b) => weight(a.selector) - weight(b.selector))) {
