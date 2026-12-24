@@ -6,7 +6,8 @@
 // of another variable with its collection, such as "size:object/height".
 
 import { property } from "../build-css.mjs";
-import { FOCUS, MADE_AS, PLACES, colorAt, iconsOf, lookErrors, overhang, readVocabulary, valuesOf } from "./look.mjs";
+import { RECIPES } from "../recipes/index.mjs";
+import { lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
 import { SIZES, buildLadder, loadDensity, readBase, runOf, sizeRows, spacesOf } from "./version.mjs";
@@ -145,66 +146,6 @@ function shadows({ tokens }) {
     [`elevation/${level}`, [...levels.filter((other) => other <= level).map(one("base")), one("primary")(level)]]));
 }
 
-const title = (text) => text.replaceAll(/(^| )\w/g, (letter) => letter.toUpperCase());
-
-/** How each kind of control is drawn: a set for every variant, and one tree of parts for all of a set. */
-const DRAWN_AS = {
-  button(entry, { family, measure }) {
-    const { look } = entry;
-    const { states } = MADE_AS.button;
-    const own = (name) => `component:${family}/${name}`;
-    const of = (name) => entry.api.find((item) => item.name === name);
-    const axes = { tone: valuesOf(entry, "tone"), size: valuesOf(entry, "size"), state: states };
-    const icons = new Map(iconsOf(entry).map((icon) => [icon.name, icon]));
-
-    // The ring stands away from the button, so its corner is rounder by that distance.
-    const [offset, corner] = [measure("border", FOCUS.offset), measure("radius", look.radius.replace("radius/", ""))];
-    const round = measure.nameOf("radius", corner + offset);
-    if (!round) throw new Error(`${entry.file}: no radius is ${corner + offset}, which the focus ring needs around ${look.radius}`);
-
-    const parts = look.parts.map((name) => {
-      const icon = icons.get(name);
-      if (!icon) return { type: "text", name, property: name, size: own("text"), weight: "font:weight/emphasis", color: "text", upper: look.text_case === "uppercase" };
-      // An icon at an edge has a narrower place and hangs out of it, towards that edge.
-      const place = icon.side ? { width: own("icon place"), align: icon.side === "start" ? "end" : "start" } : { width: own("icon"), align: "start" };
-      return { type: "icon", name, property: name, shownBy: icon.shownBy, size: own("icon"), color: "text", ...place };
-    });
-    const colors = (variant) => Object.fromEntries(axes.tone.flatMap((tone) => states.map((state) => {
-      const { layer } = look.colors[variant];
-      const ref = (place) => colorAt(look, place, { variant, tone, state });
-      return [`${tone}/${state}`, {
-        ...Object.fromEntries(PLACES.map((place) => [place, ref(place) && `color:${ref(place)}`])),
-        shadow: layer && state !== "disabled" ? `elevation/${layer}` : null,
-      }];
-    })));
-
-    return valuesOf(entry, "variant").map((variant) => ({
-      page: entry.id,
-      name: `${entry.id} ${title(variant)}`,
-      description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
-      axes,
-      start: { tone: of("tone").default, size: of("size").default, state: states[0] },
-      // The size of a variant switches the variables, so all sizes use the same ones.
-      mode: { collection: "size", axis: "size" },
-      properties: [
-        { name: "is focused", type: "BOOLEAN", value: false },
-        ...look.parts.flatMap((name) => {
-          const icon = icons.get(name);
-          if (!icon) return [{ name, type: "TEXT", value: of(name).default }];
-          return [...(icon.shownBy ? [{ name: icon.shownBy, type: "BOOLEAN", value: of(icon.shownBy).default }] : []), { name, type: "INSTANCE_SWAP" }];
-        }),
-      ],
-      colorsBy: ["tone", "state"],
-      colors: colors(variant),
-      frame: { height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"), fill: "fill", border: "border", shadow: "shadow" },
-      parts: [...parts, {
-        type: "ring", name: "focus", shownBy: "is focused", offset, radius: `radius:${round}`,
-        color: `color:${FOCUS.color}`, width: `border:${FOCUS.width}`, notIn: { state: ["disabled"] },
-      }],
-    }));
-  },
-};
-
 /**
  * The whole library at one setting. `icons` are the drawings that an icon slot starts
  * with, by name: the outline of a 960 square, as lib/icon-preset.mjs draws it.
@@ -238,6 +179,10 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
     },
     shadows: shadows(collections.find(({ name }) => name === "effect")),
     icons,
-    sets: made.flatMap((entry) => DRAWN_AS[entry.look.made_as](entry, { family: (entry.family ?? entry.id).toLowerCase(), measure })),
+    sets: made.flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
+      own: (name) => `component:${(entry.family ?? entry.id).toLowerCase()}/${name}`,
+      measure,
+      description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
+    })),
   };
 }
