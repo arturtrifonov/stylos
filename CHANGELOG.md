@@ -14,7 +14,8 @@ All notable changes to the Stylos Design System project (foundations, components
 - **The record gives sizes four levels: the allowed numbers, the steps of a density, the
   rows of a size, and the properties of a component.** Each level points only to the one
   before it. The number in a name is the ratio to 1000, the padding of a medium input, so
-  `space/800` or `object/padding/1600` stays true in every density. The record also says
+  `space/800` or `object/padding/1600` stays true in every density. A step grows with the
+  height that the product chose, and takes the nearest allowed value. The record also says
   how a part fits inside an object: the nested component has the same size name, and the
   space around it is calculated. Contracts do not use the levels yet.
 - **`npm run version:report` shows what each setting gives and where values break.**

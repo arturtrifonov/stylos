@@ -11,7 +11,7 @@ import { loadCanonical } from "./tokens.mjs";
 import {
   BOX_BESIDE_TEXT, CENTRE, DENSITIES, DENSITY_FILE, HALO_FIELDS, KINDS, LADDERS, READING, SIZES, SUMS,
   allSettings, buildLadder, checkTable, componentRows, levelRow, lineHeight, loadDensity, readBase, readContracts,
-  readReference, resolveSetting, sizeRows, spaceAround, spaceOf, steps, stepsOf, todayTable, validateDensity,
+  readReference, resolveSetting, sizeRows, spaceAround, spacesOf, steps, stepsOf, todayTable, validateDensity,
 } from "./version.mjs";
 import { renderVersionReport } from "../version-report.mjs";
 
@@ -146,19 +146,54 @@ test("a nested part of the same size sits in the middle, on whole pixels", () =>
   }
 });
 
-test("the anchor moves all spaces together, and a density moves each one to its neighbour", () => {
-  const at = (anchor, shift) => [500, 800, CENTRE, 1600].map((name) => spaceOf(held, { anchor, shift }, name)).join("/");
-  assert.equal(at(40, 0), "6/10/12/20");
-  assert.equal(at(40, -1), "5/8/10/16");
-  assert.equal(at(40, 1), "7/12/16/24");
-  assert.equal(at(32, 0), at(40, -1));
-  assert.equal(at(48, 0), at(40, 1));
-  assert.equal(spaceOf(held, { anchor: 32, shift: -1 }, 50), held.line[0], "a step below the scale keeps its first value");
+test("a step grows with the anchor to the nearest allowed value, and a density moves it to its neighbour", () => {
+  const at = (anchor, shift) => {
+    const spaces = spacesOf(held, { anchor, shift });
+    return [500, 800, CENTRE, 1200, 1600, 2400].map((name) => spaces.get(name)).join("/");
+  };
+  assert.equal(at(40, 0), "6/10/12/16/20/28");
+  assert.equal(at(40, -1), "5/8/10/12/16/24");
+  assert.equal(at(40, 1), "7/12/16/20/24/32");
+  assert.equal(at(34, 0), "5/8/10/14/18/24");
+  assert.equal(at(46, 0), "7/12/14/18/24/32");
+  assert.deepEqual(spacesOf(held, { anchor: held.spacesAt }), held.spaces, "the values that are written down");
+  assert.equal(spacesOf(held, { anchor: 32, shift: -1 }).get(50), held.line[0], "the lowest step has none below it");
+  assert.equal(spacesOf(held, { anchor: 48, shift: 1 }).get(2800), 44, "the highest step takes the next allowed value");
+});
+
+test("every step is larger than the one before it, except where the allowed values end", () => {
+  for (const { anchor, shift, where } of everywhere) {
+    const values = [...spacesOf(held, { anchor, shift }).values()];
+    values.forEach((value, i) => {
+      assert.ok(held.line.includes(value), `${where}: ${value} is not allowed`);
+      if (i) assert.ok(value > values[i - 1] || value === held.line[0], `${where}: ${value} after ${values[i - 1]}`);
+    });
+  }
+});
+
+test("a step stays larger than the one before it when both are nearest to the same value", () => {
+  const system = { line: [4, 8, 10, 12, 14], spacesAt: 40, spaces: new Map([[800, 10], [CENTRE, 12]]) };
+  // At 36 the exact values are 9 and 10.8, and 10 is the nearest allowed one to both.
+  assert.deepEqual([...spacesOf(system, { anchor: 36 }).values()], [8, 10]);
+});
+
+test("the paddings of a button and a field differ in every size, and a button keeps to half its height", () => {
+  for (const { where, ...setting } of everywhere) {
+    const rows = sizeRows(base, held, setting);
+    for (const name of ["object/padding/1000", "object/padding/1600"]) {
+      const values = rows.get(name);
+      assert.ok(values.every((value, i) => !i || value > values[i - 1]), `${where}: ${name} is ${values.join("/")}`);
+    }
+    if (setting.shift) continue;
+    const medium = SIZES.indexOf("medium");
+    const off = Math.abs(rows.get("object/padding/1600")[medium] - rows.get("object/height")[medium] / 2);
+    assert.ok(off <= 1, `${where}: the padding of a medium button is ${off} px from half its height`);
+  }
 });
 
 test("a row of spaces goes step by step from medium, unless it lists all five", () => {
   const rows = sizeRows(base, held, { ladder: ladderAt(40, 0.2), anchor: 40, shift: 0 });
-  const named = (...names) => names.map((name) => spaceOf(held, { anchor: 40 }, name));
+  const named = (...names) => names.map((name) => held.spaces.get(name));
   assert.deepEqual(rows.get("object/padding/1000"), named(700, 800, 1000, 1200, 1600));
   assert.deepEqual(rows.get("gap/text lines"), named(100, 200, 200, 300, 300));
 });
@@ -319,7 +354,7 @@ test("reading the record reports the keys it does not know, at every level", () 
     assert.deepEqual(write("    role:", "    rol:"), ["settings.anchor.rol"]);
     assert.deepEqual(write("  component:", "  components:"), ["system.components"]);
     assert.deepEqual(write("    min_object:", "    lowest:"), ["system.scale.lowest"]);
-    assert.deepEqual(write("    centre:", "    middle:"), ["system.density.middle"]);
+    assert.deepEqual(write("  density:\n    # How", "  density:\n    middle: 40\n    # How"), ["system.density.middle"]);
     assert.deepEqual(write("    text:", "    texts:"), ["system.size.texts"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -355,10 +390,12 @@ test("the record is valid, and each kind of mistake in it is named", () => {
     [system({ even_steps_to: undefined }), /system\.scale\.even_steps_to must be a positive even whole number/],
     [system({ line: [] }), /system\.scale\.space must rise from above 0/],
     [system({ line: [...held.line, 41] }), /has 41, which dimension-scale does not have/],
-    [system({ line: held.line.slice(0, -1) }), /space\/2800 has no value at anchor 48: system\.scale\.space ends at 36/],
-    [system({ spaces: [100, 50, 1000] }), /system\.density\.space must rise/],
-    [system({ spaces: held.spaces.filter((name) => name !== CENTRE) }), /must have 1000, the step that the others are named after/],
-    [system({ centre: 12 }), /centre must be a part of the anchor/],
+    [system({ line: held.line.slice(0, -1) }), /space\/2800 has no value at anchor 48: system\.scale\.space ends at 40/],
+    [system({ spaces: new Map([[100, 1], [50, 2], [CENTRE, 12]]) }), /names in system\.density\.space must rise/],
+    [system({ spaces: new Map([[50, 2], [100, 1], [CENTRE, 12]]) }), /values in system\.density\.space must rise/],
+    [system({ spaces: new Map([...held.spaces, [2800, 33]]) }), /space\/2800 is 33, which system\.scale\.space does not have/],
+    [system({ spaces: new Map([...held.spaces].filter(([name]) => name !== CENTRE)) }), /must have 1000, the step that the others are named after/],
+    [system({ spacesAt: undefined }), /system\.density\.anchor must be the anchor/],
     [row("height", "object/height", 0.9), /object\/height must be 1/],
     [row("height", "object/icon", 64), /object\/icon must be above 0 and not above 1/],
     [without("height", "object/icon"), /object\/icon is missing, and the ladder is built from it/],
@@ -390,7 +427,7 @@ test("the report shows every setting in every density, and marks each recorded v
   assert.ok(report.includes(`${settings.length} of ${settings.length} settings work in every density.`));
   assert.ok(report.includes("| compact | extra small | small | medium | large | extra large |  |  |"));
   assert.ok(report.includes("| 32 | 16 % | 20/22/26/32/38/42/48 |"));
-  assert.ok(report.includes("| `space/1000` | 10 | 10 | 10 | 12 | 12 | 12 | 12 | 12 | 16 |"));
+  assert.ok(report.includes("| `space/1600` | 16 | 18 | 18 | 20 | 20 | 22 | 22 | 24 | 24 |"));
   assert.ok(report.includes("| `space/1000` | 10 | 12 | 16 |"));
   assert.ok(report.includes("| `object/padding/1600` | 10/12/16/20/24 | 12/16/20/24/28 | 16/20/24/28/32 |"));
   assert.ok(report.includes("| `button/padding` | `object/padding/1600` | 10/12/16/20/24 |"));

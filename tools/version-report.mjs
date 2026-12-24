@@ -16,7 +16,7 @@ import { loadRegistry } from "./lib/registry.mjs";
 import { loadCanonical } from "./lib/tokens.mjs";
 import {
   CENTRE, DENSITY_FILE, KINDS, REFERENCE, SIZES,
-  allSettings, buildLadder, componentRows, loadDensity, readBase, readContracts, resolveSetting, sizeRows, spaceOf,
+  allSettings, buildLadder, componentRows, loadDensity, readBase, readContracts, resolveSetting, sizeRows, spacesOf,
   validateDensity,
 } from "./lib/version.mjs";
 
@@ -45,7 +45,7 @@ export function renderVersionReport({ base, density, contracts }) {
   const lines = [];
   const settings = allSettings(density);
   const { system } = density;
-  const { densities, element, text, centre, min_object: minObject, min_text: minText, even_steps_to: evenTo } = system;
+  const { densities, element, text, min_object: minObject, min_text: minText, even_steps_to: evenTo } = system;
   const resolveAt = (setting, changed) => resolveSetting(base, density, contracts, { ...setting, system: changed });
   const recorded = settings.map((setting) => ({ setting, results: resolveAt(setting) }));
 
@@ -61,7 +61,6 @@ export function renderVersionReport({ base, density, contracts }) {
       ["Steps that a density moves every size", "Stylos", [...densities].map(([name, shift]) => `${name} ${shift > 0 ? "+" : ""}${shift}`).join(", ")],
       ["Icon, as a part of its object", "Stylos", percent(element)],
       ["Text, as a part of a button", "Stylos", percent(text)],
-      [`\`space/${CENTRE}\`, the centre of all spaces, as a part of the anchor`, "Stylos", percent(centre)],
       ["The lowest object, the smallest text", "Stylos", `${minObject} px, ${minText} px`],
       ["Allowed values of a size", "Stylos", `every even one up to ${evenTo}, then those of \`dimension-scale\``],
       ["Allowed values of a space", "Stylos", system.line.join(", ")],
@@ -86,14 +85,16 @@ export function renderVersionReport({ base, density, contracts }) {
   const at = (shift) => ({ ladder: shown.ladder, anchor: shown.setting.anchor, shift });
   const inEach = (rowsAt) => [...densities.values()].map((shift) => rowsAt(at(shift)));
   const where = `at anchor ${shown.setting.anchor} and ${percent(shown.setting.difference)}`;
+  const byAnchor = density.anchor.candidates.map((anchor) => spacesOf(system, { anchor }));
+  const byDensity = inEach((setting) => spacesOf(system, setting));
   lines.push("## The steps of a density", "",
     `The number in a name is the ratio to the centre, \`space/${CENTRE}\`, and not pixels. ` +
-      "The anchor moves all steps together, and a density moves each one to its neighbour.", "",
-    ...table(["Step", ...density.anchor.candidates.map((anchor) => `Regular, anchor ${anchor}`)], system.spaces.map((name) =>
-      [`\`space/${name}\``, ...density.anchor.candidates.map((anchor) => spaceOf(system, { anchor }, name))])),
+      "A step grows with the anchor and takes the nearest allowed value, and a density moves it to its neighbour.", "",
+    ...table(["Step", ...density.anchor.candidates.map((anchor) => `Regular, anchor ${anchor}`)], [...system.spaces.keys()].map((name) =>
+      [`\`space/${name}\``, ...byAnchor.map((spaces) => spaces.get(name))])),
     `In every density, ${where}:`, "",
-    ...table(["Step", ...densities.keys()], system.spaces.map((name) =>
-      [`\`space/${name}\``, ...inEach((setting) => spaceOf(system, setting, name))])));
+    ...table(["Step", ...densities.keys()], [...system.spaces.keys()].map((name) =>
+      [`\`space/${name}\``, ...byDensity.map((spaces) => spaces.get(name))])));
 
   const sizes = inEach((setting) => sizeRows(base, system, setting));
   lines.push("## The rows of a size", "",

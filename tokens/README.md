@@ -91,6 +91,22 @@ pixels stop being true in another density, percent is hard to read, and words su
 Heights, icons and texts come from the ladder, and spaces come from the steps of the
 second level.
 
+**A step grows with the anchor.** The record gives every step its value at anchor 40 in
+regular density. At another anchor the step grows as much as the anchor does and takes the
+nearest allowed value, so every space stays a whole number. Each step also stays larger
+than the one before it, and only the lowest two may both be 1. The owner chose this on
+2026-12-24, on a page with the real Button and Input Text, over moving all steps together
+with fewer allowed values. The padding of a medium button in regular density:
+
+| Anchor | 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `space/1600` | 16 | 18 | 18 | 20 | 20 | 22 | 22 | 24 | 24 |
+| Moving all steps together | 16 | 16 | 16 | 20 | 20 | 20 | 20 | 20 | 24 |
+
+The padding stays within 1 px of half the height there, and moving all steps together left
+up to 3 px. The cost is three more allowed values, 14, 18 and 22, and less even distances
+between neighbouring sizes.
+
 **An object has several rows of padding and of text**, because a button is fuller than a
 field: `object/padding/700` to `object/padding/1600`, and `object/text/800` to
 `object/text/1100`. A component takes a whole row and not a value for each size. In a row
@@ -124,13 +140,13 @@ npm run -s version:report > density.md
 
 `tokens:check` validates the record: the anchor role exists, the anchors are even
 and include the value that role has today, regular moves by 0 steps, the densities rise
-from compact to spacious, every step has a value at every anchor, every row is named by
-its ratio, and every property of a component points to a row, a step or a radius that
-exists. `npm test` checks that every combination of the settings keeps every contract and
+from compact to spacious, every step has an allowed value at every anchor, every row is
+named by its ratio, and every property of a component points to a row, a step or a radius
+that exists. `npm test` checks that every combination of the settings keeps every contract and
 stays readable, so a new or changed contract that does not fit fails there. It also checks
 that the rows keep their order in every size, that a nested part sits in the middle on
-whole pixels, and that Button and Input Text keep today's heights, paddings and gaps at
-anchor 40 and 20 %.
+whole pixels, that neighbouring sizes of Button and Input Text never get the same padding,
+and that both keep today's heights, paddings and gaps at anchor 40 and 20 %.
 
 ## The nine canonical collections
 

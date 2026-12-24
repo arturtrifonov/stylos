@@ -63,13 +63,17 @@ system:
       - 8
       - 10
       - 12
+      - 14
       - 16
+      - 18
       - 20
+      - 22
       - 24
       - 28
       - 32
       - 36
       - 40
+      - 44
   density:
     # How many steps a density moves every size and every space from regular. Medium in
     # compact is therefore the same step as small in regular.
@@ -77,28 +81,32 @@ system:
       compact: -1
       regular: 0
       spacious: 1
-    # `space/1000` is the centre: the padding of a medium input. It takes the value of the
-    # scale that is nearest to this part of the anchor, 12 at 40. The other steps stand
-    # beside it in the order of the scale, so the anchor moves all of them together.
-    centre: 0.3
-    # The names of the steps. The number is the ratio to the centre, and not pixels,
-    # because the value depends on the density and on the anchor. Names never change.
+    # The anchor that the values of the steps are written for.
+    anchor: 40
+    # The steps and their values in regular density. The number in a name is the ratio to
+    # the centre, 1000, which is the padding of a medium input. It is not pixels, because
+    # the value depends on the density and on the anchor. Names never change.
+    #
+    # A step grows with the anchor and takes the nearest allowed value, while each step
+    # stays larger than the one before it. Only the lowest two may both be 1. The owner
+    # chose this on a page with the real Button and Input Text, over moving all steps
+    # together: a medium button then stays within 1 px of half its height.
     space:
-      - 50
-      - 100
-      - 200
-      - 300
-      - 400
-      - 500
-      - 600
-      - 700
-      - 800
-      - 1000
-      - 1200
-      - 1600
-      - 2000
-      - 2400
-      - 2800
+      50: 1
+      100: 2
+      200: 3
+      300: 4
+      400: 5
+      500: 6
+      600: 7
+      700: 8
+      800: 10
+      1000: 12
+      1200: 16
+      1600: 20
+      2000: 24
+      2400: 28
+      2800: 32
   # What a component may take. An object has several rows of padding and of text, because
   # a button is fuller than a field. The number in the name is the ratio to the usual one,
   # 1000. A component takes a whole row, and not a value for each size.

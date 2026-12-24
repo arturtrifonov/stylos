@@ -123,7 +123,7 @@ export const SUMS = [
 
 const LEVEL_KEYS = {
   scale: ["even_steps_to", "min_object", "min_text", "space"],
-  density: ["shift", "centre", "space"],
+  density: ["shift", "anchor", "space"],
   size: ["height", "text", "space"],
 };
 
@@ -159,8 +159,8 @@ export function loadDensity(root) {
       line: scale.get("space") ?? [],
       // Level 2, the steps of a density.
       densities: map(density.get("shift")),
-      centre: density.get("centre"),
-      spaces: density.get("space") ?? [],
+      spacesAt: density.get("anchor"),
+      spaces: new Map([...map(density.get("space"))].map(([name, value]) => [Number(name), value])),
       // Levels 3 and 4, the rows of a size and the properties of a component.
       size,
       component: new Map([...map(system.get("component"))].map(([name, properties]) => [name, map(properties)])),
@@ -252,28 +252,30 @@ export function validateDensity(density, collections) {
   return errors;
 }
 
-/** Levels 1 and 2: the values a space may take, and the steps named after the centre. */
+/** Levels 1 and 2: the values a space may take, and the steps with their values at one anchor. */
 function spaceErrors({ anchor, system }, base) {
   const errors = [];
   const fail = (message) => errors.push(`${DENSITY_FILE}: ${message}`);
-  const { line, spaces, centre } = system;
-  const rising = (values) => values.length > 0 && values.every((value, i) => value > 0 && (!i || value > values[i - 1]));
+  const { line, spaces, spacesAt } = system;
+  const [names, values] = [[...spaces.keys()], [...spaces.values()]];
+  const rising = (list) => list.length > 0 && list.every((value, i) => value > 0 && (!i || value > list[i - 1]));
   if (!rising(line)) fail("system.scale.space must rise from above 0, without repeats.");
   for (const value of line) {
     if (!base.scale.some((step) => step.value === value)) fail(`system.scale.space has ${JSON.stringify(value)}, which dimension-scale does not have.`);
   }
-  if (!rising(spaces)) fail("system.density.space must rise from above 0, without repeats.");
-  if (!spaces.includes(CENTRE)) fail(`system.density.space must have ${CENTRE}, the step that the others are named after.`);
-  if (!(centre > 0 && centre < 1)) fail("system.density.centre must be a part of the anchor, between 0 and 1.");
+  if (!(spacesAt > 0)) fail("system.density.anchor must be the anchor that the values of the steps are written for.");
+  if (!rising(names)) fail("the names in system.density.space must rise from above 0, without repeats.");
+  if (!rising(values)) fail("the values in system.density.space must rise from above 0, without repeats.");
+  if (!spaces.has(CENTRE)) fail(`system.density.space must have ${CENTRE}, the step that the others are named after.`);
+  for (const [name, value] of spaces) {
+    if (!line.includes(value)) fail(`space/${name} is ${JSON.stringify(value)}, which system.scale.space does not have.`);
+  }
   if (errors.length || !Array.isArray(anchor.candidates)) return errors;
 
-  // Below the scale a step keeps its first value. Above it there is nothing to take.
   const shift = Math.max(...system.densities.values());
   for (const height of anchor.candidates) {
-    for (const name of spaces) {
-      if (spaceOf(system, { anchor: height, shift }, name) === undefined) {
-        fail(`space/${name} has no value at anchor ${height}: system.scale.space ends at ${line.at(-1)}.`);
-      }
+    for (const [name, value] of spacesOf(system, { anchor: height, shift })) {
+      if (value === undefined) fail(`space/${name} has no value at anchor ${height}: system.scale.space ends at ${line.at(-1)}.`);
     }
   }
   return errors;
@@ -301,7 +303,7 @@ function sizeErrors({ spaces, size }) {
     const [, number] = /\/(\d+)$/.exec(name) ?? [];
     if (number && Number(number) !== step) fail("space", name, `must take the step it is named after, not ${JSON.stringify(step)}.`);
     const run = runOf(spaces, step);
-    if (run.length !== SIZES.length || !run.every((value) => spaces.includes(value))) {
+    if (run.length !== SIZES.length || !run.every((value) => spaces.has(value))) {
       fail("space", name, `needs a step for each of the ${SIZES.length} sizes.`);
     } else if (run.some((value, i) => i && value < run[i - 1])) fail("space", name, "must not fall from one size to the next.");
   }
@@ -315,7 +317,7 @@ function componentErrors({ spaces, size, component }, collections) {
   return [...component].flatMap(([id, properties]) => [...properties].filter(([, target]) => {
     const [, step] = /^space\/(\d+)$/.exec(target) ?? [];
     const [, radius] = /^radius\/(.+)$/.exec(target) ?? [];
-    return !(step ? spaces.includes(Number(step)) : radius ? radii.has(radius) : rows.has(target));
+    return !(step ? spaces.has(Number(step)) : radius ? radii.has(radius) : rows.has(target));
   }).map(([property, target]) => `${DENSITY_FILE}: system.component.${id}.${property} points to ${JSON.stringify(target)}, ` +
     "which is not a row of system.size, a step of system.density.space or a radius."));
 }
@@ -447,15 +449,45 @@ export function buildLadder(base, { anchor, difference, system }) {
   }));
 }
 
-/** One space step at one anchor and density. The centre follows the anchor, and the others stand beside it. */
-export function spaceOf({ line, spaces, centre }, { anchor, shift = 0 }, name) {
-  const middle = line.indexOf(nearest(round(anchor * centre), line));
-  return line[Math.max(0, middle + spaces.indexOf(name) - spaces.indexOf(CENTRE) + shift)];
+/**
+ * The values that are nearest to the targets taken together, while each one is larger
+ * than the one before it. Only the lowest value may repeat, where there is nothing below
+ * it to take. Of two equally near values, the larger, as everywhere here.
+ */
+function spread(targets, values) {
+  // For each value, the best way to reach it with the targets seen so far.
+  let ways = values.map(() => ({ cost: 0, path: [] }));
+  const better = (a, b) => (!a || b.cost < a.cost ? b : a);
+  targets.forEach((target, n) => {
+    ways = values.map((value, i) => {
+      const before = n ? ways.filter((way, k) => way && (k < i || (k === 0 && i === 0))).reduce(better, null) : ways[i];
+      const tie = value > target ? 1e-6 : 0;
+      return before && { cost: before.cost + Math.abs(value - target) - tie, path: [...before.path, value] };
+    });
+  });
+  return ways.filter(Boolean).reduce(better, null)?.path ?? [];
+}
+
+/**
+ * Level 2: every space step at one anchor and density. A step grows with the anchor, and
+ * a density moves it to its neighbour. The lowest step has none below and keeps its value,
+ * and the highest takes the next allowed value.
+ */
+export function spacesOf({ line, spaces, spacesAt }, { anchor, shift = 0 }) {
+  const values = spread([...spaces.values()].map((value) => round((value * anchor) / spacesAt)), line);
+  const last = line.indexOf(values.at(-1));
+  return new Map([...spaces.keys()].map((name, i) => {
+    const past = i + shift - (values.length - 1);
+    return [name, past > 0 ? line[last + past] : values[Math.max(0, i + shift)]];
+  }));
 }
 
 /** The steps that a row of spaces gives to the five sizes. One step stands for medium, and the others are its neighbours. */
-const runOf = (spaces, step) =>
-  Array.isArray(step) ? step : SIZES.map((_, i) => spaces[spaces.indexOf(step) - MEDIUM + i]);
+function runOf(spaces, step) {
+  if (Array.isArray(step)) return step;
+  const names = [...spaces.keys()];
+  return SIZES.map((_, i) => names[names.indexOf(step) - MEDIUM + i]);
+}
 
 /**
  * Level 3 in one density: every row, with a value for each size. A height takes the
@@ -466,20 +498,22 @@ export function sizeRows(base, system, { ladder, anchor, shift }) {
   const fonts = base.fonts.map(({ value }) => value);
   const own = stepsOf(ladder, system, shift);
   const { height, text, space } = system.size;
+  const spaces = spacesOf(system, { anchor, shift });
   return new Map([
     ...[...height].map(([name, part]) => [name, own.map(({ object }) => nearest(round(object * part), even))]),
     ...[...text].map(([name, part]) => [name, own.map(({ object }) => Math.max(system.min_text, nearest(round(object * part), fonts)))]),
-    ...[...space].map(([name, step]) => [name, runOf(system.spaces, step).map((value) => spaceOf(system, { anchor, shift }, value))]),
+    ...[...space].map(([name, step]) => [name, runOf(system.spaces, step).map((value) => spaces.get(value))]),
   ]);
 }
 
 /** Level 4 in one density: every property with what it points to and its value for each size. */
 export function componentRows(base, system, { ladder, anchor, shift }) {
   const rows = sizeRows(base, system, { ladder, anchor, shift });
+  const spaces = spacesOf(system, { anchor, shift });
   const valuesOf = (target) => {
     const [, group, name] = /^(space|radius)\/(.+)$/.exec(target) ?? [];
     if (!group) return rows.get(target);
-    return SIZES.map(() => (group === "space" ? spaceOf(system, { anchor, shift }, Number(name)) : base.measure("radius", name)));
+    return SIZES.map(() => (group === "space" ? spaces.get(Number(name)) : base.measure("radius", name)));
   };
   return new Map([...system.component].flatMap(([id, properties]) =>
     [...properties].map(([property, target]) => [`${id}/${property}`, { target, values: valuesOf(target) }])));
