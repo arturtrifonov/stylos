@@ -31,8 +31,8 @@ export const toneHue = ({ roles }, tone) => hueOf(refOf(roles.find(({ path }) =>
 
 /**
  * A draft in the format of Colors, where every role of a tone has the chosen hue and the same
- * step. It starts from a draft that a person made in Colors, when there is one. A role that
- * the person gave another hue there keeps it.
+ * step. It starts from the palette that a person changed in Colors, when there is one. A role
+ * that the person gave another hue there keeps it.
  */
 export function toneDraft(snapshot, tones, colors) {
   const palette = colors ? importChanges(snapshot, colors) : createDraft(snapshot);
@@ -88,7 +88,7 @@ function checkSetting(density, hues, setting) {
 
 /**
  * The tokens of one product: every collection with its colours, the recorded shadows, and
- * tokens.css. `colors` is a draft from Colors, with the hues that a person added or changed.
+ * tokens.css. `colors` is the draft that Colors downloads, when a person changed the palette there.
  */
 export function applySetting(root, choices = {}, colors) {
   const setting = { ...TODAY, ...choices };

@@ -282,7 +282,7 @@ a choice the result is Stylos as it is today.
 | `--success` | the hue of success | the same | `green` |
 | `--warning` | the hue of a warning | the same | `amber` |
 | `--danger` | the hue of danger | the same | `red` |
-| `--colors` | a draft downloaded from Colors, with hues that a person added or changed | a file | none |
+| `--colors` | the palette as a person changed it in Colors: the draft that Colors downloads | a file | none |
 
 - **The colour of a tone is a hue and not any colour.** Every hue of the palette has the same
   steps, tuned by hand for both themes. So each role of the tone takes the same step of the
@@ -290,11 +290,16 @@ a choice the result is Stylos as it is today.
   read: at least 4.5, and at least 3 on the surfaces of success, warning and danger in the
   light theme, where the hues of today have 3.1 to 3.4.
 - **Any tone can have any hue.** A product whose main colour is red takes another red for
-  danger, or makes its own. Nothing warns when two tones look the same. In the dark theme
+  danger. Nothing warns when two tones look the same. In the dark theme
   `red` and `rose` nearly do, and so do `amber` and `yellow`.
-- **A hue of one's own comes from Colors.** A person adds it there and downloads the draft.
-  With `--colors` it can be chosen like the others. Nothing checks here that text can be read
-  on it. A role that the person gave another hue in Colors keeps that hue.
+- **The palette gets more hues in Colors.** A person copies a hue there (Add row), turns it,
+  gives the new angle to the whole row and makes the colours displayable. Every step keeps
+  its lightness, so this is a hue like the others and text can be read on it. `npm test`
+  checks it for every hue of the palette, turned by 15 degrees to both sides. A larger turn
+  can need a few corrections by hand: on red turned as far as green the contrast is 4.1, and
+  on `green` it is 4.8.
+- **`--colors` is needed only until Colors and the generator are one service.** A role that a
+  person gave another hue in Colors keeps that hue.
 - **The grey of text, borders and pages is not a choice.** That is the tone `base`.
 - **The choice becomes a draft in the format of Colors**, and the reader of those drafts
   checks it. The roles named after a hue do not change.

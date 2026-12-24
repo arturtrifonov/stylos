@@ -8,7 +8,10 @@ import { buildCss } from "../build-css.mjs";
 import { renderCss } from "../build-components.mjs";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { readNaming } from "../check-tokens.mjs";
-import { addHue, assignRole, exportChanges, noAssignments } from "./color-changes/model.mjs";
+import { oklch } from "./color-changes/colorModels.mjs";
+import { addHue, assignRole, exportChanges, noAssignments, rampPaths } from "./color-changes/model.mjs";
+import { projectCoordinate } from "./color-changes/projection.mjs";
+import { hex2rgb, rgb2xyz } from "./color-changes/utils.mjs";
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { loadRegistry } from "./registry.mjs";
@@ -67,25 +70,6 @@ test("a product with a red main colour can have another red for danger", () => {
   }
 });
 
-test("a tone can have a hue that a person made in Colors", () => {
-  const palette = addHue(snapshot.palette, "brick", "red");
-  for (const name of Object.keys(palette).filter((one) => one.startsWith("brick/"))) palette[name] = { light: "#a03020", dark: "#f0b0a0" };
-  const own = exportChanges(snapshot, palette, {}, assignRole(snapshot, noAssignments(), "border/danger", "light", "palette/pink/700"));
-  const product = applySetting(root, { danger: "brick", primary: "brick" }, own);
-  assert.equal(colorOf(product, "surface/bold/danger/default", "light").value, "#a03020");
-  assert.equal(colorOf(product, "surface/bold/danger/hover", "dark").value, "#f0b0a0");
-  assert.match(product.css, /--stylos-color-surface-bold-danger-default: var\(--stylos-palette-light-brick-600\)/);
-  assert.deepEqual([...halo(product).values], [["light", "#a03020"], ["dark", "#f0b0a0"]]);
-  // What the person chose for one role in Colors is stronger than the choice for the tone.
-  assert.equal(colorOf(product, "border/danger", "light").value, snapshot.palette["pink/700"].light);
-  assert.equal(colorOf(product, "border/danger", "dark").value, "#f0b0a0");
-  // Like every hue it has roles of its own, and in Figma it is in the palette of both themes.
-  assert.ok(product.collections.find(({ name }) => name === "color").tokens.has("text/special/brick"));
-  const { collections } = renderLibrary(root, entries, product);
-  assert.equal(Object.values(collections).filter(({ variables }) => "brick/600" in variables).length, 2);
-  assert.throws(() => applySetting(root, { danger: "brick" }), /danger is "brick"\. A product may choose slate/);
-});
-
 const halo = ({ effectStyles }) => effectStyles.get("focus/base").layers.find(({ color }) => !color.ref).color;
 
 test("the halo of a focused field follows the main colour in both themes, as strong as it was", () => {
@@ -98,7 +82,8 @@ test("the halo of a focused field follows the main colour in both themes, as str
   assert.deepEqual([...halo(applySetting(root, { danger: "rose" })).values], recorded);
 });
 
-test("text can be read on every tone with every hue that a product may choose", () => {
+/** Holds the text on the surfaces of these tones to the contrast that the hues of today have. */
+function readable(product, name, tones = TONES) {
   const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
       .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
@@ -108,22 +93,67 @@ test("text can be read on every tone with every hue that a product may choose", 
     const [dark, light] = [luminance(one), luminance(other)].sort((a, b) => a - b);
     return (light + 0.05) / (dark + 0.05);
   };
+  for (const tone of tones) for (const mode of ["light", "dark"]) {
+    const at = (role) => colorOf(product, role, mode).value;
+    const holds = (text, surface, least) => assert.ok(contrast(at(text), at(surface)) >= least,
+      `${name}, ${mode}: ${text} on ${surface} is ${contrast(at(text), at(surface)).toFixed(2)}`);
+    // In light these three tones take a lighter step than the other two, and with the hues
+    // of today their surfaces have a contrast of 3.1 to 3.4.
+    const least = mode === "light" && ["success", "warning", "danger"].includes(tone) ? 3 : 4.5;
+    for (const state of ["default", "hover", "active"]) holds("text/inverted", `surface/bold/${tone}/${state}`, least);
+    for (const state of ["default", "hover"]) holds(`text/${tone}`, `surface/subtle/${tone}/${state}`, least);
+    holds(`text/${tone}`, "background/base", 4.5);
+  }
+}
+
+test("text can be read on every tone with every hue of the palette", () => {
   const hues = huesOf(snapshot, snapshot.palette);
   assert.equal(hues.length, 22);
-  for (const hue of hues) {
-    const product = applySetting(root, Object.fromEntries(TONES.map((tone) => [tone, hue])));
-    for (const tone of TONES) for (const mode of ["light", "dark"]) {
-      const at = (role) => colorOf(product, role, mode).value;
-      const holds = (text, surface, least) => assert.ok(contrast(at(text), at(surface)) >= least,
-        `${hue}, ${mode}: ${text} on ${surface} is ${contrast(at(text), at(surface)).toFixed(2)}`);
-      // In light these three tones take a lighter step than the other two, and with the hues
-      // of today their surfaces have a contrast of 3.1 to 3.4.
-      const least = mode === "light" && ["success", "warning", "danger"].includes(tone) ? 3 : 4.5;
-      for (const state of ["default", "hover", "active"]) holds("text/inverted", `surface/bold/${tone}/${state}`, least);
-      for (const state of ["default", "hover"]) holds(`text/${tone}`, `surface/subtle/${tone}/${state}`, least);
-      holds(`text/${tone}`, "background/base", 4.5);
-    }
+  for (const hue of hues) readable(applySetting(root, Object.fromEntries(TONES.map((tone) => [tone, hue]))), hue);
+});
+
+const lchOf = (hex) => oklch.xyz2lch(rgb2xyz(hex2rgb(hex).map((channel) => channel / 255)));
+
+/**
+ * The palette with one more hue, added as in Colors: a copy of a hue, turned by some degrees
+ * in the whole row and made displayable. Every step keeps its lightness.
+ */
+function withHue(name, from, turn) {
+  const palette = addHue(snapshot.palette, name, from);
+  const angle = (lchOf(snapshot.palette[`${from}/600`].light)[2] + turn + 360) % 360;
+  for (const path of rampPaths(palette, name)) {
+    palette[path] = Object.fromEntries(Object.entries(palette[path]).map(([mode, hex]) => {
+      const [l, c] = lchOf(hex);
+      return [mode, projectCoordinate({ space: "oklch", lch: [l, c, angle] }).hex];
+    }));
   }
+  return palette;
+}
+
+test("text can be read on a hue that was added to the palette in Colors", () => {
+  // A larger turn can need a correction by hand: red turned to green loses contrast.
+  for (const hue of huesOf(snapshot, snapshot.palette)) for (const turn of [-15, 15]) {
+    const colors = exportChanges(snapshot, withHue("added", hue, turn));
+    readable(applySetting(root, Object.fromEntries(TONES.map((tone) => [tone, "added"])), colors), `${hue} turned by ${turn}`);
+  }
+});
+
+test("a hue that was added to the palette in Colors is a hue like the others", () => {
+  const palette = withHue("brick", "red", 14);
+  const colors = exportChanges(snapshot, palette, {}, assignRole(snapshot, noAssignments(), "border/danger", "light", "palette/pink/700"));
+  const product = applySetting(root, { danger: "brick", primary: "brick" }, colors);
+  assert.equal(colorOf(product, "surface/bold/danger/default", "light").value, palette["brick/600"].light);
+  assert.equal(colorOf(product, "surface/bold/danger/hover", "dark").value, palette["brick/800"].dark);
+  assert.match(product.css, /--stylos-color-surface-bold-danger-default: var\(--stylos-palette-light-brick-600\)/);
+  assert.deepEqual([...halo(product).values], [["light", palette["brick/900"].light], ["dark", palette["brick/800"].dark]]);
+  // What a person chose for one role in Colors is stronger than the choice for the tone.
+  assert.equal(colorOf(product, "border/danger", "light").value, snapshot.palette["pink/700"].light);
+  assert.equal(colorOf(product, "border/danger", "dark").value, palette["brick/800"].dark);
+  // It has roles of its own, and in Figma it is in the palette of both themes.
+  assert.ok(product.collections.find(({ name }) => name === "color").tokens.has("text/special/brick"));
+  const { collections } = renderLibrary(root, entries, product);
+  assert.equal(Object.values(collections).filter(({ variables }) => "brick/600" in variables).length, 2);
+  assert.throws(() => applySetting(root, { danger: "brick" }), /danger is "brick"\. A product may choose slate/);
 });
 
 test("a choice that a product does not have is refused, and the message names the ones it has", () => {

@@ -7,8 +7,8 @@
 //   npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose --out build/teal
 //
 // The options are what a product chooses (lib/setting.mjs): the sizes, and a hue for each
-// tone. `--colors <file>` adds a draft from Colors, with a hue of one's own. Without options
-// the result is Stylos as it is today.
+// tone. `--colors <file>` is the draft that Colors downloads, when a person changed the
+// palette there. Without options the result is Stylos as it is today.
 //
 // A contract with a `look` block is enough. Nothing here knows a particular
 // component: what a button or a text field does is in tools/recipes/, and what Button or

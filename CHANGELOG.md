@@ -37,8 +37,9 @@ All notable changes to the Stylos Design System project (foundations, components
   writes the tokens, the sizes and the data for Figma of that setting. The files of the
   components stay the same, and in Figma only the values of variables change. A product
   chooses a hue of the palette for the main colour, information, success, warning and
-  danger, or brings its own hue in a draft from Colors. The sizes in CSS are a new file, `sizes.css`, where
-  `data-density` switches the density. The package does not have it yet.
+  danger. A hue that a person added to the palette in Colors can be chosen too. The sizes in
+  CSS are a new file, `sizes.css`, where `data-density` switches the density. The package
+  does not have it yet.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.
