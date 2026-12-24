@@ -300,7 +300,7 @@ What the system must be told to make the component (STD-08). A contract without 
 
 ```yaml
 look:
-  made_as: "button"                 # or "label", or "text field"
+  made_as: "button"                 # or "label", "text field", "option", "list"
   height: "object/height"
   padding: "object/padding/1600"
   gap: "gap/icon and text"
@@ -332,12 +332,17 @@ look:
 | `icon_secondary`, `text_secondary` | the same, for the smaller icon and the smaller text of the component |
 | `radius` | a radius from `tokens/radius.yaml`, with the collection in the name |
 | `label`, `label_gap`, `label_padding` | the component that stands above the field, which has to be in `uses`; the space under it; and the space at its two sides |
-| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls a part shows and hides it. A text field also names `value`, which is what a person types, and `validation`, which is the mark of a check |
-| `marks` | the icon that shows each result of a check. A result without an icon has no mark |
+| `option` | the component that stands in the list, which has to be in `uses` and to have a look of its own |
+| `visible_options` | how many options a list shows before it scrolls. A half says that the list goes on |
+| `padding_block`, `line_gap` | the space above and below the texts of an option, and the space between them |
+| `padding_end` | the space after the last option. `padding` is the space at the other three sides of the options, and between them |
+| `band_padding`, `band_gap`, `back_padding` | the space around the search and the buttons, the space between the buttons, and the space above and below the way back |
+| `parts` | the `instance` and `text` properties that are drawn, in order. A `boolean` property that controls a part shows and hides it. A text field also names `value`, which is what a person types, and `validation`, which is the mark of a check. An option also names `is selected`, which is the mark of a chosen one |
+| `marks` | the icon for a value of a property: each result of a check in a field, and `"true"` for a chosen option. A value without an icon has no mark |
 | `colors.layer` | the surface layer that the component sits on |
 | `colors.fill`, `border`, `text` and the others | a colour role for each place. `{tone}` and `{state}` take the current value. An absent `fill` or `border` of a button is not drawn |
 | `colors.fill_on` | the only states that draw the fill. Omit it when all of them do |
-| `except` | colours that do not follow the pattern. Each item names a variant, a tone, a state or a validation, or several of them, and the last item that fits wins. `null` means that the place is not drawn there |
+| `except` | colours that do not follow the pattern. Each item names a variant, a tone, a state, a validation or `"is selected"`, or several of them, and the last item that fits wins. `null` means that the place is not drawn there |
 
 `colors` has one group for each value of `variant`. A component without variants has its places directly in `colors`:
 
@@ -356,7 +361,7 @@ look:
       border: "border/danger"
 ```
 
-The places of a label are `text`, `marker`, which is the star of a required field, and `text_secondary`. The places of a text field are `fill`, `border`, `text`, `placeholder`, `text_secondary`, `mark` and `mark_fill`, which is the disc behind the mark.
+The places of a label are `text`, `marker`, which is the star of a required field, and `text_secondary`. The places of a text field are `fill`, `border`, `text`, `placeholder`, `text_secondary`, `mark` and `mark_fill`, which is the disc behind the mark. The places of an option are `fill`, `text` and `text_secondary`, and those of a list are `fill`, `border` and `divider`, which is the line between two bands.
 
 **Names only, never values.** The same block has to serve every height, density and set of colours that a product may choose.
 

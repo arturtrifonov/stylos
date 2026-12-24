@@ -20,6 +20,7 @@ import { loadCanonical } from "./tokens.mjs";
  * - `beside` are the other fields of a group of colours.
  * - `texts` is how many text properties the parts have, and `parts` are the parts that must
  *   be there by name.
+ * - `marks` is the property whose values have an icon of their own.
  */
 export const MADE_AS = {
   button: {
@@ -56,8 +57,36 @@ export const MADE_AS = {
     always: ["fill", "border", "text", "placeholder", "text_secondary"],
     beside: ["layer"],
     parts: ["value", "validation"],
+    marks: "validation",
+  },
+  // One row of a list, which a person chooses.
+  option: {
+    states: ["default", "hover", "active", "disabled"],
+    properties: ["size", "state", "is selected"],
+    needs: ["padding", "padding_block", "gap", "line_gap", "icon", "text", "text_secondary", "radius", "parts", "marks", "colors"],
+    may: [],
+    places: ["fill", "text", "text_secondary"],
+    always: ["text", "text_secondary"],
+    beside: ["fill_on"],
+    texts: 2,
+    parts: ["is selected"],
+    marks: "is selected",
+  },
+  // The panel with the options, and the bands above and below them.
+  list: {
+    states: ["default"],
+    properties: ["size"],
+    needs: ["option", "visible_options", "padding", "padding_end", "band_padding", "band_gap", "back_padding", "radius", "colors"],
+    may: [],
+    places: ["fill", "border", "divider"],
+    always: ["fill", "border", "divider"],
+    beside: ["layer"],
+    parts: [],
   },
 };
+
+/** The fields that name another component, which is drawn inside this one. */
+export const INNER = ["label", "option"];
 
 /** What no product changes, and what code and Figma both draw: the ring of the focus. */
 export const FOCUS = { width: "width/thick", offset: "width/thick", color: "border/primary" };
@@ -69,7 +98,7 @@ export const FOCUS = { width: "width/thick", offset: "width/thick", color: "bord
 export const OVERHANG = { part: 10, least: 2 };
 export const overhang = (icon) => Math.max(OVERHANG.least, Math.round(icon / OVERHANG.part));
 
-const CONDITIONS = ["variant", "tone", "state", "validation"];
+const CONDITIONS = ["variant", "tone", "state", "validation", "is selected"];
 
 const isGroup = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const property = (entry, name) => entry.api.find((item) => item.name === name);
@@ -143,9 +172,10 @@ export function lookErrors(entry, vocabulary) {
     }
   }
   if (look.text_case !== undefined && look.text_case !== "uppercase") fail('.text_case is "uppercase" or absent');
-  if (keys.includes("label") && look.label !== undefined && !entry.uses.includes(look.label)) {
-    fail(`.label is ${JSON.stringify(look.label)}, which is not in the list \`uses\` of the contract`);
+  for (const key of INNER) if (keys.includes(key) && look[key] !== undefined && !entry.uses.includes(look[key])) {
+    fail(`.${key} is ${JSON.stringify(look[key])}, which is not in the list \`uses\` of the contract`);
   }
+  if (look.visible_options !== undefined && !(typeof look.visible_options === "number" && look.visible_options >= 1)) fail(".visible_options must be a number from 1");
 
   const parts = Array.isArray(look.parts) ? look.parts : [];
   const kinds = parts.map((name) => property(entry, name)?.kind);
@@ -184,7 +214,7 @@ export function lookErrors(entry, vocabulary) {
   }
   const known = {
     variant: variants, tone: made.properties.includes("tone") ? valuesOf(entry, "tone") : [], state: made.states,
-    validation: made.properties.includes("validation") ? valuesOf(entry, "validation") : [],
+    ...Object.fromEntries(["validation", "is selected"].map((name) => [name, made.properties.includes(name) ? valuesOf(entry, name) : []])),
   };
   const conditions = CONDITIONS.filter((key) => known[key].length);
   if (look.except !== undefined && !(Array.isArray(look.except) && look.except.every(isGroup))) fail(".except must be a list of groups");
@@ -198,9 +228,9 @@ export function lookErrors(entry, vocabulary) {
     if (!made.places.some((key) => rule[key] !== undefined)) fail(`${at} changes nothing. ${oneOf(made.places)}`);
   });
   if (keys.includes("marks") && look.marks !== undefined) {
-    if (!isGroup(look.marks)) fail(".marks must be a group: the name of an icon for each result of the check");
+    if (!isGroup(look.marks)) fail(`.marks must be a group: the name of an icon for each value of ${made.marks}`);
     else {
-      unknown(look.marks, known.validation, ".marks");
+      unknown(look.marks, known[made.marks], ".marks");
       for (const name of Object.values(look.marks)) if (!vocabulary.icon.includes(name)) fail(`.marks has the icon ${JSON.stringify(name)}, which is not registered`);
     }
   }
@@ -214,8 +244,8 @@ export function lookErrors(entry, vocabulary) {
     if (name && !vocabulary.color.includes(name)) missing.add(name);
   }
   for (const name of missing) fail(` takes the colour "${name}", which tokens/color.yaml does not have`);
-  for (const validation of Object.keys(look.marks ?? {})) for (const place of ["mark", "mark_fill"]) {
-    if (!colorAt(look, place, { state: made.states[0], validation })) fail(` gives the mark of "${validation}" no colour for ${place}`);
+  for (const value of Object.keys(look.marks ?? {})) for (const place of ["mark", "mark_fill"].filter((name) => made.places.includes(name))) {
+    if (!colorAt(look, place, { state: made.states[0], [made.marks]: value })) fail(` gives the mark of "${value}" no colour for ${place}`);
   }
   return errors;
 }

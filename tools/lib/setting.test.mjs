@@ -204,7 +204,7 @@ test("a density alone sets the rows of the medium size, for the gaps of a page",
 test("the two files of tokens have every variable that the made components use", () => {
   const known = new Set([...`${today.css}${readSizes()}`.matchAll(/(--stylos-[\w-]+):/g)].map(([, name]) => name));
   for (const entry of entries.filter(({ look }) => look)) {
-    const css = renderCss(entry);
+    const css = renderCss(entry, entries);
     const used = [...css.matchAll(/var\((--stylos-[\w-]+)/g)].map(([, name]) => name);
     assert.ok(used.length);
     for (const name of used) assert.ok(known.has(name), `${entry.id}: nothing gives ${name}`);

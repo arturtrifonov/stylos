@@ -15,7 +15,7 @@ import { applySetting } from "./lib/setting.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const entries = loadRegistry(root);
 const SQUARE = "M0 0H960V-960H0Z";
-const ICONS = { add: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
+const ICONS = { add: SQUARE, check: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
 const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, choices), ICONS);
 const today = libraryOf({});
 const other = libraryOf({ anchor: 34, difference: 0.16, primary: "teal" });

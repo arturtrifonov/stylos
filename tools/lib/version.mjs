@@ -132,8 +132,9 @@ const LEVEL_KEYS = {
  * first three are groups of level 3, a space may also be a step, and a radius a radius.
  */
 export const LOOK_SIZES = {
-  height: "height", padding: "space", gap: "space", icon: "height", icon_secondary: "height",
-  text: "text", text_secondary: "text", label_gap: "space", label_padding: "space", radius: "radius",
+  height: "height", padding: "space", padding_block: "space", padding_end: "space", gap: "space", line_gap: "space",
+  icon: "height", icon_secondary: "height", text: "text", text_secondary: "text",
+  label_gap: "space", label_padding: "space", band_padding: "space", band_gap: "space", back_padding: "space", radius: "radius",
 };
 /** The name of the property in the record, such as "text secondary". */
 export const sizeName = (key) => key.replaceAll("_", " ");

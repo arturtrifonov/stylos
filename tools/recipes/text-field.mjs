@@ -54,7 +54,7 @@ function css(entry) {
   const pseudo = { hover: `${open}:hover`, focus: `${open}:focus`, "read only": "[readonly]", disabled: ":disabled" };
   const select = (state, validation) => `.${className}${validation ? `[data-validation="${validation}"]` : ""}` +
     (state === "default" ? "" : `:has(> ${input}${pseudo[state]})`);
-  const { start, rules } = colorRules(entry, { places, states, validations: valuesOf(entry, "validation"), select });
+  const { start, rules } = colorRules(entry, { places, states, by: "validation", values: valuesOf(entry, "validation"), select });
 
   const empty = ['content: ""', 'content: "" / ""'];
   const quick = "var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear)";

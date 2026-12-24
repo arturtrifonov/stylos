@@ -27,11 +27,17 @@ export function fakeFigma() {
     // A part of a set takes its switch from the property, so it is hidden where the property is off.
     get componentPropertyReferences() { return this.references; }
     set componentPropertyReferences(references) {
+      check(this.type !== "SLOT" || references?.slotContentId, `${this.name}: a slot keeps its own property`);
       this.references = references;
       if (!references?.visible) return;
       let set = this;
       while (set.parent && set.type !== "COMPONENT_SET") set = set.parent;
       this.visible = set.definitions[references.visible].defaultValue;
+    }
+    get isExposedInstance() { return this.exposed ?? false; }
+    set isExposedInstance(exposed) {
+      check(this.parent.type !== "SLOT", `${this.name}: Cannot expose instances within slots`);
+      this.exposed = exposed;
     }
     get layoutSizingHorizontal() { return this.sizeOf("horizontal"); }
     set layoutSizingHorizontal(value) { this.setSize("horizontal", value); }
@@ -39,6 +45,7 @@ export function fakeFigma() {
     set layoutSizingVertical(value) { this.setSize("vertical", value); }
     sizeOf(side) {
       this.checkShown();
+      if (this.type === "SLOT" && !this.visible && this.sizing[side] === "FILL") return "FIXED";
       return this.sizing[side] ?? "FIXED";
     }
     setSize(side, value) {
@@ -47,6 +54,7 @@ export function fakeFigma() {
       if (value === "FILL") check(within(this.parent), `${this.name}: only a part of a row or a column can fill it`);
       if (value === "HUG") check(within(this) || (this.type === "TEXT" && within(this.parent)), `${this.name}: nothing to hug`);
       this.sizing[side] = value;
+      if (value === "FILL" && this.parent.layoutMode === "VERTICAL" && side === "horizontal") this.layoutAlign = "STRETCH";
     }
     checkShown() { check(this.type !== "TEXT" || this.visible, `${this.name}: Figma gives a wrong size of a hidden text`); }
     get variantProperties() { return Object.fromEntries(this.name.split(", ").map((pair) => pair.split("="))); }
@@ -78,6 +86,21 @@ export function fakeFigma() {
       for (const { name, fills } of main.children) this.appendChild(Object.assign(new Node("VECTOR"), { name, fills }));
     }
     async getMainComponentAsync() { return this.main; }
+    /** The texts and switches of an instance: what its set starts with, and what was changed here. */
+    get componentProperties() {
+      const { definitions = {} } = this.main.parent ?? {};
+      return Object.fromEntries(Object.entries(definitions).map(([key, { type, defaultValue }]) => [key, { type, value: this.changed?.[key] ?? defaultValue }]));
+    }
+    setProperties(properties) {
+      for (const key of Object.keys(properties)) check(key in this.componentProperties, `${this.name}: there is no property ${key}`);
+      this.changed = { ...this.changed, ...properties };
+    }
+    createSlot() {
+      check(this.type === "COMPONENT", `${this.name}: only a component has slots`);
+      const slot = Object.assign(new Node("SLOT"), { name: "Slot", layoutMode: "HORIZONTAL", references: { slotContentId: `Slot#${id()}` } });
+      this.appendChild(slot);
+      return slot;
+    }
     get componentPropertyDefinitions() { return this.definitions; }
     addComponentProperty(name, type, defaultValue) {
       const key = `${name}#${id()}`;

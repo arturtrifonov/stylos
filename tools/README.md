@@ -231,7 +231,7 @@ draws, and which values are the sum of others.
 ## `build-components.mjs` — a component from its contract
 
 Makes a component from the `look` block of its contract (STD-08), in code and for Figma.
-Button, Label and Input Text have this block so far.
+Button, Label, Input Text, Dropdown and Dropdown Item Default have this block so far.
 
 ```bash
 npm run components:generate
@@ -249,8 +249,10 @@ npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --da
 
 The generator does not know any component by name. A recipe in `recipes/` says what a kind
 of control does, such as the native attributes of a button, and the contract says the rest.
-There are three: `button`, `label` and `text field`. Each one writes the styles, the Svelte
-file and the drawing for Figma. The other known facts are the ones that no product changes:
+There are five: `button`, `label`, `text field`, `option` and `list`. Each one writes the
+styles, the Svelte file and the drawing for Figma. A recipe can read the look of a component
+that stands inside or around its own: a list needs the height of an option to know how high
+it may grow. The other known facts are the ones that no product changes:
 focus, reduced motion, forced colours, and the icon that moves out by a tenth of its size.
 A property that the kind of control does not know stops the build, because the made
 component would silently ignore it.
@@ -264,9 +266,15 @@ and Alert, and Input Text with Select, Input Search and Text Area. The made styl
 rows such as `--stylos-object-height`. Those are in the made `sizes.css`, and the package
 does not have that file yet. Until then `npm test` holds the made components against the
 ones in the package: the same markup in every state, with and without the parts that can be
-switched off, and for Button the same colours. The made Input Text takes one thing from the
-package: the script that measures the parts at the sides of the text,
-`behaviors/input-text.ts`.
+switched off, and for Button and an option the same colours. Some things still come from the
+package: the script that measures the parts at the sides of a field
+(`behaviors/input-text.ts`), the shadow of a surface, and the styles of a scrollbar. What
+opens a list and moves through its options is behaviour, and it stays in the package. It
+finds the parts by their class names, so the made ones have the same names.
+
+**The focus ring of an option stands inside it.** The package draws it outside, where it
+needs 4 px around the option. A list cuts what lies outside, and in small sizes, in compact
+density or at a low anchor there are only 1 to 3 px.
 
 ### The setting of a product
 
@@ -343,6 +351,9 @@ takes the types out first, with `runnable` of `build-figma-plugin.mjs`.
   hangs out of a frame of the row `object/icon place`, towards the edge of the component.
 - **A component inside another one is its instance.** The label of a field is an instance of
   Label, so Label is drawn first. A field cannot be made without a look of its label.
+- **A list has slots.** The options, the search, the way back and the buttons each have one,
+  and a designer puts anything there. The bands are off at first. Figma does not show the
+  properties of a component inside a slot at the top, so a designer opens the option itself.
 - **A field has more variants in Figma than in code.** Nobody types there and there is no
   pointer, so hover, focus and a filled field are variants.
 

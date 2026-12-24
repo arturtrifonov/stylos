@@ -139,6 +139,7 @@ system:
     # The step that medium takes. The other sizes take its neighbours, one step each. A
     # row that does not go step by step lists all five, from extra small to extra large.
     space:
+      "object/padding/300": 300
       "object/padding/700": 700
       "object/padding/800": 800
       "object/padding/1000": 1000
@@ -161,7 +162,8 @@ system:
     "object/height": "The height of a button, a field or a tab"
     "object/icon": "The main icon inside an object"
     "object/icon secondary": "A small service icon inside an object, such as clear or error"
-    "object/padding/700": "The tightest sides of an object: a menu item"
+    "object/padding/300": "The sides of a list, around its options"
+    "object/padding/700": "The sides of an option in a list"
     "object/padding/800": "Tight sides of an object"
     "object/padding/1000": "The usual sides of an object: a field or a tab"
     "object/padding/1200": "Wide sides of an object: a notice"

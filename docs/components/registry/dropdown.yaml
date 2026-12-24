@@ -175,6 +175,21 @@ api:
     name: "max height"
     kind: "string"
     description: "Optional CSS length overriding the panel maximum. By default the size profile clips after six and a half plain rows."
+look:
+  made_as: "list"
+  option: "Dropdown Item Default"
+  visible_options: 6.5
+  padding: "object/padding/300"
+  padding_end: "object/padding/1000"
+  band_padding: "object/padding/1000"
+  band_gap: "gap/components"
+  back_padding: "object/padding/700"
+  radius: "radius/medium"
+  colors:
+    layer: 3
+    fill: "background/base"
+    border: "border/default"
+    divider: "border/secondary"
 limitations:
   - "No open and no closed. The panel is the open thing; whatever it drops from owns the opening, the closing and where it sits on the screen."
   - "No position, no side and no alignment. Whether the panel hangs below or above the control, and which edge it lines up with, is not decided here."
