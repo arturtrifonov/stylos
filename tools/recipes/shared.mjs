@@ -53,23 +53,31 @@ export const propOf = ({ name, default: value }) => `${camelName(name)}${value =
  *
  * `select(state, validation)` gives the selector. Its states go from the weakest to the
  * strongest, because a focused field may be hovered too: a state that comes later takes
- * back what an earlier one changes.
+ * back what an earlier one changes. `removed` are the places that a recipe does not draw at
+ * all without a colour, so nothing has to paint them over.
  */
-export function colorRules(entry, { places, states, validations, select }) {
+export function colorRules(entry, { places, states, validations, select, removed = [] }) {
   const { own } = ownNames(classOf(entry));
   const [rest, ...others] = states;
   const [off, ...checks] = validations;
   const color = (place, state, validation) => colorAt(entry.look, place, { state, validation });
-  const line = (place, state, validation) => `${own(`${place} color`)}: ${colorVar(color(place, state, validation))}`;
+  const line = (place, state, validation) => {
+    const name = color(place, state, validation);
+    return (name || !removed.includes(place)) && `${own(`${place} color`)}: ${colorVar(name)}`;
+  };
   const rules = checks.map((validation) => [select(rest, validation),
     places.filter((place) => color(place, rest, validation) !== color(place, rest, off)).map((place) => line(place, rest, validation))]);
+  // A rule for a state and a validation is stronger than one for a state alone, so every
+  // stronger state has to answer it.
+  const answered = new Set();
   others.forEach((state, i) => {
     const changed = places.filter((place) => others.slice(0, i + 1).some((earlier) =>
       validations.some((validation) => color(place, earlier, validation) !== color(place, rest, validation))));
     rules.push([select(state), changed.map((place) => line(place, state, off))]);
     for (const validation of checks) {
-      rules.push([select(state, validation), changed.filter((place) => color(place, state, validation) !== color(place, state, off))
-        .map((place) => line(place, state, validation))]);
+      const special = changed.filter((place) => answered.has(`${validation} ${place}`) || color(place, state, validation) !== color(place, state, off));
+      for (const place of special) answered.add(`${validation} ${place}`);
+      rules.push([select(state, validation), special.map((place) => line(place, state, validation))]);
     }
   });
   return { start: places.map((place) => line(place, rest, off)), rules };

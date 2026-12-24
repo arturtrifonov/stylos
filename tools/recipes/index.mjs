@@ -2,5 +2,7 @@
 // kind of control and no certain component.
 
 import { button } from "./button.mjs";
+import { label } from "./label.mjs";
+import { textField } from "./text-field.mjs";
 
-export const RECIPES = { button };
+export const RECIPES = { button, label, "text field": textField };

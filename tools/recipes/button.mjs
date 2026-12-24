@@ -2,11 +2,12 @@
 // certain button looks like is in the `look` block of its contract.
 
 import { camelName, typeName } from "../build-ui-types.mjs";
-import { FOCUS, MADE_AS, OVERHANG, PLACES, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { FOCUS, MADE_AS, OVERHANG, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
 import { checkProperties, classOf, colorVar, cssName, dataName, header, ownNames, propOf, rowVar, sheet } from "./shared.mjs";
 
+const { places: PLACES } = MADE_AS.button;
 /** The attribute that each property sets. */
 const ATTRIBUTES = {
   type: "type", id: "id", name: "name", value: "value", form: "form",
@@ -230,10 +231,10 @@ function sets(entry, { own, measure, description }) {
     ],
     colorsBy: ["tone", "state"],
     colors: colors(variant),
-    frame: { height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"), fill: "fill", border: "border", shadow: "shadow" },
+    frame: { align: "center", height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"), fill: "fill", border: "border", shadow: "shadow" },
     parts: [...parts, {
       type: "ring", name: "focus", shownBy: "is focused", offset, radius: `radius:${round}`,
-      color: `color:${FOCUS.color}`, width: `border:${FOCUS.width}`, notIn: { state: ["disabled"] },
+      color: `color:${FOCUS.color}`, width: `border:${FOCUS.width}`, onlyIn: { state: states.filter((state) => state !== "disabled") },
     }],
   }));
 }

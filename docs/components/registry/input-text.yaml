@@ -339,6 +339,69 @@ api:
     name: "onchange"
     kind: "event"
     description: "Native change event when the edited value is committed."
+look:
+  made_as: "text field"
+  label: "Label"
+  label_gap: "gap/label and field"
+  label_padding: "space/100"
+  height: "object/height"
+  padding: "object/padding/1000"
+  gap: "gap/icon and text"
+  icon: "object/icon"
+  icon_secondary: "object/icon secondary"
+  text: "object/text/1000"
+  text_secondary: "object/text/800"
+  radius: "radius/medium"
+  parts:
+    - "leading icon"
+    - "value"
+    - "suffix text"
+    - "validation"
+    - "trailing icon"
+  marks:
+    error: "error"
+    warning: "warning"
+    success: "check_circle"
+  colors:
+    layer: 1
+    fill: "background/base"
+    border: "border/default"
+    text: "text/base"
+    placeholder: "text/tertiary"
+    text_secondary: "text/secondary"
+  except:
+    -
+      validation: "error"
+      border: "border/danger"
+      mark: "border/danger"
+      mark_fill: "background/danger"
+    -
+      validation: "warning"
+      border: "border/warning"
+      mark: "border/warning"
+      mark_fill: "background/warning"
+    -
+      validation: "success"
+      border: "border/success"
+      mark: "border/success"
+      mark_fill: "background/success"
+    -
+      state: "hover"
+      border: "border/primary"
+    -
+      state: "focus"
+      border: "border/primary"
+    -
+      state: "read only"
+      fill: "background/secondary"
+      border: "border/secondary"
+    -
+      state: "disabled"
+      fill: "background/secondary"
+      border: "border/secondary"
+      text: "text/disabled"
+      placeholder: "text/disabled"
+      text_secondary: "text/disabled"
 limitations:
   - "One line, always. The native input stays on one line. Long values scroll while editing and selection; unfocused text uses an ellipsis where the browser supports it."
   - "validation exists only on default, hover and active / focus. A read-only or disabled field carries no outcome, so a form re-rendered read-only after a failed submit has nowhere to keep the error."

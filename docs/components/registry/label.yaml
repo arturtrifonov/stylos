@@ -206,6 +206,33 @@ api:
     name: "label text id"
     kind: "string"
     description: "ID of the label text alone, for the control's aria-labelledby, so the control's name excludes the supporting line. Web integration; no visual effect."
+look:
+  made_as: "label"
+  gap: "gap/text lines"
+  text: "object/text/1000"
+  text_secondary: "object/text/800"
+  parts:
+    - "label text"
+    - "additional text"
+  colors:
+    text: "text/base"
+    marker: "text/primary"
+    text_secondary: "text/secondary"
+  except:
+    -
+      validation: "error"
+      text_secondary: "text/danger"
+    -
+      validation: "warning"
+      text_secondary: "text/warning"
+    -
+      validation: "success"
+      text_secondary: "text/success"
+    -
+      state: "disabled"
+      text: "text/disabled"
+      marker: null
+      text_secondary: "text/disabled"
 limitations:
   - "The required marker is not drawn while state is disabled. The layer is absent from those variants rather than hidden, so a required field that is currently unavailable loses the one mark saying it must be filled — and gets it back when the field becomes available again."
   - "No outcome while disabled. state and validation do not combine: a label above an unavailable control has nothing to report, which is the same rule the fields it names follow."

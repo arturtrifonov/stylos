@@ -131,7 +131,12 @@ const LEVEL_KEYS = {
  * Level 4 in a contract: the sizes that a look may name, and where each one points. The
  * first three are groups of level 3, a space may also be a step, and a radius a radius.
  */
-export const LOOK_SIZES = { height: "height", padding: "space", gap: "space", icon: "height", text: "text", radius: "radius" };
+export const LOOK_SIZES = {
+  height: "height", padding: "space", gap: "space", icon: "height", icon_secondary: "height",
+  text: "text", text_secondary: "text", label_gap: "space", label_padding: "space", radius: "radius",
+};
+/** The name of the property in the record, such as "text secondary". */
+export const sizeName = (key) => key.replaceAll("_", " ");
 
 /**
  * The record. A component keeps its level 4 in its contract, so the contracts that have a
@@ -190,10 +195,11 @@ function withLooks(written, contracts) {
     if (written.has(name)) throw new Error(`${DENSITY_FILE}: system.component.${name} is already in the contract of ${id}.`);
     const properties = component.get(name) ?? component.set(name, new Map()).get(name);
     for (const key of Object.keys(LOOK_SIZES).filter((size) => look[size] !== undefined)) {
-      if (properties.has(key) && properties.get(key) !== look[key]) {
-        throw new Error(`${id}: look.${key} is ${look[key]}, and another ${family} has ${properties.get(key)}.`);
+      const property = sizeName(key);
+      if (properties.has(property) && properties.get(property) !== look[key]) {
+        throw new Error(`${id}: look.${key} is ${look[key]}, and another ${family} has ${properties.get(property)}.`);
       }
-      properties.set(key, look[key]);
+      properties.set(property, look[key]);
     }
   }
   return new Map([...component, ...written]);

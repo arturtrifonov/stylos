@@ -238,20 +238,27 @@ the Figma library goes to `build/generated/figma-library.json`.
 npm run components:generate
 ```
 
-The generator does not know any component by name. `RECIPES` says what a kind of control
-does, such as the native attributes of a button, and the contract says the rest. The other
-known facts are the ones that no product changes: focus, reduced motion, forced colours,
-and the icon that moves out by a tenth of its size. A property that the kind of control
-does not know stops the build, because the made component would silently ignore it.
+Button, Label and Input Text have this block so far.
+
+The generator does not know any component by name. A recipe in `recipes/` says what a kind
+of control does, such as the native attributes of a button, and the contract says the rest.
+There are three: `button`, `label` and `text field`. Each one writes the styles, the Svelte
+file and the drawing for Figma. The other known facts are the ones that no product changes:
+focus, reduced motion, forced colours, and the icon that moves out by a tenth of its size.
+A property that the kind of control does not know stops the build, because the made
+component would silently ignore it.
 
 `lib/look.mjs` reads and checks the block. `validate:registry` runs the same check, so a
 name that does not exist fails there, before anything is made.
 
-**The package does not use the result yet.** Its own Button is still built by hand, and
-its styles also serve Button Icon, Modal, Drawer, Uploader and Alert. The made styles name
+**The package does not use the result yet.** Its own components are still built by hand,
+and other components share their styles: Button with Button Icon, Modal, Drawer, Uploader
+and Alert, and Input Text with Select, Input Search and Text Area. The made styles name
 rows such as `--stylos-object-height`, and `tokens.css` does not have those yet. Until
-then `npm test` holds the made Button against the one in the package: the same markup in
-every variant, tone, size and state, with and without icons, and the same colours.
+then `npm test` holds the made components against the ones in the package: the same markup
+in every state, with and without the parts that can be switched off, and for Button the
+same colours. The made Input Text takes one thing from the package: the script that
+measures the parts at the sides of the text, `behaviors/input-text.ts`.
 
 ### The library in Figma
 
@@ -275,7 +282,11 @@ its connection to Figma, and only in a test file.
 - **It deletes nothing.** A variable or a variant that the library does not know is listed
   in the report, and a person decides.
 - **An icon has a place narrower than itself.** Figma has no negative margin, so the icon
-  hangs out of a frame of the row `object/icon place`, towards the edge of the button.
+  hangs out of a frame of the row `object/icon place`, towards the edge of the component.
+- **A component inside another one is its instance.** The label of a field is an instance of
+  Label, so Label is drawn first. A field cannot be made without a look of its label.
+- **A field has more variants in Figma than in code.** Nobody types there and there is no
+  pointer, so hover, focus and a filled field are variants.
 
 `npm test` holds the data against the record in every setting, against `tokens.css` and
 against the made styles, and draws it into a small stand-in for the Plugin API. The

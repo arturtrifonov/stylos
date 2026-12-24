@@ -5,13 +5,13 @@
 //   npm run components:generate
 //
 // A contract with a `look` block is enough. Nothing here knows a particular
-// component: what a button does is in tools/recipes/, and what Button looks like is in
-// its contract.
+// component: what a button or a text field does is in tools/recipes/, and what Button or
+// Input Text looks like is in its contract.
 //
 // The result goes to build/generated/, which is ignored by git: a directory for each
 // component, and figma-library.json, which tools/figma/apply.mjs draws inside Figma. The
-// package does not use the result yet: its Button is still the one in
-// packages/ui/src/components/button.
+// package does not use the result yet: its components are still the ones in
+// packages/ui/src/components/.
 //
 // The sizes are rows such as --stylos-object-height, and a row has one value for
 // each size of the component. tokens.css does not have the rows yet, so a page has to
@@ -60,12 +60,14 @@ export function buildComponents(root, out = path.join(root, OUT_DIR)) {
   return made.map(({ entry }) => entry.id);
 }
 
-/** The library for Figma, at today's setting. An icon slot starts with the first registered icon. */
+/** The library for Figma, at today's setting. An icon slot starts with the first registered icon, and the marks follow. */
 export async function buildFigmaLibrary(root, out = path.join(root, OUT_DIR)) {
   const manifest = readManifest(root);
-  const [icon] = manifest.registered;
-  const { paths: [{ d }] } = drawIcon(await openFont(manifest), icon);
-  const library = renderLibrary(root, loadRegistry(root), undefined, { [icon]: d });
+  const entries = loadRegistry(root);
+  const font = await openFont(manifest);
+  const names = new Set([manifest.registered[0], ...entries.flatMap(({ look }) => Object.values(look?.marks ?? {}))]);
+  const icons = Object.fromEntries([...names].map((name) => [name, drawIcon(font, name).paths[0].d]));
+  const library = renderLibrary(root, entries, undefined, icons);
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, FIGMA_LIBRARY), `${JSON.stringify(library, null, 1)}\n`);
   return library.sets.map(({ name }) => name);

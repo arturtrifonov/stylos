@@ -10,24 +10,32 @@ import { loadDensity } from "./version.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const vocabulary = readVocabulary(root);
 const entries = loadRegistry(root);
-const button = entries.find(({ id }) => id === "Button");
+const [button, label, field] = ["Button", "Label", "Input Text"].map((id) => entries.find((entry) => entry.id === id));
 
-const changed = (change) => {
-  const entry = structuredClone(button);
+const changed = (change, from = button) => {
+  const entry = structuredClone(from);
   change(entry.look, entry);
   return entry;
 };
+/** Every change gives an error that says so, and all errors name the contract. */
+const named = (from, mistakes) => {
+  for (const [message, change] of mistakes) {
+    const errors = lookErrors(changed(change, from), vocabulary);
+    assert.ok(errors.some((error) => message.test(error)), `${message}: ${errors.join(" | ")}`);
+    assert.ok(errors.every((error) => error.startsWith(`${from.file}: look`)), errors.join(" | "));
+  }
+};
 
 test("every look in the registry can be made, and a contract without one is left alone", () => {
-  assert.ok(button.look);
+  for (const entry of [button, label, field]) assert.ok(entry.look, entry.id);
   for (const entry of entries) assert.deepEqual(lookErrors(entry, vocabulary), [], entry.id);
   assert.deepEqual(lookErrors({ ...button, look: null }, vocabulary), []);
 });
 
 test("each kind of mistake in a look is named", () => {
-  for (const [message, change] of [
+  named(button, [
     [/look\.colour is not a known field/, (look) => { look.colour = {}; }],
-    [/look\.made_as is "link"\. Expected one of button/, (look) => { look.made_as = "link"; }],
+    [/look\.made_as is "link"\. Expected one of button, label, text field/, (look) => { look.made_as = "link"; }],
     [/needs the variant property "tone" in api/, (look, entry) => { entry.api = entry.api.filter(({ name }) => name !== "tone"); }],
     [/look\.radius is missing/, (look) => { delete look.radius; }],
     [/look\.padding points to "object\/padding\/900"/, (look) => { look.padding = "object/padding/900"; }],
@@ -49,11 +57,37 @@ test("each kind of mistake in a look is named", () => {
     [/look\.except\[2\] fits everything/, (look) => { delete look.except[2].state; }],
     [/look\.except\[2\] changes nothing/, (look) => { delete look.except[2].text; }],
     [/look takes the colour "surface\/loud\/base\/default"/, (look) => { look.colors.base.fill = "surface/loud/{tone}/{state}"; }],
-  ]) {
-    const errors = lookErrors(changed(change), vocabulary);
-    assert.ok(errors.some((error) => message.test(error)), `${message}: ${errors.join(" | ")}`);
-    assert.ok(errors.every((error) => error.startsWith(`${button.file}: look`)), errors.join(" | "));
-  }
+    [/look\.label is not a known field/, (look) => { look.label = "Label"; }],
+    [/look\.except\[0\]\.validation is not a known field/, (look) => { look.except[0].validation = "error"; }],
+  ]);
+});
+
+test("a label and a text field have mistakes of their own", () => {
+  named(label, [
+    [/look\.height is not a known field/, (look) => { look.height = "object/height"; }],
+    [/look\.text_secondary points to "space\/100"/, (look) => { look.text_secondary = "space/100"; }],
+    [/look\.parts needs exactly 2 text properties/, (look) => { look.parts.pop(); }],
+    [/look\.colors\.marker is missing/, (look) => { delete look.colors.marker; }],
+    [/look\.colors\.layer is not a known field/, (look) => { look.colors.layer = 1; }],
+    [/look\.colors must be a group of fields/, (look) => { look.colors = "text/base"; }],
+    [/look\.except\[0\]\.validation is "wrong"/, (look) => { look.except[0].validation = "wrong"; }],
+    [/look\.except\[0\]\.tone is not a known field/, (look) => { look.except[0].tone = "danger"; }],
+  ]);
+  named(field, [
+    [/needs the variant property "validation" in api/, (look, entry) => { entry.api = entry.api.filter(({ name }) => name !== "validation"); }],
+    [/look\.label is "Tag", which is not in the list `uses`/, (look) => { look.label = "Tag"; }],
+    [/look\.icon_secondary is missing/, (look) => { delete look.icon_secondary; }],
+    [/look\.parts needs "value"/, (look) => { look.parts = look.parts.filter((name) => name !== "value"); }],
+    [/look\.parts needs "validation"/, (look) => { look.parts = look.parts.filter((name) => name !== "validation"); }],
+    [/look\.icon is missing, and \.parts has an icon/, (look) => { delete look.icon; }],
+    [/look\.marks must be a group/, (look) => { look.marks = "error"; }],
+    [/look\.marks\.wrong is not a known field/, (look) => { look.marks.wrong = "error"; }],
+    [/look\.marks has the icon "bang", which is not registered/, (look) => { look.marks.error = "bang"; }],
+    [/look gives the mark of "error" no colour for mark_fill/, (look) => { delete look.except[0].mark_fill; }],
+    [/look\.colors\.layer must be a whole number/, (look) => { delete look.colors.layer; }],
+    [/look\.except\[3\]\.state is "active"/, (look) => { look.except[3].state = "active"; }],
+    [/look takes the colour "border\/loud"/, (look) => { look.except[3].border = "border/loud"; }],
+  ]);
 });
 
 test("a look that is not a group is an error, and not a contract without a look", () => {
@@ -77,11 +111,26 @@ test("the sizes of a look are the properties of the component, and are written o
     height: "object/height", padding: "object/padding/1600", gap: "gap/icon and text",
     icon: "object/icon", text: "object/text/1100", radius: "radius/medium",
   });
-  assert.ok(!loadDensity(root).system.component.has("button"));
+  assert.equal(held.get("label").get("text secondary"), "object/text/800");
+  assert.equal(held.get("input").get("label padding"), "space/100", "every input field shares the properties of its family");
+  assert.deepEqual([...loadDensity(root).system.component.keys()], ["table"]);
 
-  const named = (id, family, look) => ({ id, family, look });
-  assert.throws(() => loadDensity(root, [named("Label", "Label", { text: "object/text/1000" })]),
-    /system\.component\.label is already in the contract of Label/);
-  assert.throws(() => loadDensity(root, [named("One", "Pair", { gap: "space/100" }), named("Two", "Pair", { gap: "space/200" })]),
+  const entry = (id, family, look) => ({ id, family, look });
+  assert.throws(() => loadDensity(root, [entry("Table", "Table", { padding: "space/800" })]),
+    /system\.component\.table is already in the contract of Table/);
+  assert.throws(() => loadDensity(root, [entry("One", "Pair", { gap: "space/100" }), entry("Two", "Pair", { gap: "space/200" })]),
     /Two: look\.gap is space\/200, and another Pair has space\/100/);
+});
+
+test("without variants the colours are one group, and an exception may take a colour away", () => {
+  const text = (state, validation) => ["text", "marker", "text_secondary"].map((place) => colorAt(label.look, place, { state, validation }));
+  assert.deepEqual(text("default", "off"), ["text/base", "text/primary", "text/secondary"]);
+  assert.deepEqual(text("default", "error"), ["text/base", "text/primary", "text/danger"]);
+  assert.deepEqual(text("disabled", "error"), ["text/disabled", null, "text/disabled"], "a disabled label has no mark, whatever the check says");
+
+  const border = (state, validation) => colorAt(field.look, "border", { state, validation });
+  assert.deepEqual([border("default", "off"), border("default", "warning"), border("hover", "warning"), border("focus", "off")],
+    ["border/default", "border/warning", "border/primary", "border/primary"]);
+  assert.equal(colorAt(field.look, "mark", { state: "default", validation: "off" }), null);
+  assert.equal(colorAt(field.look, "mark", { state: "hover", validation: "error" }), "border/danger", "the mark keeps its colour under the pointer");
 });

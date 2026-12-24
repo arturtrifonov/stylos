@@ -5,23 +5,59 @@
 // A look names rows and roles, never values, so one look serves every setting
 // that a product may choose.
 
+import { readManifest } from "./icon-preset.mjs";
 import { LOOK_SIZES, loadDensity } from "./version.mjs";
 import { loadCanonical } from "./tokens.mjs";
 
 /**
  * What a component can be made as, and what the system then knows without being told.
- * `states` are the ones that are drawn: the browser supplies hover and active, so the
- * contract's own `state` property does not list them.
+ *
+ * - `states` are the ones that are drawn, from the weakest to the strongest: the browser
+ *   supplies hover, active and focus, so the contract's own `state` does not list them.
+ * - `properties` are the variant properties that the contract must have.
+ * - `needs` and `may` are the fields of the look, apart from `made_as` and `except`.
+ * - `places` are what has a colour. Each one in `always` has it at rest too.
+ * - `beside` are the other fields of a group of colours.
+ * - `texts` is how many text properties the parts have, and `parts` are the parts that must
+ *   be there by name.
  */
 export const MADE_AS = {
   button: {
     states: ["default", "hover", "active", "disabled"],
     properties: ["variant", "tone", "size", "state"],
     needs: ["height", "padding", "gap", "text", "radius", "parts", "colors"],
+    may: ["icon", "text_case"],
+    places: ["fill", "border", "text"],
+    always: ["text"],
+    beside: ["layer", "fill_on"],
+    texts: 1,
+    parts: [],
+  },
+  // The name of a control, the mark of a required one, and a line under the name.
+  label: {
+    states: ["default", "disabled"],
+    properties: ["size", "state", "validation"],
+    needs: ["gap", "text", "text_secondary", "parts", "colors"],
+    may: [],
+    places: ["text", "marker", "text_secondary"],
+    always: ["text", "marker", "text_secondary"],
+    beside: [],
+    texts: 2,
+    parts: [],
+  },
+  // A box in which a person types one line, with its label above it.
+  "text field": {
+    states: ["default", "hover", "focus", "read only", "disabled"],
+    properties: ["type", "size", "state", "validation"],
+    needs: ["label", "label_gap", "label_padding", "height", "padding", "gap", "radius", "icon_secondary",
+      "text", "text_secondary", "parts", "marks", "colors"],
+    may: ["icon"],
+    places: ["fill", "border", "text", "placeholder", "text_secondary", "mark", "mark_fill"],
+    always: ["fill", "border", "text", "placeholder", "text_secondary"],
+    beside: ["layer"],
+    parts: ["value", "validation"],
   },
 };
-
-export const PLACES = ["fill", "border", "text"];
 
 /** What no product changes, and what code and Figma both draw: the ring of the focus. */
 export const FOCUS = { width: "width/thick", offset: "width/thick", color: "border/primary" };
@@ -33,9 +69,7 @@ export const FOCUS = { width: "width/thick", offset: "width/thick", color: "bord
 export const OVERHANG = { part: 10, least: 2 };
 export const overhang = (icon) => Math.max(OVERHANG.least, Math.round(icon / OVERHANG.part));
 
-const CONDITIONS = ["variant", "tone", "state"];
-const KEYS = ["made_as", ...Object.keys(LOOK_SIZES), "text_case", "parts", "colors", "except"];
-const COLOR_KEYS = ["layer", "fill_on", ...PLACES];
+const CONDITIONS = ["variant", "tone", "state", "validation"];
 
 const isGroup = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const property = (entry, name) => entry.api.find((item) => item.name === name);
@@ -52,7 +86,7 @@ export function iconsOf(entry) {
   }]));
 }
 
-/** Every name that a look may point to: the rows of a size, the steps, the radii and the colours. */
+/** Every name that a look may point to: the rows of a size, the steps, the radii, the colours and the icons. */
 export function readVocabulary(root) {
   const { size, spaces } = loadDensity(root).system;
   const collections = loadCanonical(root);
@@ -63,18 +97,20 @@ export function readVocabulary(root) {
     space: [...size.space.keys(), ...[...spaces.keys()].map((step) => `space/${step}`)],
     radius: names("radius").map((name) => `radius/${name}`),
     color: names("color"),
+    icon: readManifest(root).registered,
   };
 }
 
 /**
- * The colour of one place in one variant, tone and state, or null where nothing is
- * drawn. The last exception that fits wins.
+ * The colour of one place in one variant, tone, state and validation, or null where
+ * nothing is drawn. The last exception that fits wins, and it may say null.
  */
 export function colorAt({ colors, except = [] }, place, at) {
-  const own = colors[at.variant];
-  const fits = (rule) => rule[place] && CONDITIONS.every((key) => !rule[key] || rule[key] === at[key]);
+  const own = at.variant === undefined ? colors : colors[at.variant];
+  const fits = (rule) => rule[place] !== undefined && CONDITIONS.every((key) => !rule[key] || rule[key] === at[key]);
   const drawn = place !== "fill" || !own.fill_on || own.fill_on.includes(at.state);
-  const name = except.findLast(fits)?.[place] ?? (drawn ? own[place] : undefined);
+  const exception = except.findLast(fits);
+  const name = exception ? exception[place] : drawn ? own[place] : undefined;
   return name?.replace("{tone}", at.tone).replace("{state}", at.state) ?? null;
 }
 
@@ -90,68 +126,96 @@ export function lookErrors(entry, vocabulary) {
     for (const key of Object.keys(group)) if (!known.includes(key)) fail(`${at}.${key} is not a known field. ${oneOf(known)}`);
   };
 
-  unknown(look, KEYS);
   const made = MADE_AS[look.made_as];
   if (!made) {
     fail(`.made_as is ${JSON.stringify(look.made_as)}. ${oneOf(Object.keys(MADE_AS))}`);
     return errors;
   }
+  const keys = [...made.needs, ...made.may];
+  unknown(look, ["made_as", ...keys, "except"]);
   for (const name of made.properties) {
     if (valuesOf(entry, name).length === 0) fail(`.made_as "${look.made_as}" needs the variant property "${name}" in api`);
   }
   for (const key of made.needs) if (look[key] === undefined) fail(`.${key} is missing`);
   for (const [key, group] of Object.entries(LOOK_SIZES)) {
-    if (look[key] !== undefined && !vocabulary[group].includes(look[key])) {
+    if (keys.includes(key) && look[key] !== undefined && !vocabulary[group].includes(look[key])) {
       fail(`.${key} points to ${JSON.stringify(look[key])}. ${oneOf(vocabulary[group])}`);
     }
   }
   if (look.text_case !== undefined && look.text_case !== "uppercase") fail('.text_case is "uppercase" or absent');
+  if (keys.includes("label") && look.label !== undefined && !entry.uses.includes(look.label)) {
+    fail(`.label is ${JSON.stringify(look.label)}, which is not in the list \`uses\` of the contract`);
+  }
 
   const parts = Array.isArray(look.parts) ? look.parts : [];
   const kinds = parts.map((name) => property(entry, name)?.kind);
   parts.forEach((name, i) => {
-    if (!["instance", "text"].includes(kinds[i])) fail(`.parts has "${name}", which is not an instance or a text property in api`);
+    if (!["instance", "text"].includes(kinds[i]) && !made.parts.includes(name)) fail(`.parts has "${name}", which is not an instance or a text property in api`);
     if (parts.indexOf(name) !== i) fail(`.parts has "${name}" twice`);
   });
-  if (look.parts !== undefined && kinds.filter((kind) => kind === "text").length !== 1) fail(".parts needs exactly one text property");
+  if (look.parts !== undefined) {
+    if (made.texts && kinds.filter((kind) => kind === "text").length !== made.texts) {
+      fail(`.parts needs exactly ${made.texts === 1 ? "one text property" : `${made.texts} text properties`}`);
+    }
+    for (const name of made.parts) if (!parts.includes(name)) fail(`.parts needs "${name}"`);
+  }
   if (kinds.includes("instance") && look.icon === undefined) fail(".icon is missing, and .parts has an icon");
 
   // The colours can be resolved only when both groups have the right shape.
   const { colors } = look;
   const before = errors.length;
-  const variants = valuesOf(entry, "variant");
-  if (colors !== undefined && !isGroup(colors)) fail(".colors needs a group for each variant");
-  if (isGroup(colors)) {
+  const variants = made.properties.includes("variant") ? valuesOf(entry, "variant") : [];
+  const group = (own, at) => {
+    unknown(own, [...made.beside, ...made.places], at);
+    for (const place of made.always) if (own[place] === undefined) fail(`${at}.${place} is missing`);
+    if (made.beside.includes("layer") && (!Number.isInteger(own.layer) || own.layer < 0)) fail(`${at}.layer must be a whole number from 0`);
+    if (own.fill_on !== undefined && !(Array.isArray(own.fill_on) && own.fill && own.fill_on.every((state) => made.states.includes(state)))) {
+      fail(`${at}.fill_on needs a fill, and a list of its states. ${oneOf(made.states)}`);
+    }
+  };
+  if (colors !== undefined && !isGroup(colors)) fail(variants.length ? ".colors needs a group for each variant" : ".colors must be a group of fields");
+  else if (isGroup(colors) && !variants.length) group(colors, ".colors");
+  else if (isGroup(colors)) {
     for (const variant of variants) if (!isGroup(colors[variant])) fail(`.colors needs a group for the variant "${variant}"`);
     for (const [variant, own] of Object.entries(colors)) {
       if (!variants.includes(variant)) fail(`.colors.${variant} is not a value of the property "variant"`);
-      if (!isGroup(own)) continue;
-      unknown(own, COLOR_KEYS, `.colors.${variant}`);
-      if (own.text === undefined) fail(`.colors.${variant}.text is missing`);
-      if (!Number.isInteger(own.layer) || own.layer < 0) fail(`.colors.${variant}.layer must be a whole number from 0`);
-      if (own.fill_on !== undefined && !(Array.isArray(own.fill_on) && own.fill && own.fill_on.every((state) => made.states.includes(state)))) {
-        fail(`.colors.${variant}.fill_on needs a fill, and a list of its states. ${oneOf(made.states)}`);
-      }
+      if (isGroup(own)) group(own, `.colors.${variant}`);
     }
   }
-  const known = { variant: variants, tone: valuesOf(entry, "tone"), state: made.states };
+  const known = {
+    variant: variants, tone: made.properties.includes("tone") ? valuesOf(entry, "tone") : [], state: made.states,
+    validation: made.properties.includes("validation") ? valuesOf(entry, "validation") : [],
+  };
+  const conditions = CONDITIONS.filter((key) => known[key].length);
   if (look.except !== undefined && !(Array.isArray(look.except) && look.except.every(isGroup))) fail(".except must be a list of groups");
   else (look.except ?? []).forEach((rule, i) => {
     const at = `.except[${i}]`;
-    unknown(rule, [...CONDITIONS, ...PLACES], at);
-    for (const key of CONDITIONS) {
+    unknown(rule, [...conditions, ...made.places], at);
+    for (const key of conditions) {
       if (rule[key] !== undefined && !known[key].includes(rule[key])) fail(`${at}.${key} is ${JSON.stringify(rule[key])}. ${oneOf(known[key])}`);
     }
-    if (!CONDITIONS.some((key) => rule[key] !== undefined)) fail(`${at} fits everything. Write its colours in .colors`);
-    if (!PLACES.some((key) => rule[key] !== undefined)) fail(`${at} changes nothing. ${oneOf(PLACES)}`);
+    if (!conditions.some((key) => rule[key] !== undefined)) fail(`${at} fits everything. Write its colours in .colors`);
+    if (!made.places.some((key) => rule[key] !== undefined)) fail(`${at} changes nothing. ${oneOf(made.places)}`);
   });
+  if (keys.includes("marks") && look.marks !== undefined) {
+    if (!isGroup(look.marks)) fail(".marks must be a group: the name of an icon for each result of the check");
+    else {
+      unknown(look.marks, known.validation, ".marks");
+      for (const name of Object.values(look.marks)) if (!vocabulary.icon.includes(name)) fail(`.marks has the icon ${JSON.stringify(name)}, which is not registered`);
+    }
+  }
   if (errors.length > before || !isGroup(colors)) return errors;
 
+  // Every place in every look that the component can have.
   const missing = new Set();
-  for (const variant of known.variant) for (const tone of known.tone) for (const state of known.state) for (const place of PLACES) {
-    const name = colorAt(look, place, { variant, tone, state });
+  const all = conditions.reduce((list, key) => list.flatMap((at) => known[key].map((value) => ({ ...at, [key]: value }))), [{}]);
+  for (const at of all) for (const place of made.places) {
+    const name = colorAt(look, place, at);
     if (name && !vocabulary.color.includes(name)) missing.add(name);
   }
   for (const name of missing) fail(` takes the colour "${name}", which tokens/color.yaml does not have`);
+  for (const validation of Object.keys(look.marks ?? {})) for (const place of ["mark", "mark_fill"]) {
+    if (!colorAt(look, place, { state: made.states[0], validation })) fail(` gives the mark of "${validation}" no colour for ${place}`);
+  }
   return errors;
 }

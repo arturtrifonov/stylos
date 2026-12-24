@@ -9,7 +9,8 @@ import { applyLibrary } from "./apply.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const entries = loadRegistry(root);
-const ICONS = { add: "M0 0H960V-960H0Z" };
+const SQUARE = "M0 0H960V-960H0Z";
+const ICONS = { add: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
 const library = renderLibrary(root, entries, undefined, ICONS);
 
 // A small stand-in for the Plugin API: it keeps what it is given, and refuses what Figma
@@ -27,17 +28,43 @@ function fakeFigma() {
     constructor(type) {
       Object.assign(this, {
         id: id(), type, name: type, children: [], parent: null, x: 0, y: 0, width: 100, height: 40, fills: [], strokes: [],
-        boundVariables: {}, explicitVariableModes: {}, componentPropertyReferences: null, effectStyleId: "", descriptionMarkdown: "",
-        layoutMode: "NONE", layoutPositioning: "AUTO", clipsContent: true,
+        boundVariables: {}, explicitVariableModes: {}, effectStyleId: "", descriptionMarkdown: "",
+        layoutMode: "NONE", layoutPositioning: "AUTO", clipsContent: true, visible: true, sizing: {},
       });
     }
+    // A part of a set takes its switch from the property, so it is hidden where the property is off.
+    get componentPropertyReferences() { return this.references; }
+    set componentPropertyReferences(references) {
+      this.references = references;
+      if (!references?.visible) return;
+      let set = this;
+      while (set.parent && set.type !== "COMPONENT_SET") set = set.parent;
+      this.visible = set.definitions[references.visible].defaultValue;
+    }
+    get layoutSizingHorizontal() { return this.sizeOf("horizontal"); }
+    set layoutSizingHorizontal(value) { this.setSize("horizontal", value); }
+    get layoutSizingVertical() { return this.sizeOf("vertical"); }
+    set layoutSizingVertical(value) { this.setSize("vertical", value); }
+    sizeOf(side) {
+      this.checkShown();
+      return this.sizing[side] ?? "FIXED";
+    }
+    setSize(side, value) {
+      this.checkShown();
+      const within = (node) => Boolean(node) && node.layoutMode !== "NONE" && node.type !== "PAGE";
+      if (value === "FILL") assert.ok(within(this.parent), `${this.name}: only a part of a row or a column can fill it`);
+      if (value === "HUG") assert.ok(within(this) || (this.type === "TEXT" && within(this.parent)), `${this.name}: nothing to hug`);
+      this.sizing[side] = value;
+    }
+    checkShown() { assert.ok(this.type !== "TEXT" || this.visible, `${this.name}: Figma gives a wrong size of a hidden text`); }
+    get variantProperties() { return Object.fromEntries(this.name.split(", ").map((pair) => pair.split("="))); }
     insertChild(at, node) {
       if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1);
       this.children.splice(at, 0, node);
       node.parent = this;
     }
     appendChild(node) { this.insertChild(this.children.length, node); }
-    resize(width, height) { Object.assign(this, { width, height }); }
+    resize(width, height) { Object.assign(this, { width, height, sizing: {} }); }
     resizeWithoutConstraints(width, height) { this.resize(width, height); }
     async loadAsync() {}
     setBoundVariable(key, variable) {
@@ -48,10 +75,17 @@ function fakeFigma() {
     setExplicitVariableModeForCollection(collection, mode) { this.explicitVariableModes[collection.id] = mode; }
     async setEffectStyleIdAsync(style) { this.effectStyleId = style; }
     createInstance() {
+      assert.equal(this.type, "COMPONENT");
       const instance = new Node("INSTANCE");
-      for (const { name, fills } of this.children) instance.appendChild(Object.assign(new Node("VECTOR"), { name, fills }));
+      instance.swapComponent(this);
       return instance;
     }
+    swapComponent(main) {
+      this.main = main;
+      this.children = [];
+      for (const { name, fills } of main.children) this.appendChild(Object.assign(new Node("VECTOR"), { name, fills }));
+    }
+    async getMainComponentAsync() { return this.main; }
     get componentPropertyDefinitions() { return this.definitions; }
     addComponentProperty(name, type, defaultValue) {
       const key = `${name}#${id()}`;
@@ -143,7 +177,7 @@ function fakeFigma() {
 }
 
 const pageOf = (figma, name) => figma.root.children.find((page) => page.name === name);
-const setOf = (figma, name) => pageOf(figma, "Button").children.find((node) => node.name === name);
+const setOf = (figma, name) => figma.root.children.flatMap((page) => page.children).find((node) => node.type === "COMPONENT_SET" && node.name === name);
 /** The variable behind each thing that a node binds, by name. */
 async function boundTo(figma, node) {
   const [collections, variables] = [await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync()];
@@ -177,7 +211,7 @@ test("an empty file gets every variable, shadow and variant of the library", asy
   const { effects } = styles.find(({ name }) => name === "elevation/3");
   assert.deepEqual(effects.map(({ offset, radius, spread }) => [offset.y, radius, spread]), layers.map(({ y, blur, spread }) => [y, blur, spread]).reverse());
   assert.equal(effects[0].boundVariables.color.id, variables.find(({ name }) => name === "shadow/primary").id);
-  assert.deepEqual(report.sets.map(({ name, variants }) => [name, variants]), [["Button Base", 100], ["Button Outline", 100], ["Button Ghost", 100]]);
+  assert.deepEqual(report.sets.map(({ name, variants }) => [name, variants]), [["Button Base", 100], ["Button Outline", 100], ["Button Ghost", 100], ["Label", 25], ["Input Text", 140]]);
   assert.deepEqual(report.unknown, []);
   assert.equal(setOf(figma, "Button Base").descriptionMarkdown, library.sets[0].description);
   // Otherwise Figma does not show the parts of a hidden icon, and a second run breaks.
@@ -219,6 +253,59 @@ test("a variant binds what the library says, and the properties reach its parts"
   assert.notEqual(variant.effectStyleId, "");
 });
 
+test("a field is a column with its label, and binds what the library says", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const set = setOf(figma, "Input Text");
+  const variant = (state, validation, filled) => set.children.find(({ name }) => name === `size=large, state=${state}, validation=${validation}, is filled=${filled}`);
+  const linked = (node) => Object.fromEntries(Object.entries(node.componentPropertyReferences ?? {}).map(([key, id]) => [key, id.split("#")[0]]));
+  const styles = await figma.getLocalEffectStylesAsync();
+  const shadowOf = (node) => styles.find(({ id }) => id === node.effectStyleId)?.name;
+
+  const wrong = variant("default", "error", "true");
+  assert.deepEqual([wrong.layoutMode, wrong.width, (await boundTo(figma, wrong)).itemSpacing], ["VERTICAL", 220, "component:input/label gap"]);
+  const [name, box] = wrong.children;
+  assert.deepEqual([name.name, box.name, linked(name)], ["label", "field", { visible: "has label" }]);
+  const inner = await name.children[0].getMainComponentAsync();
+  assert.deepEqual([inner.parent.name, inner.name], ["Label", "size=large, state=default, validation=error"]);
+  assert.ok(name.children[0].isExposedInstance, "a designer reaches the text of the label from the field");
+
+  const bound = await boundTo(figma, box);
+  assert.deepEqual([bound.height, bound.paddingLeft, bound.itemSpacing, bound.topLeftRadius, bound.fills, bound.strokes],
+    ["component:input/height", "component:input/padding", "component:input/gap", "component:input/radius", "color:background/base", "color:border/danger"]);
+  // Figma draws the spread of a shadow only for a frame that clips.
+  assert.deepEqual([box.clipsContent, box.strokesIncludedInLayout, shadowOf(box)], [true, false, "elevation/1"]);
+  assert.deepEqual(box.children.map((node) => node.name), ["leading icon", "value", "suffix text", "validation", "trailing icon"]);
+  const [leading, value, suffix, mark] = box.children;
+  assert.deepEqual([leading, value, suffix].map(linked), [{ visible: "has leading icon" }, { characters: "value" }, { visible: "has suffix text", characters: "suffix text" }]);
+  assert.deepEqual([value.textAutoResize, value.textTruncation, value.maxLines, value.layoutSizingHorizontal], ["HEIGHT", "ENDING", 1, "FILL"]);
+  const [disc] = mark.children;
+  const sign = disc.children[0].children[0];
+  assert.deepEqual([(await sign.getMainComponentAsync()).name, (await boundTo(figma, disc)).fills, (await boundTo(figma, sign.children[0])).fills],
+    ["error", "color:background/danger", "color:border/danger"]);
+
+  assert.equal(shadowOf(variant("focus", "off", "true").children[1]), "focus/base");
+  assert.equal(shadowOf(variant("read only", "off", "true").children[1]), undefined);
+  assert.equal(variant("disabled", "error", "true"), undefined, "a field that nobody can type in has no result of a check");
+  const empty = variant("default", "off", "false").children[1];
+  assert.deepEqual(empty.children.map((node) => node.name), ["leading icon", "placeholder", "suffix text", "trailing icon"]);
+  assert.equal(empty.children[1].visible, true, "the place stays without a placeholder");
+  assert.deepEqual(linked(empty.children[1].children[0]), { visible: "has placeholder", characters: "placeholder text" });
+});
+
+test("the line under a label is always there for a result of a check, and a disabled label has no star", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const set = setOf(figma, "Label");
+  const variant = (state, validation) => set.children.find(({ name }) => name === `size=medium, state=${state}, validation=${validation}`);
+  const line = (node) => node.children.find(({ name }) => name === "additional text");
+  const switched = (node) => Object.keys(line(node).componentPropertyReferences).includes("visible");
+  assert.deepEqual([switched(variant("default", "off")), line(variant("default", "off")).visible], [true, false]);
+  assert.deepEqual([switched(variant("default", "error")), line(variant("default", "error")).visible], [false, true]);
+  assert.deepEqual(variant("default", "off").children[0].children.map(({ name }) => name), ["label text", "required"]);
+  assert.deepEqual(variant("disabled", "off").children[0].children.map(({ name }) => name), ["label text"]);
+});
+
 test("a second run changes nothing", async () => {
   const figma = fakeFigma();
   await applyLibrary(figma, library);
@@ -252,11 +339,37 @@ test("a change made by hand is put right, and nothing is made twice", async () =
   assert.equal(setOf(figma, "Button Base").children[0].id, id);
 });
 
+test("a part of a field that was changed by hand is put right", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const variant = setOf(figma, "Input Text").children.find(({ name }) => name === "size=medium, state=hover, validation=warning, is filled=false");
+  const [name, box] = variant.children;
+  const [ok] = setOf(figma, "Label").children;
+  name.children[0].swapComponent(ok);
+  const mark = box.children.find((node) => node.name === "validation");
+  const sign = mark.children[0].children[0].children[0];
+  sign.swapComponent(pageOf(figma, "Icon").children.find((icon) => icon.name === "error"));
+  mark.visible = false;
+  box.clipsContent = false;
+  await box.setEffectStyleIdAsync("");
+  // A hidden text: Figma gives a wrong size of it, and a run must not trip over that.
+  const words = box.children.find((node) => node.name === "placeholder").children[0];
+  assert.equal(words.visible, false);
+  words.maxLines = 3;
+
+  const { created, changes } = await applyLibrary(figma, library);
+  assert.equal(created, 0);
+  assert.deepEqual([...changes].sort(), ["Label: main component", "field: clipsContent", "field: shadow", "icon: fills", "icon: main component",
+    "placeholder text: maxLines", "validation: visible"].sort());
+  assert.equal(words.visible, false);
+  assert.deepEqual((await applyLibrary(figma, library)).changes, []);
+});
+
 test("another setting changes the numbers, and every variant and variable stays the same one", async () => {
   const figma = fakeFigma();
   await applyLibrary(figma, library);
   const ids = async () => [...(await figma.variables.getLocalVariablesAsync()).filter(({ name }) => !name.startsWith("px ")).map(({ id }) => id),
-    ...pageOf(figma, "Button").children.flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
+    ...["Button", "Label", "Input Text"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
   const before = await ids();
   const { changes, unknown } = await applyLibrary(figma, renderLibrary(root, entries, { anchor: 34, difference: 0.16 }, ICONS));
   assert.deepEqual(await ids(), before);

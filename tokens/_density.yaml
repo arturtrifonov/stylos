@@ -188,22 +188,6 @@ system:
   # A component keeps its properties in its contract, in the block `look`. Here are only
   # those that have been tried and have no such block yet.
   component:
-    label:
-      gap: "gap/text lines"
-      text: "object/text/1000"
-      "text secondary": "object/text/800"
-    # Shared by every input field.
-    input:
-      height: "object/height"
-      padding: "object/padding/1000"
-      gap: "gap/icon and text"
-      icon: "object/icon"
-      "icon secondary": "object/icon secondary"
-      text: "object/text/1000"
-      "text secondary": "object/text/800"
-      "label gap": "gap/label and field"
-      "label padding": "space/100"
-      radius: "radius/medium"
     # The same in every size, so that a small table lines up inside a large one.
     table:
       padding: "space/800"

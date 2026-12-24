@@ -7,6 +7,7 @@
 
 import { property } from "../build-css.mjs";
 import { RECIPES } from "../recipes/index.mjs";
+import { loadEffectStyles } from "./effect-styles.mjs";
 import { lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
@@ -29,13 +30,15 @@ const SCOPES = {
 };
 
 const code = (...parts) => `var(${property(...parts)})`;
+/** The variable of a colour in a shadow. A colour that is no role has its name from Figma. */
+const shadowColor = ({ ref, variable }) => ref?.replace("color/", "") ?? variable.toLowerCase();
 
 /**
  * The variables that hold colours. Each theme has a palette of its own, without modes
  * (figma/foundations.md): Figma chooses the mode of every collection on its own, so with
  * one palette a designer would have to switch the theme twice.
  */
-function colorCollections(collections) {
+function colorCollections(collections, styles) {
   const own = (name) => [...collections.find((collection) => collection.name === name).tokens.keys()];
   const value = (collection, name) => (theme) => {
     const { value: hex, alpha, chain } = resolve(collections, collection, name, theme);
@@ -43,12 +46,17 @@ function colorCollections(collections) {
     if (alpha !== 1) return `${hex}@${alpha}`;
     return chain[1]?.replace("palette/", `palette.${theme}:`) ?? hex;
   };
+  // Only a shadow uses such a colour, so nothing in Figma offers it.
+  const inShadows = [...styles.values()].flatMap(({ layers }) => layers.map(({ color }) => color)).filter(({ ref }) => !ref);
   return {
     color: {
       modes: THEMES,
-      variables: Object.fromEntries(own("color").map((name) => [name, {
-        values: THEMES.map(value("color", name)), scopes: SCOPES[`color/${name.split("/")[0]}`], code: code("color", name),
-      }])),
+      variables: Object.fromEntries([
+        ...own("color").map((name) => [name, {
+          values: THEMES.map(value("color", name)), scopes: SCOPES[`color/${name.split("/")[0]}`], code: code("color", name),
+        }]),
+        ...inShadows.map((color) => [shadowColor(color), { values: THEMES.map((theme) => `${color.values.get(theme)}@${color.alpha}`), scopes: [] }]),
+      ]),
     },
     ...Object.fromEntries(THEMES.map((theme) => [`palette.${theme}`, {
       modes: ["default"],
@@ -137,18 +145,40 @@ function sizeCollections(base, system, { anchor, difference }) {
   };
 }
 
-/** The shadow of each layer: every level up to it in the base colour, and its own once more in the main one. */
-function shadows({ tokens }) {
+/**
+ * The shadow of each layer: every level up to it in the base colour, and its own once more
+ * in the main one. After them come the shadows that are recorded whole, such as the halo of
+ * a focused field.
+ */
+function shadows({ tokens }, styles) {
   const at = (kind, level) => tokens.get(`shadow/${kind}/level-${level}`)?.values.get("default");
   const levels = [...tokens.keys()].flatMap((name) => /^shadow\/elevation\/level-(\d+)$/.exec(name)?.[1] ?? []).map(Number);
   const one = (color) => (level) => ({ color: `color:shadow/${color}`, y: at("elevation", level), blur: at("elevation", level), spread: at("spread", level) });
-  return Object.fromEntries(levels.map((level) =>
-    [`elevation/${level}`, [...levels.filter((other) => other <= level).map(one("base")), one("primary")(level)]]));
+  return Object.fromEntries([
+    ...levels.map((level) => [`elevation/${level}`, [...levels.filter((other) => other <= level).map(one("base")), one("primary")(level)]]),
+    ...[...styles].map(([name, { layers }]) => [name, layers.map(({ color, x, y, blur, spread }) =>
+      ({ color: `color:${shadowColor(color)}`, ...(x ? { x } : {}), y, blur, spread }))]),
+  ]);
+}
+
+/** A component that stands inside another one comes before it, because Figma needs it there first. */
+function inOrder(made) {
+  const ordered = new Set();
+  const add = (entry) => {
+    const { label } = entry.look;
+    const inner = made.find(({ id }) => id === label);
+    if (label && !inner) throw new Error(`${entry.file}: look.label is "${label}", which has no look of its own`);
+    if (inner) add(inner);
+    ordered.add(entry);
+  };
+  made.forEach(add);
+  return [...ordered];
 }
 
 /**
- * The whole library at one setting. `icons` are the drawings that an icon slot starts
- * with, by name: the outline of a 960 square, as lib/icon-preset.mjs draws it.
+ * The whole library at one setting. `icons` are drawings by name: the outline of a 960
+ * square, as lib/icon-preset.mjs draws it. An icon slot starts with the first one, and the
+ * others are the marks that a look names.
  */
 export function renderLibrary(root, entries, { anchor, difference } = TODAY, icons = {}) {
   const vocabulary = readVocabulary(root);
@@ -163,7 +193,8 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
   measure.nameOf = (collection, value) => [...collections.find((item) => item.name === collection).tokens]
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
-  const { color, ...palettes } = colorCollections(collections);
+  const styles = loadEffectStyles(root);
+  const { color, ...palettes } = colorCollections(collections, styles);
   const { component, size, density, scale } = sizeCollections(base, system, { anchor, difference });
   return {
     format: "stylos-figma-library",
@@ -177,9 +208,9 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
       font: plainCollection(collections, "font", (name) => SCOPES[`font/${name.split("/")[0]}`], (name) => `font/${name.split("/")[0]}` in SCOPES),
       ...palettes, scale,
     },
-    shadows: shadows(collections.find(({ name }) => name === "effect")),
+    shadows: shadows(collections.find(({ name }) => name === "effect"), styles),
     icons,
-    sets: made.flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
+    sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
       own: (name) => `component:${(entry.family ?? entry.id).toLowerCase()}/${name}`,
       measure,
       description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
