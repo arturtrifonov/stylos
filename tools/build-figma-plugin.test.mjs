@@ -1,0 +1,126 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+import { renderPlugin, renderPreview } from "./build-figma-plugin.mjs";
+import { applyLibrary } from "./figma/apply.mjs";
+import { fakeFigma } from "./figma/stand-in.mjs";
+import { renderLibrary } from "./lib/figma-library.mjs";
+import { loadRegistry } from "./lib/registry.mjs";
+import { applySetting } from "./lib/setting.mjs";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const entries = loadRegistry(root);
+const SQUARE = "M0 0H960V-960H0Z";
+const ICONS = { add: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
+const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, choices), ICONS);
+const today = libraryOf({});
+const other = libraryOf({ anchor: 34, difference: 0.16, primary: "teal" });
+const { code, ui } = renderPlugin(root);
+
+/** The built plugin, opened in a stand-in file. `ask` sends what the panel sends, and gives the answer. */
+function open(figma = fakeFigma()) {
+  const answers = [];
+  figma.ui = { postMessage: (message) => answers.push(message), resize() {} };
+  figma.showUI = (html) => { figma.shown = html; };
+  new Function("figma", "__html__", code)(figma, ui);
+  return {
+    figma,
+    async ask(type, message) {
+      answers.length = 0;
+      await figma.ui.onmessage({ type, ...message });
+      return answers.filter((answer) => answer.type !== "progress").pop();
+    },
+    check(library) { return this.ask("check", { text: JSON.stringify(library) }); },
+  };
+}
+const sizeOf = async (figma) => (await figma.variables.getLocalVariablesAsync()).length + figma.root.children.flatMap((page) => page.children).length;
+const linesOf = (plan) => Object.fromEntries(plan.groups.map(({ name, lines }) => [name, lines.length]));
+
+test("Figma takes one file of code and one of the panel, and neither needs anything else", () => {
+  assert.doesNotMatch(code, /^(import|export) /m);
+  assert.doesNotMatch(ui, /(src|href)=|https?:/);
+  assert.equal(open().figma.shown, ui);
+});
+
+test("a person sees what would change, applies it, and the file knows what it has", async () => {
+  let plugin = open();
+  const { figma } = plugin;
+  assert.deepEqual(await plugin.ask("ready"), { type: "file", now: null, release: today.release });
+
+  const first = await plugin.check(today);
+  assert.deepEqual([first.type, first.now, first.next.settings, first.foreign], ["plan", null, today.settings, false]);
+  assert.deepEqual(Object.keys(linesOf(first)), ["New"]);
+  assert.deepEqual([await sizeOf(figma), figma.versions], [0, []], "a look changes nothing");
+
+  const now = { release: today.release, settings: today.settings };
+  const version = `Before Stylos ${today.release}, 40 px, indigo`;
+  assert.deepEqual(await plugin.ask("apply"), { type: "done", version, now });
+  assert.deepEqual(figma.versions, [version]);
+  assert.deepEqual(Object.keys(figma.root.relaunch), [figma.pluginId]);
+  plugin = open(figma);
+  assert.deepEqual((await plugin.ask("ready")).now, now, "the next person sees it too");
+
+  assert.deepEqual(linesOf(await plugin.check(today)), {}, "nothing is left to do");
+
+  const second = await plugin.check(other);
+  assert.deepEqual([second.now, second.next.settings, second.foreign], [now, other.settings, false]);
+  assert.deepEqual(Object.keys(linesOf(second)), ["New", "Variables and shadows that change", "Not in this library, stays as it is"]);
+  await plugin.ask("apply");
+  assert.deepEqual((await plugin.ask("ready")).now.settings, other.settings);
+});
+
+test("a library that the plugin did not make is told apart", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, today);
+  assert.equal((await open(figma).check(other)).foreign, true);
+});
+
+test("a wrong file is refused, and so is a library that is newer than the plugin", async () => {
+  const plugin = open();
+  const said = async (text) => (await plugin.ask("check", { text })).text;
+  assert.match(await said("not a file"), /not JSON/);
+  for (const text of ["null", "[]", '{"format":"stylos-color-changes"}']) assert.match(await said(text), /not a library of Stylos/);
+  const [major, minor, patch] = today.release.split(".").map(Number);
+  for (const release of [`${major}.${minor}.${patch + 1}`, `${major}.${minor + 10}.0`, `${major + 1}.0.0`]) {
+    assert.match((await plugin.check({ ...today, release })).text, /Update the plugin first/);
+    assert.match((await plugin.ask("apply")).text, /Choose a library first/, "a refused library cannot be applied");
+  }
+  assert.equal((await plugin.check({ ...today, release: "0.3.9" })).type, "plan");
+});
+
+test("without a saved version nothing is changed, and a run that stopped can be finished", async () => {
+  const plugin = open();
+  await plugin.check(today);
+  const save = plugin.figma.saveVersionHistoryAsync;
+  plugin.figma.saveVersionHistoryAsync = async () => { throw new Error("no right to edit"); };
+  assert.match((await plugin.ask("apply")).text, /nothing was changed. no right to edit/);
+  assert.equal(await sizeOf(plugin.figma), 0);
+  plugin.figma.saveVersionHistoryAsync = save;
+
+  const { createText } = plugin.figma;
+  let left = 200;
+  plugin.figma.createText = () => {
+    if (!left--) throw new Error("the connection is lost");
+    return createText();
+  };
+  assert.match((await plugin.ask("apply")).text, /only in part\. Apply it again to finish, or go back to “Before Stylos .*the connection is lost/);
+  assert.equal((await plugin.ask("ready")).now, null, "a part is not a library");
+  plugin.figma.createText = createText;
+  assert.equal((await plugin.ask("apply")).type, "done");
+  assert.deepEqual(linesOf(await plugin.check(today)), {});
+});
+
+test("a second request waits for nobody and changes nothing", async () => {
+  const plugin = open();
+  const both = await Promise.all([plugin.check(today), plugin.check(other)]);
+  assert.equal(both[0].next.settings.anchor, 40);
+  await plugin.ask("apply");
+  assert.equal((await plugin.ask("ready")).now.settings.anchor, 40);
+});
+
+test("the page with the panel holds the same plugin", () => {
+  const page = renderPreview(root, { sample: "</script><b>" });
+  assert.ok(page.includes(code));
+  assert.equal(page.split("</script>").length, 2, "nothing inside ends the script");
+});

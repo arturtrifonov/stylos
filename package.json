@@ -30,6 +30,7 @@
     "tokens:report": "node tools/tokens-report.mjs",
     "version:report": "node tools/version-report.mjs",
     "components:generate": "node tools/build-components.mjs",
+    "plugin:build": "node tools/build-figma-plugin.mjs",
     "ui:generate": "node tools/build-css.mjs && node tools/build-ui-icons.mjs && node tools/build-ui-types.mjs && node tools/build-ui-stories.mjs && node tools/build-ui-css.mjs && node tools/build-ui-fonts.mjs && node tools/build-text-css.mjs && node tools/build-prose-css.mjs",
     "ui:build": "npm run build -w @stylos/ui",
     "ui:check": "npm run ui:generate && npm run check -w @stylos/ui",

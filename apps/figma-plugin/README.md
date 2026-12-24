@@ -1,0 +1,70 @@
+# The Stylos plugin
+
+A person makes the Stylos library in a Figma file with it, and updates that library when the
+setting of the product or the release of Stylos changes. The library is the one that
+`npm run components:generate` describes: the variables, the shadows and the component sets
+([`tools/README.md`](../../tools/README.md)).
+
+**It is not in Figma yet.** The panel and the code are tested against a stand-in for Figma,
+and the look without writing was also run in the real test file. The saved version, one step
+back and the panel in the two themes of Figma can only be checked there.
+
+## What a person does
+
+1. Open the Figma file that holds the library of the product, or an empty one.
+2. Open the plugin and choose `figma-library.json`.
+3. Look at what would change: the setting, the new things, the variables and the components.
+   Nothing is written until this point.
+4. Press **Make the library** or **Update the library**.
+5. Publish the library by hand. A plugin cannot do that.
+
+## What it promises
+
+- **It shows the changes first.** The look and the run are the same code (`write: false` in
+  `tools/figma/apply.mjs`), so the list is what the run does. The size of a hidden text is
+  the one thing that only a run can check.
+- **It saves a named version of the file before it writes.** If Figma cannot save one, nothing
+  is changed. One step back in Figma undoes the whole run.
+- **It finds everything by name, puts differences right in place and deletes nothing**, so the
+  links from other files stay. What the library does not know is listed.
+- **A run that stopped can be applied again**, and then it finishes.
+- **The file knows what it has.** The release and the setting are kept in the data of the
+  file, so the next person sees them too.
+- **It asks before it takes over a library that it did not make.** One author writes a
+  library ([`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1), and in such a file people may have
+  drawn the things with the same names.
+- **It refuses a library that is newer than itself**, because it may not know how to draw it.
+  An earlier one is fine.
+
+## What it does not do yet
+
+- **Read the address of a project.** There is no service yet that keeps the setting of a
+  product, so the library comes as a file. The address comes with the service.
+- **Show the release and the setting on the canvas.** Only the panel shows them.
+- **Find uses of a removed size in other files.** No setting removes a size yet.
+
+Colours alone go into the Stylos files that people draw with another plugin, Stylos Tokens,
+which belongs to Colors ([`figma/README.md`](../../figma/README.md)).
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `code.mjs` | the half that runs in the sandbox of Figma: reading the file, the plan, the run, the mark |
+| `ui.html` | the panel, with the colours of Figma's own theme |
+| `../../tools/figma/apply.mjs` | the code that draws, the same for the plugin and for a session |
+| `../../tools/figma/stand-in.mjs` | a small stand-in for Figma, for the tests and for the page below |
+
+```bash
+npm run plugin:build   # build/figma-plugin/: code.ts and ui.html for Figma, preview.html to look at
+```
+
+`preview.html` opens in a browser without a server. It shows the panel with the stand-in
+behind it and has two libraries to try. `npm test` runs the built plugin through the whole
+way: a look, a run, another setting, a wrong file, a failed save and a run that stopped.
+
+## In Figma
+
+An account library of Figma takes two files, `code.ts` and `ui.html`, and gives the manifest
+itself. Stylos Tokens lives there in the same way. A plugin with its own manifest needs the
+desktop app of Figma, which Linux does not have.

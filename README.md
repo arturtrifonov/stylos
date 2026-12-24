@@ -31,6 +31,7 @@ docs/          charter, principles, the rules of rules, foundations, component s
 tokens/        the canonical token set, imported from Figma
 packages/ui/   @stylos/ui — the Svelte 5 component package, built from the registry's contracts
 apps/workshop/ the Storybook workshop for @stylos/ui; stories are generated, run locally
+apps/figma-plugin/ the Figma plugin that makes the library of a product from the contracts
 skills/        Figma Agent skills — modular source, compiled to one importable document
 tools/         small dependency-free scripts that build and check the above
 assets/        the wordmark and the two self-hosted families, for the generated site

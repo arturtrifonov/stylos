@@ -5,6 +5,9 @@
 // A value is a number, a colour such as "#4338ca" or "#4338ca@0.04", a text, or the name
 // of another variable with its collection, such as "size:object/height".
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { property } from "../build-css.mjs";
 import { RECIPES } from "../recipes/index.mjs";
 import { lookErrors, overhang, readVocabulary } from "./look.mjs";
@@ -194,6 +197,8 @@ export function renderLibrary(root, entries, { setting, collections, effectStyle
   const { component, size, density, scale } = sizeCollections(base, system, { anchor, difference });
   return {
     format: "stylos-figma-library",
+    // The plugin draws a library of its own release or of an earlier one.
+    release: JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version,
     settings: setting,
     font: measure("font", "family/normal"),
     // In the order in which a designer sees them.

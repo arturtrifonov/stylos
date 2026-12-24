@@ -315,9 +315,9 @@ take the medium size.
 
 `lib/figma-library.mjs` turns the record of sizes, the tokens and the contracts into plain
 data: the variables, the shadows, the icons and the component sets. `figma/apply.mjs` draws
-that data. It runs inside Figma and gets the Plugin API as an argument, so a plugin can use
-it as it is. **The plugin is not built yet.** Until then a session runs the function through
-its connection to Figma, and only in a test file.
+that data. It runs inside Figma and gets the Plugin API as an argument. The plugin in
+[`apps/figma-plugin/`](../apps/figma-plugin/README.md) is this function with a panel around
+it. A session can also run it through its connection to Figma, and only in a test file.
 
 - **The library has every colour, not only those of the made components**, because a
   designer also builds components of their own from it.
@@ -333,6 +333,9 @@ its connection to Figma, and only in a test file.
 - **Another setting changes only the values of variables.** The components, the shadows and
   the links from other files stay. A file has one setting, so another product has another
   file.
+- **It can look without writing.** With `write: false` it returns the same report and leaves
+  the file as it is. The report names what is new, what changes with the values before and
+  after, and what the library does not know.
 - **It deletes nothing.** A variable or a variant that the library does not know is listed
   in the report, and a person decides.
 - **An icon has a place narrower than itself.** Figma has no negative margin, so the icon
@@ -343,10 +346,22 @@ its connection to Figma, and only in a test file.
   pointer, so hover, focus and a filled field are variants.
 
 `npm test` holds the data against the record in every setting, against `tokens.css` and
-against the made styles, and draws it into a small stand-in for the Plugin API. The
-stand-in has no layout, so sizes on the canvas are compared with a browser by hand, at
-today's setting and at 34, 0.16 and `teal`. Figma rounds the width of a text, so a button
-there may be up to 1 px wider or narrower.
+against the made styles, and draws it into a small stand-in for the Plugin API
+(`figma/stand-in.mjs`). It also runs the built plugin there. The stand-in has no layout, so
+sizes on the canvas are compared with a browser by hand, at today's setting and at 34, 0.16
+and `teal`. Figma rounds the width of a text, so a button there may be up to 1 px wider or
+narrower.
+
+## `build-figma-plugin.mjs`
+
+```bash
+npm run plugin:build   # build/figma-plugin/
+```
+
+Joins `figma/apply.mjs` and `apps/figma-plugin/code.mjs` into the one file of code that Figma
+takes, with the release of Stylos in it, and copies the panel beside it. It also writes
+`preview.html`: the panel in a browser, with the stand-in for Figma behind it. What the plugin
+does is in [its guide](../apps/figma-plugin/README.md).
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

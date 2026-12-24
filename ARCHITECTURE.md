@@ -17,7 +17,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Variables, styles — the *values* | Figma | Figma cloud | by hand in the file |
 | Components — the *contract* | YAML registry | `docs/components/registry/` | by hand, validated by `npm run validate:registry`, read with `npm run registry:view` |
 | Components in Figma — one *implementation* of that contract | Figma | Figma cloud | by hand, or via skills through Figma Agent |
-| The Figma library made by Stylos — Button, Label and Input Text so far | *derived* | a Figma file of its own | `tools/lib/figma-library.mjs` writes its data and `tools/figma/apply.mjs` draws it, from the contracts, `tokens/` and the setting of a product; never by hand |
+| The Figma library made by Stylos — Button, Label and Input Text so far | *derived* | a Figma file of its own | `tools/lib/figma-library.mjs` writes its data and `tools/figma/apply.mjs` draws it, inside the plugin of [`apps/figma-plugin/`](apps/figma-plugin/README.md), from the contracts, `tokens/` and the setting of a product; never by hand |
 | Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice; validated by `npm run ui:check` and `npm run lint:css` |
 | Components made from their contract — Button, Label and Input Text so far | *derived* | `build/generated/` | `tools/build-components.mjs`, from the `look` block of the contract; the tokens beside them follow the setting of a product (`tools/lib/setting.mjs`: height, difference, a hue for each tone), and the components are the same in every setting; the package does not use the result yet |
 | Rules — the visual language, behaviour, patterns, content | Markdown | `docs/foundations/`, `docs/behavior/`, `docs/patterns/`, `docs/content/` | by hand, validated by `npm run validate:rules` |
@@ -57,7 +57,7 @@ Authoring values in Figma is current practice, not a permanent commitment; movin
 - **The library that people draw**: the files listed in [`figma/README.md`](figma/README.md). The repository does not write to them. They are *checked against* the contract, not edited from the repository.
 - **The library that Stylos makes** for a product's version: its variables, shadows and components. Only the generator writes it. Nobody edits it by hand, because the next run puts every difference right. A change is made in the contract or in `tokens/`.
 
-The relationship stays **one-directional** in both: no file is edited by hand and written by the generator at the same time, so nothing has to be merged back. The second kind is one test file with Button, Label and Input Text so far. A person will make such a library with a Figma plugin, which is not built. The first reasoning, decision 0001, is in git history (§5).
+The relationship stays **one-directional** in both: no file is edited by hand and written by the generator at the same time, so nothing has to be merged back. The second kind is one test file with Button, Label and Input Text so far. A person makes such a library with the plugin in [`apps/figma-plugin/`](apps/figma-plugin/README.md), which shows every change before it writes. It is built and tested outside Figma, and it is not in Figma yet. The first reasoning, decision 0001, is in git history (§5).
 
 ---
 
@@ -299,6 +299,7 @@ This is the only closed loop in the system, and the only automated step anywhere
 | `apps/workshop/stories/generated/` | `docs/components/registry/*.yaml` | `tools/build-ui-stories.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/dist/package/` | `packages/ui/src/` | `svelte-package` | no — derived, rebuilt on demand |
 | `build/generated/` — the components made from their contracts, `tokens.css` and `sizes.css` for the setting of a product, and `figma-library.json`, the data of the Figma library | the `look` blocks of `docs/components/registry/*.yaml`, `tokens/`, `assets/icons/manifest.yaml` | `tools/build-components.mjs` | no — derived, rebuilt on demand |
+| `build/figma-plugin/` — the two files of the Figma plugin, and a page that shows its panel in a browser | `apps/figma-plugin/`, `tools/figma/`, the release in `package.json` | `tools/build-figma-plugin.mjs` | no — derived, rebuilt on demand |
 | `apps/workshop/storybook-static/` — the workshop | registry-generated stories and authored compositions | Storybook | no — derived, rebuilt on demand |
 | `build/colors/stylos.json` — the Stylos snapshot Colors reads | canonical palette/color and special scale | every `npm run build` | no — derived, rebuilt on demand |
 | `build/ui-release/` — Stage 5 build/browser evidence and CSS-only smoke page | the core membership in `PLAN.md`, registry APIs and implemented wrappers/CSS | `tools/check-ui-release.mjs`; browser checks record their own results | no — evidence is rebuilt, with a source fingerprint |

@@ -26,7 +26,7 @@ All notable changes to the Stylos Design System project (foundations, components
   data of a Figma library: every colour, the sizes in three densities, the shadows and the
   three Button sets. The code in `tools/figma/` draws it inside Figma and changes nothing
   when it runs again. Only the generator writes such a library, and nobody edits it by hand.
-  The Stylos files that people draw are not written to. The Figma plugin is not built yet.
+  The Stylos files that people draw are not written to.
 - **Label and Input Text are made from their contracts too, in code and in Figma.** The block
   `look` can now describe a label and a text field: the parts at the sides of the text, the
   label above it, the marks of a check, and the colours of each state. In code both are the
@@ -40,6 +40,13 @@ All notable changes to the Stylos Design System project (foundations, components
   danger. A hue that a person added to the palette in Colors can be chosen too. The sizes in
   CSS are a new file, `sizes.css`, where `data-density` switches the density. The package
   does not have it yet.
+- **A Figma plugin makes the library and updates it.** A person chooses the file
+  `figma-library.json`, sees what would change, and applies it. The plugin saves a version of
+  the file first, keeps the links from other files, and asks before it takes over a library
+  that it did not make. The file remembers its release and setting. The plugin reads a file
+  and not an address, because the service that keeps the setting of a product does not exist
+  yet. It is not in Figma yet either; `npm run plugin:build` makes it, with a page that shows
+  the panel in a browser.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.
