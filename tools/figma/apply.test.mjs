@@ -6,176 +6,14 @@ import { fileURLToPath } from "node:url";
 import { renderLibrary } from "../lib/figma-library.mjs";
 import { loadRegistry } from "../lib/registry.mjs";
 import { applySetting } from "../lib/setting.mjs";
-import { applyLibrary } from "./apply.mjs";
+import { applyLibrary } from "./apply.mts";
+import { fakeFigma } from "./stand-in.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const entries = loadRegistry(root);
 const SQUARE = "M0 0H960V-960H0Z";
 const ICONS = { add: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE };
 const library = renderLibrary(root, entries, undefined, ICONS);
-
-// A small stand-in for the Plugin API: it keeps what it is given, and refuses what Figma
-// refuses as far as the drawing depends on it. It has no layout, so how a file looks is
-// checked in Figma itself.
-
-function fakeFigma() {
-  let last = 0;
-  const id = () => `1:${++last}`;
-  const collections = [];
-  const variables = [];
-  const styles = [];
-
-  class Node {
-    constructor(type) {
-      Object.assign(this, {
-        id: id(), type, name: type, children: [], parent: null, x: 0, y: 0, width: 100, height: 40, fills: [], strokes: [],
-        boundVariables: {}, explicitVariableModes: {}, effectStyleId: "", descriptionMarkdown: "",
-        layoutMode: "NONE", layoutPositioning: "AUTO", clipsContent: true, visible: true, sizing: {},
-      });
-    }
-    // A part of a set takes its switch from the property, so it is hidden where the property is off.
-    get componentPropertyReferences() { return this.references; }
-    set componentPropertyReferences(references) {
-      this.references = references;
-      if (!references?.visible) return;
-      let set = this;
-      while (set.parent && set.type !== "COMPONENT_SET") set = set.parent;
-      this.visible = set.definitions[references.visible].defaultValue;
-    }
-    get layoutSizingHorizontal() { return this.sizeOf("horizontal"); }
-    set layoutSizingHorizontal(value) { this.setSize("horizontal", value); }
-    get layoutSizingVertical() { return this.sizeOf("vertical"); }
-    set layoutSizingVertical(value) { this.setSize("vertical", value); }
-    sizeOf(side) {
-      this.checkShown();
-      return this.sizing[side] ?? "FIXED";
-    }
-    setSize(side, value) {
-      this.checkShown();
-      const within = (node) => Boolean(node) && node.layoutMode !== "NONE" && node.type !== "PAGE";
-      if (value === "FILL") assert.ok(within(this.parent), `${this.name}: only a part of a row or a column can fill it`);
-      if (value === "HUG") assert.ok(within(this) || (this.type === "TEXT" && within(this.parent)), `${this.name}: nothing to hug`);
-      this.sizing[side] = value;
-    }
-    checkShown() { assert.ok(this.type !== "TEXT" || this.visible, `${this.name}: Figma gives a wrong size of a hidden text`); }
-    get variantProperties() { return Object.fromEntries(this.name.split(", ").map((pair) => pair.split("="))); }
-    insertChild(at, node) {
-      if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1);
-      this.children.splice(at, 0, node);
-      node.parent = this;
-    }
-    appendChild(node) { this.insertChild(this.children.length, node); }
-    resize(width, height) { Object.assign(this, { width, height, sizing: {} }); }
-    resizeWithoutConstraints(width, height) { this.resize(width, height); }
-    async loadAsync() {}
-    setBoundVariable(key, variable) {
-      const alias = { type: "VARIABLE_ALIAS", id: variable.id };
-      if (key === "strokeWeight") for (const side of ["Top", "Right", "Bottom", "Left"]) this.boundVariables[`stroke${side}Weight`] = alias;
-      else this.boundVariables[key] = this.type === "TEXT" ? [alias] : alias;
-    }
-    setExplicitVariableModeForCollection(collection, mode) { this.explicitVariableModes[collection.id] = mode; }
-    async setEffectStyleIdAsync(style) { this.effectStyleId = style; }
-    createInstance() {
-      assert.equal(this.type, "COMPONENT");
-      const instance = new Node("INSTANCE");
-      instance.swapComponent(this);
-      return instance;
-    }
-    swapComponent(main) {
-      this.main = main;
-      this.children = [];
-      for (const { name, fills } of main.children) this.appendChild(Object.assign(new Node("VECTOR"), { name, fills }));
-    }
-    async getMainComponentAsync() { return this.main; }
-    get componentPropertyDefinitions() { return this.definitions; }
-    addComponentProperty(name, type, defaultValue) {
-      const key = `${name}#${id()}`;
-      this.definitions[key] = { type, defaultValue };
-      return key;
-    }
-    editComponentProperty(key, change) {
-      Object.assign(this.definitions[key], change);
-      return key;
-    }
-  }
-
-  const page = (name) => Object.assign(new Node("PAGE"), { name });
-  const document = new Node("DOCUMENT");
-  document.appendChild(page("Icon"));
-  const [current] = document.children;
-  const make = (type) => () => {
-    const node = new Node(type);
-    current.appendChild(node);
-    return node;
-  };
-  const bound = (target, field, variable) => ({ ...target, boundVariables: { [field]: { type: "VARIABLE_ALIAS", id: variable.id } } });
-
-  return {
-    root: document,
-    variables: {
-      getLocalVariableCollectionsAsync: async () => [...collections],
-      getLocalVariablesAsync: async () => [...variables],
-      createVariableCollection(name) {
-        const collection = {
-          id: id(), name, hiddenFromPublishing: false, modes: [{ modeId: id(), name: "Mode 1" }],
-          renameMode(modeId, to) { this.modes.find((mode) => mode.modeId === modeId).name = to; },
-          addMode(to) { return this.modes[this.modes.push({ modeId: id(), name: to }) - 1].modeId; },
-        };
-        collections.push(collection);
-        return collection;
-      },
-      createVariable(name, collection, resolvedType) {
-        assert.ok(!variables.some((other) => other.variableCollectionId === collection.id && other.name === name), `${name} is there twice`);
-        const variable = {
-          id: id(), name, resolvedType, variableCollectionId: collection.id, scopes: ["ALL_SCOPES"], codeSyntax: {}, description: "", valuesByMode: {},
-          setVariableCodeSyntax(platform, text) { this.codeSyntax[platform] = text; },
-          removeVariableCodeSyntax(platform) { delete this.codeSyntax[platform]; },
-          setValueForMode(mode, value) {
-            const type = value?.type === "VARIABLE_ALIAS" ? variables.find((other) => other.id === value.id).resolvedType
-              : typeof value === "number" ? "FLOAT" : typeof value === "string" ? "STRING" : "COLOR";
-            assert.equal(type, resolvedType, `${name} takes ${resolvedType}`);
-            this.valuesByMode[mode] = value;
-          },
-        };
-        variables.push(variable);
-        return variable;
-      },
-      setBoundVariableForPaint: bound,
-      setBoundVariableForEffect: bound,
-    },
-    getLocalEffectStylesAsync: async () => [...styles],
-    createEffectStyle() {
-      const style = { id: `S:${id()}`, name: "Effect", effects: [] };
-      styles.push(style);
-      return style;
-    },
-    createPage() {
-      const node = page("Page");
-      document.appendChild(node);
-      return node;
-    },
-    createFrame: make("FRAME"),
-    createComponent: make("COMPONENT"),
-    createText: make("TEXT"),
-    createRectangle: make("RECTANGLE"),
-    createNodeFromSvg: make("FRAME"),
-    flatten([node], parent) {
-      node.parent.children.splice(node.parent.children.indexOf(node), 1);
-      const shape = new Node("VECTOR");
-      parent.appendChild(shape);
-      return shape;
-    },
-    combineAsVariants(nodes, parent) {
-      assert.ok(nodes.length);
-      const set = Object.assign(new Node("COMPONENT_SET"), { definitions: {} });
-      for (const node of [...nodes]) set.appendChild(node);
-      parent.appendChild(set);
-      return set;
-    },
-    listAvailableFontsAsync: async () => [{ fontName: { family: "Georama", style: "Regular" } }],
-    loadFontAsync: async () => {},
-  };
-}
 
 const pageOf = (figma, name) => figma.root.children.find((page) => page.name === name);
 const setOf = (figma, name) => figma.root.children.flatMap((page) => page.children).find((node) => node.type === "COMPONENT_SET" && node.name === name);
@@ -310,8 +148,8 @@ test("the line under a label is always there for a result of a check, and a disa
 test("a second run changes nothing", async () => {
   const figma = fakeFigma();
   await applyLibrary(figma, library);
-  const { created, changed, changes, same } = await applyLibrary(figma, library);
-  assert.deepEqual([created, changed, changes], [0, 0, []]);
+  const { made, changes, same } = await applyLibrary(figma, library);
+  assert.deepEqual([made, changes], [[], []]);
   assert.ok(same > 10000);
 });
 
@@ -330,13 +168,12 @@ test("a change made by hand is put right, and nothing is made twice", async () =
   const label = Object.keys(set.definitions).find((key) => key.startsWith("label text"));
   set.editComponentProperty(label, { defaultValue: "Click" });
 
-  const { created, changed, changes } = await applyLibrary(figma, library);
-  assert.equal(created, 0);
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual(made, []);
   assert.deepEqual([...changes].sort(), [
-    "Button Base: label text", "component:button/height: description", "label text: textCase",
-    ...["clipsContent", "fills", "paddingLeft"].map((key) => `${variant.name}: ${key}`),
+    "Button Base: label text", "component:button/height: description",
+    ...["label text: textCase", "clipsContent", "fills", "paddingLeft"].map((what) => `Button Base: ${variant.name}: ${what}`),
   ].sort());
-  assert.equal(changed, changes.length);
   assert.equal(setOf(figma, "Button Base").children[0].id, id);
 });
 
@@ -358,10 +195,10 @@ test("a part of a field that was changed by hand is put right", async () => {
   assert.equal(words.visible, false);
   words.maxLines = 3;
 
-  const { created, changes } = await applyLibrary(figma, library);
-  assert.equal(created, 0);
-  assert.deepEqual([...changes].sort(), ["Label: main component", "field: clipsContent", "field: shadow", "icon: fills", "icon: main component",
-    "placeholder text: maxLines", "validation: visible"].sort());
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual(made, []);
+  assert.deepEqual([...changes].sort(), ["Label: main component", "field: clipsContent", "field: shadow", "icon: main component",
+    "placeholder text: maxLines", "validation: visible"].map((what) => `Input Text: ${variant.name}: ${what}`));
   assert.equal(words.visible, false);
   assert.deepEqual((await applyLibrary(figma, library)).changes, []);
 });
@@ -393,8 +230,64 @@ test("what the library does not know is listed and stays", async () => {
   const variant = figma.createComponent();
   variant.name = "tone=loud, size=medium, state=default";
   setOf(figma, "Button Ghost").appendChild(variant);
-  const { created, changed, unknown } = await applyLibrary(figma, library);
-  assert.deepEqual([created, changed], [0, 0]);
+  const { made, changes, unknown } = await applyLibrary(figma, library);
+  assert.deepEqual([made, changes], [[], []]);
   assert.deepEqual(unknown, ["size:object/mine", "Button Ghost: tone=loud, size=medium, state=default"]);
   assert.equal(setOf(figma, "Button Ghost").children.length, 101);
+});
+
+/** Everything that a file holds, to compare two moments. */
+const stateOf = async (figma) => JSON.stringify([figma.root, await figma.variables.getLocalVariableCollectionsAsync(), await figma.variables.getLocalVariablesAsync(),
+  await figma.getLocalEffectStylesAsync()], (key, value) => (["parent", "main"].includes(key) ? value?.id : value));
+
+test("a run without writing says what a run would do, and changes nothing", async () => {
+  const spoil = {
+    "an empty file": async (figma) => figma,
+    "a file that is right": (figma) => applyLibrary(figma, library),
+    "a file of another setting": (figma) => applyLibrary(figma, renderLibrary(root, entries, applySetting(root, { anchor: 34, primary: "teal" }), ICONS)),
+    "a file that lost some things": async (figma) => {
+      await applyLibrary(figma, library);
+      const drop = (list, of) => list.splice(list.findIndex(of), 1);
+      const set = setOf(figma, "Input Text");
+      drop(set.children, ({ name }) => name === "size=medium, state=default, validation=off, is filled=true");
+      drop(set.children[0].children[1].children, ({ name }) => name === "leading icon");
+      drop(set.children[0].children[1].children, ({ name }) => name === "value");
+      delete set.definitions[Object.keys(set.definitions).find((key) => key.startsWith("has suffix text"))];
+      drop(pageOf(figma, "Button").children, ({ name }) => name === "Button Ghost");
+      drop(pageOf(figma, "Icon").children, ({ name }) => name === "error");
+      for (const name of ["button/height", "px 40", "shadow/base"]) figma.lose(name);
+      figma.lose("elevation/2");
+      const label = setOf(figma, "Label").children[3];
+      label.children[0].children[0].visible = false;
+    },
+  };
+  for (const [name, prepare] of Object.entries(spoil)) {
+    const figma = fakeFigma();
+    await prepare(figma);
+    const before = await stateOf(figma);
+    const plan = await applyLibrary(figma, library, { write: false });
+    assert.equal(await stateOf(figma), before, `${name} is as it was`);
+    const { made, changes, unknown } = await applyLibrary(figma, library);
+    assert.deepEqual({ made: plan.made, changes: plan.changes, unknown: plan.unknown }, { made, changes, unknown }, name);
+    assert.equal(made.length + changes.length > 0, name !== "a file that is right", name);
+    const again = await applyLibrary(figma, library);
+    assert.deepEqual([again.made, again.changes], [[], []], `${name}: a second run`);
+  }
+});
+
+test("the report names a new thing once, and says what a value was and becomes", async () => {
+  const figma = fakeFigma();
+  const { made, changes } = await applyLibrary(figma, library);
+  assert.deepEqual(changes, []);
+  assert.deepEqual(made.filter((what) => /^(collection size|component|page)/.test(what)), [
+    `collection size, ${Object.keys(library.collections.size.variables).length} variables`, "page Button", "component Button Base, 100 variants",
+    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Label", "component Label, 25 variants",
+    "page Input Text", "component Input Text, 140 variants",
+  ]);
+  const steps = [];
+  const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, primary: "teal" }), ICONS);
+  const plan = await applyLibrary(figma, other, { write: false, step: async (one) => { steps.push(one); } });
+  assert.ok(plan.changes.includes("density:object/height/medium in regular: px 40 → px 34"), plan.changes.join("\n"));
+  assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));
+  assert.deepEqual([steps.length, steps[0], steps.pop()], [465, { name: "Button Base", done: 1, of: 465 }, { name: "Input Text", done: 465, of: 465 }]);
 });

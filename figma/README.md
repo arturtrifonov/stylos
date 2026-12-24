@@ -23,6 +23,12 @@ previews changes and updates variables in place while preserving aliases and
 opacity. Repository token records still come through the existing Figma
 export/import pipeline, except the authored special scale.
 
+## Stylos plugin
+
+[`apps/figma-plugin/`](../apps/figma-plugin/README.md) makes the library that Stylos
+generates from the contracts, in a file of its own. It is not for the files below, which
+people draw, and it asks before it changes a library that it did not make.
+
 ## Library structure
 
 Four Stylos files, plus one external library:

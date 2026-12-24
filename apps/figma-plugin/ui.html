@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+/* The colours are those of Figma, so the panel follows its theme. */
+:root {
+  color-scheme: light dark;
+  --bg: var(--figma-color-bg, #fff);
+  --soft: var(--figma-color-bg-secondary, #f5f5f5);
+  --text: var(--figma-color-text, #1e1e1e);
+  --muted: var(--figma-color-text-secondary, #6b6b6b);
+  --line: var(--figma-color-border, #e6e6e6);
+  --brand: var(--figma-color-bg-brand, #0d99ff);
+  --on-brand: var(--figma-color-text-onbrand, #fff);
+  --danger: var(--figma-color-text-danger, #dc3412);
+}
+html, body { height: 100%; margin: 0; background: var(--bg); }
+#plugin-root { display: flex; flex-direction: column; height: 100vh; color: var(--text); background: var(--bg); font: 12px/1.5 Inter, system-ui, sans-serif; }
+/* Figma puts styles of its own on plain elements, such as a padding on a section. */
+#plugin-root *, #plugin-root ::before, #plugin-root ::after { all: revert; box-sizing: border-box; }
+#plugin-root [hidden] { display: none !important; }
+#plugin-root fig-content { display: block; flex: 1; min-height: 0; overflow: auto; }
+#plugin-root #content { padding: 16px; display: grid; gap: 16px; }
+#plugin-root :is(h1, h2, p, dl, dd, ul, table) { margin: 0; padding: 0; font: inherit; }
+#plugin-root :is(h1, h2) { font-weight: 600; font-size: 13px; }
+#plugin-root h2:focus { outline: none; }
+#plugin-root .muted { color: var(--muted); }
+#plugin-root button, #plugin-root .file span {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-weight: 500; cursor: pointer;
+}
+#plugin-root button.main { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
+#plugin-root button:disabled, #plugin-root .file:has(:disabled) span { opacity: .4; cursor: default; }
+#plugin-root .file { position: relative; justify-self: start; }
+#plugin-root .file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+#plugin-root .file :focus-visible + span, #plugin-root :is(button, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+#plugin-root table { width: 100%; border-collapse: collapse; }
+#plugin-root :is(th, td) { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: top; }
+#plugin-root thead th { color: var(--muted); }
+#plugin-root table.first :is(th, td):nth-child(2) { display: none; }
+#plugin-root td.new { font-weight: 600; }
+#plugin-root details { border-bottom: 1px solid var(--line); }
+#plugin-root summary { display: flex; gap: 8px; padding: 8px 0; cursor: pointer; list-style: none; }
+#plugin-root summary::-webkit-details-marker { display: none; }
+#plugin-root summary::before { content: "›"; width: 8px; color: var(--muted); }
+#plugin-root details[open] summary::before { transform: rotate(90deg); }
+#plugin-root summary small { margin-left: auto; font: inherit; color: var(--muted); font-variant-numeric: tabular-nums; }
+#plugin-root details ul { padding: 0 0 8px 16px; list-style: none; font-size: 11px; overflow-wrap: anywhere; }
+#plugin-root li { padding: 2px 0; }
+#plugin-root .note { padding: 10px 12px; border-radius: 6px; background: var(--soft); overflow-wrap: anywhere; }
+#plugin-root .note.wrong { color: var(--danger); }
+#plugin-root label.check { display: flex; gap: 8px; align-items: flex-start; }
+#plugin-root label.check input { margin: 2px 0 0; accent-color: var(--brand); }
+#plugin-root progress { width: 100%; height: 6px; accent-color: var(--brand); }
+#plugin-root fig-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+#plugin-root fig-footer:not(:has(> :not([hidden]))) { display: none; }
+#plugin-root #hint { margin-right: auto; }
+</style>
+</head>
+<body>
+<div id="plugin-root">
+<fig-content><div id="content">
+  <section>
+    <h1>Stylos in this file</h1>
+    <p id="now" class="muted">Reading the file…</p>
+  </section>
+  <label class="file"><input id="file" type="file" accept=".json,application/json" disabled><span id="choose">Choose figma-library.json</span></label>
+  <div id="work" hidden><p id="doing"></p><progress id="bar" max="1" value="0" aria-labelledby="doing"></progress></div>
+  <p id="wrong" class="note wrong" role="alert" hidden></p>
+  <section id="plan" hidden>
+    <h2 id="title" tabindex="-1"></h2>
+    <table id="settings"><thead><tr><th scope="col">Setting</th><th scope="col">Now</th><th scope="col">Becomes</th></tr></thead><tbody></tbody></table>
+    <div id="groups"></div>
+  </section>
+  <label id="take" class="check note" hidden><input id="take-over" type="checkbox"><span>The plugin did not make what is here. Take it over: everything with the same name is changed, and so is what people changed by hand.</span></label>
+  <section id="done" class="note" role="status" hidden></section>
+</div></fig-content>
+<fig-footer id="footer"><span id="hint" class="muted" hidden>Nothing is changed yet</span><button id="apply" class="main" type="button" hidden></button></fig-footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  const one = (id) => document.getElementById(id);
+  const post = (type, message) => parent.postMessage({ pluginMessage: { type, ...message } }, "*");
+  const show = (id, on) => { one(id).hidden = !on; };
+  const make = (tag, text, more) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent: text }, more);
+  /** A long list would only slow the panel down. */
+  const LINES = 200;
+
+  const NAMES = { release: "Release of Stylos", anchor: "Height of a medium object", difference: "Difference between sizes" };
+  const valueOf = (name, value) => (value === undefined ? "–" : name === "anchor" ? value + " px" : name === "difference" ? Math.round(value * 100) + " %" : String(value));
+  const describe = ({ release, settings }) => ["Stylos " + release, ...Object.entries(settings).map(([name, value]) =>
+    (NAMES[name] ? valueOf(name, value) : name + " " + value))].join(", ");
+
+  let plan = null;
+  let ready = false;
+
+  // A line may be half a pixel high, and without it the panel would scroll.
+  const heightOf = (id) => one(id).getBoundingClientRect().height;
+  const fit = () => requestAnimationFrame(() => post("resize", { height: Math.ceil(heightOf("content") + heightOf("footer")) }));
+  const changesIn = () => (plan ? plan.groups.filter((group) => !group.stays).reduce((sum, group) => sum + group.lines.length, 0) : 0);
+
+  function buttons(working) {
+    one("file").disabled = working || !ready;
+    one("take-over").disabled = working;
+    show("apply", changesIn() > 0);
+    one("apply").disabled = working || (changesIn() > 0 && plan.foreign && !one("take-over").checked);
+  }
+
+  function rowsOf() {
+    const now = plan.now ? { release: plan.now.release, ...plan.now.settings } : {};
+    const next = { release: plan.next.release, ...plan.next.settings };
+    return Object.entries(next).filter(([name, value]) => now[name] !== value).map(([name, value]) => {
+      const row = make("tr");
+      row.append(make("th", NAMES[name] || "Hue of " + name, { scope: "row" }), make("td", valueOf(name, now[name])), make("td", valueOf(name, value), { className: "new" }));
+      return row;
+    });
+  }
+
+  function showPlan() {
+    const rows = rowsOf();
+    one("title").textContent = changesIn() ? (plan.now || plan.foreign ? "The library will be updated" : "The library will be made") : "The file is up to date";
+    one("settings").tBodies[0].replaceChildren(...rows);
+    one("settings").className = plan.now ? "" : "first";
+    show("settings", rows.length > 0);
+    one("groups").replaceChildren(...plan.groups.map(({ name, lines }) => {
+      const group = make("details");
+      const summary = make("summary", name);
+      summary.append(make("small", String(lines.length)));
+      const list = make("ul");
+      list.append(...lines.slice(0, LINES).map((line) => make("li", line)));
+      if (lines.length > LINES) list.append(make("li", "and " + (lines.length - LINES) + " more", { className: "muted" }));
+      group.append(summary, list);
+      group.addEventListener("toggle", fit);
+      return group;
+    }));
+    one("take-over").checked = false;
+    show("take", plan.foreign && changesIn() > 0);
+    show("hint", changesIn() > 0);
+    one("apply").textContent = plan.now || plan.foreign ? "Update the library" : "Make the library";
+    show("plan", true);
+    one("title").focus();
+  }
+
+  const showNow = (now) => { one("now").textContent = now ? describe(now) : "There is no library made by this plugin yet."; };
+
+  const ON = {
+    file({ now }) {
+      ready = true;
+      showNow(now);
+    },
+    progress({ doing, name, done, of }) {
+      one("doing").textContent = doing + " " + name + ", " + done + " of " + of + " variants";
+      one("bar").value = done / of;
+      return true;
+    },
+    plan(message) {
+      plan = message;
+      showPlan();
+    },
+    done({ version, now }) {
+      plan = null;
+      showNow(now);
+      show("plan", false);
+      show("take", false);
+      one("done").replaceChildren(
+        make("p", "The library is ready."),
+        make("p", "To give it to other files, open Assets, then Libraries, and publish this file. A plugin cannot do that."),
+        make("p", "The state before is in the version history: “" + version + "”.", { className: "muted" }));
+      show("done", true);
+    },
+    error({ text }) {
+      one("wrong").textContent = text;
+      show("wrong", true);
+    },
+  };
+
+  function start(type, message, doing) {
+    for (const id of ["wrong", "done", "hint"]) show(id, false);
+    one("doing").textContent = doing;
+    one("bar").value = 0;
+    show("work", true);
+    buttons(true);
+    fit();
+    post(type, message);
+  }
+
+  one("file").addEventListener("change", async ({ target }) => {
+    const [file] = target.files;
+    if (!file) return;
+    plan = null;
+    show("plan", false);
+    show("take", false);
+    one("choose").textContent = "Choose another file";
+    start("check", { text: await file.text() }, "Comparing with this file…");
+    // The same file can be chosen again after it was made anew.
+    target.value = "";
+  });
+  one("take-over").addEventListener("change", () => buttons(false));
+  one("apply").addEventListener("click", () => start("apply", {}, "Saving a version of the file…"));
+
+  window.addEventListener("message", ({ data }) => {
+    const message = data && data.pluginMessage;
+    if (!message || !ON[message.type]) return;
+    if (ON[message.type](message)) return;
+    show("work", false);
+    buttons(false);
+    fit();
+  });
+  post("ready");
+}());
+</script>
+</body>
+</html>

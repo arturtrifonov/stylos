@@ -16,7 +16,7 @@
 //
 // The result goes to build/generated/, which is ignored by git: a directory for each
 // component, tokens.css with the colours, sizes.css with the sizes in every density, and
-// figma-library.json, which tools/figma/apply.mjs draws inside Figma. The components are
+// figma-library.json, which tools/figma/apply.mts draws inside Figma. The components are
 // the same in every setting, because they name only roles and rows. The package does not
 // use the result yet: its components are still the ones in packages/ui/src/components/.
 
@@ -67,17 +67,22 @@ export function buildComponents(root, out = path.join(root, OUT_DIR)) {
 }
 
 /**
- * What the choices of a product change: the tokens in CSS, and the library for Figma. An
- * icon slot starts with the first registered icon, and the marks follow.
+ * The library of one product for Figma. An icon slot starts with the first registered icon,
+ * and the marks follow.
  */
-export async function buildProduct(root, out = path.join(root, OUT_DIR), choices = {}, colors) {
-  const product = applySetting(root, choices, colors);
+export async function libraryOf(root, product) {
   const manifest = readManifest(root);
   const entries = loadRegistry(root);
   const font = await openFont(manifest);
   const names = new Set([manifest.registered[0], ...entries.flatMap(({ look }) => Object.values(look?.marks ?? {}))]);
   const icons = Object.fromEntries([...names].map((name) => [name, drawIcon(font, name).paths[0].d]));
-  const library = renderLibrary(root, entries, product, icons);
+  return renderLibrary(root, entries, product, icons);
+}
+
+/** What the choices of a product change: the tokens in CSS, and the library for Figma. */
+export async function buildProduct(root, out = path.join(root, OUT_DIR), choices = {}, colors) {
+  const product = applySetting(root, choices, colors);
+  const library = await libraryOf(root, product);
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, "tokens.css"), product.css);
   writeFileSync(path.join(out, "sizes.css"), renderSizes(library));
