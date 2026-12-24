@@ -20,7 +20,8 @@ import { loadCanonical } from "./tokens.mjs";
  * - `beside` are the other fields of a group of colours.
  * - `texts` is how many text properties the parts have, and `parts` are the parts that must
  *   be there by name.
- * - `marks` is the property whose values have an icon of their own.
+ * - `marks` is the property whose values have an icon of their own, and `signs` are the parts
+ *   that always have one.
  */
 export const MADE_AS = {
   button: {
@@ -32,6 +33,18 @@ export const MADE_AS = {
     always: ["text"],
     beside: ["layer", "fill_on"],
     texts: 1,
+    parts: [],
+  },
+  // An icon that a person can press. It stands inside another component, and takes no more
+  // place than an icon.
+  "inner button": {
+    states: ["default", "hover", "active", "disabled"],
+    properties: ["state"],
+    needs: ["height", "colors"],
+    may: [],
+    places: ["fill", "text"],
+    always: ["text"],
+    beside: ["fill_on"],
     parts: [],
   },
   // The name of a control, the mark of a required one, and a line under the name.
@@ -59,6 +72,20 @@ export const MADE_AS = {
     parts: ["value", "validation"],
     marks: "validation",
   },
+  // A box that shows the chosen option and opens a list with the others.
+  select: {
+    states: ["default", "hover", "focus", "read only", "disabled"],
+    properties: ["size", "state", "validation"],
+    needs: ["label", "clear", "list", "label_gap", "label_padding", "height", "padding", "gap", "radius", "icon", "icon_secondary",
+      "text", "text_secondary", "parts", "marks", "colors"],
+    may: [],
+    places: ["fill", "border", "text", "placeholder", "text_secondary", "mark", "mark_fill"],
+    always: ["fill", "border", "text", "placeholder", "text_secondary"],
+    beside: ["layer"],
+    parts: ["value", "clear", "validation", "arrow"],
+    marks: "validation",
+    signs: ["clear", "arrow"],
+  },
   // One row of a list, which a person chooses.
   option: {
     states: ["default", "hover", "active", "disabled"],
@@ -85,8 +112,8 @@ export const MADE_AS = {
   },
 };
 
-/** The fields that name another component, which is drawn inside this one. */
-export const INNER = ["label", "option"];
+/** The fields that name another component, which is a part of this one. */
+export const INNER = ["label", "clear", "list", "option"];
 
 /** What no product changes, and what code and Figma both draw: the ring of the focus. */
 export const FOCUS = { width: "width/thick", offset: "width/thick", color: "border/primary" };
@@ -107,7 +134,7 @@ export const valuesOf = (entry, name) => (property(entry, name)?.values ?? []).m
 /** The icons among the parts: the property that shows each one, and the edge that it touches. */
 export function iconsOf(entry) {
   const { parts } = entry.look;
-  return parts.flatMap((name, i) => (property(entry, name).kind !== "instance" ? [] : [{
+  return parts.flatMap((name, i) => (property(entry, name)?.kind !== "instance" ? [] : [{
     name,
     // Only the first and the last part touch the padding.
     side: i === 0 ? "start" : i === parts.length - 1 ? "end" : null,
@@ -230,7 +257,9 @@ export function lookErrors(entry, vocabulary) {
   if (keys.includes("marks") && look.marks !== undefined) {
     if (!isGroup(look.marks)) fail(`.marks must be a group: the name of an icon for each value of ${made.marks}`);
     else {
-      unknown(look.marks, known[made.marks], ".marks");
+      const signs = made.signs ?? [];
+      unknown(look.marks, [...known[made.marks], ...signs], ".marks");
+      for (const name of signs) if (look.marks[name] === undefined) fail(`.marks.${name} is missing`);
       for (const name of Object.values(look.marks)) if (!vocabulary.icon.includes(name)) fail(`.marks has the icon ${JSON.stringify(name)}, which is not registered`);
     }
   }
@@ -244,7 +273,7 @@ export function lookErrors(entry, vocabulary) {
     if (name && !vocabulary.color.includes(name)) missing.add(name);
   }
   for (const name of missing) fail(` takes the colour "${name}", which tokens/color.yaml does not have`);
-  for (const value of Object.keys(look.marks ?? {})) for (const place of ["mark", "mark_fill"].filter((name) => made.places.includes(name))) {
+  for (const value of Object.keys(look.marks ?? {}).filter((name) => known[made.marks].includes(name))) for (const place of ["mark", "mark_fill"].filter((name) => made.places.includes(name))) {
     if (!colorAt(look, place, { state: made.states[0], [made.marks]: value })) fail(` gives the mark of "${value}" no colour for ${place}`);
   }
   return errors;

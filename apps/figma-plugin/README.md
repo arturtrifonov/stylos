@@ -19,6 +19,10 @@ The plugin now writes the spread once more. It listed the seven shadows as chang
 them right in 5 seconds. The variables, the shadows, the 465 variants and their layers are now
 the same as in the test file.
 
+Later on that day the plugin in the account got the code that also draws Dropdown, Dropdown
+Item Default, Button Inner and Select. This version has not run as a plugin yet. A session
+ran the same drawing code in the test file, and a second run there changed nothing.
+
 ## What a person does
 
 1. Open the Figma file that holds the library of the product, or an empty one.
@@ -50,8 +54,6 @@ the same as in the test file.
 
 ## What it does not do yet
 
-- **Make Dropdown and Dropdown Item Default.** The code here can, but the plugin in the
-  account is older and does not know slots. Until it is uploaded again, a session makes them.
 - **Read the address of a project.** There is no service yet that keeps the setting of a
   product, so the library comes as a file. The address comes with the service.
 - **Show the release and the setting on the canvas.** Only the panel shows them.

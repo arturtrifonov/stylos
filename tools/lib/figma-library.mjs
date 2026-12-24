@@ -94,7 +94,8 @@ function sizeCollections(base, system, { anchor, difference }) {
   const density = {};
   const size = {};
   const kinds = new Map(Object.entries(system.size).flatMap(([kind, rows]) => [...rows.keys()].map((name) => [name, kind])));
-  const icons = new Set([...system.component.values()].map((properties) => properties.get("icon")).filter(Boolean));
+  const ICONS = ["icon", "icon secondary"];
+  const icons = new Set([...system.component.values()].flatMap((properties) => ICONS.map((name) => properties.get(name))).filter(Boolean));
   // A text with a line under it stands level with the icon beside it.
   const beside = new Map([...system.component.values()].filter((properties) => properties.has("line gap"))
     .map((properties) => [properties.get("text"), properties.get("icon")]));
@@ -142,7 +143,7 @@ function sizeCollections(base, system, { anchor, difference }) {
       // A step has no name in CSS, because no row of a size stands for it.
       ...(group === "space" ? {} : { code: code(target) }),
     };
-    if (name === "icon") component[`${id}/icon place`] = { values: [`size:${target} place`], scopes: [] };
+    if (ICONS.includes(name)) component[`${id}/${name} place`] = { values: [`size:${target} place`], scopes: [] };
     if (name === "text" && properties.has("line gap")) component[`${id}/text inset`] = { values: [`size:${target} inset`], scopes: [] };
   }
 
