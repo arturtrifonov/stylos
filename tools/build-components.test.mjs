@@ -190,6 +190,14 @@ test("the made components are written the same as the ones in the package", asyn
     assert.equal(fields.count(), 385);
     const error = plain(fields.made, { validation: "error", hasTrailingIcon: true, trailingIcon: icon });
     assert.match(error, /aria-invalid="true".*<i data-name="error">.*<svg>/s, "the mark and the icon are drawn");
+
+    const bare = structuredClone(field);
+    delete bare.look.marks.error;
+    const svelte = renderComponent(bare, readVocabulary(root)).get("InputText.svelte");
+    const quiet = await load(svelte, "bare", { Label: "made-label", Icon: "icon", "input-text": "measure" });
+    const marked = (validation) => /stylos-input-text-validation/.test(plain(quiet, { validation }));
+    assert.deepEqual(["error", "warning", "off"].map(marked), [false, true, false], "a result without an icon has no mark");
+    assert.match(plain(quiet, { validation: "error" }), /aria-invalid="true"/, "and is still told");
   } finally {
     rmSync(out, { recursive: true, force: true });
   }

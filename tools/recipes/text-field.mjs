@@ -150,8 +150,9 @@ function svelte(entry) {
   const [slug, Label] = [slugPath(entry.id), pascalName(look.label)];
   const [lead, trail, words] = [leading, trailing, suffix].map((name) => name && camelName(name));
   const [showsLead, showsTrail, showsWords] = [leading, trailing, suffix].map((name) => name && camelName(shownBy(name)));
-  const when = { leading: lead && `${showsLead} && ${lead}`, suffix: words && showsWords, validation: 'outcome !== "off"', trailing: trail && `${showsTrail} && ${trail}` };
-  const measured = [lead && `${showsLead} && !!${lead}`, showsWords, when.validation, trail && `${showsTrail} && !!${trail}`].filter(Boolean);
+  const when = { leading: lead && `${showsLead} && ${lead}`, suffix: words && showsWords, validation: "mark", trailing: trail && `${showsTrail} && ${trail}` };
+  const marks = Object.fromEntries(["off", ...valuesOf(entry, "validation")].map((value) => [value, look.marks[value] ?? ""]));
+  const measured = [lead && `${showsLead} && !!${lead}`, showsWords, "!!mark", trail && `${showsTrail} && !!${trail}`].filter(Boolean);
   const kindOf = (name) => (name === "validation" ? name : name === suffix ? "suffix" : "trailing");
   const written = {
     suffix: `<span class="${className}-suffix" id={suffixId}>{${words}}</span>`,
@@ -187,7 +188,8 @@ ${list([
     '  const showsMessage = $derived(told !== "off" || hasAdditionalText);',
     `  const describedBy = $derived([descriptionIds, showsMessage ? messageId : undefined${suffix ? `, ${showsWords} && ${words} ? suffixId : undefined` : ""}]`,
     '    .filter(Boolean).join(" ") || undefined);',
-    `  const mark = $derived((${JSON.stringify({ off: "", ...look.marks })})[outcome]);`,
+    "  // A result without an icon has no mark, and takes no place.",
+    `  const mark = $derived((${JSON.stringify(marks)})[outcome]);`,
   ])}
 
   // The measuring starts when a part at the side appears, and a plain field needs none.
