@@ -16,7 +16,7 @@
 //
 // The result goes to build/generated/, which is ignored by git: a directory for each
 // component, tokens.css with the colours, sizes.css with the sizes in every density, and
-// figma-library.json, which tools/figma/apply.mjs draws inside Figma. The components are
+// figma-library.json, which tools/figma/apply.mts draws inside Figma. The components are
 // the same in every setting, because they name only roles and rows. The package does not
 // use the result yet: its components are still the ones in packages/ui/src/components/.
 

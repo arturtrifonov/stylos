@@ -1,5 +1,5 @@
 // The library that a Figma file needs, as plain data: the variables, the shadows and the
-// component sets. tools/figma/apply.mjs draws a file from it, and nothing here talks to
+// component sets. tools/figma/apply.mts draws a file from it, and nothing here talks to
 // Figma.
 //
 // A value is a number, a colour such as "#4338ca" or "#4338ca@0.04", a text, or the name

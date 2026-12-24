@@ -45,8 +45,8 @@ All notable changes to the Stylos Design System project (foundations, components
   the file first, keeps the links from other files, and asks before it takes over a library
   that it did not make. The file remembers its release and setting. The plugin reads a file
   and not an address, because the service that keeps the setting of a product does not exist
-  yet. It is not in Figma yet either; `npm run plugin:build` makes it, with a page that shows
-  the panel in a browser.
+  yet. For now only the owner's Figma account has the plugin; `npm run plugin:build` makes it,
+  with a page that shows the panel in a browser.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.

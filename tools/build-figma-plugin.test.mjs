@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-import { renderPlugin, renderPreview } from "./build-figma-plugin.mjs";
-import { applyLibrary } from "./figma/apply.mjs";
+import ts from "typescript";
+
+import { renderPlugin, renderPreview, runnable } from "./build-figma-plugin.mjs";
+import { applyLibrary } from "./figma/apply.mts";
 import { fakeFigma } from "./figma/stand-in.mjs";
 import { renderLibrary } from "./lib/figma-library.mjs";
 import { loadRegistry } from "./lib/registry.mjs";
@@ -17,13 +20,14 @@ const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, c
 const today = libraryOf({});
 const other = libraryOf({ anchor: 34, difference: 0.16, primary: "teal" });
 const { code, ui } = renderPlugin(root);
+const run = new Function("figma", "__html__", runnable(code));
 
 /** The built plugin, opened in a stand-in file. `ask` sends what the panel sends, and gives the answer. */
 function open(figma = fakeFigma()) {
   const answers = [];
   figma.ui = { postMessage: (message) => answers.push(message), resize() {} };
   figma.showUI = (html) => { figma.shown = html; };
-  new Function("figma", "__html__", code)(figma, ui);
+  run(figma, ui);
   return {
     figma,
     async ask(type, message) {
@@ -41,6 +45,20 @@ test("Figma takes one file of code and one of the panel, and neither needs anyth
   assert.doesNotMatch(code, /^(import|export) /m);
   assert.doesNotMatch(ui, /(src|href)=|https?:/);
   assert.equal(open().figma.shown, ui);
+});
+
+test("the code passes the strict check of types that Figma builds it with", () => {
+  assert.doesNotMatch(code, /@ts-|\bany\b[;,)>\]]/, "Figma refuses a comment that switches the check off");
+  // Figma's own build knows no JavaScript of 2019 and later, and it knows the names of a browser.
+  const options = { strict: true, noUncheckedIndexedAccess: true, noEmit: true, skipLibCheck: true,
+    target: ts.ScriptTarget.ES2017, lib: ["lib.es2017.d.ts", "lib.dom.d.ts"], types: [] };
+  const host = ts.createCompilerHost(options);
+  const { getSourceFile } = host;
+  host.getSourceFile = (name, ...more) => (name === "code.ts" ? ts.createSourceFile(name, code, options.target) : getSourceFile.call(host, name, ...more));
+  const figmaTypes = createRequire(import.meta.url).resolve("@figma/plugin-typings/index.d.ts");
+  const errors = ts.getPreEmitDiagnostics(ts.createProgram(["code.ts", figmaTypes], options, host));
+  assert.deepEqual(errors.map(({ file, start, messageText }) =>
+    `${file ? file.getLineAndCharacterOfPosition(start).line + 1 : ""}: ${ts.flattenDiagnosticMessageText(messageText, " ")}`), []);
 });
 
 test("a person sees what would change, applies it, and the file knows what it has", async () => {
@@ -121,6 +139,6 @@ test("a second request waits for nobody and changes nothing", async () => {
 
 test("the page with the panel holds the same plugin", () => {
   const page = renderPreview(root, { sample: "</script><b>" });
-  assert.ok(page.includes(code));
+  assert.ok(page.includes(runnable(code)));
   assert.equal(page.split("</script>").length, 2, "nothing inside ends the script");
 });

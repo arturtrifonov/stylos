@@ -5,9 +5,10 @@ setting of the product or the release of Stylos changes. The library is the one 
 `npm run components:generate` describes: the variables, the shadows and the component sets
 ([`tools/README.md`](../../tools/README.md)).
 
-**It is not in Figma yet.** The panel and the code are tested against a stand-in for Figma,
-and the look without writing was also run in the real test file. The saved version, one step
-back and the panel in the two themes of Figma can only be checked there.
+**It is in the Figma account of the owner, and nobody else has it yet.** Figma builds it, and
+it has not run inside Figma yet. The panel and the code are tested against a stand-in, and the
+look without writing was also run in the real test file. The saved version, one step back and
+the panel in the two themes of Figma can only be checked there.
 
 ## What a person does
 
@@ -21,7 +22,7 @@ back and the panel in the two themes of Figma can only be checked there.
 ## What it promises
 
 - **It shows the changes first.** The look and the run are the same code (`write: false` in
-  `tools/figma/apply.mjs`), so the list is what the run does. The size of a hidden text is
+  `tools/figma/apply.mts`), so the list is what the run does. The size of a hidden text is
   the one thing that only a run can check.
 - **It saves a named version of the file before it writes.** If Figma cannot save one, nothing
   is changed. One step back in Figma undoes the whole run.
@@ -50,9 +51,9 @@ which belongs to Colors ([`figma/README.md`](../../figma/README.md)).
 
 | File | What it is |
 | --- | --- |
-| `code.mjs` | the half that runs in the sandbox of Figma: reading the file, the plan, the run, the mark |
+| `code.mts` | the half that runs in the sandbox of Figma: reading the file, the plan, the run, the mark |
 | `ui.html` | the panel, with the colours of Figma's own theme |
-| `../../tools/figma/apply.mjs` | the code that draws, the same for the plugin and for a session |
+| `../../tools/figma/apply.mts` | the code that draws, the same for the plugin and for a session |
 | `../../tools/figma/stand-in.mjs` | a small stand-in for Figma, for the tests and for the page below |
 
 ```bash
@@ -68,3 +69,12 @@ way: a look, a run, another setting, a wrong file, a failed save and a run that 
 An account library of Figma takes two files, `code.ts` and `ui.html`, and gives the manifest
 itself. Stylos Tokens lives there in the same way. A plugin with its own manifest needs the
 desktop app of Figma, which Linux does not have.
+
+Figma builds the code itself, and it refuses code that does not pass its check of types:
+
+- The check is strict, and `@ts-nocheck` is not allowed. This is why the code is TypeScript.
+- It knows no JavaScript of 2019 and later, such as `flatMap` and `Object.fromEntries`.
+- It knows the names of a browser, so a type of our own cannot be called `Report`.
+
+`npm test` checks the built file under the same conditions, so an error shows before the
+upload. A session uploads the two files through its connection to Figma.

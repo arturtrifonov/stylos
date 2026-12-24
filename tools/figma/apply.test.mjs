@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { renderLibrary } from "../lib/figma-library.mjs";
 import { loadRegistry } from "../lib/registry.mjs";
 import { applySetting } from "../lib/setting.mjs";
-import { applyLibrary } from "./apply.mjs";
+import { applyLibrary } from "./apply.mts";
 import { fakeFigma } from "./stand-in.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));

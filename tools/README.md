@@ -314,10 +314,11 @@ take the medium size.
 ### The library in Figma
 
 `lib/figma-library.mjs` turns the record of sizes, the tokens and the contracts into plain
-data: the variables, the shadows, the icons and the component sets. `figma/apply.mjs` draws
+data: the variables, the shadows, the icons and the component sets. `figma/apply.mts` draws
 that data. It runs inside Figma and gets the Plugin API as an argument. The plugin in
 [`apps/figma-plugin/`](../apps/figma-plugin/README.md) is this function with a panel around
-it. A session can also run it through its connection to Figma, and only in a test file.
+it. A session can also run it through its connection to Figma, and only in a test file. It
+takes the types out first, with `runnable` of `build-figma-plugin.mjs`.
 
 - **The library has every colour, not only those of the made components**, because a
   designer also builds components of their own from it.
@@ -358,7 +359,7 @@ narrower.
 npm run plugin:build   # build/figma-plugin/
 ```
 
-Joins `figma/apply.mjs` and `apps/figma-plugin/code.mjs` into the one file of code that Figma
+Joins `figma/apply.mts` and `apps/figma-plugin/code.mts` into the one file of code that Figma
 takes, with the release of Stylos in it, and copies the panel beside it. It also writes
 `preview.html`: the panel in a browser, with the stand-in for Figma behind it. What the plugin
 does is in [its guide](../apps/figma-plugin/README.md).

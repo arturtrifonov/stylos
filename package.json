@@ -43,6 +43,7 @@
     "test": "node --test \"tools/**/*.test.mjs\" && npm run validate:rules"
   },
   "devDependencies": {
+    "@figma/plugin-typings": "^1.143.0",
     "axe-core": "^4.14.0",
     "fontkit": "^2.0.4",
     "material-symbols": "^0.47.1",
@@ -51,6 +52,7 @@
     "stylelint": "^17.15.0",
     "stylelint-config-html": "^2.0.0",
     "stylelint-declaration-strict-value": "^1.10.0",
+    "typescript": "^5.5.0",
     "wawoff2": "^2.0.1"
   },
   "license": "UNLICENSED"

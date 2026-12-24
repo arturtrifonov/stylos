@@ -1,0 +1,139 @@
+// The plugin that makes the Stylos library in a Figma file, and updates it there. This half
+// runs in the sandbox of Figma and has its Plugin API; ui.html is the panel, and the two
+// talk by messages. tools/build-figma-plugin.mjs makes one file of this one and of the code
+// that draws, and puts the release in RELEASE.
+//
+// A person chooses a library, sees what would change, and only then applies it.
+
+import { applyLibrary, type Library, type Outcome, type Step } from "../../tools/figma/apply.mts";
+
+/** The release of Stylos that the plugin was built from. */
+declare const RELEASE: string;
+
+/** What the panel sends. */
+type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string } | { type: "apply" };
+type Mark = Pick<Library, "release" | "settings">;
+
+/** Where the file keeps what it has now: the release and the setting of the last run. */
+const MARK = "stylos";
+const WIDTH = 400;
+
+const send = (type: "file" | "progress" | "plan" | "done" | "error", message: object) => figma.ui.postMessage({ type, ...message });
+
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+function readMark(): Mark | null {
+  try {
+    return JSON.parse(figma.root.getPluginData(MARK));
+  } catch {
+    return null;
+  }
+}
+
+/** Tells the panel how far the work is, and lets Figma draw it. */
+function progress(doing: string): Step {
+  let last = 0;
+  return async ({ name, done, of }) => {
+    if (Date.now() - last < 100 && done < of) return;
+    last = Date.now();
+    send("progress", { doing, name, done, of });
+    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+  };
+}
+
+const newer = (one: string, other: string) => {
+  const than = other.split(".").map(Number);
+  const [difference = 0] = one.split(".").map((part, i) => Number(part) - (than[i] ?? 0)).filter(Boolean);
+  return difference > 0;
+};
+
+function readLibrary(text: string): Library {
+  let library: Library | null;
+  try {
+    library = JSON.parse(text);
+  } catch {
+    throw new Error("This file is not JSON. Choose the file figma-library.json.");
+  }
+  if (library?.format !== "stylos-figma-library") throw new Error("This is not a library of Stylos. Choose the file figma-library.json.");
+  if (newer(library.release, RELEASE)) {
+    throw new Error(`This library is from Stylos ${library.release} and the plugin is from ${RELEASE}. Update the plugin first.`);
+  }
+  return library;
+}
+
+/** What the file has and what it gets, for the panel. */
+function planOf(library: Library, { made, changes, same, unknown }: Outcome) {
+  const inVariables = (what: string) => Object.keys(library.collections).some((name) => what.startsWith(`${name}:`));
+  const mark = readMark();
+  return {
+    now: mark,
+    next: { release: library.release, settings: library.settings },
+    // Somebody else made these things, by hand or in another way.
+    foreign: !mark && same + changes.length > 0,
+    groups: [
+      { name: "New", lines: made },
+      { name: "Variables and shadows that change", lines: changes.filter((what) => inVariables(what) || what.startsWith("shadow ")) },
+      { name: "Components that change", lines: changes.filter((what) => !inVariables(what) && !what.startsWith("shadow ")) },
+      { name: "Not in this library, stays as it is", lines: unknown, stays: true },
+    ].filter(({ lines }) => lines.length),
+  };
+}
+
+let library: Library | undefined;
+
+async function check(text: string) {
+  library = undefined;
+  const chosen = readLibrary(text);
+  const report = await applyLibrary(figma, chosen, { write: false, step: progress("Comparing") });
+  library = chosen;
+  send("plan", planOf(chosen, report));
+}
+
+async function apply() {
+  if (!library) throw new Error("Choose a library first.");
+  const { release, settings } = library;
+  const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.primary}`;
+  try {
+    await figma.saveVersionHistoryAsync(version, "Saved by the Stylos plugin before it changed the library.");
+  } catch (error) {
+    throw new Error(`Figma could not save a version of the file, so nothing was changed. ${reasonOf(error)}`);
+  }
+  // One step back in Figma then undoes the whole run.
+  figma.commitUndo();
+  try {
+    await applyLibrary(figma, library, { step: progress("Drawing") });
+    figma.root.setPluginData(MARK, JSON.stringify({ release, settings }));
+    try {
+      if (figma.pluginId) figma.root.setRelaunchData({ [figma.pluginId]: "Update the Stylos library" });
+    } catch {
+      // Without the button in the properties panel the plugin still opens from the menu.
+    }
+    send("done", { version, now: readMark() });
+  } catch (error) {
+    throw new Error(`The library is drawn only in part. Apply it again to finish, or go back to “${version}” in the version history. ${reasonOf(error)}`);
+  } finally {
+    figma.commitUndo();
+  }
+}
+
+let busy = false;
+/** One long piece of work at a time: a look and a run never meet. */
+async function alone(work: () => Promise<void>) {
+  if (busy) return;
+  busy = true;
+  try {
+    await work();
+  } catch (error) {
+    send("error", { text: reasonOf(error) });
+  } finally {
+    busy = false;
+  }
+}
+
+figma.showUI(__html__, { width: WIDTH, height: 240, themeColors: true });
+figma.ui.onmessage = async (message: Message) => {
+  if (message.type === "ready") send("file", { now: readMark(), release: RELEASE });
+  if (message.type === "resize") figma.ui.resize(WIDTH, Math.max(200, Math.min(640, Math.round(message.height))));
+  if (message.type === "check") await alone(() => check(message.text));
+  if (message.type === "apply") await alone(apply);
+};
