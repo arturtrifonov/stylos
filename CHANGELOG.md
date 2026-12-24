@@ -32,6 +32,12 @@ All notable changes to the Stylos Design System project (foundations, components
   label above it, the marks of a check, and the colours of each state. In code both are the
   same as the ones in the package at today's sizes. The package does not use them yet. Their
   text takes the new rows of sizes, so a medium field will have a text of 18 instead of 16.
+- **The three made components can have another height and another main colour.**
+  `npm run components:generate -- --anchor 34 --difference 0.16 --main teal` writes the
+  tokens, the sizes and the data for Figma of that setting. The files of the components
+  stay the same, and in Figma only the values of variables change. The main colour is one
+  of the 22 hues of the palette. The sizes in CSS are a new file, `sizes.css`, where
+  `data-density` switches the density. The package does not have it yet.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.

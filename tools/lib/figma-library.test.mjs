@@ -5,11 +5,12 @@ import { fileURLToPath } from "node:url";
 
 import { buildCss, composeShadows } from "../build-css.mjs";
 import { renderCss } from "../build-components.mjs";
-import { NOTE, TODAY, renderLibrary } from "./figma-library.mjs";
+import { NOTE, renderLibrary } from "./figma-library.mjs";
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { overhang, valuesOf } from "./look.mjs";
 import { readNaming } from "../check-tokens.mjs";
 import { loadRegistry } from "./registry.mjs";
+import { TODAY, applySetting } from "./setting.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
 import { SIZES, allSettings, buildLadder, loadDensity, readBase, sizeRows, spacesOf } from "./version.mjs";
 
@@ -75,7 +76,7 @@ test("in every setting, size and density the variables give the sizes of the rec
   const { system } = density;
   let compared = 0;
   for (const setting of allSettings(density)) {
-    const made = renderLibrary(root, entries, setting);
+    const made = renderLibrary(root, entries, applySetting(root, setting));
     const ladder = buildLadder(base, { ...setting, system });
     for (const [mode, shift] of system.densities) {
       const at = { ladder, anchor: setting.anchor, shift };

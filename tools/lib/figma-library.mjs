@@ -7,14 +7,11 @@
 
 import { property } from "../build-css.mjs";
 import { RECIPES } from "../recipes/index.mjs";
-import { loadEffectStyles } from "./effect-styles.mjs";
 import { lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
-import { loadCanonical, resolve } from "./tokens.mjs";
+import { applySetting } from "./setting.mjs";
+import { resolve } from "./tokens.mjs";
 import { SIZES, buildLadder, loadDensity, readBase, runOf, sizeRows, spacesOf } from "./version.mjs";
-
-/** The setting that Stylos has today. Which one a new product starts with is not decided. */
-export const TODAY = { anchor: 40, difference: 0.2 };
 
 export const NOTE = "Made by Stylos from the contract. A change made here by hand is lost when the library is made again.";
 
@@ -176,13 +173,13 @@ function inOrder(made) {
 }
 
 /**
- * The whole library at one setting. `icons` are drawings by name: the outline of a 960
- * square, as lib/icon-preset.mjs draws it. An icon slot starts with the first one, and the
- * others are the marks that a look names.
+ * The whole library of one product. Its tokens come from `applySetting`. `icons` are
+ * drawings by name: the outline of a 960 square, as lib/icon-preset.mjs draws it. An icon
+ * slot starts with the first one, and the others are the marks that a look names.
  */
-export function renderLibrary(root, entries, { anchor, difference } = TODAY, icons = {}) {
+export function renderLibrary(root, entries, { setting, collections, effectStyles } = applySetting(root), icons = {}) {
   const vocabulary = readVocabulary(root);
-  const collections = loadCanonical(root);
+  const { anchor, difference } = setting;
   const made = entries.filter(({ look }) => look);
   const errors = made.flatMap((entry) => lookErrors(entry, vocabulary));
   if (errors.length) throw new Error(errors.join("\n"));
@@ -193,12 +190,11 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
   measure.nameOf = (collection, value) => [...collections.find((item) => item.name === collection).tokens]
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
-  const styles = loadEffectStyles(root);
-  const { color, ...palettes } = colorCollections(collections, styles);
+  const { color, ...palettes } = colorCollections(collections, effectStyles);
   const { component, size, density, scale } = sizeCollections(base, system, { anchor, difference });
   return {
     format: "stylos-figma-library",
-    settings: { anchor, difference },
+    settings: setting,
     font: measure("font", "family/normal"),
     // In the order in which a designer sees them.
     collections: {
@@ -208,7 +204,7 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
       font: plainCollection(collections, "font", (name) => SCOPES[`font/${name.split("/")[0]}`], (name) => `font/${name.split("/")[0]}` in SCOPES),
       ...palettes, scale,
     },
-    shadows: shadows(collections.find(({ name }) => name === "effect"), styles),
+    shadows: shadows(collections.find(({ name }) => name === "effect"), effectStyles),
     icons,
     sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
       own: (name) => `component:${(entry.family ?? entry.id).toLowerCase()}/${name}`,
