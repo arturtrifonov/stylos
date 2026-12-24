@@ -115,10 +115,10 @@ of padding, medium takes the step in the name and the other sizes take its neigh
 **A property of a component points to a row of `size` and never past it.** There are two
 exceptions: a space that is the same in every size points to a step, as the padding of a
 table does, and a radius points to `radius`. A component that the system makes keeps its
-properties in its contract, in the block `look` (STD-08), and Button is the first one. The
-record holds the properties only of components that have been tried and have no such block
-yet: Label, the input fields, and the padding of a table. A component written in both
-places is an error.
+properties in its contract, in the block `look` (STD-08), as Button, Label and Input Text
+do. The record holds the properties only of components that have been tried and have no such
+block yet, which is now the padding of a table. A component written in both places is an
+error. All fields of the family Input share one set of properties.
 
 The gaps of a page follow the density too. They take the rows `gap` and `layout` in the
 medium size of that density.
