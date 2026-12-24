@@ -20,6 +20,16 @@ former proof release to `0.4.0`. The agent may execute this specific
 release through GitHub after green CI. The prohibitions on direct master
 commits/pushes and local merges/tags remain; this is not standing release authority.
 
+## Stylos from the contract has its own branch
+
+**Added 2026-12-24 — owner decision.** A product will set up its own version of Stylos, and the system will generate the components of that version. This work does not fit into one pull request, so it gathers on the branch `stylos-from-contract`, and `master` does not get it in parts.
+
+- A piece of this work goes to a branch off `stylos-from-contract`, and its pull request has that branch as its base: `gh pr create --draft --base stylos-from-contract`. All other work still starts from `master` and goes there.
+- **Keep each pull request small enough to review**: one decision, one part of the generator or one component. Each one passes the acceptance below on its own, with its own review, so nothing waits for a review of the whole.
+- Never commit or push to `stylos-from-contract` directly. It changes only by a pull request, as `master` does.
+- To bring in new work from `master`, open a pull request from `master` to `stylos-from-contract` and merge it with `--merge` and without `--delete-branch`. A squash would lose the link between the two branches, and the same conflicts would come back each time.
+- The owner decides when and how the branch goes to `master`.
+
 ## A pull request: draft, then one word to review and merge
 
 **Added 2026-11-16 — owner decision, taken from the flow in `arturtrifonov/dos`.** A pull request is opened as a draft, `gh pr create --draft`. While it is a draft the owner looks at the work and asks for more, and those changes go into the same pull request.
@@ -50,9 +60,9 @@ When the work asked for is done, offer the acceptance as the one decision of the
 
 3. Read what Codex found: its comments on the pull request, and its review with inline comments when it has findings, `gh api --paginate 'repos/{owner}/{repo}/pulls/<number>/comments'` — every page, because the default is the first 30 comments. Fix what is right, in the same pull request, and run the definition-of-done checks again. Answer in its thread what is not fixed, and why. Do not ask for another review.
 
-4. Merge when nothing is left and CI is green: `gh pr merge <number> --squash --delete-branch`. The owner's word that the work is ready is their call to merge. Then pull `master` in the main checkout if it is on `master` and clean, and send a push notification that it is merged.
+4. Merge when nothing is left and CI is green: `gh pr merge <number> --squash --delete-branch`. The owner's word that the work is ready is their call to merge. Then pull `master` in the main checkout if the pull request went to `master` and the checkout is on `master` and clean, and send a push notification that it is merged.
 
-Stop before the merge, tell the owner, and send a push notification, when a finding needs their decision (what the work means, its scope, a design choice, a rule or a contract, anything they asked for), when a check fails or the branch conflicts with `master`, or when no review came in 30 minutes.
+Stop before the merge, tell the owner, and send a push notification, when a finding needs their decision (what the work means, its scope, a design choice, a rule or a contract, anything they asked for), when a check fails or the branch conflicts with its base, or when no review came in 30 minutes.
 
 When the owner says ready without a review, mark the pull request ready and merge it at once, with no comment to Codex and without steps 2 and 3. If they mark it ready on GitHub themselves, do nothing until they write.
 
