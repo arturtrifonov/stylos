@@ -263,6 +263,9 @@ its connection to Figma, and only in a test file.
 
 - **The library has every colour, not only those of the made components**, because a
   designer also builds components of their own from it.
+- **The theme is switched in one place, the collection `color`.** Each theme has its own
+  palette without modes, as in the library that people draw, because Figma chooses the mode
+  of every collection on its own.
 - **A designer picks a size by its meaning.** Each row of `size` has a line in
   `tokens/_density.yaml` that says what it is for, and Figma shows it. The allowed numbers
   are in the collection `scale`, which is hidden from other files.

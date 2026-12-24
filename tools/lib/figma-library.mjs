@@ -29,14 +29,18 @@ const SCOPES = {
 
 const code = (...parts) => `var(${property(...parts)})`;
 
-/** The variables that hold colours. The palette has no name in CSS, because there each theme has its own. */
+/**
+ * The variables that hold colours. Each theme has a palette of its own, without modes
+ * (figma/foundations.md): Figma chooses the mode of every collection on its own, so with
+ * one palette a designer would have to switch the theme twice.
+ */
 function colorCollections(collections) {
   const own = (name) => [...collections.find((collection) => collection.name === name).tokens.keys()];
   const value = (collection, name) => (theme) => {
     const { value: hex, alpha, chain } = resolve(collections, collection, name, theme);
     // A variable cannot point to a colour and change its opacity, so such a colour is a value.
     if (alpha !== 1) return `${hex}@${alpha}`;
-    return chain[1]?.replace("/", ":") ?? hex;
+    return chain[1]?.replace("palette/", `palette.${theme}:`) ?? hex;
   };
   return {
     color: {
@@ -45,10 +49,11 @@ function colorCollections(collections) {
         values: THEMES.map(value("color", name)), scopes: SCOPES[`color/${name.split("/")[0]}`], code: code("color", name),
       }])),
     },
-    palette: {
-      modes: THEMES,
-      variables: Object.fromEntries(own("palette").map((name) => [name, { values: THEMES.map(value("palette", name)), scopes: [] }])),
-    },
+    ...Object.fromEntries(THEMES.map((theme) => [`palette.${theme}`, {
+      modes: ["default"],
+      variables: Object.fromEntries(own("palette").map((name) =>
+        [name, { values: [value("palette", name)(theme)], scopes: [], code: code("palette", theme, name) }])),
+    }])),
   };
 }
 
@@ -217,7 +222,7 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
   measure.nameOf = (collection, value) => [...collections.find((item) => item.name === collection).tokens]
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
-  const { color, palette } = colorCollections(collections);
+  const { color, ...palettes } = colorCollections(collections);
   const { component, size, density, scale } = sizeCollections(base, system, { anchor, difference });
   return {
     format: "stylos-figma-library",
@@ -229,7 +234,7 @@ export function renderLibrary(root, entries, { anchor, difference } = TODAY, ico
       radius: plainCollection(collections, "radius", () => SCOPES.radius),
       border: plainCollection(collections, "border", () => SCOPES.border),
       font: plainCollection(collections, "font", (name) => SCOPES[`font/${name.split("/")[0]}`], (name) => `font/${name.split("/")[0]}` in SCOPES),
-      palette, scale,
+      ...palettes, scale,
     },
     shadows: shadows(collections.find(({ name }) => name === "effect")),
     icons,

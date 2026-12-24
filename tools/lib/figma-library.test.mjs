@@ -22,7 +22,7 @@ const library = renderLibrary(root, entries);
 
 /** What a variable is worth where these modes are on: a value, whatever it points through. */
 function worth({ collections: made }, name, on) {
-  const [, collection, key] = /^(\w+):(.+)$/.exec(name);
+  const [, collection, key] = /^([^:]+):(.+)$/.exec(name);
   const { modes, variables } = made[collection];
   const value = variables[key].values[Math.max(0, modes.indexOf(on[collection]))];
   return typeof value === "string" && made[value.split(":")[0]] ? worth({ collections: made }, value, on) : value;
@@ -47,7 +47,7 @@ test("Figma offers a variable where it fits, and offers no inner number", () => 
     [[fill], [fill], ["TEXT_FILL,SHAPE_FILL"], ["STROKE_COLOR"], [""]]);
   assert.deepEqual(["object/height", "object/padding", "object/text", "gap/"].map((start) => offered("size", start)),
     [["WIDTH_HEIGHT"], ["GAP"], ["FONT_SIZE,LINE_HEIGHT"], ["GAP"]]);
-  assert.deepEqual([offered("palette", ""), offered("scale", ""), offered("density", "object/")], [[""], [""], [""]]);
+  assert.deepEqual([offered("palette.light", ""), offered("palette.dark", ""), offered("scale", ""), offered("density", "object/")], [[""], [""], [""], [""]]);
 });
 
 test("each level of sizes points only to the one before it", () => {
@@ -98,11 +98,11 @@ test("a medium button at today's setting has the sizes of the record", () => {
   assert.deepEqual(["height", "padding", "gap", "icon", "icon place", "text", "radius"].map(of), [40, 20, 6, 26, 23, 20, 6]);
 });
 
-test("a colour is the recorded one in both themes", () => {
+test("the theme is switched in one place, and every colour is then the recorded one", () => {
   for (const [name, { values, code }] of Object.entries(library.collections.color.variables)) {
     ["light", "dark"].forEach((theme, i) => {
       const { value, alpha } = resolve(collections, "color", name, theme);
-      assert.equal(worth(library, `color:${name}`, { color: theme, palette: theme }), alpha === 1 ? value : `${value}@${alpha}`);
+      assert.equal(worth(library, `color:${name}`, { color: theme }), alpha === 1 ? value : `${value}@${alpha}`);
       assert.ok(values[i]);
     });
     assert.ok(code.startsWith("var(--stylos-color-"));
@@ -132,7 +132,7 @@ test("Figma and code take the same colour for every variant, tone and state", ()
 
 test("a name in CSS exists: in tokens.css, or in the styles that are made", () => {
   const { css } = buildCss({ collections, naming: readNaming(root) });
-  for (const name of ["color", "radius", "border", "font"]) {
+  for (const name of ["color", "radius", "border", "font", "palette.light", "palette.dark"]) {
     for (const [key, { code }] of Object.entries(library.collections[name].variables)) {
       assert.ok(css.includes(`${code.slice(4, -1)}:`), `${name}:${key} is ${code}, which tokens.css does not have`);
     }
