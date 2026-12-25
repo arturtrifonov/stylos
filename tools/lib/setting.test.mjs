@@ -15,7 +15,7 @@ import { hex2rgb, rgb2xyz } from "./color-changes/utils.mjs";
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { loadRegistry, slugPath } from "./registry.mjs";
-import { TODAY, TONES, applySetting, huesOf, toneDraft, toneHue } from "./setting.mjs";
+import { TODAY, TONES, applySetting, checkSetting, huesOf, settingWith, toneDraft, toneHue, toneSteps } from "./setting.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
@@ -25,6 +25,8 @@ const root = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const entries = loadRegistry(root);
 const snapshot = buildColorsSnapshot(root);
 const today = applySetting(root);
+/** The product that chose these hues. */
+const withTones = (tones, colors) => applySetting(root, settingWith({ tones }), colors);
 const colorOf = ({ collections }, role, mode) => resolve(collections, "color", role, mode);
 
 test("today's setting gives today's tokens", () => {
@@ -46,23 +48,24 @@ function compare(tones, product, before = today) {
 }
 
 test("another hue moves the roles of its tone to the same steps, and nothing else", () => {
-  assert.deepEqual(TONES.map((tone) => toneHue(snapshot, tone)), TONES.map((tone) => TODAY[tone]));
+  assert.deepEqual(TONES.map((tone) => toneHue(snapshot, tone)), TONES.map((tone) => TODAY.tones[tone]));
   for (const [tone, hue] of [["primary", "teal"], ["info", "sky"], ["success", "emerald"], ["warning", "orange"], ["danger", "rose"]]) {
     const { roles, changes, scale } = toneDraft(snapshot, { [tone]: hue });
     assert.deepEqual([changes, scale], [[], []]);
-    for (const { before, after } of roles) assert.equal(after, before.replace(`/${TODAY[tone]}/`, `/${hue}/`));
-    const product = applySetting(root, { [tone]: hue });
+    for (const { before, after } of roles) assert.equal(after, before.replace(`/${TODAY.tones[tone]}/`, `/${hue}/`));
+    const product = withTones({ [tone]: hue });
     const moved = compare({ [tone]: hue }, product);
     assert.deepEqual([...new Set(roles.map(({ path: role }) => role))].sort(), [...moved].sort());
+    assert.deepEqual(Object.keys(toneSteps(snapshot, tone)).sort(), [...moved].sort());
     // A role that is named after a hue keeps it, also where a tone had the hue.
-    const special = `text/special/${TODAY[tone]}`;
+    const special = `text/special/${TODAY.tones[tone]}`;
     assert.equal(colorOf(product, special, "light").value, colorOf(today, special, "light").value);
   }
 });
 
 test("a product with a red main colour can have another red for danger", () => {
   const colors = { primary: "red", danger: "rose", success: "emerald", warning: "yellow" };
-  const product = applySetting(root, colors);
+  const product = withTones(colors);
   compare(colors, product);
   for (const mode of ["light", "dark"]) {
     const [main, danger] = ["primary", "danger"].map((tone) => colorOf(product, `surface/bold/${tone}/default`, mode).value);
@@ -74,12 +77,12 @@ const halo = ({ effectStyles }) => effectStyles.get("focus/base").layers.find(({
 
 test("the halo of a focused field follows the main colour in both themes, as strong as it was", () => {
   const { palette } = snapshot;
-  const [was, is] = [halo(today), halo(applySetting(root, { primary: "teal" }))];
+  const [was, is] = [halo(today), halo(withTones({ primary: "teal" }))];
   assert.deepEqual([...is.values], [["light", palette["teal/900"].light], ["dark", palette["teal/800"].dark]]);
   assert.deepEqual(is.alpha, was.alpha);
   const recorded = [...halo({ effectStyles: loadEffectStyles(root) }).values];
   assert.deepEqual([...was.values], recorded);
-  assert.deepEqual([...halo(applySetting(root, { danger: "rose" })).values], recorded);
+  assert.deepEqual([...halo(withTones({ danger: "rose" })).values], recorded);
 });
 
 /** Holds the text on the surfaces of these tones to the contrast that the hues of today have. */
@@ -109,7 +112,7 @@ function readable(product, name, tones = TONES) {
 test("text can be read on every tone with every hue of the palette", () => {
   const hues = huesOf(snapshot, snapshot.palette);
   assert.equal(hues.length, 22);
-  for (const hue of hues) readable(applySetting(root, Object.fromEntries(TONES.map((tone) => [tone, hue]))), hue);
+  for (const hue of hues) readable(withTones(Object.fromEntries(TONES.map((tone) => [tone, hue]))), hue);
 });
 
 const lchOf = (hex) => oklch.xyz2lch(rgb2xyz(hex2rgb(hex).map((channel) => channel / 255)));
@@ -134,14 +137,14 @@ test("text can be read on a hue that was added to the palette in Colors", () => 
   // A larger turn can need a correction by hand: red turned to green loses contrast.
   for (const hue of huesOf(snapshot, snapshot.palette)) for (const turn of [-15, 15]) {
     const colors = exportChanges(snapshot, withHue("added", hue, turn));
-    readable(applySetting(root, Object.fromEntries(TONES.map((tone) => [tone, "added"])), colors), `${hue} turned by ${turn}`);
+    readable(withTones(Object.fromEntries(TONES.map((tone) => [tone, "added"])), colors), `${hue} turned by ${turn}`);
   }
 });
 
 test("a hue that was added to the palette in Colors is a hue like the others", () => {
   const palette = withHue("brick", "red", 14);
   const colors = exportChanges(snapshot, palette, {}, assignRole(snapshot, noAssignments(), "border/danger", "light", "palette/pink/700"));
-  const product = applySetting(root, { danger: "brick", primary: "brick" }, colors);
+  const product = withTones({ danger: "brick", primary: "brick" }, colors);
   assert.equal(colorOf(product, "surface/bold/danger/default", "light").value, palette["brick/600"].light);
   assert.equal(colorOf(product, "surface/bold/danger/hover", "dark").value, palette["brick/800"].dark);
   assert.match(product.css, /--stylos-color-surface-bold-danger-default: var\(--stylos-palette-light-brick-600\)/);
@@ -153,14 +156,36 @@ test("a hue that was added to the palette in Colors is a hue like the others", (
   assert.ok(product.collections.find(({ name }) => name === "color").tokens.has("text/special/brick"));
   const { collections } = renderLibrary(root, entries, product);
   assert.equal(Object.values(collections).filter(({ variables }) => "brick/600" in variables).length, 2);
-  assert.throws(() => applySetting(root, { danger: "brick" }), /danger is "brick"\. A product may choose slate/);
+  assert.throws(() => withTones({ danger: "brick" }), /danger is "brick"\. A product may choose slate/);
 });
 
-test("a choice that a product does not have is refused, and the message names the ones it has", () => {
-  assert.throws(() => applySetting(root, { anchor: 33 }), /anchor is 33\. A product may choose 32, 34, 36/);
-  assert.throws(() => applySetting(root, { difference: 0.18 }), /difference is 0\.18\. A product may choose 0\.16, 0\.2/);
-  assert.throws(() => applySetting(root, { warning: "mono" }), /warning is "mono"\. A product may choose slate/);
-  assert.throws(() => applySetting(root, { icon: 0.7 }), /A setting has no icon/);
+test("a choice that a product does not have is refused at its place, and the message names the ones it has", () => {
+  const wrong = [
+    [{ anchor: 33 }, "anchor", /^anchor is 33\. A product may choose 32, 34, 36/],
+    [{ anchor: "34" }, "anchor", /^anchor is "34"/],
+    [{ difference: 0.18 }, "difference", /^difference is 0\.18\. A product may choose 0\.16, 0\.2$/],
+    [{ tones: { warning: "mono" } }, "tones.warning", /^tones\.warning is "mono"\. A product may choose slate/],
+    [{ tones: { base: "slate" } }, "tones.base", /^A setting has no tones\.base/],
+    [{ icon: 0.7 }, "icon", /^A setting has no icon/],
+    [{ densities: ["compact"] }, "densities", /^densities has no regular/],
+    [{ densities: ["regular", "dense"] }, "densities", /\["regular","dense"\]\. A product may choose compact, regular, spacious/],
+    [{ densities: ["regular", "regular"] }, "densities", /each of them once/],
+    [{ densities: "regular" }, "densities", /^densities is "regular"/],
+  ];
+  for (const [choices, at, reason] of wrong) {
+    const setting = settingWith(choices);
+    const [error, ...more] = checkSetting(root, setting);
+    assert.deepEqual([error.at, more], [at, []]);
+    assert.match(error.reason, reason);
+    assert.throws(() => applySetting(root, setting), { message: error.reason });
+  }
+  // A setting that lacks a value does not get the one of today, and no answer of a stranger stops the check.
+  const { densities, ...others } = TODAY;
+  assert.deepEqual(checkSetting(root, others).map(({ at }) => at), ["densities"]);
+  assert.deepEqual(checkSetting(root, { ...TODAY, tones: { primary: "teal" } }).map(({ at }) => at), ["tones.info", "tones.success", "tones.warning", "tones.danger"]);
+  assert.deepEqual([null, [], "teal"].map((setting) => checkSetting(root, setting).length), [1, 1, 1]);
+  assert.deepEqual([null, [], "teal"].map((tones) => checkSetting(root, { ...TODAY, tones }).map(({ at }) => at)), [["tones"], ["tones"], ["tones"]]);
+  assert.deepEqual(checkSetting(root, TODAY), []);
 });
 
 /** What the rows of sizes.css are worth on an element with these attributes, by the order of the rules. */
@@ -180,7 +205,7 @@ function computed(css, attributes) {
 test("a row has the same size in CSS and in Figma, in every setting, density and size", () => {
   let compared = 0;
   for (const { anchor, difference } of allSettings(loadDensity(root, entries))) {
-    const library = renderLibrary(root, entries, { ...today, setting: { anchor, difference } });
+    const library = renderLibrary(root, entries, { ...today, setting: { ...TODAY, anchor, difference } });
     const { size, density, scale } = library.collections;
     const css = renderSizes(library);
     density.modes.forEach((oneDensity, d) => size.modes.forEach((oneSize, s) => {

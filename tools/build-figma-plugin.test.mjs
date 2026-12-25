@@ -10,15 +10,15 @@ import { applyLibrary } from "./figma/apply.mts";
 import { fakeFigma } from "./figma/stand-in.mjs";
 import { renderLibrary } from "./lib/figma-library.mjs";
 import { loadRegistry } from "./lib/registry.mjs";
-import { applySetting } from "./lib/setting.mjs";
+import { applySetting, settingWith } from "./lib/setting.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const entries = loadRegistry(root);
 const SQUARE = "M0 0H960V-960H0Z";
 const ICONS = { add: SQUARE, check: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE, close: SQUARE, arrow_drop_down: SQUARE };
-const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, choices), ICONS);
+const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, settingWith(choices)), ICONS);
 const today = libraryOf({});
-const other = libraryOf({ anchor: 34, difference: 0.16, primary: "teal" });
+const other = libraryOf({ anchor: 34, difference: 0.16, tones: { primary: "teal" } });
 const { code, ui } = renderPlugin(root);
 const run = new Function("figma", "__html__", runnable(code));
 
@@ -86,6 +86,12 @@ test("a person sees what would change, applies it, and the file knows what it ha
   assert.deepEqual(Object.keys(linesOf(second)), ["New", "Variables and shadows that change", "Not in this library, stays as it is"]);
   await plugin.ask("apply");
   assert.deepEqual((await plugin.ask("ready")).now.settings, other.settings);
+});
+
+test("the panel shows every choice of the product on a line of its own", () => {
+  const [, source] = /(const NAMES = [\s\S]*?)\n\n/.exec(ui);
+  const { describe } = new Function(`${source}\nreturn { describe };`)();
+  assert.equal(describe(today), `Stylos ${today.release}, 40 px, 20 %, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red`);
 });
 
 test("a library that the plugin did not make is told apart", async () => {

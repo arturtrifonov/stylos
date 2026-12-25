@@ -88,9 +88,11 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   /** A long list would only slow the panel down. */
   const LINES = 200;
 
-  const NAMES = { release: "Release of Stylos", anchor: "Height of a medium object", difference: "Difference between sizes" };
-  const valueOf = (name, value) => (value === undefined ? "–" : name === "anchor" ? value + " px" : name === "difference" ? Math.round(value * 100) + " %" : String(value));
-  const describe = ({ release, settings }) => ["Stylos " + release, ...Object.entries(settings).map(([name, value]) =>
+  const NAMES = { release: "Release of Stylos", anchor: "Height of a medium object", difference: "Difference between sizes", densities: "Densities" };
+  const valueOf = (name, value) => (value === undefined ? "–" : name === "anchor" ? value + " px" : name === "difference" ? Math.round(value * 100) + " %" : [value].flat().join(", "));
+  /** Every choice of the product in one list, a tone beside the height. */
+  const choicesOf = ({ tones, ...others }) => ({ ...others, ...tones });
+  const describe = ({ release, settings }) => ["Stylos " + release, ...Object.entries(choicesOf(settings)).map(([name, value]) =>
     (NAMES[name] ? valueOf(name, value) : name + " " + value))].join(", ");
 
   let plan = null;
@@ -109,9 +111,9 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   }
 
   function rowsOf() {
-    const now = plan.now ? { release: plan.now.release, ...plan.now.settings } : {};
-    const next = { release: plan.next.release, ...plan.next.settings };
-    return Object.entries(next).filter(([name, value]) => now[name] !== value).map(([name, value]) => {
+    const now = plan.now ? { release: plan.now.release, ...choicesOf(plan.now.settings) } : {};
+    const next = { release: plan.next.release, ...choicesOf(plan.next.settings) };
+    return Object.entries(next).filter(([name, value]) => valueOf(name, now[name]) !== valueOf(name, value)).map(([name, value]) => {
       const row = make("tr");
       row.append(make("th", NAMES[name] || "Hue of " + name, { scope: "row" }), make("td", valueOf(name, now[name])), make("td", valueOf(name, value), { className: "new" }));
       return row;

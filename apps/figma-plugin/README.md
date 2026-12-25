@@ -23,6 +23,10 @@ Later on that day the plugin in the account got the code that also draws Dropdow
 Item Default, Button Inner and Select. This version has not run as a plugin yet. A session
 ran the same drawing code in the test file, and a second run there changed nothing.
 
+Since 2026-12-25 a library names the densities of the product and has the tones in a group of
+their own. The plugin in the account does not know this form yet: it has to get the new code
+before it takes a library that is made now.
+
 ## What a person does
 
 1. Open the Figma file that holds the library of the product, or an empty one.
@@ -42,7 +46,8 @@ ran the same drawing code in the test file, and a second run there changed nothi
   page as a step.
 - **It finds everything by name, puts differences right in place and deletes nothing**, so the
   links from other files stay. What the library does not know is listed. So the hidden
-  collection `scale` keeps the numbers of an earlier setting.
+  collection `scale` keeps the numbers of an earlier setting, and a density that the product
+  gave up stays as a mode with the numbers that it had.
 - **A run that stopped can be applied again**, and then it finishes.
 - **The file knows what it has.** The release and the setting are kept in the data of the
   file, so the next person sees them too.

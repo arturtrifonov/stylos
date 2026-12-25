@@ -14,6 +14,10 @@ source:
   status: "decided, not built"
 # What a product may choose. Every combination of these values keeps every contract
 # and stays readable; tools/lib/version.test.mjs fails when a contract breaks that.
+#
+# A product also chooses its densities from those in system.density. It always has regular,
+# which applies where nobody names a density; compact and spacious can be left out (owner
+# decision of 2026-12-25).
 settings:
   anchor:
     # The role whose value is the anchor: a medium object in regular density.

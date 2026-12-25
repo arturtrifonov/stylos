@@ -13,7 +13,7 @@ import { RECIPES } from "../recipes/index.mjs";
 import { connect } from "../recipes/shared.mjs";
 import { INNER, lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
-import { applySetting } from "./setting.mjs";
+import { ALWAYS, applySetting } from "./setting.mjs";
 import { resolve } from "./tokens.mjs";
 import { SIZES, buildLadder, loadDensity, readBase, runOf, sizeRows, spacesOf } from "./version.mjs";
 
@@ -78,9 +78,10 @@ function plainCollection(collections, name, scopesOf, keep = () => true) {
 }
 
 /** The four levels of sizes (tokens/_density.yaml), each pointing only to the one before it. */
-function sizeCollections(base, system, { anchor, difference }) {
+function sizeCollections(base, system, { anchor, difference, densities: chosen }) {
   const ladder = buildLadder(base, { anchor, difference, system });
-  const densities = ["regular", ...[...system.densities.keys()].filter((density) => density !== "regular")];
+  // Figma gives the first mode to every new frame.
+  const densities = [ALWAYS, ...chosen.filter((density) => density !== ALWAYS)];
   const at = densities.map((density) => {
     const shift = system.densities.get(density);
     return { rows: sizeRows(base, system, { ladder, anchor, shift }), spaces: spacesOf(system, { anchor, shift }) };
@@ -190,7 +191,6 @@ function inOrder(made) {
  */
 export function renderLibrary(root, entries, { setting, collections, effectStyles } = applySetting(root), icons = {}) {
   const vocabulary = readVocabulary(root);
-  const { anchor, difference } = setting;
   const made = entries.filter(({ look }) => look);
   const errors = made.flatMap((entry) => lookErrors(entry, vocabulary));
   if (errors.length) throw new Error(errors.join("\n"));
@@ -202,7 +202,7 @@ export function renderLibrary(root, entries, { setting, collections, effectStyle
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
   const { color, ...palettes } = colorCollections(collections, effectStyles);
-  const { component, size, density, scale } = sizeCollections(base, system, { anchor, difference });
+  const { component, size, density, scale } = sizeCollections(base, system, setting);
   return {
     format: "stylos-figma-library",
     // The plugin draws a library of its own release or of an earlier one.

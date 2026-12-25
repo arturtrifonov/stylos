@@ -235,15 +235,15 @@ Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Defa
 
 ```bash
 npm run components:generate
-npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose --out build/teal
+npm run components:generate -- --anchor 34 --difference 0.16 --densities regular,compact --primary teal --danger rose --out build/teal
 ```
 
 | Written to `build/generated/`, or to `--out` | What it holds | Changes with the setting |
 | --- | --- | --- |
 | `<name>/` | the styles, the Svelte file and `props.ts` of a component | no |
 | `tokens.css` | the colours and the other tokens | with the colours of the tones |
-| `sizes.css` | the rows of sizes in every density | with the anchor and the difference |
-| `figma-library.json` | the data of the Figma library | only the values of variables |
+| `sizes.css` | the rows of sizes in every density that the product has | with the anchor, the difference and the densities |
+| `figma-library.json` | the data of the Figma library | only the variables: their values, and the densities as modes |
 
 `--out` has to be inside `build/`, because the directory is emptied first.
 
@@ -298,6 +298,7 @@ a choice the result is Stylos as it is today.
 | --- | --- | --- | --- |
 | `--anchor` | the height of a medium object in regular density, in pixels | even numbers from 32 to 48 | 40 |
 | `--difference` | the difference between neighbouring sizes, as a part of the anchor | 0.16, 0.2 | 0.2 |
+| `--densities` | the densities that the product has, with a comma between them | `regular`, and `compact` and `spacious` if it needs them | all three |
 | `--primary` | the hue of the main colour | a hue of the palette, but not black and white | `indigo` |
 | `--info` | the hue of information | the same | `blue` |
 | `--success` | the hue of success | the same | `green` |
@@ -305,6 +306,9 @@ a choice the result is Stylos as it is today.
 | `--danger` | the hue of danger | the same | `red` |
 | `--colors` | the palette as a person changed it in Colors: the draft that Colors downloads | a file | none |
 
+- **Every product has the density `regular`.** It applies where nobody names a density, and
+  Figma gives it to every new frame. The other two are only in the files of a product that
+  chose them.
 - **The colour of a tone is a hue and not any colour.** Every hue of the palette has the same
   steps, tuned by hand for both themes. So each role of the tone takes the same step of the
   new hue, and no colour is calculated. `npm test` checks with all 22 hues that text can be
@@ -327,10 +331,43 @@ a choice the result is Stylos as it is today.
 - **The halo of a focused field follows the main colour.** It is recorded as a colour and not
   as a role, so it takes the step nearest to the recorded colour. Its opacity stays.
 
+In code a setting is one object. A project will keep the same object in its revision:
+
+```json
+{
+  "anchor": 34, "difference": 0.16, "densities": ["compact", "regular"],
+  "tones": { "primary": "teal", "info": "blue", "success": "green", "warning": "amber", "danger": "rose" }
+}
+```
+
 `lib/size-css.mjs` writes the sizes. An element with `data-size` picks the steps of its
 size, and the nearest `data-density` around it says how large they are: `compact`,
 `regular` or `spacious`. Without the attribute the density is regular. The gaps of a page
 take the medium size.
+
+### The one entry to a setting
+
+`lib/generator.mjs` answers every question about a setting. The command above asks it, and the
+service where a product sets up its version will ask it too, so both get the same files from
+the same setting. It writes nothing.
+
+| Function | What it gives |
+| --- | --- |
+| `choicesOf(root)` | what may be chosen: the heights, the differences, the densities and the hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
+| `checkSetting(root, setting)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
+| `generate(root, setting)` | everything that follows: the styles by file name, the heights of the five sizes in each density, remarks, and the library for Figma |
+
+- **A setting needs every value.** The one of today does not fill a gap, because then a new
+  release of Stylos could change a product that chose nothing new. Only the command line fills
+  what its options leave out.
+- **A remark is about the text of a filled button with a contrast below 4.5.** It names the
+  theme, the state and the contrast, and it stops nothing. It looks only at the tones whose
+  hue differs from the one before: that of the last revision, given as `before`, or that of
+  Stylos. Success, warning and danger of Stylos have 3.1 to 3.4 in the light theme, and
+  without this limit every product would get these three remarks.
+- **It does not look at the outline and ghost buttons.** In the light theme the text of a
+  pressed success, warning or danger button has less than 4.5 there with every hue of the
+  palette, and that includes the hues of today.
 
 ### The library in Figma
 
@@ -352,14 +389,16 @@ takes the types out first, with `runnable` of `build-figma-plugin.mjs`.
 - **It finds everything by name.** What is missing it makes, and what differs it puts right
   in place, so the links from other files stay. A second run changes nothing. An icon that
   is there already keeps its drawing.
-- **Another setting changes only the values of variables.** The components, the shadows and
-  the links from other files stay. A file has one setting, so another product has another
-  file.
+- **Another setting changes only the variables.** The components, the shadows and the links
+  from other files stay. A file has one setting, so another product has another file.
+- **A density is a mode of the collection `density`.** One that the product added is a new
+  mode. One that it gave up stays with the numbers that it had, because frames may use it, and
+  the report lists it. A person deletes it.
 - **It can look without writing.** With `write: false` it returns the same report and leaves
   the file as it is. The report names what is new, what changes with the values before and
   after, and what the library does not know.
-- **It deletes nothing.** A variable or a variant that the library does not know is listed
-  in the report, and a person decides.
+- **It deletes nothing.** A variable, a mode or a variant that the library does not know is
+  listed in the report, and a person decides.
 - **An icon has a place narrower than itself.** Figma has no negative margin, so the icon
   hangs out of a frame of the row `object/icon place`, towards the edge of the component.
 - **A component inside another one is its instance.** The label of a field is an instance of

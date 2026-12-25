@@ -54,6 +54,13 @@ All notable changes to the Stylos Design System project (foundations, components
   danger. A hue that a person added to the palette in Colors can be chosen too. The sizes in
   CSS are a new file, `sizes.css`, where `data-density` switches the density. The package
   does not have it yet.
+- **A product chooses its densities, and one entry answers for the whole setting.**
+  `npm run components:generate -- --densities regular,compact` leaves the third density out of
+  `sizes.css` and out of the Figma library. Every product has regular. The new
+  `tools/lib/generator.mjs` says what may be chosen, what is wrong with a setting and what
+  follows from it, for the build of a product and for the service that comes next. It also
+  remarks on a tone whose new hue gives the text of a filled button a contrast below 4.5. In
+  Figma a density that a product gave up stays in the file and is listed.
 - **A Figma plugin makes the library and updates it.** A person chooses the file
   `figma-library.json`, sees what would change, and applies it. The plugin saves a version of
   the file first, keeps the links from other files, and asks before it takes over a library

@@ -68,8 +68,10 @@ in compact is the same step as small in regular. The record has two parts:
 
 - **`settings`** is what a product may choose. The **anchor** is the height of a
   medium object in regular density. The **difference** is the difference in height
-  between neighbouring steps, as a part of the medium object. Which densities a product
-  turns on is its choice too, but it needs no list here.
+  between neighbouring steps, as a part of the medium object. Which **densities** a product
+  has is its choice too. Every product has regular, and compact and spacious can be left
+  out (owner's decision of 2026-12-25). The names are in `system.density`, so the choice
+  needs no list here.
 - **`system`** is what Stylos holds: the four levels of sizes. A product does not see
   these values, because a small change to one of them can break a size.
 
@@ -152,8 +154,8 @@ designer reads it in Figma beside the variable.
 **The package takes no value from this file yet.** Neither do `tokens:css` and the
 library that people draw in Figma. What `components:generate` makes does: the library for
 Figma, and `sizes.css` with the rows, such as `--stylos-object-height`, in every density
-([`tools/README.md`](../tools/README.md)). The same command takes the anchor and the
-difference that a product chose, and a hue for each tone.
+that the product has ([`tools/README.md`](../tools/README.md)). The same command takes the
+anchor, the difference and the densities that a product chose, and a hue for each tone.
 
 To see every setting, and where each value breaks, run:
 

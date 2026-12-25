@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { renderLibrary } from "../lib/figma-library.mjs";
 import { loadRegistry } from "../lib/registry.mjs";
-import { applySetting } from "../lib/setting.mjs";
+import { applySetting, settingWith } from "../lib/setting.mjs";
 import { applyLibrary } from "./apply.mts";
 import { fakeFigma } from "./stand-in.mjs";
 
@@ -329,7 +329,7 @@ test("another setting changes the numbers and the colours of the chosen tones, a
   const ids = async () => [...(await figma.variables.getLocalVariablesAsync()).filter(({ name }) => !name.startsWith("px ")).map(({ id }) => id),
     ...["Button", "Button Inner", "Dropdown Item Default", "Dropdown", "Label", "Input Text", "Select"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
   const before = await ids();
-  const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, difference: 0.16, primary: "teal", danger: "rose" }), ICONS);
+  const other = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, difference: 0.16, tones: { primary: "teal", danger: "rose" } })), ICONS);
   const { changes, unknown } = await applyLibrary(figma, other);
   assert.deepEqual(await ids(), before);
   const colors = changes.filter((what) => what.startsWith("color:"));
@@ -340,6 +340,33 @@ test("another setting changes the numbers and the colours of the chosen tones, a
   assert.deepEqual((await applyLibrary(figma, other)).changes, []);
   // Numbers that no step takes any more are left for a person to delete.
   assert.ok(unknown.length && unknown.every((name) => name.startsWith("scale:px ")), unknown.join(", "));
+});
+
+test("a density that the product gave up stays with its numbers and is listed, and it is put right when it comes back", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const only = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, densities: ["regular"] })), ICONS);
+  const height = async (mode) => {
+    const collection = (await figma.variables.getLocalVariableCollectionsAsync()).find(({ name }) => name === "density");
+    const all = await figma.variables.getLocalVariablesAsync();
+    const { id } = all.find(({ name }) => name === "object/height/medium").valuesByMode[collection.modes.find(({ name }) => name === mode).modeId];
+    return all.find((variable) => variable.id === id).name;
+  };
+  const plan = await applyLibrary(figma, only, { write: false });
+  const { made, changes, unknown } = await applyLibrary(figma, only);
+  assert.deepEqual([plan.changes, plan.unknown], [changes, unknown]);
+  assert.deepEqual(unknown.filter((what) => what.includes("mode")), ["density: mode compact", "density: mode spacious"]);
+  assert.ok(![...made, ...changes].some((what) => /compact|spacious/.test(what)));
+  assert.deepEqual([await height("regular"), await height("compact")], ["px 34", "px 32"]);
+
+  const back = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, densities: ["compact", "regular"] })), ICONS);
+  assert.deepEqual((await applyLibrary(figma, back)).unknown.filter((what) => what.includes("mode")), ["density: mode spacious"]);
+  assert.equal(await height("compact"), "px 28");
+
+  // A file that never had the density gets it as a new mode.
+  const empty = fakeFigma();
+  await applyLibrary(empty, only);
+  assert.deepEqual((await applyLibrary(empty, back)).made.filter((what) => what.includes("mode")), ["density: mode compact"]);
 });
 
 test("what the library does not know is listed and stays", async () => {
@@ -364,7 +391,7 @@ test("a run without writing says what a run would do, and changes nothing", asyn
   const spoil = {
     "an empty file": async (figma) => figma,
     "a file that is right": (figma) => applyLibrary(figma, library),
-    "a file of another setting": (figma) => applyLibrary(figma, renderLibrary(root, entries, applySetting(root, { anchor: 34, primary: "teal" }), ICONS)),
+    "a file of another setting": (figma) => applyLibrary(figma, renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, tones: { primary: "teal" } })), ICONS)),
     "a file that lost some things": async (figma) => {
       await applyLibrary(figma, library);
       const drop = (list, of) => list.splice(list.findIndex(of), 1);
@@ -409,7 +436,7 @@ test("the report names a new thing once, and says what a value was and becomes",
     "page Input Text", "component Input Text, 140 variants", "page Select", "component Select, 140 variants",
   ]);
   const steps = [];
-  const other = renderLibrary(root, entries, applySetting(root, { anchor: 34, primary: "teal" }), ICONS);
+  const other = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, tones: { primary: "teal" } })), ICONS);
   const plan = await applyLibrary(figma, other, { write: false, step: async (one) => { steps.push(one); } });
   assert.ok(plan.changes.includes("density:object/height/medium in regular: px 40 → px 34"), plan.changes.join("\n"));
   assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));

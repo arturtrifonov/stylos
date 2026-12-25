@@ -56,8 +56,10 @@ type LibrarySet = {
   mode?: { collection: string; axis: string };
   properties: Property[]; colorsBy: string[]; colors: Record<string, Colors>; frame: Box; parts: Part[];
 };
+/** What the product chose (tools/lib/setting.mjs). */
+export type Settings = { anchor: number; difference: number; densities: string[]; tones: Record<string, string> };
 export type Library = {
-  format: string; release: string; settings: Record<string, Value>; font: string;
+  format: string; release: string; settings: Settings; font: string;
   collections: Record<string, { modes: string[]; hidden?: boolean; variables: Record<string, Wanted> }>;
   shadows: Record<string, Shadow[]>; icons: Record<string, string>; sets: LibrarySet[];
 };
@@ -184,6 +186,8 @@ export async function applyLibrary(
       list.push({ name: mode, id: id ?? await fresh(`${name}: mode ${mode}`, () => there(collection, name).addMode(mode)), isNew: !id });
     }
     modes[name] = list;
+    // A density that the product no longer has. Frames may still use it, so it stays with its numbers.
+    for (const mode of old?.modes ?? []) if (!names.includes(mode.name)) report.unknown.push(`${name}: mode ${mode.name}`);
   }
   const newVariables = new Set<string>();
   for (const key of Object.keys(wanted)) {

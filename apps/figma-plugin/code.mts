@@ -92,7 +92,7 @@ async function check(text: string) {
 async function apply() {
   if (!library) throw new Error("Choose a library first.");
   const { release, settings } = library;
-  const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.primary}`;
+  const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.tones.primary}`;
   try {
     await figma.saveVersionHistoryAsync(version, "Saved by the Stylos plugin before it changed the library.");
   } catch (error) {
