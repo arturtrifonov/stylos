@@ -23,6 +23,11 @@ Later on that day the plugin in the account got the code that also draws Dropdow
 Item Default, Button Inner and Select. This version has not run as a plugin yet. A session
 ran the same drawing code in the test file, and a second run there changed nothing.
 
+Since 2026-12-25 a library names the densities of the product and has the tones in a group of
+their own. The plugin in the account has the code from before that, and it has to get the new
+one first. It does not refuse such a library, because the release is the same. It would draw
+the values right, but show the setting wrongly and not list a density that the product gave up.
+
 ## What a person does
 
 1. Open the Figma file that holds the library of the product, or an empty one.
@@ -42,10 +47,12 @@ ran the same drawing code in the test file, and a second run there changed nothi
   page as a step.
 - **It finds everything by name, puts differences right in place and deletes nothing**, so the
   links from other files stay. What the library does not know is listed. So the hidden
-  collection `scale` keeps the numbers of an earlier setting.
+  collection `scale` keeps the numbers of an earlier setting, and a density that the product
+  gave up stays as a mode with the numbers that it had.
 - **A run that stopped can be applied again**, and then it finishes.
 - **The file knows what it has.** The release and the setting are kept in the data of the
-  file, so the next person sees them too.
+  file, so the next person sees them too. A choice that changes nothing else in the file, such
+  as a density that the product gave up, is applied for this reason.
 - **It asks before it takes over a library that it did not make.** One author writes a
   library ([`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1), and in such a file people may have
   drawn the things with the same names.
@@ -57,7 +64,8 @@ ran the same drawing code in the test file, and a second run there changed nothi
 - **Read the address of a project.** There is no service yet that keeps the setting of a
   product, so the library comes as a file. The address comes with the service.
 - **Show the release and the setting on the canvas.** Only the panel shows them.
-- **Find uses of a removed size in other files.** No setting removes a size yet.
+- **Find uses of a density that the product gave up, or of a removed size, in other files.** No
+  setting removes a size yet.
 
 Colours alone go into the Stylos files that people draw with another plugin, Stylos Tokens,
 which belongs to Colors ([`figma/README.md`](../../figma/README.md)).

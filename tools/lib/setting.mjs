@@ -1,6 +1,7 @@
 // What a product chooses, and the tokens that follow from it. The sizes are worked out in
 // version.mjs from the anchor and the difference. The colour of a tone is a hue of the palette.
 // The choice becomes a draft in the format of Colors, so the reader of those drafts checks it.
+// Whoever needs the whole result of a setting asks generator.mjs.
 
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
@@ -12,12 +13,18 @@ import { DENSITY_FILE, loadDensity } from "./version.mjs";
 
 /** The setting that Stylos has today. Which one a new product starts with is not decided. */
 export const TODAY = {
-  anchor: 40, difference: 0.2,
-  primary: "indigo", info: "blue", success: "green", warning: "amber", danger: "red",
+  anchor: 40, difference: 0.2, densities: ["compact", "regular", "spacious"],
+  tones: { primary: "indigo", info: "blue", success: "green", warning: "amber", danger: "red" },
 };
 
 /** The tones that a product colours. `base` is not one of them: it is the grey of text, borders and pages. */
-export const TONES = ["primary", "info", "success", "warning", "danger"];
+export const TONES = Object.keys(TODAY.tones);
+
+/** The density of a page that names none, and of a new frame in Figma. So every product has it. */
+export const ALWAYS = "regular";
+
+/** The setting of today with some values changed. It is a copy, so whoever has it may change it. */
+export const settingWith = ({ tones, ...choices }) => ({ ...structuredClone(TODAY), ...choices, tones: { ...TODAY.tones, ...tones } });
 
 const refOf = ({ ref }, mode) => ref[mode] ?? ref.default;
 const hueOf = (ref) => ref.split("/")[1];
@@ -30,6 +37,24 @@ export const huesOf = ({ specialScale }, palette) =>
 export const toneHue = ({ roles }, tone) => hueOf(refOf(roles.find(({ path }) => path === `border/${tone}`), MODES[0]));
 
 /**
+ * The roles that follow the hue of a tone, each with what it points to in one theme. A disabled
+ * surface is grey in every tone, so it is not one of them.
+ */
+function followers(snapshot, roles, tone) {
+  const from = toneHue(snapshot, tone);
+  return roles.filter(({ path, generated }) => !generated && path.split("/").includes(tone))
+    .flatMap((role) => MODES.map((mode) => ({ path: role.path, mode, ref: refOf(role, mode) })))
+    .filter(({ ref }) => hueOf(ref) === from);
+}
+
+/** The roles of a tone, and the step that each one takes in each theme, whatever the hue is. */
+export function toneSteps(snapshot, tone) {
+  const steps = {};
+  for (const { path, mode, ref } of followers(snapshot, snapshot.roles, tone)) (steps[path] ??= {})[mode] = ref.split("/").pop();
+  return steps;
+}
+
+/**
  * A draft in the format of Colors, where every role of a tone has the chosen hue and the same
  * step. It starts from the palette that a person changed in Colors, when there is one. A role
  * that the person gave another hue there keeps it.
@@ -40,12 +65,8 @@ export function toneDraft(snapshot, tones, colors) {
   const { roles } = withDraftRoles(snapshot, palette, assignments);
   for (const [tone, hue] of Object.entries(tones)) {
     const from = toneHue(snapshot, tone);
-    for (const role of roles.filter(({ path, generated }) => !generated && path.split("/").includes(tone))) {
-      for (const mode of MODES) {
-        const ref = refOf(role, mode);
-        // A disabled surface is grey in every tone.
-        if (hueOf(ref) === from) assignments = assignRole(snapshot, assignments, role.path, mode, ref.replace(`/${from}/`, `/${hue}/`));
-      }
+    for (const { path, mode, ref } of followers(snapshot, roles, tone)) {
+      assignments = assignRole(snapshot, assignments, path, mode, ref.replace(`/${from}/`, `/${hue}/`));
     }
   }
   return exportChanges(snapshot, palette, colors?.coordinates, assignments);
@@ -73,30 +94,62 @@ function withHalo(styles, was, palette, from, to) {
   }]));
 }
 
-/** Stops at a choice that a product does not have. */
-function checkSetting(density, hues, setting) {
-  const allowed = {
-    anchor: density.anchor.candidates, difference: density.difference.candidates,
-    ...Object.fromEntries(TONES.map((tone) => [tone, hues])),
+const isGroup = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * What is wrong with a setting: the place, such as `tones.danger`, and the reason. An empty list
+ * means that a product may have it. Every value has to be there, because the setting of a product
+ * must not change when Stylos gets another one.
+ */
+function settingErrors({ anchor, difference, system }, hues, setting) {
+  const errors = [];
+  const wrong = (at, reason) => errors.push({ at, reason });
+  const oneOf = (at, value, values) => {
+    if (!values.includes(value)) wrong(at, `${at} is ${JSON.stringify(value)}. A product may choose ${values.join(", ")}`);
   };
-  for (const [name, values] of Object.entries(allowed)) {
-    if (!values.includes(setting[name])) throw new Error(`${name} is ${JSON.stringify(setting[name])}. A product may choose ${values.join(", ")}`);
-  }
-  const extra = Object.keys(setting).filter((name) => !(name in allowed));
-  if (extra.length) throw new Error(`A setting has no ${extra.join(", ")}. ${DENSITY_FILE} and the palette hold the rest`);
+  const known = (group, names, at = "") => {
+    for (const name of Object.keys(group)) if (!names.includes(name)) wrong(`${at}${name}`, `A setting has no ${at}${name}. ${DENSITY_FILE} and the palette hold the rest`);
+  };
+  if (!isGroup(setting)) return [{ at: "", reason: `A setting is a group of values, and not ${JSON.stringify(setting)}` }];
+
+  oneOf("anchor", setting.anchor, anchor.candidates);
+  oneOf("difference", setting.difference, difference.candidates);
+  const { densities, tones } = setting;
+  const names = [...system.densities.keys()];
+  if (!Array.isArray(densities) || new Set(densities).size < densities.length || !densities.every((name) => names.includes(name))) {
+    wrong("densities", `densities is ${JSON.stringify(densities)}. A product may choose ${names.join(", ")}, each of them once`);
+  } else if (!densities.includes(ALWAYS)) wrong("densities", `densities has no ${ALWAYS}. Every product has it, because it applies where nobody names a density`);
+  if (isGroup(tones)) {
+    for (const tone of TONES) oneOf(`tones.${tone}`, tones[tone], hues);
+    known(tones, TONES, "tones.");
+  } else wrong("tones", `tones is ${JSON.stringify(tones)}. It has to name a hue for ${TONES.join(", ")}`);
+  known(setting, Object.keys(TODAY));
+  return errors;
 }
+
+/** The hues that a product may choose from, and what is wrong with its setting. */
+function readSetting(root, setting, colors) {
+  const snapshot = buildColorsSnapshot(root);
+  const palette = colors ? importChanges(snapshot, colors) : snapshot.palette;
+  const density = loadDensity(root);
+  return { snapshot, palette, density, errors: settingErrors(density, huesOf(snapshot, palette), setting) };
+}
+
+export const checkSetting = (root, setting, colors) => readSetting(root, setting, colors).errors;
 
 /**
  * The tokens of one product: every collection with its colours, the recorded shadows, and
  * tokens.css. `colors` is the draft that Colors downloads, when a person changed the palette there.
  */
-export function applySetting(root, choices = {}, colors) {
-  const setting = { ...TODAY, ...choices };
-  const snapshot = buildColorsSnapshot(root);
-  const palette = colors ? importChanges(snapshot, colors) : snapshot.palette;
-  checkSetting(loadDensity(root), huesOf(snapshot, palette), setting);
-  const tones = Object.fromEntries(TONES.map((tone) => [tone, setting[tone]]));
-  const effectStyles = withHalo(loadEffectStyles(root), snapshot.palette, palette, toneHue(snapshot, "primary"), setting.primary);
-  const { collections, css } = prepareColorDraft(root, toneDraft(snapshot, tones, colors), { effectStyles });
+export function applySetting(root, asked, colors) {
+  const { snapshot, palette, density, errors } = readSetting(root, asked, colors);
+  if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
+  // In one order, so that the same choice always gives the same files.
+  const setting = {
+    anchor: asked.anchor, difference: asked.difference, densities: [...density.system.densities.keys()].filter((name) => asked.densities.includes(name)),
+    tones: Object.fromEntries(TONES.map((tone) => [tone, asked.tones[tone]])),
+  };
+  const effectStyles = withHalo(loadEffectStyles(root), snapshot.palette, palette, toneHue(snapshot, "primary"), setting.tones.primary);
+  const { collections, css } = prepareColorDraft(root, toneDraft(snapshot, setting.tones, colors), { effectStyles });
   return { setting, collections, effectStyles, css };
 }

@@ -58,6 +58,7 @@ function readLibrary(text: string): Library {
   if (newer(library.release, RELEASE)) {
     throw new Error(`This library is from Stylos ${library.release} and the plugin is from ${RELEASE}. Update the plugin first.`);
   }
+  if (!library.settings?.tones) throw new Error("This library has an earlier form. Make figma-library.json again and choose the new one.");
   return library;
 }
 
@@ -65,9 +66,12 @@ function readLibrary(text: string): Library {
 function planOf(library: Library, { made, changes, same, unknown }: Outcome) {
   const inVariables = (what: string) => Object.keys(library.collections).some((name) => what.startsWith(`${name}:`));
   const mark = readMark();
+  const next: Mark = { release: library.release, settings: library.settings };
   return {
     now: mark,
-    next: { release: library.release, settings: library.settings },
+    next,
+    // The file also has to learn of a choice that changes nothing in it, such as a density that the product gave up.
+    due: made.length + changes.length > 0 || Boolean(mark && JSON.stringify(mark) !== JSON.stringify(next)),
     // Somebody else made these things, by hand or in another way.
     foreign: !mark && same + changes.length > 0,
     groups: [
@@ -92,7 +96,7 @@ async function check(text: string) {
 async function apply() {
   if (!library) throw new Error("Choose a library first.");
   const { release, settings } = library;
-  const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.primary}`;
+  const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.tones.primary}`;
   try {
     await figma.saveVersionHistoryAsync(version, "Saved by the Stylos plugin before it changed the library.");
   } catch (error) {

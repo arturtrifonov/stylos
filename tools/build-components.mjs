@@ -4,21 +4,22 @@
 // library of a Figma file.
 //
 //   npm run components:generate
-//   npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose --out build/teal
+//   npm run components:generate -- --anchor 34 --difference 0.16 --densities regular,compact --primary teal --out build/teal
 //
-// The options are what a product chooses (lib/setting.mjs): the sizes, and a hue for each
-// tone. `--colors <file>` is the draft that Colors downloads, when a person changed the
-// palette there. Without options the result is Stylos as it is today.
+// The options are what a product chooses (lib/setting.mjs): the sizes, the densities, and a
+// hue for each tone. lib/generator.mjs works out what follows. `--colors <file>` is the draft
+// that Colors downloads, when a person changed the palette there. Without options the result
+// is Stylos as it is today.
 //
 // A contract with a `look` block is enough. Nothing here knows a particular
 // component: what a button or a text field does is in tools/recipes/, and what Button or
 // Input Text looks like is in its contract.
 //
 // The result goes to build/generated/, which is ignored by git: a directory for each
-// component, tokens.css with the colours, sizes.css with the sizes in every density, and
-// figma-library.json, which tools/figma/apply.mts draws inside Figma. The components are
-// the same in every setting, because they name only roles and rows. The package does not
-// use the result yet: its components are still the ones in packages/ui/src/components/.
+// component, tokens.css with the colours, sizes.css with the sizes in every density that the
+// product has, and figma-library.json, which tools/figma/apply.mts draws inside Figma. The
+// components are the same in every setting, because they name only roles and rows. The package
+// does not use the result yet: its components are still the ones in packages/ui/src/components/.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -27,11 +28,9 @@ import { parseArgs } from "node:util";
 
 import { pascalName, renderProps } from "./build-ui-types.mjs";
 import { lookErrors, readVocabulary } from "./lib/look.mjs";
-import { renderLibrary } from "./lib/figma-library.mjs";
-import { drawIcon, openFont, readManifest } from "./lib/icon-preset.mjs";
+import { generate } from "./lib/generator.mjs";
 import { loadRegistry, slugPath } from "./lib/registry.mjs";
-import { TODAY, TONES, applySetting } from "./lib/setting.mjs";
-import { renderSizes } from "./lib/size-css.mjs";
+import { TONES, settingWith } from "./lib/setting.mjs";
 import { RECIPES } from "./recipes/index.mjs";
 import { connect } from "./recipes/shared.mjs";
 
@@ -69,28 +68,22 @@ export function buildComponents(root, out = path.join(root, OUT_DIR)) {
   return made.map(({ entry }) => entry.id);
 }
 
-/**
- * The library of one product for Figma. An icon slot starts with the first registered icon,
- * and the marks follow.
- */
-export async function libraryOf(root, product) {
-  const manifest = readManifest(root);
-  const entries = loadRegistry(root);
-  const font = await openFont(manifest);
-  const names = new Set([manifest.registered[0], ...entries.flatMap(({ look }) => Object.values(look?.marks ?? {}))]);
-  const icons = Object.fromEntries([...names].map((name) => [name, drawIcon(font, name).paths[0].d]));
-  return renderLibrary(root, entries, product, icons);
+/** Writes what the setting of a product changes: the styles, and the library for Figma. */
+export function writeProduct({ css, library }, out) {
+  mkdirSync(out, { recursive: true });
+  for (const [name, text] of Object.entries(css)) writeFileSync(path.join(out, name), text);
+  writeFileSync(path.join(out, FIGMA_LIBRARY), `${JSON.stringify(library, null, 1)}\n`);
 }
 
-/** What the choices of a product change: the tokens in CSS, and the library for Figma. */
-export async function buildProduct(root, out = path.join(root, OUT_DIR), choices = {}, colors) {
-  const product = applySetting(root, choices, colors);
-  const library = await libraryOf(root, product);
-  mkdirSync(out, { recursive: true });
-  writeFileSync(path.join(out, "tokens.css"), product.css);
-  writeFileSync(path.join(out, "sizes.css"), renderSizes(library));
-  writeFileSync(path.join(out, FIGMA_LIBRARY), `${JSON.stringify(library, null, 1)}\n`);
-  return library;
+const READ = { anchor: Number, difference: Number, densities: (text) => text.split(",").map((name) => name.trim()) };
+
+/** The setting that the options of the command line ask for. What they leave out is as it is today. */
+export function settingOf(options) {
+  const given = Object.entries(options);
+  return settingWith({
+    ...Object.fromEntries(given.filter(([name]) => name in READ).map(([name, text]) => [name, READ[name](text)])),
+    tones: Object.fromEntries(given.filter(([name]) => TONES.includes(name))),
+  });
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
@@ -98,18 +91,19 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   try {
-    const { values } = parseArgs({ options: Object.fromEntries([...Object.keys(TODAY), "colors", "out"].map((name) => [name, { type: "string" }])) });
+    const { values } = parseArgs({ options: Object.fromEntries([...Object.keys(READ), ...TONES, "colors", "out"].map((name) => [name, { type: "string" }])) });
     const { out: dir = OUT_DIR, colors: file, ...given } = values;
-    const choices = Object.fromEntries(Object.entries(given).map(([name, value]) => [name, TONES.includes(name) ? value : Number(value)]));
     const colors = file && JSON.parse(readFileSync(path.resolve(file), "utf8"));
     const out = path.resolve(root, dir);
     if (!out.startsWith(path.join(root, "build") + path.sep)) throw new Error(`--out is ${dir}. The directory is emptied first, so it has to be inside build/`);
-    // The choices are checked before anything is deleted.
-    applySetting(root, choices, colors);
+    // It stops at a wrong choice, before anything is deleted.
+    const product = await generate(root, settingOf(given), { colors });
     console.log(`OK: ${buildComponents(root, out).join(", ")} generated into ${dir}/`);
-    const { sets, settings } = await buildProduct(root, out, choices, colors);
-    console.log(`OK: ${sets.map(({ name }) => name).join(", ")} for Figma in ${dir}/${FIGMA_LIBRARY}`);
-    console.log(`OK: the sizes start from ${settings.anchor} px with a difference of ${settings.difference}, and the colours are ${TONES.map((tone) => `${tone} ${settings[tone]}`).join(", ")}`);
+    writeProduct(product, out);
+    const { settings: { anchor, difference, densities, tones }, library, remarks } = product;
+    console.log(`OK: ${library.sets.map(({ name }) => name).join(", ")} for Figma in ${dir}/${FIGMA_LIBRARY}`);
+    console.log(`OK: the sizes start from ${anchor} px with a difference of ${difference} in ${densities.join(", ")}, and the colours are ${TONES.map((tone) => `${tone} ${tones[tone]}`).join(", ")}`);
+    for (const { tone, theme, state, contrast, least } of remarks) console.log(`NOTE: the text of a ${tone} button has a contrast of ${contrast} in the ${theme} theme (${state}), below ${least}`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

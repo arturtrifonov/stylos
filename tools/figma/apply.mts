@@ -56,8 +56,10 @@ type LibrarySet = {
   mode?: { collection: string; axis: string };
   properties: Property[]; colorsBy: string[]; colors: Record<string, Colors>; frame: Box; parts: Part[];
 };
+/** What the product chose (tools/lib/setting.mjs). */
+export type Settings = { anchor: number; difference: number; densities: string[]; tones: Record<string, string> };
 export type Library = {
-  format: string; release: string; settings: Record<string, Value>; font: string;
+  format: string; release: string; settings: Settings; font: string;
   collections: Record<string, { modes: string[]; hidden?: boolean; variables: Record<string, Wanted> }>;
   shadows: Record<string, Shadow[]>; icons: Record<string, string>; sets: LibrarySet[];
 };
@@ -163,6 +165,8 @@ export async function applyLibrary(
   // them, because Figma cannot move them later. The values follow, when every variable that
   // another one points to is there.
   const modes: Record<string, { name: string; id: string | undefined; isNew: boolean }[]> = {};
+  /** The modes of the file that the library does not have. */
+  const kept: Record<string, { name: string; modeId: string }[]> = {};
   const newCollections = new Set<string>();
   for (const [name, { modes: names, hidden = false, variables: inside }] of Object.entries(library.collections)) {
     const old = collections.find((item) => item.name === name);
@@ -184,6 +188,9 @@ export async function applyLibrary(
       list.push({ name: mode, id: id ?? await fresh(`${name}: mode ${mode}`, () => there(collection, name).addMode(mode)), isNew: !id });
     }
     modes[name] = list;
+    // A density that the product no longer has. Frames may still use it, so it stays with its numbers.
+    kept[name] = (old?.modes ?? []).filter((mode) => !names.includes(mode.name));
+    for (const mode of kept[name] ?? []) report.unknown.push(`${name}: mode ${mode.name}`);
   }
   const newVariables = new Set<string>();
   for (const key of Object.keys(wanted)) {
@@ -205,13 +212,15 @@ export async function applyLibrary(
       });
       keep(variable.description === about, `${key}: description`, () => { variable.description = about; });
     };
-    const inModes = modes[key.slice(0, key.indexOf(":"))] ?? [];
+    const inFigma = (value: Value): VariableValue => (typeof value === "number" ? value
+      : wanted[value] ? { type: "VARIABLE_ALIAS", id: variables[value]?.id ?? "" }
+        : typeOf(value) === "COLOR" ? colorOf(value) : value);
+    const collection = key.slice(0, key.indexOf(":"));
+    const inModes = modes[collection] ?? [];
     const putValues = (isNew: boolean) => inModes.forEach((mode, i) => {
       const value = values[i];
       if (mode.isNew !== isNew || value === undefined) return;
-      const next: VariableValue = typeof value === "number" ? value
-        : wanted[value] ? { type: "VARIABLE_ALIAS", id: variables[value]?.id ?? "" }
-          : typeOf(value) === "COLOR" ? colorOf(value) : value;
+      const next = inFigma(value);
       const now = variable.valuesByMode[mode.id ?? ""];
       const right = equal(now, next);
       const to = right ? "" : wanted[value] ? String(value).split(":").pop() : textOf(next);
@@ -225,6 +234,9 @@ export async function applyLibrary(
     }
     // Every value of a new mode is new, and the report has the mode.
     if (write) await quietly(() => putValues(true));
+    // A frame may still use a mode that stays, so a new variable has a value there too.
+    const [first] = values;
+    if (write && newVariables.has(key) && first !== undefined) for (const { modeId } of kept[collection] ?? []) variable.setValueForMode(modeId, inFigma(first));
   }
   for (const key of Object.keys(variables)) if (!wanted[key]) report.unknown.push(key);
 

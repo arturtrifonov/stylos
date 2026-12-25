@@ -108,12 +108,13 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 
 if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-  const { applySetting, TODAY } = await import("./lib/setting.mjs");
-  const { libraryOf } = await import("./build-components.mjs");
-  const nameOf = ({ anchor, difference, primary }) => `${anchor} px, ${Math.round(difference * 100)} %, ${primary}`;
+  const { settingWith } = await import("./lib/setting.mjs");
+  const { generate } = await import("./lib/generator.mjs");
+  const nameOf = ({ anchor, difference, densities, tones }) => `${anchor} px, ${Math.round(difference * 100)} %, ${densities.join(", ")}, ${tones.primary}`;
   const samples = {};
-  for (const choices of [TODAY, { ...TODAY, anchor: 34, difference: 0.16, primary: "teal" }]) {
-    samples[nameOf(choices)] = JSON.stringify(await libraryOf(root, applySetting(root, choices)));
+  for (const choices of [{}, { anchor: 34, difference: 0.16, densities: ["regular"], tones: { primary: "teal" } }]) {
+    const { settings, library } = await generate(root, settingWith(choices));
+    samples[nameOf(settings)] = JSON.stringify(library);
   }
   const { code, ui } = renderPlugin(root);
   const out = path.join(root, OUT_DIR);
