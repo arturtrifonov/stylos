@@ -29,7 +29,8 @@ function filledButton(entries) {
 
 /**
  * What a product may choose. A tone has its roles, each with the step that it takes in a theme,
- * and a sample of every hue: the colour of its filled button.
+ * and a sample of every hue: the colour of its filled button. The hues are those of Stylos,
+ * without the ones that a draft of Colors adds.
  */
 export function choicesOf(root) {
   const { anchor, difference, system } = loadDensity(root);
@@ -89,17 +90,19 @@ function remarksOf(entries, { setting, collections }, before) {
     const color = (role) => resolve(collections, "color", role, theme).value;
     const [lowest] = states.map((state) => ({ state, contrast: contrastOf(color(button("text", tone, state)), color(button("fill", tone, state))) }))
       .sort((a, b) => a.contrast - b.contrast);
-    return lowest.contrast < LEAST ? [{ tone, hue: setting.tones[tone], theme, ...lowest, contrast: Number(lowest.contrast.toFixed(2)), least: LEAST }] : [];
+    // Two digits, but 4.499 is not written as the 4.5 that it does not reach.
+    const contrast = Math.min(Math.round(lowest.contrast * 100), LEAST * 100 - 1) / 100;
+    return lowest.contrast < LEAST ? [{ tone, hue: setting.tones[tone], theme, state: lowest.state, contrast, least: LEAST }] : [];
   }));
 }
 
 /**
  * Everything that follows from a setting: the styles by file name, the heights of the five
  * sizes in each density, remarks, and the library for Figma. `before` is the setting that a
- * person started from: the last published one, or that of Stylos. `colors` is the draft that
- * Colors downloads. A setting that a product may not have stops it.
+ * person started from, the last published one. Without one it is that of Stylos. `colors` is
+ * the draft that Colors downloads. A setting that a product may not have stops it.
  */
-export async function generate(root, setting, { before = TODAY, colors } = {}) {
+export async function generate(root, setting, { before, colors } = {}) {
   const product = applySetting(root, setting, colors);
   const entries = loadRegistry(root);
   icons ??= await readIcons(root, entries);
@@ -108,7 +111,7 @@ export async function generate(root, setting, { before = TODAY, colors } = {}) {
     settings: product.setting,
     css: { "tokens.css": product.css, "sizes.css": renderSizes(library) },
     heights: heightsOf(library),
-    remarks: remarksOf(entries, product, before),
+    remarks: remarksOf(entries, product, before ?? TODAY),
     library,
   };
 }

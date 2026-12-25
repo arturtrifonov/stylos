@@ -16,10 +16,10 @@
 // Input Text looks like is in its contract.
 //
 // The result goes to build/generated/, which is ignored by git: a directory for each
-// component, tokens.css with the colours, sizes.css with the sizes in every density, and
-// figma-library.json, which tools/figma/apply.mts draws inside Figma. The components are
-// the same in every setting, because they name only roles and rows. The package does not
-// use the result yet: its components are still the ones in packages/ui/src/components/.
+// component, tokens.css with the colours, sizes.css with the sizes in every density that the
+// product has, and figma-library.json, which tools/figma/apply.mts draws inside Figma. The
+// components are the same in every setting, because they name only roles and rows. The package
+// does not use the result yet: its components are still the ones in packages/ui/src/components/.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";

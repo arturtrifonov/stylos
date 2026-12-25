@@ -13,7 +13,7 @@ import { RECIPES } from "../recipes/index.mjs";
 import { connect } from "../recipes/shared.mjs";
 import { INNER, lookErrors, overhang, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
-import { ALWAYS, applySetting } from "./setting.mjs";
+import { ALWAYS, TODAY, applySetting } from "./setting.mjs";
 import { resolve } from "./tokens.mjs";
 import { SIZES, buildLadder, loadDensity, readBase, runOf, sizeRows, spacesOf } from "./version.mjs";
 
@@ -189,7 +189,7 @@ function inOrder(made) {
  * drawings by name: the outline of a 960 square, as lib/icon-preset.mjs draws it. An icon
  * slot starts with the first one, and the others are the marks that a look names.
  */
-export function renderLibrary(root, entries, { setting, collections, effectStyles } = applySetting(root), icons = {}) {
+export function renderLibrary(root, entries, { setting, collections, effectStyles } = applySetting(root, TODAY), icons = {}) {
   const vocabulary = readVocabulary(root);
   const made = entries.filter(({ look }) => look);
   const errors = made.flatMap((entry) => lookErrors(entry, vocabulary));

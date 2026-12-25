@@ -90,8 +90,25 @@ test("a person sees what would change, applies it, and the file knows what it ha
 
 test("the panel shows every choice of the product on a line of its own", () => {
   const [, source] = /(const NAMES = [\s\S]*?)\n\n/.exec(ui);
-  const { describe } = new Function(`${source}\nreturn { describe };`)();
+  const { describe, differences } = new Function(`${source}\nreturn { describe, differences };`)();
   assert.equal(describe(today), `Stylos ${today.release}, 40 px, 20 %, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red`);
+  const again = JSON.parse(JSON.stringify(today));
+  assert.deepEqual(differences(again, today), []);
+  assert.deepEqual(differences(again, other), [["anchor", "40 px", "34 px"], ["difference", "20 %", "16 %"], ["primary", "indigo", "teal"]]);
+  assert.deepEqual(differences(null, today)[1], ["anchor", "–", "40 px"]);
+});
+
+test("a choice that changes nothing in the file is applied too, so the file knows its setting", async () => {
+  const plugin = open();
+  await plugin.check(today);
+  await plugin.ask("apply");
+  assert.equal((await plugin.check(today)).due, false);
+  for (const densities of [["regular"], ["compact", "regular", "spacious"]]) {
+    const plan = await plugin.check(libraryOf({ densities }));
+    assert.deepEqual([plan.due, Object.keys(linesOf(plan)).filter((name) => !name.startsWith("Not in"))], [true, []]);
+    assert.equal((await plugin.ask("apply")).type, "done");
+    assert.deepEqual((await plugin.ask("ready")).now.settings.densities, densities);
+  }
 });
 
 test("a library that the plugin did not make is told apart", async () => {
@@ -111,6 +128,8 @@ test("a wrong file is refused, and so is a library that is newer than the plugin
     assert.match((await plugin.ask("apply")).text, /Choose a library first/, "a refused library cannot be applied");
   }
   assert.equal((await plugin.check({ ...today, release: "0.3.9" })).type, "plan");
+  const { tones, densities, ...sizes } = today.settings;
+  assert.match((await plugin.check({ ...today, settings: { ...sizes, ...tones } })).text, /earlier form/);
 });
 
 test("without a saved version nothing is changed, and a run that stopped can be finished", async () => {

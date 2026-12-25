@@ -23,8 +23,8 @@ export const TONES = Object.keys(TODAY.tones);
 /** The density of a page that names none, and of a new frame in Figma. So every product has it. */
 export const ALWAYS = "regular";
 
-/** The setting of today with some values changed. */
-export const settingWith = ({ tones, ...choices }) => ({ ...TODAY, ...choices, tones: { ...TODAY.tones, ...tones } });
+/** The setting of today with some values changed. It is a copy, so whoever has it may change it. */
+export const settingWith = ({ tones, ...choices }) => ({ ...structuredClone(TODAY), ...choices, tones: { ...TODAY.tones, ...tones } });
 
 const refOf = ({ ref }, mode) => ref[mode] ?? ref.default;
 const hueOf = (ref) => ref.split("/")[1];
@@ -141,7 +141,7 @@ export const checkSetting = (root, setting, colors) => readSetting(root, setting
  * The tokens of one product: every collection with its colours, the recorded shadows, and
  * tokens.css. `colors` is the draft that Colors downloads, when a person changed the palette there.
  */
-export function applySetting(root, asked = TODAY, colors) {
+export function applySetting(root, asked, colors) {
   const { snapshot, palette, density, errors } = readSetting(root, asked, colors);
   if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
   // In one order, so that the same choice always gives the same files.

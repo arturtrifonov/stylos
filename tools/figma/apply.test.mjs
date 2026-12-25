@@ -363,6 +363,11 @@ test("a density that the product gave up stays with its numbers and is listed, a
   assert.deepEqual((await applyLibrary(figma, back)).unknown.filter((what) => what.includes("mode")), ["density: mode spacious"]);
   assert.equal(await height("compact"), "px 28");
 
+  // A variable that comes later has a number there too: a frame in that density would lose its size.
+  figma.lose("object/height/medium");
+  await applyLibrary(figma, only);
+  assert.deepEqual([await height("regular"), await height("compact"), await height("spacious")], ["px 34", "px 34", "px 34"]);
+
   // A file that never had the density gets it as a new mode.
   const empty = fakeFigma();
   await applyLibrary(empty, only);

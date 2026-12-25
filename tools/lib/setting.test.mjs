@@ -24,7 +24,7 @@ import { allSettings, loadDensity } from "./version.mjs";
 const root = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const entries = loadRegistry(root);
 const snapshot = buildColorsSnapshot(root);
-const today = applySetting(root);
+const today = applySetting(root, TODAY);
 /** The product that chose these hues. */
 const withTones = (tones, colors) => applySetting(root, settingWith({ tones }), colors);
 const colorOf = ({ collections }, role, mode) => resolve(collections, "color", role, mode);
@@ -180,19 +180,29 @@ test("a choice that a product does not have is refused at its place, and the mes
     assert.throws(() => applySetting(root, setting), { message: error.reason });
   }
   // A setting that lacks a value does not get the one of today, and no answer of a stranger stops the check.
-  const { densities, ...others } = TODAY;
-  assert.deepEqual(checkSetting(root, others).map(({ at }) => at), ["densities"]);
+  for (const name of Object.keys(TODAY)) {
+    const { [name]: gone, ...others } = TODAY;
+    assert.deepEqual(checkSetting(root, others).map(({ at }) => at), [name]);
+  }
   assert.deepEqual(checkSetting(root, { ...TODAY, tones: { primary: "teal" } }).map(({ at }) => at), ["tones.info", "tones.success", "tones.warning", "tones.danger"]);
-  assert.deepEqual([null, [], "teal"].map((setting) => checkSetting(root, setting).length), [1, 1, 1]);
+  assert.deepEqual([undefined, null, [], "teal"].map((setting) => checkSetting(root, setting).length), [1, 1, 1, 1]);
   assert.deepEqual([null, [], "teal"].map((tones) => checkSetting(root, { ...TODAY, tones }).map(({ at }) => at)), [["tones"], ["tones"], ["tones"]]);
   assert.deepEqual(checkSetting(root, TODAY), []);
+  // Whoever starts from the setting of today and changes it changes only their own.
+  settingWith({}).densities.pop();
+  assert.equal(TODAY.densities.length, 3);
 });
 
-/** What the rows of sizes.css are worth on an element with these attributes, by the order of the rules. */
+/**
+ * What the rows of sizes.css are worth on an element with these attributes, by the order of the
+ * rules. Without attributes it is the page itself.
+ */
 function computed(css, attributes) {
   const found = {};
+  const isPage = Object.keys(attributes).length === 0;
   for (const [, selectors, body] of css.replace(/\/\*[\s\S]*?\*\//, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const applies = selectors.split(",").map((one) => one.trim()).some((one) => {
+      if (one === ":root") return isPage;
       const [, name, value] = /^\[([\w-]+)(?:="([^"]+)")?\]$/.exec(one) ?? [];
       return name && name in attributes && (value === undefined || value === attributes[name]);
     });
@@ -224,6 +234,8 @@ test("a row has the same size in CSS and in Figma, in every setting, density and
 test("a density alone sets the rows of the medium size, for the gaps of a page", () => {
   const css = readSizes();
   assert.deepEqual(computed(css, { "data-density": "compact" }), computed(css, { "data-density": "compact", "data-size": "medium" }));
+  // A page that names no density is regular, which is why every product has it.
+  assert.deepEqual(computed(css, {}), computed(css, { "data-density": "regular", "data-size": "medium" }));
 });
 
 test("the two files of tokens have every variable that the made components use", () => {

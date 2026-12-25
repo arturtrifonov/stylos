@@ -94,6 +94,11 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   const choicesOf = ({ tones, ...others }) => ({ ...others, ...tones });
   const describe = ({ release, settings }) => ["Stylos " + release, ...Object.entries(choicesOf(settings)).map(([name, value]) =>
     (NAMES[name] ? valueOf(name, value) : name + " " + value))].join(", ");
+  /** What a person reads about each choice that differs, before and after. */
+  const differences = (now, next) => {
+    const [was, is] = [now, next].map((mark) => (mark ? { release: mark.release, ...choicesOf(mark.settings) } : {}));
+    return Object.keys(is).map((name) => [name, valueOf(name, was[name]), valueOf(name, is[name])]).filter(([, before, after]) => before !== after);
+  };
 
   let plan = null;
   let ready = false;
@@ -101,28 +106,26 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   // A line may be half a pixel high, and without it the panel would scroll.
   const heightOf = (id) => one(id).getBoundingClientRect().height;
   const fit = () => requestAnimationFrame(() => post("resize", { height: Math.ceil(heightOf("content") + heightOf("footer")) }));
-  const changesIn = () => (plan ? plan.groups.filter((group) => !group.stays).reduce((sum, group) => sum + group.lines.length, 0) : 0);
+  const isDue = () => Boolean(plan && plan.due);
 
   function buttons(working) {
     one("file").disabled = working || !ready;
     one("take-over").disabled = working;
-    show("apply", changesIn() > 0);
-    one("apply").disabled = working || (changesIn() > 0 && plan.foreign && !one("take-over").checked);
+    show("apply", isDue());
+    one("apply").disabled = working || (isDue() && plan.foreign && !one("take-over").checked);
   }
 
   function rowsOf() {
-    const now = plan.now ? { release: plan.now.release, ...choicesOf(plan.now.settings) } : {};
-    const next = { release: plan.next.release, ...choicesOf(plan.next.settings) };
-    return Object.entries(next).filter(([name, value]) => valueOf(name, now[name]) !== valueOf(name, value)).map(([name, value]) => {
+    return differences(plan.now, plan.next).map(([name, before, after]) => {
       const row = make("tr");
-      row.append(make("th", NAMES[name] || "Hue of " + name, { scope: "row" }), make("td", valueOf(name, now[name])), make("td", valueOf(name, value), { className: "new" }));
+      row.append(make("th", NAMES[name] || "Hue of " + name, { scope: "row" }), make("td", before), make("td", after, { className: "new" }));
       return row;
     });
   }
 
   function showPlan() {
     const rows = rowsOf();
-    one("title").textContent = changesIn() ? (plan.now || plan.foreign ? "The library will be updated" : "The library will be made") : "The file is up to date";
+    one("title").textContent = isDue() ? (plan.now || plan.foreign ? "The library will be updated" : "The library will be made") : "The file is up to date";
     one("settings").tBodies[0].replaceChildren(...rows);
     one("settings").className = plan.now ? "" : "first";
     show("settings", rows.length > 0);
@@ -138,8 +141,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       return group;
     }));
     one("take-over").checked = false;
-    show("take", plan.foreign && changesIn() > 0);
-    show("hint", changesIn() > 0);
+    show("take", plan.foreign && isDue());
+    show("hint", isDue());
     one("apply").textContent = plan.now || plan.foreign ? "Update the library" : "Make the library";
     show("plan", true);
     one("title").focus();

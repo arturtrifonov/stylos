@@ -341,9 +341,9 @@ In code a setting is one object. A project will keep the same object in its revi
 ```
 
 `lib/size-css.mjs` writes the sizes. An element with `data-size` picks the steps of its
-size, and the nearest `data-density` around it says how large they are: `compact`,
-`regular` or `spacious`. Without the attribute the density is regular. The gaps of a page
-take the medium size.
+size, and the nearest `data-density` around it says how large they are. It names one of the
+densities that the product has. Without the attribute the density is regular. The gaps of a
+page take the medium size.
 
 ### The one entry to a setting
 
@@ -354,9 +354,11 @@ the same setting. It writes nothing.
 | Function | What it gives |
 | --- | --- |
 | `choicesOf(root)` | what may be chosen: the heights, the differences, the densities and the hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
-| `checkSetting(root, setting)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
-| `generate(root, setting)` | everything that follows: the styles by file name, the heights of the five sizes in each density, remarks, and the library for Figma |
+| `checkSetting(root, setting, colors)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
+| `generate(root, setting, { before, colors })` | everything that follows: the styles by file name, the heights of the five sizes in each density, remarks, and the library for Figma |
 
+- **`colors` is the draft that Colors downloads**, for a product whose palette a person changed
+  there. `choicesOf` does not take it yet and offers only the hues of Stylos.
 - **A setting needs every value.** The one of today does not fill a gap, because then a new
   release of Stylos could change a product that chose nothing new. Only the command line fills
   what its options leave out.
@@ -365,9 +367,10 @@ the same setting. It writes nothing.
   hue differs from the one before: that of the last revision, given as `before`, or that of
   Stylos. Success, warning and danger of Stylos have 3.1 to 3.4 in the light theme, and
   without this limit every product would get these three remarks.
-- **It does not look at the outline and ghost buttons.** In the light theme the text of a
-  pressed success, warning or danger button has less than 4.5 there with every hue of the
-  palette, and that includes the hues of today.
+- **It does not look at the outline and ghost buttons.** When such a button is pressed, its
+  text has less than 4.5 in the light theme for success, warning and danger with every hue, and
+  in the dark theme for every tone with red, orange, amber, yellow, cyan and indigo. That
+  includes hues of today.
 
 ### The library in Figma
 
@@ -393,7 +396,8 @@ takes the types out first, with `runnable` of `build-figma-plugin.mjs`.
   from other files stay. A file has one setting, so another product has another file.
 - **A density is a mode of the collection `density`.** One that the product added is a new
   mode. One that it gave up stays with the numbers that it had, because frames may use it, and
-  the report lists it. A person deletes it.
+  the report lists it. A variable that comes later takes the number of regular there. A person
+  deletes the mode.
 - **It can look without writing.** With `write: false` it returns the same report and leaves
   the file as it is. The report names what is new, what changes with the values before and
   after, and what the library does not know.
