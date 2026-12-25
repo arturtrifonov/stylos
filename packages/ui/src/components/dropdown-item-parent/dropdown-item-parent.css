@@ -10,5 +10,5 @@
 .stylos-dropdown-item.stylos-dropdown-item-parent {
   padding-inline-end: calc(var(--_stylos-dropdown-row-padding-inline) - var(--_stylos-dropdown-icon-overhang));
 }
-.stylos-dropdown-item:focus-visible:not([data-state="disabled"])::after { opacity: 1; }
-.stylos-dropdown-item:focus { outline: none; }
+.stylos-dropdown-item-parent:focus-visible:not([data-state="disabled"])::after { opacity: 1; }
+.stylos-dropdown-item-parent:focus { outline: none; }

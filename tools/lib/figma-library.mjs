@@ -11,20 +11,19 @@ import path from "node:path";
 import { property } from "../build-css.mjs";
 import { RECIPES } from "../recipes/index.mjs";
 import { connect } from "../recipes/shared.mjs";
-import { INNER, lookErrors, overhang, readVocabulary } from "./look.mjs";
+import { INNER, lookErrors, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
-import { ALWAYS, TODAY, applySetting } from "./setting.mjs";
+import { TODAY, applySetting } from "./setting.mjs";
+import { SIZE_SCOPES, sizeLevels } from "./size-levels.mjs";
 import { resolve } from "./tokens.mjs";
-import { SIZES, buildLadder, loadDensity, readBase, runOf, sizeRows, spacesOf } from "./version.mjs";
+import { loadDensity, readBase } from "./version.mjs";
 
 export const NOTE = "Made by Stylos from the contract. A change made here by hand is lost when the library is made again.";
 
 const THEMES = ["light", "dark"];
-/** The first mode is the one that a component of a designer gets without a choice. */
-const SIZE_MODES = ["medium", ...SIZES.filter((size) => size !== "medium")];
 /** Which fields in Figma offer a variable. An empty list offers it nowhere. */
 const SCOPES = {
-  height: ["WIDTH_HEIGHT"], text: ["FONT_SIZE", "LINE_HEIGHT"], space: ["GAP"], radius: ["CORNER_RADIUS"], border: ["STROKE_FLOAT"],
+  ...SIZE_SCOPES, border: ["STROKE_FLOAT"],
   "color/surface": ["FRAME_FILL", "SHAPE_FILL"], "color/background": ["FRAME_FILL", "SHAPE_FILL"],
   "color/text": ["TEXT_FILL", "SHAPE_FILL"], "color/border": ["STROKE_COLOR"], "color/shadow": [],
   "font/family": ["FONT_FAMILY"], "font/weight": ["FONT_WEIGHT"], "font/letter spacing": ["LETTER_SPACING"],
@@ -77,86 +76,6 @@ function plainCollection(collections, name, scopesOf, keep = () => true) {
   };
 }
 
-/** The four levels of sizes (tokens/_density.yaml), each pointing only to the one before it. */
-function sizeCollections(base, system, { anchor, difference, densities: chosen }) {
-  const ladder = buildLadder(base, { anchor, difference, system });
-  // Figma gives the first mode to every new frame.
-  const densities = [ALWAYS, ...chosen.filter((density) => density !== ALWAYS)];
-  const at = densities.map((density) => {
-    const shift = system.densities.get(density);
-    return { rows: sizeRows(base, system, { ladder, anchor, shift }), spaces: spacesOf(system, { anchor, shift }) };
-  });
-  const numbers = new Set();
-  const number = (value) => {
-    numbers.add(value);
-    return `scale:px ${value}`;
-  };
-
-  const density = {};
-  const size = {};
-  const kinds = new Map(Object.entries(system.size).flatMap(([kind, rows]) => [...rows.keys()].map((name) => [name, kind])));
-  const ICONS = ["icon", "icon secondary"];
-  const icons = new Set([...system.component.values()].flatMap((properties) => ICONS.map((name) => properties.get(name))).filter(Boolean));
-  // A text with a line under it stands level with the icon beside it.
-  const beside = new Map([...system.component.values()].filter((properties) => properties.has("line gap"))
-    .map((properties) => [properties.get("text"), properties.get("icon")]));
-  /** A row that has its own number in each size and density, so it needs a step for each size. */
-  const measured = (name, values, more) => {
-    SIZES.forEach((one, i) => { density[`${name}/${one}`] = { values: values.map((list) => list[i]), scopes: [] }; });
-    size[name] = { values: SIZE_MODES.map((one) => `density:${name}/${one}`), ...more };
-  };
-
-  for (const step of system.spaces.keys()) {
-    density[`space/${step}`] = { values: at.map(({ spaces }) => number(spaces.get(step))), scopes: SCOPES.space };
-  }
-  // Rows of one group stand together: object, then element, and so on. Figma keeps the
-  // order in which variables are made and gives no way to change it.
-  const names = ["height", "space", "text"].flatMap((kind) => [...system.size[kind].keys()]);
-  const groups = [...new Set(names.map((name) => name.split("/")[0]))];
-  for (const name of groups.flatMap((group) => names.filter((row) => row.split("/")[0] === group))) {
-    const kind = kinds.get(name);
-    const more = { scopes: SCOPES[kind], code: code(name), about: system.about.get(name) };
-    if (kind === "space") {
-      const run = runOf(system.spaces, system.size.space.get(name));
-      size[name] = { values: SIZE_MODES.map((one) => `density:space/${run[SIZES.indexOf(one)]}`), ...more };
-      continue;
-    }
-    const values = at.map(({ rows }) => rows.get(name));
-    measured(name, values.map((list) => list.map(number)), more);
-    if (icons.has(name)) {
-      measured(`${name} place`, values.map((list) => list.map((icon) => icon - overhang(icon))), {
-        scopes: [], about: "For the drawing only: the place of an icon in its row. It is narrower than the icon, because the drawing has empty sides",
-      });
-    }
-    if (beside.has(name)) {
-      measured(`${name} inset`, at.map(({ rows }) => rows.get(beside.get(name)).map((icon, i) => (icon - rows.get(name)[i]) / 2)), {
-        scopes: [], about: "For the drawing only: the space above and below a text that stands level with an icon",
-      });
-    }
-  }
-
-  const component = {};
-  for (const [id, properties] of system.component) for (const [name, target] of properties) {
-    const [, group, rest] = /^(space|radius)\/(.+)$/.exec(target) ?? [];
-    component[`${id}/${name}`] = {
-      values: [group === "space" ? `density:${target}` : group ? `radius:${rest}` : `size:${target}`],
-      scopes: SCOPES[group ?? kinds.get(target)],
-      // A step has no name in CSS, because no row of a size stands for it.
-      ...(group === "space" ? {} : { code: code(target) }),
-    };
-    if (ICONS.includes(name)) component[`${id}/${name} place`] = { values: [`size:${target} place`], scopes: [] };
-    if (name === "text" && properties.has("line gap")) component[`${id}/text inset`] = { values: [`size:${target} inset`], scopes: [] };
-  }
-
-  const scale = Object.fromEntries([...numbers].sort((a, b) => a - b).map((value) => [`px ${value}`, { values: [value], scopes: [] }]));
-  return {
-    component: { modes: ["default"], variables: component },
-    size: { modes: SIZE_MODES, variables: size },
-    density: { modes: densities, variables: density },
-    scale: { modes: ["default"], hidden: true, variables: scale },
-  };
-}
-
 /**
  * The shadow of each layer: every level up to it in the base colour, and its own once more
  * in the main one. After them come the shadows that are recorded whole, such as the halo of
@@ -202,7 +121,7 @@ export function renderLibrary(root, entries, { setting, collections, effectStyle
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
   const { color, ...palettes } = colorCollections(collections, effectStyles);
-  const { component, size, density, scale } = sizeCollections(base, system, setting);
+  const { component, size, density, scale } = sizeLevels(base, system, setting);
   return {
     format: "stylos-figma-library",
     // The plugin draws a library of its own release or of an earlier one.

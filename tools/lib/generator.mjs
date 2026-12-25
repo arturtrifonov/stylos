@@ -11,10 +11,9 @@ import { renderLibrary } from "./figma-library.mjs";
 import { drawIcon, openFont, readManifest } from "./icon-preset.mjs";
 import { MADE_AS, colorAt } from "./look.mjs";
 import { loadRegistry } from "./registry.mjs";
-import { ALWAYS, TODAY, TONES, applySetting, checkSetting, huesOf, toneSteps } from "./setting.mjs";
-import { renderSizes } from "./size-css.mjs";
+import { TODAY, TONES, applySetting, checkSetting, huesOf, toneSteps } from "./setting.mjs";
 import { resolve } from "./tokens.mjs";
-import { SIZES, loadDensity } from "./version.mjs";
+import { ALWAYS, SIZES, loadDensity } from "./version.mjs";
 
 export { checkSetting };
 
@@ -97,7 +96,7 @@ function remarksOf(entries, { setting, collections }, before) {
 }
 
 /**
- * Everything that follows from a setting: the styles by file name, the heights of the five
+ * Everything that follows from a setting: the styles, the heights of the five
  * sizes in each density, remarks, and the library for Figma. `before` is the setting that a
  * person started from, the last published one. Without one it is that of Stylos. `colors` is
  * the draft that Colors downloads. A setting that a product may not have stops it.
@@ -109,7 +108,7 @@ export async function generate(root, setting, { before, colors } = {}) {
   const library = renderLibrary(root, entries, product, icons);
   return {
     settings: product.setting,
-    css: { "tokens.css": product.css, "sizes.css": renderSizes(library) },
+    css: product.css,
     heights: heightsOf(library),
     remarks: remarksOf(entries, product, before ?? TODAY),
     library,

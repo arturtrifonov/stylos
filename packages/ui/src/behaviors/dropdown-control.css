@@ -68,23 +68,23 @@
 .stylos-dropdown-item-toggle[data-alignment="end"] > .stylos-dropdown-item-additional {
   padding-inline: 0 calc(var(--_stylos-dropdown-control-inline) + var(--_stylos-dropdown-row-gap));
 }
-.stylos-dropdown-item:has(input:focus-visible)::after { opacity: 1; }
-.stylos-dropdown-item :is(.stylos-checkbox-input, .stylos-toggle-input):has(> input:focus-visible) {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle):has(input:focus-visible)::after { opacity: 1; }
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle) :is(.stylos-checkbox-input, .stylos-toggle-input):has(> input:focus-visible) {
   outline: none;
 }
-.stylos-dropdown-item:has(input:enabled):hover .stylos-checkbox-input {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle):has(input:enabled):hover .stylos-checkbox-input {
   --_stylos-checkbox-empty: var(--stylos-color-surface-subtle-base-hover);
   --_stylos-checkbox-selected: var(--stylos-color-surface-bold-primary-hover);
 }
-.stylos-dropdown-item:has(input:enabled):active .stylos-checkbox-input {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle):has(input:enabled):active .stylos-checkbox-input {
   --_stylos-checkbox-empty: var(--stylos-color-surface-subtle-base-active);
   --_stylos-checkbox-selected: var(--stylos-color-surface-bold-primary-active);
 }
-.stylos-dropdown-item:has(input:enabled):hover .stylos-toggle-input {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle):has(input:enabled):hover .stylos-toggle-input {
   --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-hover);
   --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-hover);
 }
-.stylos-dropdown-item:has(input:enabled):active .stylos-toggle-input {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-toggle):has(input:enabled):active .stylos-toggle-input {
   --_stylos-toggle-empty: var(--stylos-color-surface-subtle-base-active);
   --_stylos-toggle-selected: var(--stylos-color-surface-bold-primary-active);
 }

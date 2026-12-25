@@ -5,6 +5,10 @@
 //   npm run tokens:css -- --out <dir>  write them somewhere else
 //   npm run tokens:css -- --stdout     print the CSS and write nothing
 //
+// tokens.css also has the sizes of components, which lib/size-css.mjs writes from
+// tokens/_density.yaml. Both are what the setting of Stylos gives (lib/setting.mjs), and a
+// product with a setting of its own gets the same file with other values.
+//
 // Built to docs/specs/0007-tokens-to-css.md, which carries the reasoning.
 //
 // This is a projection of the record, not a second record. It reads
@@ -536,7 +540,7 @@ function checkEveryTokenEmitted(collections, manifest, errors) {
   }
 }
 
-export function main(root, argv) {
+export async function main(root, argv) {
   const outIndex = argv.indexOf("--out");
   const out = outIndex === -1 ? OUT_DIR : argv[outIndex + 1];
   const toStdout = argv.includes("--stdout");
@@ -561,7 +565,7 @@ export function main(root, argv) {
     return 1;
   }
 
-  const { css, manifest, errors } = buildCss({
+  const { manifest, errors } = buildCss({
     collections: loadCanonical(root),
     naming: readNaming(root),
     effectStyles: loadEffectStyles(root),
@@ -573,6 +577,10 @@ export function main(root, argv) {
     console.error(`\nNothing written.`);
     return 1;
   }
+
+  // Loaded here, because the setting is worked out with this file.
+  const { TODAY, applySetting } = await import("./lib/setting.mjs");
+  const { css } = applySetting(root, TODAY);
 
   if (toStdout) {
     process.stdout.write(css);
@@ -595,10 +603,9 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 
 if (isMain) {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-  try {
-    process.exit(main(root, process.argv.slice(2)));
-  } catch (error) {
+  // Not awaited: what `main` loads imports this file, so this file has to finish first.
+  main(root, process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
     console.error(error.message);
-    process.exit(1);
-  }
+    process.exitCode = 1;
+  });
 }

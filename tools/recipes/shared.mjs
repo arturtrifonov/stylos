@@ -38,6 +38,9 @@ export const ownNames = (className) => {
   return { own, use: (name) => `var(${own(name)})` };
 };
 
+/** The rules of the package that a made sheet does not follow, for whoever reads it there. */
+const LINT = "/* stylelint-disable unit-disallowed-list, scale-unlimited/declaration-strict-value -- A recipe also writes 100%, system colours and the rounding of an icon. The tests of the recipes check that every size and colour is a variable. */\n";
+
 /**
  * One sheet of styles, block by block. An empty line in a rule is left out. `shared` are the
  * styles of the package that the component needs beside its own, such as the shadow of a surface.
@@ -54,7 +57,7 @@ export function sheet(entry, shared = []) {
       blocks.push(within ? `${within} {\n${text}\n}` : text);
     },
     note(text) { blocks.push(`/* ${text} */`); },
-    text: () => `/* ${header(entry)} */\n${shared.map((name) => `@import "../../behaviors/${name}.css";\n`).join("")}${blocks.join("\n\n").replaceAll(/\*\/\n\n/g, "*/\n")}\n`,
+    text: () => `/* ${header(entry)} */\n${LINT}${shared.map((name) => `@import "../../behaviors/${name}.css";\n`).join("")}${blocks.join("\n\n").replaceAll(/\*\/\n\n/g, "*/\n")}\n`,
   };
 }
 

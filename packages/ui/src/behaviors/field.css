@@ -2,12 +2,12 @@
 @import "../components/label/label.css";
 @import "../components/icon/icon.css";
 
-/* Figma Input Text (4392:6011) and Select (4804:9784) share density,
- * adornment geometry and surface effects. Full-field controls reserve measured
+/* Input Search and Text Area share density, adornment geometry and surface effects,
+ * from Figma Input Text (4392:6011). Input Text and Select are made from their contracts. Full-field controls reserve measured
  * adornment widths; compact-field.css positions the side groups. Icon overhang
  * comes from the same local collection as Button.
  */
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area) {
+:is(.stylos-input-search, .stylos-text-area) {
   --_stylos-input-optical: var(--stylos-dimension-gap-g-0_250);
   display: flex;
   flex-direction: column;
@@ -15,11 +15,11 @@
   min-width: 0;
 }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area) > .stylos-label {
+:is(.stylos-input-search, .stylos-text-area) > .stylos-label {
   padding-inline: var(--stylos-dimension-gap-g-0_250);
 }
 
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) {
+:is(.stylos-input-search-field, .stylos-text-area-field) {
   position: relative;
   isolation: isolate;
   height: var(--_stylos-input-height);
@@ -28,8 +28,8 @@
 
 /* Crossfade complete effects; their geometry never interpolates. The field
  * control paints above these layers and keeps the entire pointer hit area. */
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::before,
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::after {
+:is(.stylos-input-search-field, .stylos-text-area-field)::before,
+:is(.stylos-input-search-field, .stylos-text-area-field)::after {
   /* `content: "" / ""` gives this decorative box empty alternative text, so
    * Chrome does not expose it to Orca as an unnamed object. It is below the
    * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
@@ -43,20 +43,20 @@
   pointer-events: none;
   transition: opacity var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::before {
+:is(.stylos-input-search-field, .stylos-text-area-field)::before {
   box-shadow: var(--_stylos-surface-shadow);
   opacity: 1;
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::after {
+:is(.stylos-input-search-field, .stylos-text-area-field)::after {
   box-shadow: var(--stylos-focus-base);
   opacity: 0;
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):focus)::before { opacity: 0; }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):focus)::after { opacity: 1; }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):is(:disabled, [readonly], [aria-readonly="true"]))::before,
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):is(:disabled, [readonly], [aria-readonly="true"]))::after { opacity: 0; }
+:is(.stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea):enabled:not([readonly]):focus)::before { opacity: 0; }
+:is(.stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea):enabled:not([readonly]):focus)::after { opacity: 1; }
+:is(.stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea):is(:disabled, [readonly]))::before,
+:is(.stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea):is(:disabled, [readonly]))::after { opacity: 0; }
 
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger) {
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea) {
   display: block;
   min-width: 0;
   width: calc(100%);
@@ -81,7 +81,7 @@
   transition: border-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
 
-:is(.stylos-input-text-leading, .stylos-select-leading, .stylos-input-search-leading, .stylos-text-area-leading, .stylos-input-text-trailing, .stylos-select-trailing, .stylos-input-search-trailing, .stylos-text-area-trailing) {
+:is(.stylos-input-search-leading, .stylos-text-area-leading, .stylos-input-search-trailing, .stylos-text-area-trailing) {
   display: flex;
   align-items: center;
   gap: var(--_stylos-input-gap);
@@ -89,23 +89,23 @@
 }
 
 /* Fixed icon reserves also work before the measurement adapter mounts. */
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-leading, .stylos-select-leading, .stylos-input-search-leading, .stylos-text-area-leading) > *) {
+:is(.stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-search-leading, .stylos-text-area-leading) > *) {
   --_stylos-input-leading-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-gap));
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-icon[data-position="trailing"], .stylos-text-area-icon[data-position="trailing"], .stylos-select-trailing > .stylos-icon)) {
+:is(.stylos-input-search-field, .stylos-text-area-field):has(.stylos-text-area-icon[data-position="trailing"]) {
   --_stylos-input-trailing-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-gap));
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation)) {
+:is(.stylos-input-search-field, .stylos-text-area-field):has(.stylos-text-area-validation) {
   --_stylos-input-trailing-reserve: calc(var(--_stylos-input-validation-size) - var(--stylos-dimension-gap-g-0_250) + var(--_stylos-input-gap));
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation)):has(:is(.stylos-input-text-icon[data-position="trailing"], .stylos-text-area-icon[data-position="trailing"], .stylos-select-trailing > .stylos-icon)) {
+:is(.stylos-input-search-field, .stylos-text-area-field):has(.stylos-text-area-validation):has(.stylos-text-area-icon[data-position="trailing"]) {
   --_stylos-input-trailing-reserve: calc(var(--_stylos-input-icon-size) - var(--_stylos-input-optical) + var(--_stylos-input-validation-size) - var(--stylos-dimension-gap-g-0_250) + 2 * var(--_stylos-input-gap));
 }
 
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):focus { text-overflow: clip; }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger)::placeholder { color: var(--stylos-color-text-tertiary); opacity: 1; }
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):focus { text-overflow: clip; }
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea)::placeholder { color: var(--stylos-color-text-tertiary); opacity: 1; }
 
-:is(.stylos-input-text-suffix, .stylos-select-suffix, .stylos-input-search-suffix, .stylos-text-area-suffix) {
+:is(.stylos-input-search-suffix, .stylos-text-area-suffix) {
   flex: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -118,7 +118,7 @@
   color: var(--stylos-color-text-secondary);
 }
 
-:is(.stylos-input-text-icon, .stylos-text-area-icon) {
+.stylos-text-area-icon {
   --stylos-icon-footprint: var(--_stylos-input-icon-size);
   position: relative;
   flex: none;
@@ -126,15 +126,15 @@
   height: var(--_stylos-input-icon-size);
 }
 
-:is(.stylos-input-text-icon, .stylos-text-area-icon) > * {
+.stylos-text-area-icon > * {
   position: absolute;
   top: 0;
   width: var(--_stylos-input-icon-size);
   height: var(--_stylos-input-icon-size);
 }
-:is(.stylos-input-text-icon, .stylos-text-area-icon)[data-position="trailing"] > * { inset-inline-start: 0; }
+.stylos-text-area-icon[data-position="trailing"] > * { inset-inline-start: 0; }
 
-:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation) {
+.stylos-text-area-validation {
   --stylos-icon-footprint: var(--_stylos-input-validation-size);
   position: relative;
   flex: none;
@@ -143,7 +143,7 @@
   color: var(--_stylos-input-border);
 }
 
-:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation)::before {
+.stylos-text-area-validation::before {
   content: "";
   content: "" / "";
   position: absolute;
@@ -154,49 +154,49 @@
   background-color: var(--_stylos-input-validation-background);
   border-radius: var(--stylos-radius-round);
 }
-:is(.stylos-input-text-validation, .stylos-select-validation, .stylos-text-area-validation) > .stylos-icon { position: relative; display: block; }
+.stylos-text-area-validation > .stylos-icon { position: relative; display: block; }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area)[data-validation="error"] {
+:is(.stylos-input-search, .stylos-text-area)[data-validation="error"] {
   --_stylos-input-border: var(--stylos-color-border-danger);
   --_stylos-input-validation-background: var(--stylos-color-background-danger);
 }
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area)[data-validation="warning"] {
+:is(.stylos-input-search, .stylos-text-area)[data-validation="warning"] {
   --_stylos-input-border: var(--stylos-color-border-warning);
   --_stylos-input-validation-background: var(--stylos-color-background-warning);
 }
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area)[data-validation="success"] {
+:is(.stylos-input-search, .stylos-text-area)[data-validation="success"] {
   --_stylos-input-border: var(--stylos-color-border-success);
   --_stylos-input-validation-background: var(--stylos-color-background-success);
 }
 
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):hover {
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):enabled:not([readonly]):hover {
   border-color: var(--stylos-color-border-primary);
 }
 
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):enabled:not([readonly], [aria-readonly="true"]):focus {
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):enabled:not([readonly]):focus {
   border-color: var(--stylos-color-border-primary);
   outline: none;
 }
 
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):is(:disabled, [readonly], [aria-readonly="true"]) {
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):is(:disabled, [readonly]) {
   border-color: var(--stylos-color-border-secondary);
   background-color: var(--stylos-color-background-secondary);
   box-shadow: none;
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):disabled,
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea, .stylos-select-trigger):disabled) :is(.stylos-input-text-suffix, .stylos-select-suffix, .stylos-input-search-suffix, .stylos-text-area-suffix),
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):disabled::placeholder {
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):disabled,
+:is(.stylos-input-search-field, .stylos-text-area-field):has(> :is(input, textarea):disabled) :is(.stylos-input-search-suffix, .stylos-text-area-suffix),
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):disabled::placeholder {
   color: var(--stylos-color-text-disabled);
 }
-:is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger):disabled { cursor: default; }
+:is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea):disabled { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea, .stylos-select-trigger),
-  :is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::before,
-  :is(.stylos-input-text-field, .stylos-select-field, .stylos-input-search-field, .stylos-text-area-field)::after { transition: none; }
+  :is(.stylos-input-search-field, .stylos-text-area-field) > :is(input, textarea),
+  :is(.stylos-input-search-field, .stylos-text-area-field)::before,
+  :is(.stylos-input-search-field, .stylos-text-area-field)::after { transition: none; }
 }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="extra small"] {
+:is(.stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="extra small"] {
   --_stylos-input-height: var(--stylos-dimension-size-s-3_000);
   --_stylos-input-padding: var(--stylos-dimension-gap-g-1_000);
   --_stylos-input-gap: var(--stylos-dimension-gap-g-0_500);
@@ -209,7 +209,7 @@
   --_stylos-input-validation-size: var(--stylos-dimension-size-s-1_500);
 }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="small"] {
+:is(.stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="small"] {
   --_stylos-input-height: var(--stylos-dimension-size-s-4_000);
   --_stylos-input-padding: var(--stylos-dimension-gap-g-1_250);
   --_stylos-input-gap: var(--stylos-dimension-gap-g-0_625);
@@ -222,7 +222,7 @@
   --_stylos-input-validation-size: var(--stylos-dimension-size-s-1_750);
 }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="medium"] {
+:is(.stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="medium"] {
   --_stylos-input-height: var(--stylos-dimension-size-s-5_000);
   --_stylos-input-padding: var(--stylos-dimension-gap-g-1_500);
   --_stylos-input-gap: var(--stylos-dimension-gap-g-0_750);
@@ -235,7 +235,7 @@
   --_stylos-input-validation-size: var(--stylos-dimension-size-s-2_000);
 }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="large"] {
+:is(.stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="large"] {
   --_stylos-input-height: var(--stylos-dimension-size-s-6_000);
   --_stylos-input-padding: var(--stylos-dimension-gap-g-2_000);
   --_stylos-input-gap: var(--stylos-dimension-gap-g-0_875);
@@ -249,7 +249,7 @@
   --_stylos-input-optical: var(--stylos-dimension-gap-g-0_375);
 }
 
-:is(.stylos-input-text, .stylos-select, .stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="extra large"] {
+:is(.stylos-input-search, .stylos-text-area, .stylos-accordion, .stylos-accordion-header)[data-size="extra large"] {
   --_stylos-input-height: var(--stylos-dimension-size-s-7_000);
   --_stylos-input-padding: var(--stylos-dimension-gap-g-2_500);
   --_stylos-input-gap: var(--stylos-dimension-gap-g-1_000);

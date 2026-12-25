@@ -16,10 +16,10 @@
 // Input Text looks like is in its contract.
 //
 // The result goes to build/generated/, which is ignored by git: a directory for each
-// component, tokens.css with the colours, sizes.css with the sizes in every density that the
-// product has, and figma-library.json, which tools/figma/apply.mts draws inside Figma. The
-// components are the same in every setting, because they name only roles and rows. The package
-// does not use the result yet: its components are still the ones in packages/ui/src/components/.
+// component, tokens.css with the colours and the sizes in every density that the product has,
+// and figma-library.json, which tools/figma/apply.mts draws inside Figma. The components are
+// the same in every setting, because they name only roles and rows. The package has them too:
+// build-ui-components.mjs writes them there.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -54,12 +54,15 @@ export function renderComponent(entry, vocabulary, entries = []) {
   ]);
 }
 
-export function buildComponents(root, out = path.join(root, OUT_DIR)) {
+/** Every component that has a look, with its files. */
+export function madeComponents(root) {
   const vocabulary = readVocabulary(root);
   const entries = loadRegistry(root);
-  const made = entries.filter(({ look }) => look)
-    .map((entry) => ({ entry, files: renderComponent(entry, vocabulary, entries) }));
-  rmSync(out, { recursive: true, force: true });
+  return entries.filter(({ look }) => look).map((entry) => ({ entry, files: renderComponent(entry, vocabulary, entries) }));
+}
+
+/** Writes the components, each into its own directory, and leaves everything else there as it is. */
+export function writeComponents(made, out) {
   for (const { entry, files } of made) {
     const dir = path.join(out, slugPath(entry.id));
     mkdirSync(dir, { recursive: true });
@@ -68,10 +71,16 @@ export function buildComponents(root, out = path.join(root, OUT_DIR)) {
   return made.map(({ entry }) => entry.id);
 }
 
+export function buildComponents(root, out = path.join(root, OUT_DIR)) {
+  const made = madeComponents(root);
+  rmSync(out, { recursive: true, force: true });
+  return writeComponents(made, out);
+}
+
 /** Writes what the setting of a product changes: the styles, and the library for Figma. */
 export function writeProduct({ css, library }, out) {
   mkdirSync(out, { recursive: true });
-  for (const [name, text] of Object.entries(css)) writeFileSync(path.join(out, name), text);
+  writeFileSync(path.join(out, "tokens.css"), css);
   writeFileSync(path.join(out, FIGMA_LIBRARY), `${JSON.stringify(library, null, 1)}\n`);
 }
 
