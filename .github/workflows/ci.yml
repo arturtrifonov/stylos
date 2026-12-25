@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint:css
       - run: npm run ui:check
       - run: npm run ui:build
+      - run: npm run product:check
       - run: npm run workshop:build
       - run: npm run ui:verify
 

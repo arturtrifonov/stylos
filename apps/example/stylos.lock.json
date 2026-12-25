@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "example",
+  "name": "Example",
+  "revision": 1,
+  "stylos": "0.4.0",
+  "settings": {
+    "anchor": 40,
+    "difference": 0.2,
+    "densities": [
+      "compact",
+      "regular",
+      "spacious"
+    ],
+    "tones": {
+      "primary": "indigo",
+      "info": "blue",
+      "success": "green",
+      "warning": "amber",
+      "danger": "red"
+    }
+  }
+}

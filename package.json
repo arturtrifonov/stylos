@@ -9,7 +9,8 @@
   },
   "workspaces": [
     "packages/ui",
-    "apps/workshop"
+    "apps/workshop",
+    "apps/example"
   ],
   "scripts": {
     "dev": "node tools/dev-site.mjs",
@@ -31,10 +32,11 @@
     "version:report": "node tools/version-report.mjs",
     "components:generate": "node tools/build-components.mjs",
     "plugin:build": "node tools/build-figma-plugin.mjs",
-    "ui:generate": "node tools/build-css.mjs && node tools/build-ui-components.mjs && node tools/build-ui-icons.mjs && node tools/build-ui-types.mjs && node tools/build-ui-stories.mjs && node tools/build-ui-css.mjs && node tools/build-ui-fonts.mjs && node tools/build-text-css.mjs && node tools/build-prose-css.mjs",
+    "ui:generate": "node tools/build-css.mjs && node tools/build-ui-generator.mjs && node tools/build-ui-components.mjs && node tools/build-ui-icons.mjs && node tools/build-ui-types.mjs && node tools/build-ui-stories.mjs && node tools/build-ui-css.mjs && node tools/build-ui-fonts.mjs && node tools/build-text-css.mjs && node tools/build-prose-css.mjs",
     "ui:build": "npm run build -w @stylos/ui",
     "ui:check": "npm run ui:generate && npm run check -w @stylos/ui",
     "ui:verify": "node tools/check-ui-release.mjs",
+    "product:check": "node tools/check-product.mjs",
     "ui:verify:browser": "node tools/check-ui-release.mjs --serve",
     "ui:verify:results": "node tools/check-ui-release.mjs --check-browser",
     "lint:css": "stylelint \"packages/ui/src/**/*.{css,svelte}\"",

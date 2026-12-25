@@ -2,7 +2,8 @@
 // chosen one. What a certain option looks like is in the `look` block of its contract.
 
 import { camelName, pascalName, typeName } from "../build-ui-types.mjs";
-import { FOCUS, MADE_AS, OVERHANG, colorAt, valuesOf } from "../lib/look.mjs";
+import { FOCUS, MADE_AS, colorAt, valuesOf } from "../lib/look.mjs";
+import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
 import { checkProperties, classOf, colorRules, colorVar, header, ownNames, propOf, rowVar, sheet, sizeContext } from "./shared.mjs";

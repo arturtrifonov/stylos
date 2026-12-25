@@ -119,6 +119,8 @@ test("a sheet that is written by hand does not style a made component on its own
 
 test("the package has the components as the contracts make them", () => {
   for (const { entry, files } of madeComponents(root)) for (const [name, text] of files) {
+    // The types of every component are made at the build and are not kept in git.
+    if (name === "props.ts") continue;
     assert.equal(read(`${COMPONENTS_DIR}/${slugPath(entry.id)}/${name}`), text, `${entry.id}: run npm run ui:generate`);
   }
 });

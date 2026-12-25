@@ -3,13 +3,19 @@
 // (figma-library.mjs) are made from the same data, so a size is the same in both.
 
 import { property } from "../build-css.mjs";
-import { overhang } from "./look.mjs";
 import { ALWAYS, SIZES, buildLadder, runOf, sizeRows, spacesOf } from "./version.mjs";
 
 /** The first mode is the one that a component of a designer gets without a choice. */
 const SIZE_MODES = ["medium", ...SIZES.filter((size) => size !== "medium")];
 /** Which fields in Figma offer a size. */
 export const SIZE_SCOPES = { height: ["WIDTH_HEIGHT"], text: ["FONT_SIZE", "LINE_HEIGHT"], space: ["GAP"], radius: ["CORNER_RADIUS"] };
+
+/**
+ * The drawing of an icon is narrower than its square, so an icon at the edge moves out by
+ * a part of its size. The least is in pixels, and the result is whole.
+ */
+export const OVERHANG = { part: 10, least: 2 };
+export const overhang = (icon) => Math.max(OVERHANG.least, Math.round(icon / OVERHANG.part));
 
 const code = (name) => `var(${property(name)})`;
 
