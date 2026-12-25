@@ -366,9 +366,9 @@ The places of a label are `text`, `marker`, which is the star of a required fiel
 
 **Names only, never values.** The same block has to serve every height, density and set of colours that a product may choose.
 
-**It does not replace `sizing_model` yet.** That block still names today's roles, and the package is built from them. For Button and Input Text a test holds the heights, paddings and gaps of the two against each other. The text sizes differ, because the owner chose new ones on 2026-12-24: Label, Input Text and Select take the rows `object/text/1000` and `object/text/800`, so a medium field has a text of 18 and not of 16.
+**It does not replace `sizing_model` yet.** That block still names the roles from before, and the components written by hand are built from them. For Button and Input Text a test holds the heights, paddings and gaps of the two against each other. The text sizes differ, because the owner chose new ones on 2026-12-24: Label, Input Text and Select take the rows `object/text/1000` and `object/text/800`, so a medium field has a text of 18 and not of 16.
 
-`npm run components:generate` makes the component from the block, in code and for Figma ([`tools/README.md`](../../../tools/README.md)).
+`npm run ui:generate` puts the component into the package, and `npm run components:generate` makes it for the setting of a product, in code and for Figma ([`tools/README.md`](../../../tools/README.md)).
 
 ### `motion`
 

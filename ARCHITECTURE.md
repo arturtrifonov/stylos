@@ -18,8 +18,9 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Components — the *contract* | YAML registry | `docs/components/registry/` | by hand, validated by `npm run validate:registry`, read with `npm run registry:view` |
 | Components in Figma — one *implementation* of that contract | Figma | Figma cloud | by hand, or via skills through Figma Agent |
 | The Figma library made by Stylos — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | a Figma file of its own | `tools/lib/figma-library.mjs` writes its data and `tools/figma/apply.mts` draws it, inside the plugin of [`apps/figma-plugin/`](apps/figma-plugin/README.md), from the contracts, `tokens/` and the setting of a product; never by hand |
-| Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice; validated by `npm run ui:check` and `npm run lint:css` |
-| Components made from their contract — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | `build/generated/` | `tools/build-components.mjs`, from the `look` block of the contract; the tokens beside them follow the setting of a product (`tools/lib/setting.mjs`: height, difference, densities, a hue for each tone), which the build and the coming service read through one entry, `tools/lib/generator.mjs`; the components are the same in every setting; the package does not use the result yet |
+| Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice, except the seven in the next row; validated by `npm run ui:check` and `npm run lint:css` |
+| Components made from their contract — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | `packages/ui/src/components/` | `tools/build-components.mjs`, from the `look` block of the contract, as part of `npm run ui:generate`; never by hand, and `npm test` compares the files with the contracts. They are the same for every product |
+| The look of a product — its heights, difference, densities and a hue for each tone | a project of the service; until the service exists, a file with the same content | `stylos.lock.json` in the product | `npx stylos pull` takes the published revision, and the build of the product makes `tokens.css` from it (§2.1) |
 | Rules — the visual language, behaviour, patterns, content | Markdown | `docs/foundations/`, `docs/behavior/`, `docs/patterns/`, `docs/content/` | by hand, validated by `npm run validate:rules` |
 | Figma-specific authoring conventions | Markdown | `figma/`, including naming, foundations, icons and component readiness | by hand, applied by Figma skills; not rules of the global design language |
 | How a rule is written, identified and cited | Markdown | `docs/RULES.md` | by hand |
@@ -31,7 +32,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Effect styles omitted by variable exports | Figma style record | `tokens/_styles.yaml` | recorded from Figma with style and variable IDs; checked by `tokens:check` |
 | Figma-to-Stylos collection and mode naming | YAML | `tokens/_naming.yaml` | by hand, validated by `npm run tokens:check` |
 | Special colour scale — the steps categorical roles take | YAML | `tokens/_special.yaml` | by hand, validated by `npm run tokens:check`; the roles are generated from it (FND-COLOR-14) |
-| Density and the four levels of sizes — what a product may choose, and what Stylos holds | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; decided but not built: the report, the checks and the generator of components read it, the Figma library and the `sizes.css` made by Stylos take their sizes from it, and no token value comes from it yet. A component whose contract has a `look` block keeps its sizes there |
+| Density and the four levels of sizes — what a product may choose, and what Stylos holds | YAML | `tokens/_density.yaml` | by hand, validated by `npm run tokens:check`; the rows of sizes in `tokens.css` and in the Figma library that Stylos makes come from it. The components written by hand and the library that people draw do not use the rows yet. A component whose contract has a `look` block names its rows there |
 | Icon preset — instance and default registrations | YAML | `assets/icons/manifest.yaml` | by hand; with the pinned font it reproduces every mark (FND-ICONS-14) |
 | Compiled skill document | *derived* | `skills/dist/` | `tools/build-skills.mjs` |
 | Published documentation | *derived* | `build/` | `tools/build-site.mjs`; uploaded by hand — see §4 |
@@ -187,7 +188,7 @@ runs as described here:
   generated special roles, and a fingerprint of the source. Every site build
   publishes it at `colors/stylos.json`; Colors fetches it when it is built.
 - **`@stylos/ui`.** CI keeps the built package on the `ui-package` branch, which
-  Colors installs from git, pinned to a commit.
+  Colors installs from git, pinned to a commit. Every product installs it the same way.
 - **The way back.** A Colors draft — format `stylos-color-changes`, versions 1–3:
   palette values per theme, new rows and steps, LCH coordinates, role bindings
   per theme and steps of the authored special scale, each with the original it
@@ -199,18 +200,44 @@ runs as described here:
   file: role and palette values return through Figma and `tokens:import`, and a
   person adopts the scale.
 
+**Amended 2026-12-25 — a product takes its look from a project.** This is the plan that the
+owner approved on 2026-12-23. The package is the same for every product, and the product
+makes its own styles from the settings of its project:
+
+```
+project ──npx stylos pull──▶ stylos.lock.json ──the build of the product──▶ tokens.css
+```
+
+- **Two files in the product, both in git.** `stylos.json` holds the address of the project.
+  `stylos.lock.json` holds the whole published revision: its number, the release of Stylos and
+  the settings. So git shows who changed the look and when.
+- **Only the command line goes to the network.** The build reads the file, so a product builds
+  when the service is off. A new revision comes only when a person asks for it.
+- **The generator is in the package**, as a copy of the files of this repository
+  (`tools/build-ui-generator.mjs`), so the styles of a product and of Stylos come from the
+  same code. `@stylos/ui/tokens.css` is one file with the tokens and the sizes. A plugin of
+  Vite puts the styles of the product in its place, and other build tools are not supported.
+- **The release has to be the same.** Names of rows can change between releases, so a revision
+  is only for the release that it was published with. With another one `stylos pull` keeps the
+  old revision, and the build stops and says what to update.
+- **A product without a project** does not add the plugin and gets the styles of Stylos.
+
+The trial product in [`apps/example`](apps/example/README.md) goes this way with a small
+stand-in for the service. How to connect a product is in the
+[package guide](packages/ui/README.md#connect-a-product-to-its-project).
+
 ### 2.2 Components
 
 The code package separates DOM behaviour in `packages/ui/src/behaviors/` from
 Svelte wrappers and component CSS. Tooltip uses Zag.js's vanilla adapter for
 hover, focus, dismissal and floating placement; its wrapper supplies the trigger
 and lifecycle, while CSS uses shared Motion tokens for visibility transitions.
-Button's base, outline and ghost variants use native buttons for activation, keyboard focus, disabled and form behaviour. The treatments share one markup definition, geometry and local-state Motion in `behaviors/button.css`; each treatment supplies its Figma colour roles, border and shadow. The unified registry records web integration properties; the event property kind generates the onclick callback alongside the other props. The package guide records the integration contract and verification limits.
+Button's base, outline and ghost variants use native buttons for activation, keyboard focus, disabled and form behaviour. The treatments share one markup definition, geometry and local-state Motion in the made `button.css`; the contract names the colour roles, border and shadow of each. The unified registry records web integration properties; the event property kind generates the onclick callback alongside the other props. The package guide records the integration contract and verification limits.
 
 **Amended 2026-10-10 — Button Icon.** One ButtonIcon API maps base, outline and
-ghost to the three authored Figma sets. Its stylesheet imports Button treatments,
-state behaviour and Motion, adding only the square target and centred Element-run
-icon geometry. Native buttons retain form integration; the consumer supplies a
+ghost to the three authored Figma sets. Its stylesheet states the
+treatments, state behaviour and Motion itself (since 2026-12-25, because Button is made
+from its contract), with the square target and centred Element-run icon geometry. Native buttons retain form integration; the consumer supplies a
 decorative icon snippet, an action name and any contextual Tooltip.
 
 **Amended 2026-10-10 — native Radio grouping.** Radio Input owns a native input;
@@ -294,11 +321,13 @@ This is the only closed loop in the system, and the only automated step anywhere
 | `tokens/_styles.yaml` | Figma effect styles omitted from variable exports | recorded from Plugin API reads with source IDs | yes — maintained separately from collection imports |
 | `tokens/_history.yaml` | each import run | `tools/import-tokens.mjs` | yes — generated, never hand-edited |
 | `packages/ui/dist/tokens.css`, `tokens.json` | `tokens/*.yaml` | `tools/build-css.mjs` | no — derived, rebuilt on demand |
+| `packages/ui/dist/generator/` — the part of the generator that writes `tokens.css`, for the build of a product | `tools/lib/setting.mjs` with what it imports, `tokens/*.yaml` | `tools/build-ui-generator.mjs` | no — derived, rebuilt on demand |
+| `packages/ui/src/components/{button,button-inner,label,input-text,select,dropdown,dropdown-item-default}/` | the `look` blocks of `docs/components/registry/*.yaml` | `tools/build-ui-components.mjs` | yes — generated, never hand-edited; `props.ts` is not |
 | `packages/ui/src/components/*/props.ts` | `docs/components/registry/*.yaml` | `tools/build-ui-types.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/dist/icons/<name>.{js,d.ts,svg}`, `packages/ui/src/components/icon/icons.ts` — every mark of the icon preset, and the registered ones | `assets/icons/manifest.yaml` and the `material-symbols` font pinned by `package-lock.json` | `tools/build-ui-icons.mjs` | no — derived, rebuilt on demand |
 | `apps/workshop/stories/generated/` | `docs/components/registry/*.yaml` | `tools/build-ui-stories.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/dist/package/` | `packages/ui/src/` | `svelte-package` | no — derived, rebuilt on demand |
-| `build/generated/` — the components made from their contracts, `tokens.css` and `sizes.css` for the setting of a product, and `figma-library.json`, the data of the Figma library | the `look` blocks of `docs/components/registry/*.yaml`, `tokens/`, `assets/icons/manifest.yaml` | `tools/build-components.mjs` | no — derived, rebuilt on demand |
+| `build/generated/` — the components made from their contracts, `tokens.css` for the setting of a product, and `figma-library.json`, the data of the Figma library | the `look` blocks of `docs/components/registry/*.yaml`, `tokens/`, `assets/icons/manifest.yaml` | `tools/build-components.mjs` | no — derived, rebuilt on demand |
 | `build/figma-plugin/` — the two files of the Figma plugin, and a page that shows its panel in a browser | `apps/figma-plugin/`, `tools/figma/`, the release in `package.json` | `tools/build-figma-plugin.mjs` | no — derived, rebuilt on demand |
 | `apps/workshop/storybook-static/` — the workshop | registry-generated stories and authored compositions | Storybook | no — derived, rebuilt on demand |
 | `build/colors/stylos.json` — the Stylos snapshot Colors reads | canonical palette/color and special scale | every `npm run build` | no — derived, rebuilt on demand |
