@@ -1,0 +1,151 @@
+# Stylos Studio
+
+Target architecture agreed on 26 December 2026. [Architecture](../ARCHITECTURE.md) describes what works today. [The transition plan](../PLAN.md#transition-to-stylos-studio) gives the order of work and the checks for each step.
+
+The [local project commands](../tools/README.md#local-project-revisions) implement the first step. They use JSON files for the draft, history and publications. The workspace and server described below are planned.
+
+## Projects in Studio
+
+The Studio home page lists the projects available to the account. Open any project directly from that list.
+
+```text
+Stylos Studio
+├── Stylos (default)
+├── [Project A]
+└── [Project B]
+```
+
+**Stylos** is the built-in project for the standard look. It has its own settings, history and published revisions and uses the same generation process as every other project. Several applications can use the same project, including Studio itself. Each application chooses when to adopt a published revision.
+
+Projects are independent. Creating a project from a published Stylos revision copies its settings once. The new project gets its own ID and starts its own history. It has no parent and never reads settings from another project. Publishing changes to either project leaves the other unchanged.
+
+| Intent | Action | What happens when Stylos publishes a new look |
+| --- | --- | --- |
+| Give a product its own design system | Create a project from a specific published Stylos revision. Copy its configuration and release into the first draft. | The copy stays independent. It can change its own palette, sizes and other settings. |
+| Use the standard look in another application | Connect the application to the existing Stylos project. | The application can adopt the new revision when ready. Its current build stays pinned until then. |
+
+The default project supplies the standard design decisions. The engine defines how to interpret them. A fresh build of an existing revision must never read the latest values from the default project.
+
+## A project in use
+
+Open a project and try its Select on a real form. Change the corners of fields, open the list with the keyboard and compare the result with the published revision in both colour modes. Studio shows which other components use the same radius. The draft affects only the preview.
+
+Publish the change once. The developer can pull it into the product, the designer can review and apply it in the project's Figma library, and an agent can look up the API and examples for the installed version. These actions can happen on different days. If the app uses revision 12, the Figma file has 13 and the editor has a draft based on 14, each surface should say so.
+
+## Implementation responsibilities
+
+| Part | Responsibility |
+| --- | --- |
+| Core | Holds the component contracts, foundations, rules, assets and behaviour of a Stylos release. |
+| Engine | Checks the inputs, resolves references and calculates the shared component model and the values for each mode and density. |
+| Studio | Lets the owner edit, preview, compare and publish projects. Its server keeps drafts, revisions and published results. |
+| Frontend, Figma and agents | Use the same release and project revision through the package, the Figma plugin and the component catalogue. |
+
+These are boundaries within one system. One repository, one web application and one server process are enough. Keep file access, storage, network requests and Figma operations outside the calculations so the editor, server and local build can use the same engine.
+
+## Two kinds of change
+
+A **Stylos release** fixes the contracts, recipes, behaviour, assets and supported settings. Build the Svelte components, CSS, types, Figma component definitions and catalogue from those sources. A change to how Select handles the keyboard belongs in a release.
+
+A **project revision** fixes the chosen release and everything needed to reproduce the project's look. This includes palette edits, role bindings, scales and exact asset versions. A revision can rely on immutable data in its chosen release. The default styles shipped in `@stylos/ui` come from a specific published revision of the Stylos project compatible with that release.
+
+```text
+Contracts + rules + recipes + assets
+                  │
+            Stylos release ──────────── shared @stylos/ui package
+                  │
+          + project settings
+                  │
+          Revision of the project
+                  │
+          Shared calculations
+            ├── styles and assets for the installed package
+            ├── Figma library data for the plugin
+            └── catalogue and project settings for Studio and agents
+```
+
+Changing a radius edits the draft. Publishing that change reuses the package. Switching a screen between light and dark or between available densities uses modes already in that revision.
+
+### Project and revision contract
+
+| Record | What it holds | When it changes |
+| --- | --- | --- |
+| Project | Stable ID, editable name and description, creation and update times, references to the latest saved and currently published revisions | Renaming keeps the same ID and history. Both references can be empty for a new project. |
+| Draft | Project ID, the saved revision it started from if any, chosen system build and editable configuration | Autosave updates the draft. Undo and redo operate within the editing session. |
+| Revision | Document format and schema version, project ID, revision number, previous revision within this project, exact system release and build, configuration, save time and optional message | Save creates a new immutable record. The first revision has no predecessor. |
+| Publication | Reference to a saved revision and the verified outputs for that revision | Publish moves the project's published reference only after validation succeeds. It leaves the saved revision intact. |
+
+Identify a revision by the pair `projectId` and `revision`. The project owns its sequence of revision numbers. The schema version tells a reader how to interpret the document. The release and build identify the contracts and calculations to use. Two projects can both have revision 12 and a single release can serve many revisions.
+
+Save every supported design choice, including unchanged defaults. In the first step, `configuration` contains `colors`, `scale` and `density`. The scale records the anchor and step difference. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
+
+Restoring an older revision copies its inputs into a draft. Saving it appends to the current history. For example, restoring revision 7 after revision 12 creates revision 13 on save, with 12 as its predecessor. Upgrading Stylos also starts in a draft. Preview the changes against the old build before saving. Neither operation moves the publication by itself.
+
+### What the two libraries share
+
+The contract gives each component a stable identity, public properties, parts, relationships, states and visual roles. A family recipe resolves the common decisions once, including which parts are present and which state takes priority. The web and Figma generators read that result.
+
+For example, a disabled Select hides its arrow in both libraries. The web implementation handles focus, keyboard input, forms and browser events. Figma represents the state with variants, properties, variables and Auto Layout. A designer can show a hover state without adding a hover prop to the web API.
+
+Keep the mapping from stable component and variant IDs to actual nodes with the project library. A reference to the original hand-drawn file cannot identify an instance in another project's library. Treat renames and removals as explicit changes and check their effect on existing instances.
+
+## The workspace
+
+Every project opens the same workspace. Its header shows the project's name, Stylos release, revision and draft status.
+
+| Area of the current project | What belongs there |
+| --- | --- |
+| Overview | Published revision, pending changes and the last known versions in use |
+| Foundations | The project's visual settings and their effect on real components |
+| Components | Live examples, properties, states, anatomy, dependencies, usage, code and the link to the project's Figma component |
+| Patterns | Recurring compositions such as forms, tables and filters |
+| Playground | Screens and compositions to try across modes, sizes and densities |
+| Documentation | Principles, rules and guidance for the selected release |
+| History | Draft, saved revisions, comparison and publication history |
+| Integration | Frontend installation, Figma library updates and agent access |
+
+Storybook remains the development workshop. Studio and the workshop use the same examples and real Svelte components. Documentation can render those examples or use captures of them. A separate hand-written copy of component markup would need its own maintenance. Isolate the preview so a change to the project cannot make the editor itself unusable.
+
+### Foundations
+
+| Area | Choices and constraints |
+| --- | --- |
+| Colors | Palettes, semantic roles, bindings and themes. Check actual foreground and background pairs across states. |
+| Typography | Families, weights, type scale, line height and case. Check font availability, text metrics and wrapping. |
+| Scale | Base control height, steps between sizes and the proportions of text, icons and controls. |
+| Density | Available density modes and how they move related sizes together. |
+| Spacing | Spacing scale, padding and gaps. Check that nested parts fit at the size limits. |
+| Geometry | Corner radii and their relationships across containers, nested parts and focus rings. Preserve circles and pills. |
+| Borders | Stroke widths and contrast across surfaces and states. |
+| Elevation | Surface and shadow profiles in each theme. |
+| Motion | Duration, easing and distance, including reduced motion and interrupted transitions. |
+| Icons | Icon set, sizes and optical adjustments. |
+
+A visual style can group these choices into a preset. Show which settings a preset changes and preserve deliberate project overrides. The release defines which choices are available. During migration, show which components support each choice.
+
+### Colour editing
+
+Studio owns the project, draft, history and publication. **Colors** is the reference for the editing experience inside **Foundations → Colors**. Editing a colour changes the same project draft as editing a size. Loading, saving and building a Stylos revision requires no separate Colors project, account, server or publication.
+
+**Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Let the designer edit a ramp with graphs, sliders and numeric controls for lightness, chroma and hue in OKLCH or CIELCH. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
+
+**Semantic colours.** Above the palette, show roles grouped by use and state. A designer can change the hue for a tone such as `primary` in one operation or bind a single role to a different step in one mode. The bulk action edits the bindings. The resulting bindings are the authority when the project reopens. Show the affected roles and component previews, including individual exceptions. See [FND-COLOR-05 and FND-COLOR-14](foundations/color.md) for mode bindings and the special scale.
+
+**Live contrast.** Recalculate the selected pair as the designer moves a slider or changes a binding. Show the affected text and surface together in context. A translucent pair needs a known background before the editor can give a ratio. Keep this feedback available throughout editing, independently of publication checks.
+
+The revision's `configuration.colors` holds the editable palette by mode, authored colour coordinates where supplied, tone choices, semantic bindings and special scale choices. The focus halo uses the primary tone. The generator reads each semantic binding directly. The first version supports light and dark. Keep the inspector selection, grayscale preview, undo history and computed contrast readings local to the editor. An importer must report unsupported data before changing a project.
+
+## Publication and updates
+
+1. Save against the expected revision so a stale tab cannot overwrite another edit. Saving a draft or revision leaves the published version alone.
+2. Build and validate the selected revision before publishing it. Record the project ID, revision, exact Stylos build, data format versions and checksums of the results. A failed build leaves the previous publication available.
+3. The CLI checks compatibility and writes the revision to `stylos.lock.json`. The product builds offline. Check its generated styles against the result from publication.
+4. The plugin checks the data format, previews the changes and updates the project's library in place. Record the applied revision only after verification. A second run should find no changes. Report an interrupted update as incomplete.
+5. Applying to a file, publishing a Figma library and accepting updates in design files are separate actions. Show when the file was last checked. Where no report exists, show its state as unknown.
+6. Keep earlier revisions available. Check compatibility and instance preservation before applying an earlier revision, especially after renames or removals.
+
+## Agents
+
+Ship a machine-readable catalogue with the release. Combine it with the installed project's lock file and, when available, the mapping from its Figma library. Let agents check versions, find components, inspect allowed properties and composition, read examples and validate a screen. Start with a CLI that can return JSON. An MCP adapter can expose the same operations.
+
+Skills explain the workflow. The catalogue supplies version-specific facts. An agent building a product uses the published components. An agent maintaining Stylos changes the source contract, recipe or platform behaviour and runs the corresponding checks.
