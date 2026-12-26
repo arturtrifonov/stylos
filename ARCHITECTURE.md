@@ -215,7 +215,7 @@ project ──npx stylos pull──▶ stylos.lock.json ──the build of the p
   `stylos.lock.json` holds the published revision and its full configuration. So git shows who changed the look and when.
 - **Only the command line goes to the network.** The build reads the file, so a product builds
   when the service is off. A new revision comes only when a person asks for it.
-- **The generator is in the package**, as a copy of the files of this repository
+- **The generator is in the package**, built from the same sources as the publisher
   (`tools/build-ui-generator.mjs`), so the styles of a product and of Stylos come from the
   same code. `@stylos/ui/tokens.css` is one file with the tokens and the sizes. A plugin of
   Vite puts the styles of the product in its place, and other build tools are not supported.
@@ -244,6 +244,44 @@ package also reads the earlier numeric format 1 for products with compact settin
 The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` version 1.
 For a project publication it records project ID, revision and build after a second comparison
 finds no outstanding changes. A linked file rejects data from a different project.
+
+#### Shared calculations
+
+**Agreed 2026-12-27.** The private TypeScript workspace [`@stylos/engine`](packages/engine/README.md)
+is the calculation boundary for Studio, the publisher, the offline product build and agent queries.
+Core owns the contracts, rules and assets. The release builder reads and checks those sources.
+The engine accepts plain data and has no filesystem, network, Node, DOM, Svelte or Figma dependencies.
+
+```text
+Core sources → release builder → SystemDefinition ┐
+                                                 ├─ Engine → ResolvedSystem
+Studio draft or revision → ProjectConfiguration ──┘
+```
+
+- **SystemDefinition** describes the choices, constraints and rules of one exact release build.
+  Its schema version is independent of the lock and Figma formats. Prepare it once per build.
+- **ProjectConfiguration** contains the complete editable input. Project identity, history,
+  storage, publication, undo and inspector selection stay with the caller.
+- **ResolvedSystem** belongs to the caller. Reusing the engine for another draft must leave earlier
+  results and inputs intact. Keep the references behind each calculated value so the editor and
+  agents can trace a choice and find what depends on it. Start with explicit links and a reverse
+  index. Measure editing performance before introducing incremental calculation.
+
+CSS, Figma variables and component sets, catalogue entries and preview rendering are separate
+consumers. A calculation that decides how both libraries look belongs in the engine. A CSS
+selector, a Figma scope or the location of a file belongs to the corresponding adapter. Editing
+operations such as a bulk hue change produce a new configuration before the next calculation.
+
+**Implemented in step 2.1.** [The loader](tools/lib/engine-inputs.mjs) prepares a JSON definition
+with the build identity, scale candidates, density modes, tone names and colour vocabulary.
+It keeps canonical token maps, CSS naming and the other renderer inputs separately in memory.
+`createEngine(definition).resolve(configuration)` checks the choices, normalises their order
+and preserves individual colour bindings. Compact settings and full revisions use this path.
+The installed package carries the engine as JavaScript alongside its offline generator.
+
+The [remaining steps](PLAN.md#shared-calculations) move colour projection, role resolution and
+size calculations into the result. Today the adapters still calculate derived values, and
+the Figma generator still reads its component contracts and calculates size levels separately.
 
 ### 2.2 Components
 
@@ -340,7 +378,7 @@ This is the only closed loop in the system, and the only automated step anywhere
 | `tokens/_styles.yaml` | Figma effect styles omitted from variable exports | recorded from Plugin API reads with source IDs | yes — maintained separately from collection imports |
 | `tokens/_history.yaml` | each import run | `tools/import-tokens.mjs` | yes — generated, never hand-edited |
 | `packages/ui/dist/tokens.css`, `tokens.json` | `tokens/*.yaml` | `tools/build-css.mjs` | no — derived, rebuilt on demand |
-| `packages/ui/dist/generator/` — the part of the generator that writes `tokens.css`, for the build of a product | `tools/lib/setting.mjs` with what it imports, `tokens/*.yaml` | `tools/build-ui-generator.mjs` | no — derived, rebuilt on demand |
+| `packages/ui/dist/generator/` — the part of the generator that writes `tokens.css`, for the build of a product | `tools/lib/revision.mjs` and its imports including the compiled engine, `tokens/*.yaml` | `tools/build-ui-generator.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/src/components/{button,button-inner,label,input-text,select,dropdown,dropdown-item-default}/` | the `look` blocks of `docs/components/registry/*.yaml` | `tools/build-ui-components.mjs` | yes — generated, never hand-edited; `props.ts` is not |
 | `packages/ui/src/components/*/props.ts` | `docs/components/registry/*.yaml` | `tools/build-ui-types.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/dist/icons/<name>.{js,d.ts,svg}`, `packages/ui/src/components/icon/icons.ts` — every mark of the icon preset, and the registered ones | `assets/icons/manifest.yaml` and the `material-symbols` font pinned by `package-lock.json` | `tools/build-ui-icons.mjs` | no — derived, rebuilt on demand |

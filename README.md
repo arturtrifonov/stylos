@@ -34,6 +34,7 @@ Stylos is growing into a shared workspace for design in Figma, frontend developm
 ```text
 docs/          charter, principles, the rules of rules, foundations, component standard and registry
 tokens/        the canonical token set, imported from Figma
+packages/engine/  @stylos/engine — shared calculations for project configurations
 packages/ui/   @stylos/ui — the Svelte 5 component package, built from the registry's contracts
 apps/workshop/ the Storybook workshop for @stylos/ui; stories are generated, run locally
 apps/example/  a trial product with one screen, which takes its look from a project

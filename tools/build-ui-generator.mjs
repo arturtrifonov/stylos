@@ -17,10 +17,17 @@ export const OUT_DIR = "packages/ui/dist/generator";
 const ENTRY = "tools/lib/revision.mjs";
 
 /** A file with every file of the repository that it imports, and that those import. */
-function withImports(root, file, found = new Set()) {
+function withImports(root, file, found = new Map()) {
   if (found.has(file)) return found;
-  found.add(file);
-  for (const { fileName } of ts.preProcessFile(readFileSync(path.join(root, file), "utf8")).importedFiles) {
+  const source = readFileSync(path.join(root, file), "utf8");
+  const { importedFiles } = ts.preProcessFile(source);
+  // Node does not strip TypeScript inside node_modules. Ship plain ESM and rewrite relative imports.
+  const compile = file.endsWith(".mts") || importedFiles.some(({ fileName }) => fileName.endsWith(".mts"));
+  found.set(file, compile ? ts.transpileModule(source, {
+    fileName: file,
+    compilerOptions: { allowJs: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, rewriteRelativeImportExtensions: true },
+  }).outputText : source);
+  for (const { fileName } of importedFiles) {
     if (fileName.startsWith(".")) withImports(root, path.join(path.dirname(file), fileName), found);
     // A product installs only what the package needs at work.
     else if (!fileName.startsWith("node:")) throw new Error(`${file} imports ${fileName}, which a product does not have`);
@@ -29,17 +36,25 @@ function withImports(root, file, found = new Set()) {
 }
 
 export function buildGenerator(root, out = path.join(root, OUT_DIR)) {
-  const data = readdirSync(path.join(root, "tokens")).filter((name) => name.endsWith(".yaml")).map((name) => `tokens/${name}`);
-  const files = [...withImports(root, ENTRY), ...data].sort();
+  const modules = withImports(root, ENTRY);
   rmSync(out, { recursive: true, force: true });
-  for (const file of files) {
-    mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
+  const files = [];
+  for (const [file, text] of modules) {
+    const output = file.replace(/\.mts$/, ".mjs");
+    mkdirSync(path.dirname(path.join(out, output)), { recursive: true });
+    writeFileSync(path.join(out, output), text);
+    files.push(output);
+  }
+  mkdirSync(path.join(out, "tokens"), { recursive: true });
+  for (const name of readdirSync(path.join(root, "tokens")).filter(name => name.endsWith(".yaml"))) {
+    const file = `tokens/${name}`;
     copyFileSync(path.join(root, file), path.join(out, file));
+    files.push(file);
   }
   // The generator reads the release from here.
   const { version, build: stylosBuild } = systemOf(root);
   writeFileSync(path.join(out, "package.json"), `${JSON.stringify({ version, stylosBuild, private: true }, null, 2)}\n`);
-  return files;
+  return files.sort();
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

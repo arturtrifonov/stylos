@@ -1,34 +1,31 @@
 // Validate a complete editor draft through the same pipeline as a system build.
 // No writes: the result can be reviewed or passed to a separate authoring step.
-import { buildColorsSnapshot } from '../build-colors-data.mjs';
+import { loadColorInputs } from './engine-inputs.mjs';
 import { MODES, importAssignments, importChanges, exportChanges, scaleRef, withDraftRoles, resolveRole } from './color-changes/model.mjs';
 import { validateProjections, projectCoordinate } from './color-changes/projection.mjs';
-import { loadCanonical } from './tokens.mjs';
-import { loadSpecialScale, validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
+import { validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
 import { verifyCanonical } from './verify.mjs';
 import { buildCss } from '../build-css.mjs';
-import { readNaming, runCheck } from '../check-tokens.mjs';
-import { loadEffectStyles } from './effect-styles.mjs';
-import { loadSurfaceMotionProfile } from './surface-motion-profiles.mjs';
 
-/** `effectStyles` are the recorded shadows, for a caller whose draft changes them too. */
-export function prepareColorDraft(root, input, { effectStyles = loadEffectStyles(root) } = {}) {
-  const check = runCheck({ root });
-  if (!check.ok) throw new Error(check.errors.join('\n'));
-  const snapshot = buildColorsSnapshot(root);
+export function prepareColorDraft(root, input, options) {
+  return renderColorDraft(loadColorInputs(root), input, options);
+}
+
+/** Renderers can retain these collections. Never expose a mutable release map through a result. */
+export function renderColorDraft(inputs, input, { effectStyles = inputs.effectStyles } = {}) {
+  const { snapshot, naming, surfaceMotion, specialScale: source } = inputs;
   const draft = importChanges(snapshot, input);
   const assignments = importAssignments(snapshot, input, draft);
   const patch = exportChanges(snapshot, draft, input.coordinates ?? {}, assignments);
   validateProjections(draft, patch.coordinates);
   const outside = Object.entries(patch.coordinates).filter(([, point]) => !projectCoordinate(point).displayable).map(([key]) => key);
 
-  const collections = loadCanonical(root, [], { derived: false });
+  const collections = structuredClone(inputs.collections);
   const palette = collections.find(collection => collection.name === 'palette');
   palette.tokens = new Map(Object.entries(draft).map(([name, values]) => [name, {
     ...(palette.tokens.get(name) ?? { type: 'color', id: null, scopes: [], alpha: new Map(), ref: null }),
     values: new Map(Object.entries(values)),
   }]));
-  const source = loadSpecialScale(root);
   const scale = { ...source, roles: source.roles.map(({ template, ref }) => ({ template, ref: assignments.scale[template]
     ? new Map(MODES.map(mode => [mode, scaleRef(snapshot, assignments, template, mode)])) : ref })) };
   const color = collections.find(collection => collection.name === 'color');
@@ -42,7 +39,7 @@ export function prepareColorDraft(root, input, { effectStyles = loadEffectStyles
   const proposed = collections.map(collection => collection === color ? withSpecialRoles(collection, palette, scale) : collection);
   verifyCanonical({ collections: proposed }, problems);
   if (problems.errors.length) throw new Error(problems.errors.join('\n'));
-  const output = buildCss({ collections: proposed, naming: readNaming(root), effectStyles, surfaceMotion: loadSurfaceMotionProfile(root) });
+  const output = buildCss({ collections: proposed, naming, effectStyles, surfaceMotion });
   if (output.errors.length) throw new Error(output.errors.join('\n'));
 
   const project = withDraftRoles(snapshot, draft, assignments);

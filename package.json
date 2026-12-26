@@ -8,6 +8,7 @@
     "url": "https://github.com/arturtrifonov/stylos"
   },
   "workspaces": [
+    "packages/engine",
     "packages/ui",
     "apps/workshop",
     "apps/example"
@@ -43,7 +44,7 @@
     "lint:css": "stylelint \"packages/ui/src/**/*.{css,svelte}\"",
     "workshop": "npm run ui:generate && npm run dev -w stylos-workshop",
     "workshop:build": "npm run ui:generate && npm run build -w stylos-workshop",
-    "test": "node --test \"tools/**/*.test.mjs\" && npm run validate:rules"
+    "test": "npm run check -w @stylos/engine && node --test \"tools/**/*.test.mjs\" && npm run validate:rules"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.143.0",
