@@ -4,6 +4,7 @@
 @import "../../behaviors/scrollbar.css";
 @import "../../behaviors/surface-motion.css";
 @import "../../behaviors/dropdown-navigation.css";
+@import "../dropdown-item-default/dropdown-item-default.css";
 .stylos-dropdown {
   --_stylos-dropdown-padding: var(--stylos-object-padding-300);
   --_stylos-dropdown-padding-end: var(--stylos-object-padding-1000);

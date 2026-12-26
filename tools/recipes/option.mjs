@@ -31,7 +31,7 @@ function css(entry) {
   const { look } = entry;
   const { className, family } = read(entry);
   const { own, use } = ownNames(className);
-  const { rule, note, text } = sheet(entry);
+  const { rule, note, text } = sheet(entry, [], ["Icon"]);
   const row = `.${className}`;
   const chosen = '[data-is-selected="true"]';
   const off = '[data-state="disabled"]';

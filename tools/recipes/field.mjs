@@ -70,7 +70,7 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
   const { look } = entry;
   const className = classOf(entry);
   const { own, use } = ownNames(className);
-  const { rule, note, text } = sheet(entry, ["surface"]);
+  const { rule, note, text } = sheet(entry, ["surface"], [look.label, "Icon", look.clear, look.list].filter(Boolean));
   const box = `.${className}-field`;
   const input = `${box} > ${control}`;
   const [lead, trail, words, mark] = ["leading", "trailing", "suffix", "validation"].map((name) => `.${className}-${name}`);

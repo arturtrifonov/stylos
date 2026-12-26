@@ -10,6 +10,7 @@ import { render } from "svelte/server";
 
 import { buildComponents, madeComponents, renderComponent, renderCss } from "./build-components.mjs";
 import { COMPONENTS_DIR, pascalName } from "./build-ui-types.mjs";
+import { componentCss } from "./lib/component-css.mjs";
 import { colorAt, readVocabulary, valuesOf } from "./lib/look.mjs";
 import { loadRegistry, slugPath } from "./lib/registry.mjs";
 
@@ -73,6 +74,18 @@ test("a made sheet names the styles of the package that it needs", () => {
     // A private variable without a value of its own to fall back on has to come from somewhere.
     const all = css + files.map((name) => read(`packages/ui/src/behaviors/${name}.css`)).join("");
     for (const [, name] of css.matchAll(/var\((--_[\w-]+)\)/g)) assert.ok(all.includes(`${name}:`), `${entry.id}: nothing gives ${name}`);
+  }
+});
+
+test("independent stylesheets include the base rules of the children used in plain HTML", () => {
+  for (const [component, children] of [
+    [button, ["icon"]], [small, ["icon"]], [field, ["label", "icon"]],
+    [option, ["icon"]], [list, ["dropdown-item-default", "icon"]],
+    [select, ["label", "icon", "button-inner", "dropdown", "dropdown-item-default"]],
+  ]) {
+    const css = componentCss(root, slugPath(component.id));
+    assert.doesNotMatch(css, /^@import/m);
+    for (const child of children) assert.ok(css.includes(`\n.stylos-${child} {`), `${component.id} lacks ${child}`);
   }
 });
 

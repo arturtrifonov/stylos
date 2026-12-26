@@ -45,7 +45,12 @@ const LINT = "/* stylelint-disable unit-disallowed-list, scale-unlimited/declara
  * One sheet of styles, block by block. An empty line in a rule is left out. `shared` are the
  * styles of the package that the component needs beside its own, such as the shadow of a surface.
  */
-export function sheet(entry, shared = []) {
+export function sheet(entry, shared = [], children = []) {
+  // Independent CSS consumers do not load a Svelte file for each child.
+  const imports = [
+    ...shared.map((name) => `../../behaviors/${name}.css`),
+    ...children.map(slugPath).map((slug) => `../${slug}/${slug}.css`),
+  ].map((file) => `@import "${file}";\n`).join("");
   const blocks = [];
   return {
     rule(selectors, lines, within) {
@@ -57,7 +62,7 @@ export function sheet(entry, shared = []) {
       blocks.push(within ? `${within} {\n${text}\n}` : text);
     },
     note(text) { blocks.push(`/* ${text} */`); },
-    text: () => `/* ${header(entry)} */\n${LINT}${shared.map((name) => `@import "../../behaviors/${name}.css";\n`).join("")}${blocks.join("\n\n").replaceAll(/\*\/\n\n/g, "*/\n")}\n`,
+    text: () => `/* ${header(entry)} */\n${LINT}${imports}${blocks.join("\n\n").replaceAll(/\*\/\n\n/g, "*/\n")}\n`,
   };
 }
 
