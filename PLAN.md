@@ -18,6 +18,25 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
+On `stylos-from-contract`, start with the project revision. A project must be able to reproduce its complete palette in the installed package and the generated Figma library before the server publishes it. The [example product](apps/example/README.md) and its local service are enough to test this first step.
+
+## Transition to Stylos Studio
+
+The [target architecture](docs/studio.md) brings design, frontend work and agent access into one project. This sequence applies to the generator work. The component release schedule and the wave and milestone tables below stay separate.
+
+| Step | Work | Ready to move on when |
+| --- | --- | --- |
+| 1. Project revisions | Separate the Stylos release from the project revision. Specify the full input, project identity and format versions for the lock file and plugin. | Save and reload the default project, a second size and density profile, and a palette with both an edited step and a new hue. The preview, package build and Figma data agree. An unsupported format fails before changing the project. |
+| 2. Shared calculations | Separate file access and output generation from the engine. Share the colour calculations with Colors. | The editor, server-side code and offline product build can run the same calculations on the same inputs. The default look is unchanged. |
+| 3. Corner radii | Take the first new setting through both libraries, from the project scale to the roles on Button, Select, Dropdown and its items. | Nested corners and focus rings follow the scale, circles stay round and the component API stays the same. |
+| 4. Component families | Use Select and Button Icon to separate shared decisions from web behaviour and Figma layout. Introduce stable IDs and a mapping to the project's Figma nodes. | One change to a shared decision reaches both outputs. A rename preserves existing instances in a test file and a repeat run makes no changes. |
+| 5. First Studio project | Bring the palette editor, project storage, history and publication from [Colors](https://github.com/arturtrifonov/colors) into Studio. Add geometry, a live form and a comparison with the published revision. | The owner can import a project, edit, save and publish it. Import reports unsupported themes and preserves the original. A failed publication leaves the previous revision available. |
+| 6. First connected product | Connect the catalogue, CLI, project Figma plugin and agent queries. Share examples with the workshop. | A real product and a separate Figma library go through two publications and a return to the earlier revision. An agent builds the form with the installed API. A version mismatch is visible. |
+| 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
+| 8. Retire old paths | Replace the manual imports, duplicate editors, older plugins and preview templates as their replacements become usable. | Each path has a tested migration, a way back and no active consumers before it is retired. |
+
+## Next component wave
+
 The next wave is wave 8, the first of alpha. Its entries are not chosen yet; the owner names them, and the wave is added to the table below when they do.
 
 A component is done when it is drawn in Figma or its contract says there is nothing to draw (STD-05), its contract is `ready`, it is implemented in `packages/ui` and shown in the workshop, and the checks of [`CLAUDE.md`](CLAUDE.md) pass.
@@ -49,10 +68,5 @@ Everything after the starting set. A milestone is a decision about distribution,
 
 ## Not planned
 
-- A consumer surface for someone without access to this repository: `registry.json`, a consumer skill, a consumer Stylelint config, a preview bundle for Claude Design, Code Connect files. Deferred until such a consumer exists.
-- The proof stage this plan carried until 2026-12-15: a test screen built by an agent from published artifacts. Cancelled by the owner — Stylos is already built on in real products.
+- A separate distribution for external consumers, including a consumer skill, a Stylelint config, a preview bundle for Claude Design and Code Connect files. The project catalogue and agent queries are part of Studio.
 - A native icon set, mobile support, framework adapters beyond Svelte, writing to the Figma library that people draw, a licence and a public distribution channel.
-
-Colors, the colour editor, is planned in [its own repository](https://github.com/arturtrifonov/colors).
-
-The owner decided on 2026-12-24 to build one new service where a product sets up its own version of Stylos. The service takes the functionality of Colors ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1). The system generates the components of a version, in code and in Figma, and they keep the look and the set that Stylos has today. The seven components that are made so far are in the package, and a product can already take its look from a project. The service itself comes next: the server that publishes projects, and its interface.
