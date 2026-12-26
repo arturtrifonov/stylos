@@ -18,7 +18,8 @@ Stylos reduces friction through visual harmony.
 
 ## Purpose
 
-Stylos exists to provide a reusable system for complex web products.  
+Stylos gives designers, frontend developers and agents a common set of components and rules for complex web products. A designer working in Figma and a developer using the same project revision should be able to identify the same component, its parts and its available states. An agent should be able to find those facts for the version the product uses.
+
 The system is intended to:
 
 - provide a coherent set of foundations and reusable interface components;
@@ -31,7 +32,7 @@ The system is intended to:
 
 ## The customization boundary
 
-Stylos supports themes and product-specific content while keeping its own **component anatomy, scale, typography logic, interaction patterns, and proportional character**.
+The product chooses its content, composes its screens and sets its look within the options of its Stylos release. Stylos owns component anatomy, interaction patterns and the rules that turn those choices into a coherent scale, type system and set of proportions.
 
-Customization happens through documented semantic variables and supported component properties, not by overriding component internals. This boundary is what makes Stylos a system. Everything above it belongs to the product, and everything below it belongs to Stylos.
+For example, a project can choose the height of a medium control. Stylos works out how its text, icons and spacing fit together. A change to the structure or behaviour of the control belongs in the system. The [Studio design](studio.md) describes the full range of planned choices.
 

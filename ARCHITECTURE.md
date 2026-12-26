@@ -6,6 +6,8 @@ How the system is put together: what lives where, which source is authoritative 
 
 **Status:** Pre-alpha · private, owner-led · last verified 6 September 2026
 
+The [target architecture for Stylos Studio](docs/studio.md) records the direction agreed on 2026-12-26. [The transition plan](PLAN.md#transition-to-stylos-studio) gives the order of work. As each part ships, its actual behaviour belongs here.
+
 ---
 
 ## 1. Sources of truth
@@ -225,6 +227,13 @@ project ──npx stylos pull──▶ stylos.lock.json ──the build of the p
 The trial product in [`apps/example`](apps/example/README.md) goes this way with a small
 stand-in for the service. How to connect a product is in the
 [package guide](packages/ui/README.md#connect-a-product-to-its-project).
+
+**Current limit of revision format 1.** The generator can take a Colors draft alongside
+the settings. The [package reader](packages/ui/product/project.mjs) passes only
+`revision.settings` to the build. A change to an existing palette step is lost on this
+path, and a hue added in Colors fails validation. The [Figma plugin](apps/figma-plugin/code.mts)
+records the release and settings in the file. They cannot identify which project revision
+was applied. These are the first gaps the [transition plan](PLAN.md#transition-to-stylos-studio) addresses.
 
 ### 2.2 Components
 
