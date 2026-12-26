@@ -28,6 +28,15 @@ their own. The plugin in the account has the code from before that, and it has t
 one first. It does not refuse such a library, because the release is the same. It would draw
 the values right, but show the setting wrongly and not list a density that the product gave up.
 
+## Project revisions in the local build
+
+Rebuild the plugin and regenerate older unversioned libraries. The local plugin reads
+`stylos-figma-library` version 1. Choose `published/<number>/figma-library.json` from a
+[local publication](../../tools/README.md#local-project-revisions). Check the project and revision
+in the panel. The plugin records them with the build ID after verifying the applied library.
+A linked file accepts only the same project. Standalone generations without project identity
+are still usable in unlinked files. The new flow has automated coverage with a Figma stand-in.
+
 ## What a person does
 
 1. Open the Figma file that holds the library of the product, or an empty one.

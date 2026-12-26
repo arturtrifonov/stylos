@@ -28,7 +28,7 @@ import { parseArgs } from "node:util";
 
 import { pascalName, renderProps } from "./build-ui-types.mjs";
 import { lookErrors, readVocabulary } from "./lib/look.mjs";
-import { generate } from "./lib/generator.mjs";
+import { generate, generateRevision } from "./lib/generator.mjs";
 import { loadRegistry, slugPath } from "./lib/registry.mjs";
 import { TONES, settingWith } from "./lib/setting.mjs";
 import { RECIPES } from "./recipes/index.mjs";
@@ -100,13 +100,18 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   try {
-    const { values } = parseArgs({ options: Object.fromEntries([...Object.keys(READ), ...TONES, "colors", "out"].map((name) => [name, { type: "string" }])) });
-    const { out: dir = OUT_DIR, colors: file, ...given } = values;
-    const colors = file && JSON.parse(readFileSync(path.resolve(file), "utf8"));
+    const { values } = parseArgs({ options: Object.fromEntries([...Object.keys(READ), ...TONES, "colors", "revision", "out"].map((name) => [name, { type: "string" }])) });
+    const { out: dir = OUT_DIR, colors: file, revision, ...given } = values;
+    if (revision !== undefined && (file !== undefined || Object.keys(given).length)) {
+      throw new Error("--revision takes a complete project revision. Use only --out with it.");
+    }
+    const read = (file) => JSON.parse(readFileSync(path.resolve(file), "utf8"));
     const out = path.resolve(root, dir);
     if (!out.startsWith(path.join(root, "build") + path.sep)) throw new Error(`--out is ${dir}. The directory is emptied first, so it has to be inside build/`);
     // It stops at a wrong choice, before anything is deleted.
-    const product = await generate(root, settingOf(given), { colors });
+    const product = revision === undefined
+      ? await generate(root, settingOf(given), { colors: file && read(file) })
+      : await generateRevision(root, read(revision));
     console.log(`OK: ${buildComponents(root, out).join(", ")} generated into ${dir}/`);
     writeProduct(product, out);
     const { settings: { anchor, difference, densities, tones }, library, remarks } = product;

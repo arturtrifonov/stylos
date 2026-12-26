@@ -28,8 +28,8 @@ name and nothing to do with Stylos. The command writes two files. Keep both in g
 
 | File | What it holds |
 | --- | --- |
-| `stylos.json` | the address of the project |
-| `stylos.lock.json` | the revision that the product has, with its settings |
+| `stylos.json` | the project address and ID for full revisions |
+| `stylos.lock.json` | the published revision, system build and complete configuration |
 
 **3. Add the plugin to the config of Vite, and import the styles once:**
 
@@ -51,14 +51,15 @@ import "@stylos/ui/tokens.css";
 npx stylos pull
 ```
 
-The command says what changed, such as `primary: indigo → teal`. An open page of the
+The command lists changes to scale and density and counts the changed palette steps and bindings. An open page of the
 development server takes the new styles at once.
 
 - **The build does not go to the network.** It reads `stylos.lock.json`, so it works when the
   service is off, and a colleague who takes the product from git gets the same look.
-- **The project and the package have to be of the same release.** A revision for another
-  release is not taken, and the build stops if the package was updated alone. Both messages say
-  what to do.
+- **Full revisions pin the exact build.** The CLI checks the format, project ID, release,
+  build and settings before replacing the lock. The package also accepts older numeric
+  format 1 locks with compact settings. Publish a full revision to include palette edits,
+  original coordinates, new hues and mode-specific role bindings.
 - **Without a project** leave the plugin out. `@stylos/ui/tokens.css` is then the look of
   Stylos itself.
 - **`tokens.json` and the independent CSS stay the ones of Stylos.** The plugin replaces only

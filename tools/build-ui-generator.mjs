@@ -11,9 +11,10 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSy
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { systemOf } from "./lib/system.mjs";
 
 export const OUT_DIR = "packages/ui/dist/generator";
-const ENTRY = "tools/lib/setting.mjs";
+const ENTRY = "tools/lib/revision.mjs";
 
 /** A file with every file of the repository that it imports, and that those import. */
 function withImports(root, file, found = new Set()) {
@@ -36,8 +37,8 @@ export function buildGenerator(root, out = path.join(root, OUT_DIR)) {
     copyFileSync(path.join(root, file), path.join(out, file));
   }
   // The generator reads the release from here.
-  const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-  writeFileSync(path.join(out, "package.json"), `${JSON.stringify({ version, private: true }, null, 2)}\n`);
+  const { version, build: stylosBuild } = systemOf(root);
+  writeFileSync(path.join(out, "package.json"), `${JSON.stringify({ version, stylosBuild, private: true }, null, 2)}\n`);
   return files;
 }
 

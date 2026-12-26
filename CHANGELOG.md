@@ -4,6 +4,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Local projects can save, restore and publish independent revisions.** A copy starts
+  from published Stylos settings. The installed package and the Figma generator now
+  share a complete revision with palette edits and per-mode bindings. Regenerate
+  older unversioned Figma libraries for the updated plugin.
+
 - **The density settings are decided and recorded in `tokens/_density.yaml`.** All
   densities share one ladder of seven steps: compact takes every size one step lower
   than regular, and spacious one step higher. The gaps of a page follow the density

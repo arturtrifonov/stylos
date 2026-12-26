@@ -22,7 +22,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | The Figma library made by Stylos — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | a Figma file of its own | `tools/lib/figma-library.mjs` writes its data and `tools/figma/apply.mts` draws it, inside the plugin of [`apps/figma-plugin/`](apps/figma-plugin/README.md), from the contracts, `tokens/` and the setting of a product; never by hand |
 | Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice, except the seven in the next row; validated by `npm run ui:check` and `npm run lint:css` |
 | Components made from their contract — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | `packages/ui/src/components/` | `tools/build-components.mjs`, from the `look` block of the contract, as part of `npm run ui:generate`; never by hand, and `npm test` compares the files with the contracts. They are the same for every product |
-| The look of a product — its heights, difference, densities and a hue for each tone | a project of the service; until the service exists, a file with the same content | `stylos.lock.json` in the product | `npx stylos pull` takes the published revision, and the build of the product makes `tokens.css` from it (§2.1) |
+| The look of a product including scale, densities, palette and bindings | a saved revision of a local project | `stylos.lock.json` in the product | `npx stylos pull` takes the published revision, and the build of the product makes `tokens.css` from it (§2.1) |
 | Rules — the visual language, behaviour, patterns, content | Markdown | `docs/foundations/`, `docs/behavior/`, `docs/patterns/`, `docs/content/` | by hand, validated by `npm run validate:rules` |
 | Figma-specific authoring conventions | Markdown | `figma/`, including naming, foundations, icons and component readiness | by hand, applied by Figma skills; not rules of the global design language |
 | How a rule is written, identified and cited | Markdown | `docs/RULES.md` | by hand |
@@ -179,11 +179,12 @@ in [`arturtrifonov/colors`](https://github.com/arturtrifonov/colors) with its
 server, its Figma plugin and its deployment at `https://colors.arturtrifonov.com`;
 its plan and its design history are that repository's. This repository keeps the Stylos side of the contract.
 
-**Owner decision, 2026-12-24: Stylos gets one new service, and the service takes the
-functionality of Colors from its repository.** A project in the service is a version of
-Stylos: it holds the colours and the sizes together, under one address and one revision.
-There is one kind of project. The service is not built yet, and until it is, Colors
-runs as described here:
+**Owner decision of 2026-12-24, clarified 2026-12-26.** Studio will own one project
+and revision history for colours, sizes and the other design settings. Colors supplies
+the reference for [palette and semantic colour editing](docs/studio.md#colour-editing).
+The [Stylos project and revision contract](docs/studio.md#project-and-revision-contract)
+is independent of the standalone Colors storage and publication formats.
+Until Studio exists, the two applications exchange data as follows.
 
 - **The snapshot.** `tools/build-colors-data.mjs` projects `palette`, `color` and
   the special scale through `loadCanonical`, with semantic references, alpha and
@@ -210,9 +211,8 @@ makes its own styles from the settings of its project:
 project ──npx stylos pull──▶ stylos.lock.json ──the build of the product──▶ tokens.css
 ```
 
-- **Two files in the product, both in git.** `stylos.json` holds the address of the project.
-  `stylos.lock.json` holds the whole published revision: its number, the release of Stylos and
-  the settings. So git shows who changed the look and when.
+- **Two files in the product, both in git.** `stylos.json` holds the address and project ID.
+  `stylos.lock.json` holds the published revision and its full configuration. So git shows who changed the look and when.
 - **Only the command line goes to the network.** The build reads the file, so a product builds
   when the service is off. A new revision comes only when a person asks for it.
 - **The generator is in the package**, as a copy of the files of this repository
@@ -228,12 +228,22 @@ The trial product in [`apps/example`](apps/example/README.md) goes this way with
 stand-in for the service. How to connect a product is in the
 [package guide](packages/ui/README.md#connect-a-product-to-its-project).
 
-**Current limit of revision format 1.** The generator can take a Colors draft alongside
-the settings. The [package reader](packages/ui/product/project.mjs) passes only
-`revision.settings` to the build. A change to an existing palette step is lost on this
-path, and a hue added in Colors fails validation. The [Figma plugin](apps/figma-plugin/code.mts)
-records the release and settings in the file. They cannot identify which project revision
-was applied. These are the first gaps the [transition plan](PLAN.md#transition-to-stylos-studio) addresses.
+**Amended 2026-12-26 — local project revisions.** The [local commands](tools/README.md#local-project-revisions)
+implement the [project contract](docs/studio.md#project-and-revision-contract) on disk.
+Stylos has its own draft and revision history. A new project takes a copy of the published
+configuration and system build. Restore writes a draft based on the latest save. Publication
+moves its pointer after generating the lock, CSS, Figma data and checksums.
+
+The portable document has format `stylos-project-revision`, version 1. Its identity is
+`(projectId, revision)`. The package and publisher check the exact release and
+[build fingerprint](tools/lib/system.mjs) before generation. Each revision holds both
+palette modes, optional source coordinates, tone choices, final semantic bindings, special
+scale, size scale and densities. Explicit bindings survive bulk hue choices. The installed
+package also reads the earlier numeric format 1 for products with compact settings.
+
+The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` version 1.
+For a project publication it records project ID, revision and build after a second comparison
+finds no outstanding changes. A linked file rejects data from a different project.
 
 ### 2.2 Components
 
