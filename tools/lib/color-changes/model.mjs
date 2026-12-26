@@ -15,86 +15,20 @@
 /** @typedef {{template:string, mode:Theme, before:string, after:string}} ScaleChange */
 /** @typedef {{format:string, version:number, base:string, changes:Change[], coordinates?:Coordinates, roles?:RoleChange[], scale?:ScaleChange[]}} ChangeSet */
 
-export const MODES = /** @type {const} */ (['light', 'dark'])
-const HEX = /^#[0-9a-f]{6}$/i
-const HUE = '{hue}'
-const PALETTE = 'palette/'
+import {
+  MODES, HEX, HUE, paletteHues, validPath, scaleKeepsHue, validatePalette, validateCoordinates,
+  validateAssignments, validateRoleBinding, validateScaleBinding,
+} from '../../../packages/engine/src/colors.mts'
+export { MODES, scaleKeepsHue }
+
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
 const refFor = (ref, mode) => ref[mode] ?? ref.default
-const paletteHues = palette => [...new Set(Object.keys(palette).map(path => path.split('/')[0]))]
-
 /** @returns {Assignments} */
 export const noAssignments = () => ({ roles: {}, scale: {} })
-
-/** @param {string} path */
-function validPath(path) {
-  const [hue, step] = path.split('/')
-  return /^[a-z][a-z0-9-]*\/(?:\d+|black|white)$/.test(path) &&
-    (hue === 'mono' ? ['black', 'white'].includes(step) : /^\d+$/.test(step) && Number(step) >= 25 && Number(step) <= 975 && String(Number(step)) === step)
-}
 
 /** @param {Palette} palette @param {string} hue */
 export function rampPaths(palette, hue) {
   return Object.keys(palette).filter(path => path.startsWith(`${hue}/`)).sort((a, b) => Number(a.split('/')[1]) - Number(b.split('/')[1]))
-}
-
-/** @param {Snapshot} snapshot @param {Palette} palette */
-function validatePalette(snapshot, palette) {
-  if (Object.keys(snapshot.palette).some(path => !own(palette, path))) throw new Error('The draft must preserve every source palette token.')
-  for (const [path, values] of Object.entries(palette)) {
-    if (!validPath(path) || !values || Object.keys(values).length !== 2 || MODES.some(mode => typeof values[mode] !== 'string' || !HEX.test(values[mode]))) {
-      throw new Error(`Invalid palette token or modes: ${path}.`)
-    }
-  }
-  const steps = new Set(Object.keys(palette).filter(path => !path.startsWith('mono/')).map(path => path.split('/')[1]))
-  const hues = new Set(Object.keys(palette).map(path => path.split('/')[0]))
-  for (const hue of hues) {
-    if (hue === 'mono') continue
-    if ([...steps].some(step => !own(palette, `${hue}/${step}`))) throw new Error(`Every hue needs the same steps; ${hue} is incomplete.`)
-  }
-}
-
-/** @param {Coordinates} coordinates @param {Palette} palette */
-function validateCoordinates(coordinates, palette) {
-  if (!coordinates || typeof coordinates !== 'object' || Array.isArray(coordinates)) throw new Error('Invalid LCH coordinates.')
-  for (const [key, point] of Object.entries(coordinates)) {
-    const [mode, path] = key.split(':')
-    if (!MODES.includes(/** @type {Theme} */ (mode)) || key !== `${mode}:${path}` || !own(palette, path) ||
-        !point || !['oklch', 'cielch'].includes(point.space) || !Array.isArray(point.lch) || point.lch.length !== 3 ||
-        point.lch.some(value => typeof value !== 'number' || !Number.isFinite(value))) throw new Error(`Invalid LCH coordinates: ${key}.`)
-    const [l, c, h] = point.lch
-    if (l < 0 || l > 100 || c < 0 || c > (point.space === 'oklch' ? 0.5 : 150) || h < 0 || h > 360) throw new Error(`LCH coordinates out of range: ${key}.`)
-  }
-}
-
-/** Only a disabled role drops its hue (FND-COLOR-08). @param {string} template */
-export const scaleKeepsHue = template => template.split('/').at(-1) !== 'disabled'
-
-/** @param {Snapshot} snapshot @param {Palette} palette @param {string} path @param {Theme} mode @param {string} ref */
-function validateRoleBinding(snapshot, palette, path, mode, ref) {
-  const role = snapshot.roles.find(item => item.path === path)
-  if (!role || role.generated) throw new Error(`Unknown semantic role: ${path}.`)
-  if (!MODES.includes(mode)) throw new Error(`Unknown mode for ${path}: ${mode}.`)
-  if (typeof ref !== 'string' || !ref.startsWith(PALETTE) || !own(palette, ref.slice(PALETTE.length))) throw new Error(`${path} (${mode}) needs a palette step: ${ref}.`)
-}
-
-/** Every generated hue must have the step, so the family stays complete.
- * @param {Snapshot} snapshot @param {Palette} palette @param {string} template @param {Theme} mode @param {string} ref */
-function validateScaleBinding(snapshot, palette, template, mode, ref) {
-  const scale = /** @type {{exclude:string[],roles:Record<string,Record<string,string>>}} */ (snapshot.specialScale)
-  if (!own(scale.roles, template)) throw new Error(`Unknown special scale role: ${template}.`)
-  if (!MODES.includes(mode)) throw new Error(`Unknown mode for ${template}: ${mode}.`)
-  if (typeof ref !== 'string' || !ref.startsWith(PALETTE)) throw new Error(`${template} (${mode}) needs a palette step: ${ref}.`)
-  const target = ref.slice(PALETTE.length)
-  if (scaleKeepsHue(template) && !target.startsWith(`${HUE}/`)) throw new Error(`${template} (${mode}) must keep its own hue.`)
-  const hues = target.includes(HUE) ? paletteHues(palette).filter(hue => !scale.exclude.includes(hue)) : ['']
-  for (const hue of hues) if (!own(palette, target.replaceAll(HUE, hue))) throw new Error(`${template} (${mode}) needs ${target.replaceAll(HUE, hue)}, which the palette does not have.`)
-}
-
-/** @param {Snapshot} snapshot @param {Palette} palette @param {Assignments} assignments */
-function validateAssignments(snapshot, palette, { roles, scale }) {
-  for (const [path, modes] of Object.entries(roles)) for (const [mode, ref] of Object.entries(modes)) validateRoleBinding(snapshot, palette, path, /** @type {Theme} */ (mode), ref)
-  for (const [template, modes] of Object.entries(scale)) for (const [mode, ref] of Object.entries(modes)) validateScaleBinding(snapshot, palette, template, /** @type {Theme} */ (mode), ref)
 }
 
 /** An override equal to the source is no override, so a draft never carries noise.

@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Project settings now use a shared TypeScript engine.** One release definition can
+  validate multiple drafts in memory. The offline product build carries the same checks
+  for scale, density, palette and semantic bindings. The revision format stays at version 1.
+
 - **Local projects can save, restore and publish independent revisions.** A copy starts
   from published Stylos settings. The installed package and the Figma generator now
   share a complete revision with palette edits and per-mode bindings. Regenerate

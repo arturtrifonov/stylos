@@ -42,6 +42,14 @@ the installed package. The [project model](lib/project.mjs) handles history and
 for both modes travel with each revision. The tone choices describe the bulk selection and
 drive the focus halo. Changing `tones` alone never rewrites an individual binding.
 
+## Preparing a release for repeated calculations
+
+`loadSystemInputs(root)` in [engine-inputs.mjs](lib/engine-inputs.mjs) reads the release and
+prepares the portable definition plus the data used by the current renderers.
+Pass the inputs to `resolvePrepared(inputs, configuration)` in [setting.mjs](lib/setting.mjs)
+for each draft. For an isolated editor use only [the engine](../packages/engine/README.md)
+and the JSON definition. Reload the inputs when changing the system build.
+
 ## `build-colors-data.mjs` and `review-color-changes.mjs`
 
 `build-colors-data.mjs` projects the canonical palette, semantic bindings and
@@ -73,8 +81,9 @@ Two steps of `npm run ui:generate` that put what this repository makes into the 
   `packages/ui/src/components/`. They are kept in git, because the package, the site and the
   workshop read them as they read the others. Nobody edits them there: `npm test` compares
   them with what the contracts give.
-- **`build-ui-generator.mjs`** copies the part of the generator that writes the styles to
-  `packages/ui/dist/generator/`: `lib/revision.mjs`, its imports, the build ID and `tokens/`.
+- **`build-ui-generator.mjs`** packages `lib/revision.mjs`, its imports, the build ID and `tokens/`
+  under `packages/ui/dist/generator/`. It compiles the TypeScript engine and rewrites its
+  relative imports to JavaScript for the installed package.
   A product makes its own `tokens.css` with it, on its own machine and without a server. A
   file that imports an npm package stops the build, because a product does not have it.
 

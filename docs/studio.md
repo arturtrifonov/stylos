@@ -43,6 +43,11 @@ Publish the change once. The developer can pull it into the product, the designe
 
 These are boundaries within one system. One repository, one web application and one server process are enough. Keep file access, storage, network requests and Figma operations outside the calculations so the editor, server and local build can use the same engine.
 
+The [engine contract](../ARCHITECTURE.md#shared-calculations) separates release data from project choices.
+Studio keeps one engine for the selected build and resolves the draft after an edit. The frontend,
+Figma and catalogue generators consume the resulting system. The [migration plan](../PLAN.md#shared-calculations)
+records which calculations still live in the existing tools.
+
 ## Two kinds of change
 
 A **Stylos release** fixes the contracts, recipes, behaviour, assets and supported settings. Build the Svelte components, CSS, types, Figma component definitions and catalogue from those sources. A change to how Select handles the keyboard belongs in a release.

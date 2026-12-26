@@ -18,7 +18,7 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-The [local revision flow](tools/README.md#local-project-revisions) now covers step 1 on the development branch. Next, separate the calculations from file access in step 2. Keep the three [example revisions](apps/example/README.md) as checks for the editor, package and Figma data.
+The [local revision flow](tools/README.md#local-project-revisions) covers step 1. Step 2.1 introduces the [engine boundary](ARCHITECTURE.md#shared-calculations). Next, move colour calculations into the engine in [step 2.2](#shared-calculations).
 
 ## Transition to Stylos Studio
 
@@ -40,6 +40,19 @@ In step 5, make the account's project list the Studio home page. Show Stylos alo
 | 6. First connected product | Connect the catalogue, CLI, project Figma plugin and agent queries. Share examples with the workshop. | A real product and a separate Figma library go through two publications and a return to the earlier revision. An agent builds the form with the installed API. A version mismatch is visible. |
 | 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
 | 8. Retire old paths | Replace the manual imports, duplicate editors, older plugins and preview templates as their replacements become usable. | Each path has a tested migration, a way back and no active consumers before it is retired. |
+
+### Shared calculations
+
+Take step 2 through small pull requests into `stylos-from-contract`. Keep the [three example revisions](apps/example/README.md) throughout. Compare the standard look, the smaller regular-only profile and the custom palette with a dark override. A change to the build fingerprint alone may update the example lock.
+
+| Step | Work | Acceptance |
+| --- | --- | --- |
+| 2.1 Inputs and boundaries | Create the private TypeScript package, define the release input, project configuration and initial result, and isolate file loading. | A JSON definition works without Node or a DOM. One prepared release handles all three configurations in any order. The existing outputs retain their values and references. |
+| 2.2 Colours | Move OKLCH and CIELCH projection, palette operations, role and special scale resolution, transparency and contrast to the engine. | Original coordinates survive gamut mapping. A bulk tone edit and a single-mode override survive reopening. The same foreground and background give the same ratio in every caller. |
+| 2.3 Scale and density | Move size ladders, spacing, proportions and component rows into the shared result. | All supported settings retain their values. Size calculations need no CSS names or Figma scopes. |
+| 2.4 Output adapters | Generate CSS and Figma data from the same result. Read preview values directly from it. | Neither generator recomputes shared decisions. The default CSS matches the package and the corresponding Figma variables agree for each mode and density. |
+| 2.5 Queries and diagnostics | Index references in both directions. Expose diagnostics, differences between results and the affected roles and components. | An editor or agent can trace a role to its source, find affected consumers and compare two revisions without rendering either library. |
+| 2.6 Cross-environment checks | Exercise the engine in a browser, the server runtime and the installed offline package. | The three examples yield identical values, references and diagnostics in all environments. Measure an editing pass before deciding whether to cache partial results. |
 
 ## Next component wave
 

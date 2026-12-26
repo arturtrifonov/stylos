@@ -5,34 +5,23 @@
 // carries this file with what it imports (build-ui-generator.mjs), so a product makes its own
 // styles from here, without the contracts and without the icon font.
 
-import { loadEffectStyles } from "./effect-styles.mjs";
-import { buildColorsSnapshot } from "../build-colors-data.mjs";
+import { huesOf, settingErrors } from "../../packages/engine/src/index.mts";
+import { loadChoices, loadSystemInputs, TODAY, TONES } from "./engine-inputs.mjs";
 import {
-  MODES, assignRole, createDraft, exportChanges, importAssignments, importChanges, noAssignments, rampPaths, withDraftRoles,
+  MODES, assignRole, createDraft, exportChanges, importAssignments, importChanges, noAssignments, rampPaths, scaleRef, withDraftRoles,
 } from "./color-changes/model.mjs";
-import { prepareColorDraft } from "./color-draft.mjs";
+import { renderColorDraft } from "./color-draft.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { sizeLevels } from "./size-levels.mjs";
-import { ALWAYS, DENSITY_FILE, loadDensity, readBase } from "./version.mjs";
+import { readBase } from "./version.mjs";
 
-/** The settings used to seed the built-in Stylos project. */
-export const TODAY = {
-  anchor: 40, difference: 0.2, densities: ["compact", "regular", "spacious"],
-  tones: { primary: "indigo", info: "blue", success: "green", warning: "amber", danger: "red" },
-};
-
-/** The tones that a product colours. `base` is not one of them: it is the grey of text, borders and pages. */
-export const TONES = Object.keys(TODAY.tones);
+export { TODAY, TONES, huesOf };
 
 /** The setting of today with some values changed. It is a copy, so whoever has it may change it. */
 export const settingWith = ({ tones, ...choices }) => ({ ...structuredClone(TODAY), ...choices, tones: { ...TODAY.tones, ...tones } });
 
 const refOf = ({ ref }, mode) => ref[mode] ?? ref.default;
 const hueOf = (ref) => ref.split("/")[1];
-
-/** The hues that a tone can have: every one with numbered steps, so not black and white. */
-export const huesOf = ({ specialScale }, palette) =>
-  [...new Set(Object.keys(palette).map((name) => name.split("/")[0]))].filter((hue) => !specialScale.exclude.includes(hue));
 
 /** The hue that a tone has in Stylos. */
 export const toneHue = ({ roles }, tone) => hueOf(refOf(roles.find(({ path }) => path === `border/${tone}`), MODES[0]));
@@ -87,82 +76,60 @@ function withHalo(styles, was, palette, from, to) {
     const now = palette[nearest.replace(`${from}/`, `${to}/`)][mode];
     return now === was[nearest][mode] ? value : now;
   };
-  return new Map([...styles].map(([name, style]) => [name, {
-    ...style,
-    layers: style.layers.map((layer) => (layer.color.ref ? layer : {
-      ...layer, color: { ...layer.color, values: new Map([...layer.color.values].map(([mode, value]) => [mode, moved(value, mode)])) },
-    })),
-  }]));
+  const effects = structuredClone(styles);
+  for (const style of effects.values()) for (const { color } of style.layers) {
+    if (!color.ref) for (const [mode, value] of color.values) color.values.set(mode, moved(value, mode));
+  }
+  return effects;
 }
 
-const isGroup = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+export function checkSetting(root, setting, colors) {
+  const { choices } = loadChoices(root);
+  const snapshot = choices.colors;
+  return settingErrors(choices, colors ? importChanges(snapshot, colors) : snapshot.palette, setting);
+}
 
-/**
- * What is wrong with a setting: the place, such as `tones.danger`, and the reason. An empty list
- * means that a product may have it. Every value has to be there, because the setting of a product
- * must not change when Stylos gets another one.
- */
-function settingErrors({ anchor, difference, system }, hues, setting) {
-  const errors = [];
-  const wrong = (at, reason) => errors.push({ at, reason });
-  const oneOf = (at, value, values) => {
-    if (!values.includes(value)) wrong(at, `${at} is ${JSON.stringify(value)}. A product may choose ${values.join(", ")}`);
+const byMode = (ref) => Object.fromEntries(MODES.map((mode) => [mode, ref(mode)]));
+const authored = (snapshot) => snapshot.roles.filter(({ generated }) => !generated);
+
+/** Convert a compact setting to final bindings once, before saving. */
+export function configurationOf(root, settings, edits) {
+  return expandSetting(loadChoices(root).choices, settings, edits);
+}
+
+function expandSetting(choices, settings, edits) {
+  const snapshot = choices.colors;
+  const wrong = settingErrors(choices, edits ? importChanges(snapshot, edits) : snapshot.palette, settings);
+  if (wrong.length) throw new Error(wrong.map(({ reason }) => reason).join("\n"));
+  const { anchor, difference, densities, tones } = settings;
+  const draft = toneDraft(snapshot, tones, edits);
+  const palette = importChanges(snapshot, draft);
+  const assignments = importAssignments(snapshot, draft, palette);
+  const roles = Object.fromEntries(authored(snapshot).map(({ path, ref }) =>
+    [path, byMode((mode) => assignments.roles[path]?.[mode] ?? ref[mode] ?? ref.default)]));
+  const specialScale = Object.fromEntries(Object.keys(snapshot.specialScale.roles).map((template) =>
+    [template, byMode((mode) => scaleRef(snapshot, assignments, template, mode))]));
+  return {
+    scale: { anchor, difference },
+    density: { available: [...densities] },
+    colors: { palette, coordinates: draft.coordinates, tones: { ...tones }, roles, specialScale },
   };
-  const known = (group, names, at = "") => {
-    for (const name of Object.keys(group)) if (!names.includes(name)) wrong(`${at}${name}`, `A setting has no ${at}${name}. ${DENSITY_FILE} and the palette hold the rest`);
-  };
-  if (!isGroup(setting)) return [{ at: "", reason: `A setting is a group of values, and not ${JSON.stringify(setting)}` }];
-
-  oneOf("anchor", setting.anchor, anchor.candidates);
-  oneOf("difference", setting.difference, difference.candidates);
-  const { densities, tones } = setting;
-  const names = [...system.densities.keys()];
-  if (!Array.isArray(densities) || new Set(densities).size < densities.length || !densities.every((name) => names.includes(name))) {
-    wrong("densities", `densities is ${JSON.stringify(densities)}. A product may choose ${names.join(", ")}, each of them once`);
-  } else if (!densities.includes(ALWAYS)) wrong("densities", `densities has no ${ALWAYS}. Every product has it, because it applies where nobody names a density`);
-  if (isGroup(tones)) {
-    for (const tone of TONES) oneOf(`tones.${tone}`, tones[tone], hues);
-    known(tones, TONES, "tones.");
-  } else wrong("tones", `tones is ${JSON.stringify(tones)}. It has to name a hue for ${TONES.join(", ")}`);
-  known(setting, Object.keys(TODAY));
-  return errors;
 }
 
-/** The hues that a product may choose from, and what is wrong with its setting. */
-function readSetting(root, setting, colors) {
-  const snapshot = buildColorsSnapshot(root);
-  const palette = colors ? importChanges(snapshot, colors) : snapshot.palette;
-  const density = loadDensity(root);
-  return { snapshot, palette, density, errors: settingErrors(density, huesOf(snapshot, palette), setting) };
+export function applySetting(root, asked, edits) {
+  const inputs = loadSystemInputs(root);
+  return resolvePrepared(inputs, expandSetting(inputs.definition, asked, edits));
 }
 
-export const checkSetting = (root, setting, colors) => readSetting(root, setting, colors).errors;
-
-/**
- * The tokens of one product: every collection with its colours, the recorded shadows, and
- * tokens.css, which has every colour and every size. `colors` is the draft that Colors
- * downloads, when a person changed the palette there.
- */
-export function applySetting(root, asked, colors) {
-  return resolveSetting(root, asked, colors, false);
-}
-
-// Revisions contain final bindings. Applying the tone shortcuts a second time
-// would silently replace a role that the designer moved back to its original hue.
-export function applyBindings(root, asked, bindings) {
-  return resolveSetting(root, asked, bindings, true);
-}
-
-function resolveSetting(root, asked, colors, bound) {
-  const { snapshot, palette, density, errors } = readSetting(root, asked, colors);
-  if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
-  // In one order, so that the same choice always gives the same files.
-  const setting = {
-    anchor: asked.anchor, difference: asked.difference, densities: [...density.system.densities.keys()].filter((name) => asked.densities.includes(name)),
-    tones: Object.fromEntries(TONES.map((tone) => [tone, asked.tones[tone]])),
-  };
-  const effectStyles = withHalo(loadEffectStyles(root), snapshot.palette, palette, toneHue(snapshot, "primary"), setting.tones.primary);
-  const { collections, css } = prepareColorDraft(root, bound ? colors : toneDraft(snapshot, setting.tones, colors), { effectStyles });
+/** The legacy colour and size renderers consume the engine's checked choices.
+ * Never reapply a tone shortcut to the final per-mode bindings. */
+export function resolvePrepared(inputs, configuration) {
+  const { setting, colors } = inputs.engine.resolve(configuration);
+  const { palette, coordinates, roles, specialScale } = colors;
+  const { snapshot, density } = inputs;
+  const bindings = exportChanges(snapshot, palette, coordinates, { roles, scale: specialScale });
+  const effectStyles = withHalo(inputs.effectStyles, snapshot.palette, palette, toneHue(snapshot, "primary"), setting.tones.primary);
+  const { collections, css } = renderColorDraft(inputs, bindings, { effectStyles });
   const sizes = renderSizes(sizeLevels(readBase(collections), density.system, setting), setting);
   return { setting, collections, effectStyles, css: `${css}\n${sizes}` };
 }
