@@ -10,6 +10,7 @@ import { MODES } from "./color-changes/model.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { drawIcon, openFont, readManifest } from "./icon-preset.mjs";
 import { MADE_AS, colorAt } from "./look.mjs";
+import { resolveRevision } from "./revision.mjs";
 import { loadRegistry } from "./registry.mjs";
 import { TODAY, TONES, applySetting, checkSetting, huesOf, toneSteps } from "./setting.mjs";
 import { resolve } from "./tokens.mjs";
@@ -102,7 +103,20 @@ function remarksOf(entries, { setting, collections }, before) {
  * the draft that Colors downloads. A setting that a product may not have stops it.
  */
 export async function generate(root, setting, { before, colors } = {}) {
-  const product = applySetting(root, setting, colors);
+  return renderProduct(root, applySetting(root, setting, colors), before);
+}
+
+/** The saved inputs also feed the offline build. Figma gets the identity of
+ * the revision together with the generated objects, never the editable draft. */
+export async function generateRevision(root, record) {
+  const product = resolveRevision(root, record);
+  const { projectId, revision, system: { build } } = record;
+  const result = await renderProduct(root, product);
+  result.library.project = { projectId, revision, build };
+  return result;
+}
+
+async function renderProduct(root, product, before) {
   const entries = loadRegistry(root);
   icons ??= await readIcons(root, entries);
   const library = renderLibrary(root, entries, product, icons);

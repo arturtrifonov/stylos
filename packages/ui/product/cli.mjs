@@ -9,9 +9,10 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import {
-  ADDRESS_FILE, ProjectError, REVISION_FILE, fetchRevision, hasRevision, readAddress, readRevision, writeAddress, writeRevision,
+  ADDRESS_FILE, ProjectError, REVISION_FILE, checkRevision, fetchRevision, hasRevision, labelOf, projectIdOf, readAddress, readRevision, writeAddress, writeRevision,
 } from "./project.mjs";
 
 const USAGE = `Stylos in your product:
@@ -43,23 +44,50 @@ function changes(before, after) {
   return Object.keys(is).filter((name) => was[name] !== is[name]).map((name) => `${name}: ${was[name]} → ${is[name]}`);
 }
 
+function compare(before, next) {
+  if (!before.configuration || !next.configuration) {
+    return before.settings && next.settings ? changes(before.settings, next.settings) : ["Project revision format changed."];
+  }
+  const simple = ({ scale, density }) => ({ ...scale, densities: density.available });
+  const result = changes(simple(before.configuration), simple(next.configuration));
+  for (const [part, data] of Object.entries(next.configuration.colors)) {
+    const prior = before.configuration.colors[part];
+    const keys = new Set([...Object.keys(prior), ...Object.keys(data)]);
+    const count = [...keys].filter(key => !isDeepStrictEqual(prior[key], data[key])).length;
+    if (count) result.push(`${part}: ${count} changed`);
+  }
+  return result;
+}
+
+function checkConnection(project, before, next) {
+  const expected = project.projectId ?? projectIdOf(before);
+  if (expected && projectIdOf(next) !== expected) {
+    throw new ProjectError(`Expected project ${expected}, received ${projectIdOf(next)}. Check the project address.`);
+  }
+  if (project.projectId && !next.projectId) throw new ProjectError("A linked project requires a full project revision.");
+  if (before?.projectId && before.revision === next.revision && !isDeepStrictEqual(before, next)) {
+    throw new ProjectError(`The contents of ${expected} revision ${next.revision} changed. Publish a new revision.`);
+  }
+}
+
 async function init(directory, address) {
   if (!address) throw new ProjectError(`Name the address of the project.\n\n${USAGE}`);
   if (!URL.canParse(address) || !/^https?:$/.test(new URL(address).protocol)) throw new ProjectError(`${address} is not an address. It starts with https://.`);
   if (!existsSync(path.join(directory, "package.json"))) throw new ProjectError("There is no package.json here. Run the command in the root directory of the product.");
-  const known = existsSync(path.join(directory, ADDRESS_FILE)) ? readAddress(directory).address : null;
-  if (known && known !== address) throw new ProjectError(`The product is connected to ${known}. To connect it to another project, delete ${ADDRESS_FILE} first.`);
+  const known = existsSync(path.join(directory, ADDRESS_FILE)) ? readAddress(directory) : null;
+  if (known && known.address !== address) throw new ProjectError(`The product is connected to ${known.address}. To connect it to another project, delete ${ADDRESS_FILE} first.`);
 
   const revision = await fetchRevision(address);
-  writeAddress(directory, address);
+  if (known) checkConnection(known, lastRevision(directory), revision);
+  writeAddress(directory, address, revision.projectId);
   writeRevision(directory, revision);
-  return `${revision.name}, revision ${revision.revision}. The product is connected.\nKeep ${ADDRESS_FILE} and ${REVISION_FILE} in git.\n\n${NEXT}`;
+  return `${labelOf(revision)}, revision ${revision.revision}. The product is connected.\nKeep ${ADDRESS_FILE} and ${REVISION_FILE} in git.\n\n${NEXT}`;
 }
 
 /** The revision before this one. A file that a merge in git damaged is simply written again. */
 function lastRevision(directory) {
   try {
-    return hasRevision(directory) ? readRevision(directory) : null;
+    return hasRevision(directory) ? checkRevision(readRevision(directory), REVISION_FILE) : null;
   } catch (error) {
     if (error instanceof ProjectError) return null;
     throw error;
@@ -72,11 +100,14 @@ async function pull(from) {
   const { directory, address } = project;
   const next = await fetchRevision(address);
   const before = lastRevision(directory);
-  if (JSON.stringify(before) === JSON.stringify(next)) return `${next.name}: the product has the last revision, ${next.revision}.`;
+  checkConnection(project, before, next);
+  if (next.projectId && !project.projectId) writeAddress(directory, address, next.projectId);
+  if (isDeepStrictEqual(before, next)) return `${labelOf(next)}: the product has the last revision, ${next.revision}.`;
 
+  const lines = before ? compare(before, next) : [];
   writeRevision(directory, next);
-  if (!before) return `${next.name}, revision ${next.revision}.`;
-  return [`${next.name}: revision ${before.revision} → ${next.revision}.`, ...changes(before.settings, next.settings).map((line) => `  ${line}`), "Build the product to see it."].join("\n");
+  if (!before) return `${labelOf(next)}, revision ${next.revision}.`;
+  return [`${labelOf(next)}: revision ${before.revision} → ${next.revision}.`, ...lines.map((line) => `  ${line}`), "Build the product to see it."].join("\n");
 }
 
 const [command, address, ...rest] = process.argv.slice(2);

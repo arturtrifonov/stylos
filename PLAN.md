@@ -18,19 +18,25 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-On `stylos-from-contract`, start with the project revision. A project must be able to reproduce its complete palette in the installed package and the generated Figma library before the server publishes it. The [example product](apps/example/README.md) and its local service are enough to test this first step.
+The [local revision flow](tools/README.md#local-project-revisions) now covers step 1 on the development branch. Next, separate the calculations from file access in step 2. Keep the three [example revisions](apps/example/README.md) as checks for the editor, package and Figma data.
 
 ## Transition to Stylos Studio
 
 The [target architecture](docs/studio.md) brings design, frontend work and agent access into one project. This sequence applies to the generator work. The component release schedule and the wave and milestone tables below stay separate.
 
+In step 1, use [Stylos as the default project](docs/studio.md#projects-in-studio). Verify that a new project can copy its published settings once, build independently and keep its own history when either project changes. There is no project inheritance.
+
+Exercise the [project and revision contract](docs/studio.md#project-and-revision-contract) with the local example. Edit a palette step, add a hue and reassign a single semantic role in dark mode. Save, reopen and build offline without Colors. Check that the original coordinates and the binding survive, and that restoring an earlier revision creates a draft without moving the publication.
+
+In step 5, make the account's project list the Studio home page. Show Stylos alongside the other projects. In step 6, use a published Stylos revision for Studio itself and check that another application can use the same project and update independently.
+
 | Step | Work | Ready to move on when |
 | --- | --- | --- |
 | 1. Project revisions | Separate the Stylos release from the project revision. Specify the full input, project identity and format versions for the lock file and plugin. | Save and reload the default project, a second size and density profile, and a palette with both an edited step and a new hue. The preview, package build and Figma data agree. An unsupported format fails before changing the project. |
-| 2. Shared calculations | Separate file access and output generation from the engine. Share the colour calculations with Colors. | The editor, server-side code and offline product build can run the same calculations on the same inputs. The default look is unchanged. |
+| 2. Shared calculations | Separate file access and output generation from the engine. Keep palette calculations and role resolution available to every Stylos consumer. | The editor, server-side code and offline product build can run the same calculations on the same inputs. The default look is unchanged. |
 | 3. Corner radii | Take the first new setting through both libraries, from the project scale to the roles on Button, Select, Dropdown and its items. | Nested corners and focus rings follow the scale, circles stay round and the component API stays the same. |
 | 4. Component families | Use Select and Button Icon to separate shared decisions from web behaviour and Figma layout. Introduce stable IDs and a mapping to the project's Figma nodes. | One change to a shared decision reaches both outputs. A rename preserves existing instances in a test file and a repeat run makes no changes. |
-| 5. First Studio project | Bring the palette editor, project storage, history and publication from [Colors](https://github.com/arturtrifonov/colors) into Studio. Add geometry, a live form and a comparison with the published revision. | The owner can import a project, edit, save and publish it. Import reports unsupported themes and preserves the original. A failed publication leaves the previous revision available. |
+| 5. First Studio project | Implement the [colour editor](docs/studio.md#colour-editing) with the Colors layout, Huetone controls, live contrast and semantic role editing. Connect it and geometry to one Studio draft, history and publication flow. | Moving a slider updates contrast and the live form immediately. One undo reverses the drag. Colour and geometry changes save together. Import reports unsupported themes and preserves the original. Failed publication keeps the previous revision available. |
 | 6. First connected product | Connect the catalogue, CLI, project Figma plugin and agent queries. Share examples with the workshop. | A real product and a separate Figma library go through two publications and a return to the earlier revision. An agent builds the form with the installed API. A version mismatch is visible. |
 | 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
 | 8. Retire old paths | Replace the manual imports, duplicate editors, older plugins and preview templates as their replacements become usable. | Each path has a tested migration, a way back and no active consumers before it is retired. |

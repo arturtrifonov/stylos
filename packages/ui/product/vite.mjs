@@ -7,11 +7,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { ADDRESS_FILE, ProjectError, REVISION_FILE, checkRevision, findUp, readRevision, stylesOf } from "./project.mjs";
+import { ADDRESS_FILE, ProjectError, REVISION_FILE, findUp, readAddress, readRevision, stylesOf } from "./project.mjs";
 
 /** Makes the styles of the product in this directory and gives the path of the file. */
 function writeStyles(directory) {
-  const css = stylesOf(checkRevision(readRevision(directory), REVISION_FILE));
+  const connection = existsSync(path.join(directory, ADDRESS_FILE)) && readAddress(directory);
+  const css = stylesOf(readRevision(directory), connection?.projectId);
   const file = path.join(directory, "node_modules/.stylos/tokens.css");
   // Two builds of one product may run at the same time, and both want the same file.
   if (!existsSync(file) || readFileSync(file, "utf8") !== css) {
