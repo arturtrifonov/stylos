@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
+import { examples } from "../apps/example/fixtures.mjs";
+import { generateRevision } from "./lib/generator.mjs";
 import { renderPlugin, renderPreview, runnable } from "./build-figma-plugin.mjs";
 import { applyLibrary } from "./figma/apply.mts";
 import { fakeFigma } from "./figma/stand-in.mjs";
@@ -71,7 +73,7 @@ test("a person sees what would change, applies it, and the file knows what it ha
   assert.deepEqual(Object.keys(linesOf(first)), ["New"]);
   assert.deepEqual([await sizeOf(figma), figma.versions], [0, []], "a look changes nothing");
 
-  const now = { release: today.release, settings: today.settings };
+  const now = { release: today.release, settings: today.settings, version: 1 };
   const version = `Before Stylos ${today.release}, 40 px, indigo`;
   assert.deepEqual(await plugin.ask("apply"), { type: "done", version, now });
   assert.deepEqual(figma.versions, [version]);
@@ -166,4 +168,40 @@ test("the page with the panel holds the same plugin", () => {
   const page = renderPreview(root, { sample: "</script><b>" });
   assert.ok(page.includes(runnable(code)));
   assert.equal(page.split("</script>").length, 2, "nothing inside ends the script");
+});
+
+test("the project and revision are verified before marking the file, even when only the number changes", async () => {
+  const plugin = open();
+  const project = { projectId: "example", revision: 1, build: "a".repeat(64) };
+  const library = { ...today, project };
+  for (const bad of [{ version: 2 }, { version: undefined }, { project: { ...project, revision: 0 } }]) {
+    assert.equal((await plugin.check({ ...library, ...bad })).type, "error");
+    assert.equal((await plugin.ask("apply")).type, "error");
+    assert.equal(await sizeOf(plugin.figma), 0);
+  }
+  await plugin.check(library);
+  assert.deepEqual((await plugin.ask("apply")).now.project, project);
+  assert.equal((await plugin.check(library)).due, false);
+  assert.match((await plugin.check(other)).text, /belongs to project/);
+  assert.match((await plugin.check({ ...library, project: { ...project, projectId: "other" } })).text, /belongs to project/);
+  assert.equal((await plugin.ask("apply")).type, "error");
+  assert.deepEqual((await plugin.ask("ready")).now.project, project);
+  const next = { ...project, revision: 2 };
+  assert.equal((await plugin.check({ ...library, project: next })).due, true);
+  assert.deepEqual((await plugin.ask("apply")).now.project, next);
+  assert.deepEqual((await open(plugin.figma).ask("ready")).now.project, next);
+});
+
+
+test("the built plugin applies all three project revisions and each repeat is clean", async () => {
+  const plugin = open();
+  for (const record of (await examples()).revisions) {
+    const { library } = await generateRevision(root, record);
+    const plan = await plugin.check(library);
+    assert.equal(plan.due, true, plan.text);
+    const result = await plugin.ask("apply");
+    assert.equal(result.type, "done", result.text);
+    assert.deepEqual(result.now.project, library.project);
+    assert.equal((await plugin.check(library)).due, false);
+  }
 });

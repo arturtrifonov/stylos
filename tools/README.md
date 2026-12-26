@@ -2,6 +2,46 @@
 
 Only scripts required to build or validate project artifacts. **Kept small and dependency-free** — a dependency is added only when a script genuinely cannot do its job without one, because every one of them is a thing to track, update and be broken by — add a dependency only when a script genuinely can't do its job without one.
 
+## Local project revisions
+
+Run from the repository root after installing dependencies. Use a fresh directory for each project.
+The local commands assume a single writer. Keep work you need outside the disposable build directory.
+
+```bash
+npm run project -- init .local/stylos
+npm run project -- save .local/stylos "Standard look"
+npm run project -- publish .local/stylos
+npm run project -- copy .local/acme .local/stylos acme "Acme"
+npm run project -- save .local/acme "Starting point"
+# Edit .local/acme/draft.json, for example set configuration.scale.anchor to 34.
+npm run project -- save .local/acme "Smaller controls"
+npm run project -- publish .local/acme 2
+npm run project -- restore .local/acme 1
+```
+
+Only edit `draft.json`. The project owns its history in `project.json`. Copy takes the source's
+published settings once. Save checks the draft's project ID and base revision. Restore replaces
+any unsaved edits with the selected revision. Saving after the example appends revision 3 to
+revision 2 and leaves revision 2 published. Publish with no number selects the latest save.
+
+Publication writes `published/<number>/` locally. Its manifest records the system build,
+both format versions and SHA-256 checksums for the lock, CSS and Figma data. Repeating a
+publication checks the existing files. A failed generation or comparison leaves the pointer
+unchanged. No files are sent to Figma or a remote service.
+
+Regenerate component sources, CSS and the Figma library for a compatible lock with
+
+```bash
+npm run components:generate -- --revision apps/example/stylos.lock.json --out build/from-revision
+```
+
+Only `--out` can accompany `--revision`. The [example](../apps/example/README.md) exercises
+the installed package. The [project model](lib/project.mjs) handles history and
+[the revision reader](lib/revision.mjs) checks the portable document. Its
+`resolveConfiguration` result supplies preview styles. The palette and final role bindings
+for both modes travel with each revision. The tone choices describe the bulk selection and
+drive the focus halo. Changing `tones` alone never rewrites an individual binding.
+
 ## `build-colors-data.mjs` and `review-color-changes.mjs`
 
 `build-colors-data.mjs` projects the canonical palette, semantic bindings and
@@ -34,7 +74,7 @@ Two steps of `npm run ui:generate` that put what this repository makes into the 
   workshop read them as they read the others. Nobody edits them there: `npm test` compares
   them with what the contracts give.
 - **`build-ui-generator.mjs`** copies the part of the generator that writes the styles to
-  `packages/ui/dist/generator/`: `lib/setting.mjs`, every file that it imports, and `tokens/`.
+  `packages/ui/dist/generator/`: `lib/revision.mjs`, its imports, the build ID and `tokens/`.
   A product makes its own `tokens.css` with it, on its own machine and without a server. A
   file that imports an npm package stops the build, because a product does not have it.
 
@@ -350,7 +390,7 @@ a choice the result is Stylos as it is today.
 - **The halo of a focused field follows the main colour.** It is recorded as a colour and not
   as a role, so it takes the step nearest to the recorded colour. Its opacity stays.
 
-In code a setting is one object. A project keeps the same object in its revision, as `settings`:
+The original generator options and legacy locks use this compact setting. `configurationOf` expands it into a complete configuration before saving.
 
 ```json
 {

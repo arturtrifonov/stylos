@@ -12,7 +12,10 @@ declare const RELEASE: string;
 
 /** What the panel sends. */
 type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string } | { type: "apply" };
-type Mark = Pick<Library, "release" | "settings">;
+type Mark = Pick<Library, "release" | "settings" | "project" | "version">;
+function markOf({ release, settings, project, version }: Library): Mark {
+  return project ? { release, settings, project, version } : { release, settings, version };
+}
 
 /** Where the file keeps what it has now: the release and the setting of the last run. */
 const MARK = "stylos";
@@ -55,6 +58,15 @@ function readLibrary(text: string): Library {
     throw new Error("This file is not JSON. Choose the file figma-library.json.");
   }
   if (library?.format !== "stylos-figma-library") throw new Error("This is not a library of Stylos. Choose the file figma-library.json.");
+  if (library.version !== 1) throw new Error("Unsupported Figma library format. Rebuild the library or update the plugin.");
+  const project = library.project;
+  if (project !== undefined && (!project || typeof project.projectId !== "string" || !project.projectId.trim() ||
+    !Number.isSafeInteger(project.revision) || project.revision < 1 || typeof project.build !== "string" ||
+    !/^[0-9a-f]{64}$/.test(project.build))) throw new Error("Invalid project revision.");
+  const current = readMark()?.project;
+  if (current && current.projectId !== project?.projectId) {
+    throw new Error(`This file belongs to project ${current.projectId}. Choose a revision of that project.`);
+  }
   if (newer(library.release, RELEASE)) {
     throw new Error(`This library is from Stylos ${library.release} and the plugin is from ${RELEASE}. Update the plugin first.`);
   }
@@ -66,12 +78,12 @@ function readLibrary(text: string): Library {
 function planOf(library: Library, { made, changes, same, unknown }: Outcome) {
   const inVariables = (what: string) => Object.keys(library.collections).some((name) => what.startsWith(`${name}:`));
   const mark = readMark();
-  const next: Mark = { release: library.release, settings: library.settings };
+  const next = markOf(library);
   return {
     now: mark,
     next,
     // The file also has to learn of a choice that changes nothing in it, such as a density that the product gave up.
-    due: made.length + changes.length > 0 || Boolean(mark && JSON.stringify(mark) !== JSON.stringify(next)),
+    due: made.length + changes.length > 0 || Boolean((mark || library.project) && JSON.stringify(mark) !== JSON.stringify(next)),
     // Somebody else made these things, by hand or in another way.
     foreign: !mark && same + changes.length > 0,
     groups: [
@@ -106,7 +118,9 @@ async function apply() {
   figma.commitUndo();
   try {
     await applyLibrary(figma, library, { step: progress("Drawing") });
-    figma.root.setPluginData(MARK, JSON.stringify({ release, settings }));
+    const remaining = await applyLibrary(figma, library, { write: false });
+    if (remaining.changes.length || remaining.made.length) throw new Error("Verification found unapplied changes.");
+    figma.root.setPluginData(MARK, JSON.stringify(markOf(library)));
     try {
       if (figma.pluginId) figma.root.setRelaunchData({ [figma.pluginId]: "Update the Stylos library" });
     } catch {

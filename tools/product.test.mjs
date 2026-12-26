@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { examples } from "../apps/example/fixtures.mjs";
+import { generateRevision } from "./lib/generator.mjs";
 import { buildGenerator } from "./build-ui-generator.mjs";
 import { TODAY, applySetting, settingWith } from "./lib/setting.mjs";
 
@@ -79,9 +81,9 @@ test("the build says what to run when the product has no project", (t) => {
   assert.throws(() => product(t).build(), /not connected to a project\. Run npx stylos init/);
 });
 
-test("the trial product has a revision of this release", () => {
-  const { stylos: release } = JSON.parse(readFileSync(path.join(root, "apps/example/stylos.lock.json"), "utf8"));
-  assert.equal(release, version, "take it again as apps/example/README.md says");
+test("the trial product has a revision of this build", async () => {
+  const record = JSON.parse(readFileSync(path.join(root, "apps/example/stylos.lock.json"), "utf8"));
+  assert.deepEqual(record, (await examples()).revisions[0], "refresh the example lock as apps/example/README.md says");
 });
 
 test("pull takes the last revision, says what changed, and works from any directory of the product", async (t) => {
@@ -213,4 +215,37 @@ test("while a person works, a new revision renews the styles and tells Vite", as
   handlers.change(file("stylos.lock.json"));
   assert.match(errors[0], /is damaged/);
   assert.equal(told.length, 1, "the page keeps the styles that it has");
+});
+
+test("the installed package reproduces full revisions offline and rejects a different project, format or build", async (t) => {
+  const { run, read, file, build } = product(t);
+  const { revisions } = await examples();
+  for (const record of revisions) {
+    answer = record;
+    const result = await run(record.revision === 1 ? ["init", address] : ["pull"]);
+    assert.equal(result.code, 0, result.wrong);
+    if (record.revision === 3) assert.match(result.out, /palette: .* changed/);
+    assert.deepEqual(read("stylos.lock.json"), record);
+    assert.equal(read("stylos.json").projectId, "example");
+    const { css, library } = await generateRevision(root, record);
+    assert.equal(build().css, css);
+    assert.equal(library.collections["palette.dark"].variables["teal/700"].values[0], record.configuration.colors.palette["teal/700"].dark);
+    assert.deepEqual(library.project, { projectId: "example", revision: record.revision, build: record.system.build });
+  }
+  const last = revisions.at(-1);
+  const before = readFileSync(file("stylos.lock.json"), "utf8");
+  for (const override of [{ version: 99 }, { message: "rewrite" }, { projectId: "another" }, { system: { ...last.system, build: "bad" } }, { configuration: {} }]) {
+    answer = { ...last, ...override };
+    const result = await run(["pull"]);
+    assert.equal(result.code, 1);
+    assert.doesNotMatch(result.wrong, /\n\s+at /);
+    assert.equal(readFileSync(file("stylos.lock.json"), "utf8"), before);
+  }
+  answer = revision(4, TODAY, { id: "example" });
+  assert.equal((await run(["pull"])).code, 1, "a full project cannot become a settings-only lock");
+  assert.equal(readFileSync(file("stylos.lock.json"), "utf8"), before);
+  assert.match(build().css, /--stylos-palette-dark-brick-700:/);
+  answer = revisions[0];
+  assert.equal((await run(["pull"])).code, 0, "an older publication can be adopted");
+  assert.deepEqual(read("stylos.lock.json"), answer);
 });

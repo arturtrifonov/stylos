@@ -15,7 +15,7 @@ import { renderSizes } from "./size-css.mjs";
 import { sizeLevels } from "./size-levels.mjs";
 import { ALWAYS, DENSITY_FILE, loadDensity, readBase } from "./version.mjs";
 
-/** The setting that Stylos has today. Which one a new product starts with is not decided. */
+/** The settings used to seed the built-in Stylos project. */
 export const TODAY = {
   anchor: 40, difference: 0.2, densities: ["compact", "regular", "spacious"],
   tones: { primary: "indigo", info: "blue", success: "green", warning: "amber", danger: "red" },
@@ -144,6 +144,16 @@ export const checkSetting = (root, setting, colors) => readSetting(root, setting
  * downloads, when a person changed the palette there.
  */
 export function applySetting(root, asked, colors) {
+  return resolveSetting(root, asked, colors, false);
+}
+
+// Revisions contain final bindings. Applying the tone shortcuts a second time
+// would silently replace a role that the designer moved back to its original hue.
+export function applyBindings(root, asked, bindings) {
+  return resolveSetting(root, asked, bindings, true);
+}
+
+function resolveSetting(root, asked, colors, bound) {
   const { snapshot, palette, density, errors } = readSetting(root, asked, colors);
   if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
   // In one order, so that the same choice always gives the same files.
@@ -152,7 +162,7 @@ export function applySetting(root, asked, colors) {
     tones: Object.fromEntries(TONES.map((tone) => [tone, asked.tones[tone]])),
   };
   const effectStyles = withHalo(loadEffectStyles(root), snapshot.palette, palette, toneHue(snapshot, "primary"), setting.tones.primary);
-  const { collections, css } = prepareColorDraft(root, toneDraft(snapshot, setting.tones, colors), { effectStyles });
+  const { collections, css } = prepareColorDraft(root, bound ? colors : toneDraft(snapshot, setting.tones, colors), { effectStyles });
   const sizes = renderSizes(sizeLevels(readBase(collections), density.system, setting), setting);
   return { setting, collections, effectStyles, css: `${css}\n${sizes}` };
 }

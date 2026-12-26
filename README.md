@@ -2,6 +2,10 @@
 
 A design system for dense, desktop-oriented web product interfaces. Its visual language draws on antiquity, classical architecture and constructed proportion — strict and structural rather than decorative.
 
+Stylos is growing into a shared workspace for design in Figma, frontend development and work with agents. A component contract describes what the web and Figma libraries share. A project chooses the look of the whole system. The goal is for a designer, a developer and an agent to use the same components and know which revision each is working with.
+
+**On the development branch**, seven components already come from their contracts in both libraries. The [local project commands](tools/README.md#local-project-revisions) save and publish revisions for both libraries. The [example product](apps/example/README.md) builds its styles offline from one of them. [Stylos Studio](docs/studio.md) describes the planned workspace and how the parts will fit together.
+
 **`0.4.0` is the current release, with a core of 51 components.** Each has a Svelte 5 implementation, independent CSS and a page in the generated workshop, and every contract is ready. [`CHANGELOG.md`](CHANGELOG.md) says what moved and what is known to be limited; the [acceptance record](packages/ui/verification/0.3.0.md) of the first 48 is from `0.3.0`. The package stays private. No full-product accessibility claim follows. What comes next is in [`PLAN.md`](PLAN.md).
 
 | | |
@@ -21,6 +25,7 @@ A design system for dense, desktop-oriented web product interfaces. Its visual l
 | --- | --- |
 | [`docs/charter.md`](docs/charter.md) | what the system is for, its character, and where its boundaries are |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | how it is put together — what lives where, and what is currently broken |
+| [`docs/studio.md`](docs/studio.md) | the target architecture, the project workspace and how to keep Figma, code and agents aligned |
 | [`docs/foundations/`](docs/foundations/README.md) | the rules of the design language |
 | [`PLAN.md`](PLAN.md) | what is released, what is worked next and what waits in the queue |
 
@@ -36,7 +41,7 @@ apps/figma-plugin/ the Figma plugin that makes the library of a product from the
 skills/        Figma Agent skills — modular source, compiled to one importable document
 tools/         small dependency-free scripts that build and check the above
 assets/        the wordmark and the two self-hosted families, for the generated site
-figma/         what the Figma library contains; Figma itself stays the source of truth
+figma/         the hand-drawn libraries, their conventions and the records imported from Figma
 ```
 
 Each directory has a `README.md` explaining what belongs in it.

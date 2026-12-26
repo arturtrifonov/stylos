@@ -123,7 +123,7 @@ export function renderLibrary(root, entries, { setting, collections, effectStyle
   const { color, ...palettes } = colorCollections(collections, effectStyles);
   const { component, size, density, scale } = sizeLevels(base, system, setting);
   return {
-    format: "stylos-figma-library",
+    format: "stylos-figma-library", version: 1,
     // The plugin draws a library of its own release or of an earlier one.
     release: JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version,
     settings: setting,

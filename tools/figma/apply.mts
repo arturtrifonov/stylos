@@ -59,7 +59,8 @@ type LibrarySet = {
 /** What the product chose (tools/lib/setting.mjs). */
 export type Settings = { anchor: number; difference: number; densities: string[]; tones: Record<string, string> };
 export type Library = {
-  format: string; release: string; settings: Settings; font: string;
+  format: string; version: number; release: string; settings: Settings; font: string;
+  project?: { projectId: string; revision: number; build: string };
   collections: Record<string, { modes: string[]; hidden?: boolean; variables: Record<string, Wanted> }>;
   shadows: Record<string, Shadow[]>; icons: Record<string, string>; sets: LibrarySet[];
 };

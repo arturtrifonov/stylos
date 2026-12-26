@@ -17,7 +17,7 @@ import { promisify } from "node:util";
 import { build } from "vite";
 
 import { PROJECT, published, service } from "../apps/example/service.mjs";
-import { applySetting } from "./lib/setting.mjs";
+import { resolveRevision } from "./lib/revision.mjs";
 import { packageUi } from "./package-ui-branch.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -43,9 +43,12 @@ const installed = path.join(PRODUCT, "node_modules/@stylos/ui");
 const { bin } = packageUi(root, installed);
 const stylos = async (...words) => (await promisify(execFile)(process.execPath, [path.join(installed, bin.stylos), ...words], { cwd: PRODUCT })).stdout.trim();
 
-let number = 1;
+const records = [await published(1), await published(2), await published(3)];
+let record = records[0];
+assert.equal(readFileSync(path.join(installed, "dist/tokens.css"), "utf8"), resolveRevision(root, record).css,
+  "the published standard look differs from the package default");
 const start = async (port) => {
-  const server = service(() => published(number)).listen(port, "127.0.0.1");
+  const server = service(() => record).listen(port, "127.0.0.1");
   await new Promise((ready, fail) => server.once("listening", ready).once("error", fail));
   return server;
 };
@@ -60,15 +63,29 @@ await assert.rejects(stylos("pull"), /does not answer/, "the service has to be o
 const [first, again] = [await built(), await built()];
 assert.deepEqual(first, again, "two builds of one revision differ");
 
-number = 2;
+record = records[1];
 server = await start(port);
 console.log(`\n${await stylos("pull")}`);
 await stop(server);
 const second = await built();
 
-for (const [files, revision] of [[first, 1], [second, 2]]) {
+record = records[2];
+server = await start(port);
+console.log(`\n${await stylos("pull")}`);
+await stop(server);
+const third = await built();
+assert.notDeepEqual(second, third, "the palette edit must reach the built page");
+
+for (const [files, revision] of [[first, 1], [second, 2], [third, 3]]) {
   const css = [...files].filter(([name]) => name.endsWith(".css")).map(([, text]) => text).join("\n");
-  const expected = rows(applySetting(root, published(revision).settings).css, ROWS);
+  const input = records[revision - 1];
+  const expected = rows(resolveRevision(root, input).css, ROWS);
+  if (revision === 3) {
+    for (const hue of ["brick", "teal"]) {
+      assert.equal(rows(css, [`--stylos-palette-dark-${hue}-700`])[0], input.configuration.colors.palette[`${hue}/700`].dark);
+    }
+    assert.ok(css.includes("--stylos-color-surface-bold-danger-default:var(--stylos-palette-dark-brick-700)"));
+  }
   assert.ok(expected.every(Boolean), `no such rows: ${ROWS}`);
   assert.deepEqual(rows(css, ROWS), expected, `the styles of revision ${revision}`);
 }
