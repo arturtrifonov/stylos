@@ -3,7 +3,8 @@
 // text-field.mjs and select.mjs add the control itself.
 
 import { camelName, pascalName } from "../build-ui-types.mjs";
-import { MADE_AS, OVERHANG, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
 import { checkProperties, classOf, colorRules, ownNames, propOf, rowVar, sheet } from "./shared.mjs";
@@ -69,7 +70,7 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
   const { look } = entry;
   const className = classOf(entry);
   const { own, use } = ownNames(className);
-  const { rule, note, text } = sheet(entry, ["surface"]);
+  const { rule, note, text } = sheet(entry, ["surface"], [look.label, "Icon", look.clear, look.list].filter(Boolean));
   const box = `.${className}-field`;
   const input = `${box} > ${control}`;
   const [lead, trail, words, mark] = ["leading", "trailing", "suffix", "validation"].map((name) => `.${className}-${name}`);

@@ -25,6 +25,8 @@ import { resolve } from "./tokens.mjs";
 export const DENSITY_FILE = "tokens/_density.yaml";
 export const DENSITIES = ["compact", "regular", "spacious"];
 export const SIZES = ["extra small", "small", "medium", "large", "extra large"];
+/** The density of a page that names none, and of a new frame in Figma. So every product has it. */
+export const ALWAYS = "regular";
 const MEDIUM = SIZES.indexOf("medium");
 
 /** The minimum target size in CSS pixels, WCAG 2.2 SC 2.5.8. */

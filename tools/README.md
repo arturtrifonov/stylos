@@ -25,6 +25,29 @@ file. It reads the draft through `lib/color-changes/`, Stylos's own copy of the
 Lays out the built `@stylos/ui` as a package root. CI commits it to the
 `ui-package` branch on every master push, which Colors installs from git.
 
+## `build-ui-components.mjs` and `build-ui-generator.mjs`
+
+Two steps of `npm run ui:generate` that put what this repository makes into the package:
+
+- **`build-ui-components.mjs`** writes the components that are made from their contracts to
+  `packages/ui/src/components/`. They are kept in git, because the package, the site and the
+  workshop read them as they read the others. Nobody edits them there: `npm test` compares
+  them with what the contracts give.
+- **`build-ui-generator.mjs`** copies the part of the generator that writes the styles to
+  `packages/ui/dist/generator/`: `lib/setting.mjs`, every file that it imports, and `tokens/`.
+  A product makes its own `tokens.css` with it, on its own machine and without a server. A
+  file that imports an npm package stops the build, because a product does not have it.
+
+## `check-product.mjs`
+
+Builds the trial product, [`apps/example`](../apps/example/README.md), as a product that
+installed the package: connects it to a project, stops the service, builds, publishes another
+revision and takes it with one `stylos pull`. CI runs it after `ui:build`.
+
+```bash
+npm run ui:build && npm run product:check
+```
+
 ## `build-skills.mjs`
 
 Compiles `skills/src/*/SKILL.md` into `skills/dist/stylos-figma-agent.md`, in the order declared by `skills/targets/figma-agent.md`. No dependencies — plain Node, run via:
@@ -241,8 +264,7 @@ npm run components:generate -- --anchor 34 --difference 0.16 --densities regular
 | Written to `build/generated/`, or to `--out` | What it holds | Changes with the setting |
 | --- | --- | --- |
 | `<name>/` | the styles, the Svelte file and `props.ts` of a component | no |
-| `tokens.css` | the colours and the other tokens | with the colours of the tones |
-| `sizes.css` | the rows of sizes in every density that the product has | with the anchor, the difference and the densities |
+| `tokens.css` | the tokens, and after them the rows of sizes in every density that the product has | the colours with the tones, the rows with the anchor, the difference and the densities |
 | `figma-library.json` | the data of the Figma library | only the variables: their values, and the densities as modes |
 
 `--out` has to be inside `build/`, because the directory is emptied first.
@@ -262,31 +284,28 @@ component would silently ignore it.
 `lib/look.mjs` reads and checks the block. `validate:registry` runs the same check, so a
 name that does not exist fails there, before anything is made.
 
-**The package does not use the result yet.** Its own components are still built by hand,
-and other components share their styles: Button with Button Icon, Modal, Drawer, Uploader
-and Alert, and Input Text and Select with Input Search and Text Area. The made styles name
-rows such as `--stylos-object-height`. Those are in the made `sizes.css`, and the package
-does not have that file yet. Until then `npm test` holds the made components against the
-ones in the package: the same markup in every state, with and without the parts that can be
-switched off, and for the two buttons and an option the same colours. Some things still
-come from the package: the script that measures the parts at the sides of a field
+**The package has these seven components as they are made here**, and the rest of its
+components are written by hand. A sheet that is written by hand does not style a made
+component on its own, and `npm test` checks that. Some things a made component takes from
+the package: the script that measures the parts at the sides of a field
 (`behaviors/input-text.ts`), the shadow of a surface, how a list comes and goes, and the
 styles of a scrollbar. A made sheet names each shared sheet that it needs with `@import`.
 What opens a list and moves through its options is behaviour, and it stays in the package
-(`behaviors/single-select.ts`). It finds the parts by their class names, so the made ones
-have the same names.
+(`behaviors/single-select.ts`). It finds the parts by their class names, so the names of the
+classes are part of the recipe.
 
-**The made components differ from the package in four things, beside the sizes:**
+**The made components differ from the ones that they replaced in four things, beside the
+sizes:**
 
-- **The focus ring of an option stands inside it.** The package draws it outside, where it
+- **The focus ring of an option stands inside it.** It was outside, where it
   needs 4 px around the option. A list cuts what lies outside, and in small sizes, in compact
   density or at a low anchor there are only 1 to 3 px.
 - **The mark of a check in Select takes the place of its whole square**, as in Input Text.
-  In the package it hangs out by 2 px, so the same mark stands at two distances from the text.
-- **The placeholder of Select stands where the value stands.** The package cuts the space
-  above and below it, which moves it by up to 0.6 px in four of the five sizes.
-- **Button Inner alone is as high as an object of the size and density around it.** In the
-  package it is always 40 px. Whoever holds the button gives it another size: Select gives
+  It hung out by 2 px, so the same mark stood at two distances from the text.
+- **The placeholder of Select stands where the value stands.** The space above and below it
+  was cut, which moved it by up to 0.6 px in four of the five sizes.
+- **Button Inner alone is as high as an object of the size and density around it.** It was
+  always 40 px. Whoever holds the button gives it another size: Select gives
   it the size of a small icon.
 
 ### The setting of a product
@@ -331,7 +350,7 @@ a choice the result is Stylos as it is today.
 - **The halo of a focused field follows the main colour.** It is recorded as a colour and not
   as a role, so it takes the step nearest to the recorded colour. Its opacity stays.
 
-In code a setting is one object. A project will keep the same object in its revision:
+In code a setting is one object. A project keeps the same object in its revision, as `settings`:
 
 ```json
 {
@@ -349,13 +368,14 @@ page take the medium size.
 
 `lib/generator.mjs` answers every question about a setting. The command above asks it, and the
 service where a product sets up its version will ask it too, so both get the same files from
-the same setting. It writes nothing.
+the same setting. It writes nothing. The build of a product asks only `lib/setting.mjs` under
+it, which needs neither the contracts nor the icon font.
 
 | Function | What it gives |
 | --- | --- |
 | `choicesOf(root)` | what may be chosen: the heights, the differences, the densities and the hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
 | `checkSetting(root, setting, colors)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
-| `generate(root, setting, { before, colors })` | everything that follows: the styles by file name, the heights of the five sizes in each density, remarks, and the library for Figma |
+| `generate(root, setting, { before, colors })` | everything that follows: the styles, the heights of the five sizes in each density, remarks, and the library for Figma |
 
 - **`colors` is the draft that Colors downloads**, for a product whose palette a person changed
   there. `choicesOf` does not take it yet and offers only the hues of Stylos.

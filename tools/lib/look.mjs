@@ -118,13 +118,6 @@ export const INNER = ["label", "clear", "list", "option"];
 /** What no product changes, and what code and Figma both draw: the ring of the focus. */
 export const FOCUS = { width: "width/thick", offset: "width/thick", color: "border/primary" };
 
-/**
- * The drawing of an icon is narrower than its square, so an icon at the edge moves out by
- * a part of its size. The least is in pixels, and the result is whole.
- */
-export const OVERHANG = { part: 10, least: 2 };
-export const overhang = (icon) => Math.max(OVERHANG.least, Math.round(icon / OVERHANG.part));
-
 const CONDITIONS = ["variant", "tone", "state", "validation", "is selected"];
 
 const isGroup = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

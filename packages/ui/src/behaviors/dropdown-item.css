@@ -1,7 +1,10 @@
 @import "./dropdown.css";
 @import "../components/icon/icon.css";
 
-.stylos-dropdown-item {
+/* The rows that hold a checkbox, a toggle or the arrow of a nested list. The plain option
+ * (Dropdown Item Default) has the same class for the behaviour, but it is made from its
+ * contract with a sheet of its own, so nothing here may reach it. */
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle) {
   --stylos-icon-footprint: var(--_stylos-dropdown-icon-size);
   box-sizing: border-box;
   display: flex;
@@ -25,28 +28,28 @@
   cursor: pointer;
   transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
-.stylos-dropdown-item[data-is-selected="true"] {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-is-selected="true"] {
   color: var(--stylos-color-text-primary);
   background-color: var(--stylos-color-surface-subtle-primary-default);
 }
-.stylos-dropdown-item:not([data-state="disabled"]):hover {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle):not([data-state="disabled"]):hover {
   background-color: var(--stylos-color-surface-subtle-base-hover);
 }
-.stylos-dropdown-item[data-is-selected="true"]:not([data-state="disabled"]):hover {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-is-selected="true"]:not([data-state="disabled"]):hover {
   background-color: var(--stylos-color-surface-subtle-primary-hover);
 }
-.stylos-dropdown-item:not([data-state="disabled"]):active {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle):not([data-state="disabled"]):active {
   background-color: var(--stylos-color-surface-subtle-base-active);
 }
-.stylos-dropdown-item[data-is-selected="true"]:not([data-state="disabled"]):active {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-is-selected="true"]:not([data-state="disabled"]):active {
   background-color: var(--stylos-color-surface-subtle-primary-active);
 }
-.stylos-dropdown-item[data-state="disabled"] {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-state="disabled"] {
   color: var(--stylos-color-text-disabled);
   background-color: transparent;
   cursor: default;
 }
-.stylos-dropdown-item-content {
+:where(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle) .stylos-dropdown-item-content {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -54,8 +57,8 @@
   padding-block: var(--_stylos-dropdown-text-padding);
   gap: var(--_stylos-dropdown-text-gap);
 }
-.stylos-dropdown-item-label,
-.stylos-dropdown-item-additional {
+:where(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle) .stylos-dropdown-item-label,
+:where(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle) .stylos-dropdown-item-additional {
   display: block;
   /* Keep horizontal ellipsis, but let glyphs use the existing vertical text
    * padding. Negative margins borrow that space without changing row height. */
@@ -65,26 +68,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.stylos-dropdown-item-additional {
+:where(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle) .stylos-dropdown-item-additional {
   color: var(--stylos-color-text-secondary);
   font-size: var(--_stylos-dropdown-additional-font-size);
   font-weight: var(--stylos-font-weight-base);
   line-height: var(--_stylos-dropdown-additional-line-height);
 }
-.stylos-dropdown-item[data-state="disabled"] .stylos-dropdown-item-additional { color: inherit; }
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-state="disabled"] .stylos-dropdown-item-additional { color: inherit; }
 /* Icons render directly in the row. Figma's outward optical overhang comes
- * off the padding on the icon's side; the selection check shows only on a
- * selected row. These selectors outrank the shared base rule, which several
+ * off the padding on the icon's side. These selectors outrank the shared base rule, which several
  * components import again. */
-.stylos-dropdown-item[data-leading-icon] {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-leading-icon] {
   padding-inline-start: calc(var(--_stylos-dropdown-row-padding-inline) - var(--_stylos-dropdown-icon-overhang));
 }
-.stylos-dropdown-item-default > .stylos-icon:last-child { display: none; }
-.stylos-dropdown-item.stylos-dropdown-item-default[data-is-selected="true"] {
-  padding-inline-end: calc(var(--_stylos-dropdown-row-padding-inline) - var(--_stylos-dropdown-icon-overhang));
-}
-.stylos-dropdown-item-default[data-is-selected="true"] > .stylos-icon:last-child { display: block; }
-.stylos-dropdown-item::after {
+:is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)::after {
   /* `content: "" / ""` gives this decorative box empty alternative text, so
    * Chrome does not expose it to Orca as an unnamed object. It is below the
    * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
@@ -102,18 +99,18 @@
   opacity: 0;
   transition: opacity var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
-.stylos-dropdown-options:focus-visible .stylos-dropdown-item[data-highlighted]:not([data-state="disabled"])::after {
+.stylos-dropdown-options:focus-visible :is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-highlighted]:not([data-state="disabled"])::after {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .stylos-dropdown-item,
-  .stylos-dropdown-item::after { transition: none; }
+  :is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle),
+  :is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)::after { transition: none; }
 }
 /* System colours must follow the active forced-colours palette. */
 /* stylelint-disable scale-unlimited/declaration-strict-value */
 @media (forced-colors: active) {
-  .stylos-dropdown-item[data-is-selected="true"] { color: HighlightText; background-color: Highlight; }
-  .stylos-dropdown-item[data-state="disabled"] { color: GrayText; }
+  :is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-is-selected="true"] { color: HighlightText; background-color: Highlight; }
+  :is(.stylos-dropdown-item-checkbox, .stylos-dropdown-item-parent, .stylos-dropdown-item-toggle)[data-state="disabled"] { color: GrayText; }
 }
 
 /* stylelint-enable scale-unlimited/declaration-strict-value */

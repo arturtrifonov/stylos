@@ -18,7 +18,7 @@ function css(entry) {
   const { look } = entry;
   const className = classOf(entry);
   const { own, use } = ownNames(className);
-  const { rule, note, text } = sheet(entry);
+  const { rule, note, text } = sheet(entry, [], ["Icon"]);
   const button = `.${className}`;
   const quick = (what) => `transition: ${what} var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear)`;
   const pseudo = { hover: ":enabled:hover", active: ":enabled:active", disabled: ":disabled" };

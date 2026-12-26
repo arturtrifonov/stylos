@@ -43,7 +43,7 @@ test("a tone has its roles with their steps, and a sample is the filled button i
   assert.deepEqual([tones.primary.roles["surface/bold/primary/default"], tones.danger.roles["surface/bold/danger/default"]],
     [{ light: "700", dark: "700" }, { light: "600", dark: "700" }]);
   const { css } = await made({ tones: { primary: "teal", danger: "rose" } });
-  const palette = (name) => new RegExp(`--stylos-palette-${name}: (#\\w+);`).exec(css["tokens.css"])[1];
+  const palette = (name) => new RegExp(`--stylos-palette-${name}: (#\\w+);`).exec(css)[1];
   for (const [tone, hue] of [["primary", "teal"], ["danger", "rose"]]) {
     for (const theme of ["light", "dark"]) {
       const step = tones[tone].roles[`surface/bold/${tone}/default`][theme];
@@ -60,13 +60,13 @@ test("the service and the build of a product get the same files from the same se
   const published = JSON.parse(JSON.stringify(draft.settings));
   writeProduct(await generate(root, published), out);
   const file = (name) => readFileSync(path.join(out, name), "utf8");
-  for (const name of ["tokens.css", "sizes.css"]) assert.equal(file(name), draft.css[name], name);
+  assert.equal(file("tokens.css"), draft.css);
   assert.deepEqual(JSON.parse(file(FIGMA_LIBRARY)), JSON.parse(JSON.stringify(draft.library)));
   assert.deepEqual(draft.library.settings, published);
   assert.deepEqual(Object.keys(draft.library.icons).sort(), ["add", "arrow_drop_down", "check", "check_circle", "close", "error", "warning"]);
   // The options of the command line ask for the same setting, in any order.
   const asked = settingOf({ anchor: "34", difference: "0.16", densities: "regular, spacious", primary: "teal" });
-  assert.deepEqual((await generate(root, asked)).css, draft.css);
+  assert.equal((await generate(root, asked)).css, draft.css);
   assert.deepEqual(settingOf({}), TODAY);
 });
 
@@ -78,14 +78,17 @@ test("the heights are those of the five sizes in every density that the product 
   assert.deepEqual(Object.entries(two), [["compact", [20, 24, 32, 40, 48]], ["regular", [24, 32, 40, 48, 56]]], "from the densest one");
 });
 
+/** The rules with a density or a size, which stand after the tokens. */
+const rulesOf = (css) => css.slice(css.lastIndexOf("/* GENERATED")).split("\n\n").map((rule) => rule.trim());
+
 test("a density that the product does not have is in no file, and the others stay as they were", async () => {
   const [all, two, one] = await Promise.all([undefined, ["compact", "regular"], ["regular"]].map((densities) => made(densities ? { densities } : {})));
-  const rules = ({ css }) => css["sizes.css"].split("\n\n").flatMap((rule) => /\[data-density="(\w+)"\]/.exec(rule)?.[1] ?? []);
+  const rules = ({ css }) => rulesOf(css).flatMap((rule) => /\[data-density="(\w+)"\]/.exec(rule)?.[1] ?? []);
   assert.deepEqual([all, two, one].map(rules), [["regular", "compact", "spacious"], ["regular", "compact"], ["regular"]]);
   assert.deepEqual([all, two, one].map(({ library }) => library.collections.density.modes), [["regular", "compact", "spacious"], ["regular", "compact"], ["regular"]]);
   for (const { css, library } of [two, one]) {
-    assert.equal(css["tokens.css"], all.css["tokens.css"]);
-    for (const rule of css["sizes.css"].split("\n\n")) assert.ok(all.css["sizes.css"].includes(rule.trim()));
+    assert.equal(css.slice(0, css.lastIndexOf("/* GENERATED")), all.css.slice(0, all.css.lastIndexOf("/* GENERATED")));
+    for (const rule of rulesOf(css)) assert.ok(rulesOf(all.css).includes(rule));
     assert.deepEqual(library.sets, all.library.sets);
     for (const [name, { values }] of Object.entries(library.collections.density.variables)) {
       assert.deepEqual(values, all.library.collections.density.variables[name].values.slice(0, values.length), name);
@@ -111,7 +114,7 @@ test("a palette that a person changed in Colors reaches the check, the files and
   const setting = settingWith({ tones: { primary: "teal", info: "brick" } });
   assert.deepEqual([checkSetting(root, setting).length, checkSetting(root, setting, colors).length], [1, 0]);
   const { css, remarks } = await generate(root, setting, { colors });
-  assert.match(css["tokens.css"], /--stylos-palette-dark-teal-700: #1c5a55;/i);
+  assert.match(css, /--stylos-palette-dark-teal-700: #1c5a55;/i);
   // It is hard to read in another theme and in another state than with the hues of Stylos.
   assert.deepEqual(remarks.filter(({ tone }) => tone === "primary").map(({ theme, state, contrast }) => [theme, state, contrast]),
     [["light", "active", 1.56], ["dark", "default", 2.3]]);
@@ -143,5 +146,5 @@ test("the command stops at a wrong choice before it deletes anything, and says w
   assert.deepEqual([right.status, right.stderr, existsSync(old)], [0, "", false]);
   assert.match(right.stdout, /NOTE: the text of a danger button has a contrast of 3\.74 in the light theme \(default\), below 4\.5/);
   assert.match(readFileSync(path.join(out, "tokens.css"), "utf8"), /--stylos-palette-dark-teal-700: #1c5a55;/i);
-  assert.doesNotMatch(readFileSync(path.join(out, "sizes.css"), "utf8"), /compact/);
+  assert.doesNotMatch(readFileSync(path.join(out, "tokens.css"), "utf8"), /data-density="compact"/);
 });

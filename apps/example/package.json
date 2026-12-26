@@ -1,0 +1,22 @@
+{
+  "name": "stylos-example",
+  "version": "0.4.0",
+  "private": true,
+  "description": "A small product with one screen, made of the components that Stylos makes from their contracts. It takes its look from a project, as every product will.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "service": "node service.mjs"
+  },
+  "dependencies": {
+    "@stylos/ui": "*"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "svelte": "^5.46.4",
+    "vite": "^8.0.0"
+  },
+  "license": "UNLICENSED"
+}

@@ -20,8 +20,7 @@ All notable changes to the Stylos Design System project (foundations, components
   space around it is calculated.
 - **A contract can hold the look of its component, and Button is the first.** The new block
   `look` names the sizes, the parts and the colours, and `npm run components:generate` makes
-  the Svelte file and the styles from it. The made Button is the same as the one in the
-  package, which does not use it yet. STD-08 and STD-09 replace STD-07.
+  the Svelte file and the styles from it. STD-08 and STD-09 replace STD-07.
 - **The same contract makes Button in Figma.** `npm run components:generate` also writes the
   data of a Figma library: every colour, the sizes in three densities, the shadows and the
   three Button sets. The code in `tools/figma/` draws it inside Figma and changes nothing
@@ -29,9 +28,8 @@ All notable changes to the Stylos Design System project (foundations, components
   The Stylos files that people draw are not written to.
 - **Label and Input Text are made from their contracts too, in code and in Figma.** The block
   `look` can now describe a label and a text field: the parts at the sides of the text, the
-  label above it, the marks of a check, and the colours of each state. In code both are the
-  same as the ones in the package at today's sizes. The package does not use them yet. Their
-  text takes the new rows of sizes, so a medium field will have a text of 18 instead of 16.
+  label above it, the marks of a check, and the colours of each state. Their
+  text takes the new rows of sizes, so a medium field has a text of 18 instead of 16.
 - **Dropdown and Dropdown Item Default are made from their contracts too.** The block `look`
   can now describe an option and a list. The colours, the states and the markup are the ones
   of the package. The sizes follow the rows, so a medium option is 38 high instead of 36, and
@@ -51,12 +49,11 @@ All notable changes to the Stylos Design System project (foundations, components
   writes the tokens, the sizes and the data for Figma of that setting. The files of the
   components stay the same, and in Figma only the values of variables change. A product
   chooses a hue of the palette for the main colour, information, success, warning and
-  danger. A hue that a person added to the palette in Colors can be chosen too. The sizes in
-  CSS are a new file, `sizes.css`, where `data-density` switches the density. The package
-  does not have it yet.
+  danger. A hue that a person added to the palette in Colors can be chosen too. In CSS
+  `data-density` switches the density.
 - **A product chooses its densities, and one entry answers for the whole setting.**
   `npm run components:generate -- --densities regular,compact` leaves the third density out of
-  `sizes.css` and out of the Figma library. Every product has regular. The new
+  the styles and out of the Figma library. Every product has regular. The new
   `tools/lib/generator.mjs` says what may be chosen, what is wrong with a setting and what
   follows from it, for the build of a product and for the service that comes next. It also
   remarks on a tone whose new hue gives the text of a filled button a contrast below 4.5. In
@@ -68,6 +65,19 @@ All notable changes to the Stylos Design System project (foundations, components
   and not an address, because the service that keeps the setting of a product does not exist
   yet. For now only the owner's Figma account has the plugin; `npm run plugin:build` makes it,
   with a page that shows the panel in a browser.
+- **The package has the seven components that are made from their contracts**: Button, Button
+  Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default. Their props, colours
+  and states are the same, and the sizes follow the rows. From extra small to extra large the
+  text of Button is 12, 16, 20, 24 and 28 instead of 12, 14, 18, 22 and 26. The text of the
+  others is 10, 14, 18, 22 and 26: a medium field had 16, and a medium Label had 16 too. Input
+  Search and Text Area hold the new Label over a field with the old text. `@stylos/ui/tokens.css` has the sizes of the three densities,
+  and `data-density` switches them for these seven. `behaviors/button.css` is gone, and Button
+  Icon has its own styles without a change in how it looks.
+- **A product takes its look from a project.** `npx stylos init <address>` connects the product,
+  `npx stylos pull` brings a new revision and says what changed, and the plugin
+  `@stylos/ui/vite` makes `tokens.css` from the revision when the product is built. The revision
+  is a file in the product, so the build needs no server. The service that publishes projects
+  does not exist yet. The trial product in `apps/example` shows the whole way with a stand-in.
 - **`npm run version:report` shows what each setting gives and where values break.**
   `npm test` checks every combination of the settings against the size rows of all
   contracts, so a component that does not fit one of them fails there.

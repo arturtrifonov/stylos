@@ -11,7 +11,7 @@ export function packageUi(root, out) {
   if (!existsSync(path.join(source, 'dist/package/index.js'))) throw new Error('Build @stylos/ui first: npm run ui:build.');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const entry of ['src', 'dist', 'README.md', 'svelte.config.js']) {
+  for (const entry of ['src', 'dist', 'product', 'README.md', 'svelte.config.js']) {
     if (existsSync(path.join(source, entry))) cpSync(path.join(source, entry), path.join(out, entry), { recursive: true });
   }
   const manifest = JSON.parse(readFileSync(path.join(source, 'package.json'), 'utf8'));

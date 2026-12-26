@@ -1,0 +1,6 @@
+{
+  "anchor": 40,
+  "difference": 0.2,
+  "densities": ["compact", "regular", "spacious"],
+  "tones": { "primary": "indigo", "info": "blue", "success": "green", "warning": "amber", "danger": "red" }
+}

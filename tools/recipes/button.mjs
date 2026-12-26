@@ -2,7 +2,8 @@
 // certain button looks like is in the `look` block of its contract.
 
 import { camelName, typeName } from "../build-ui-types.mjs";
-import { FOCUS, MADE_AS, OVERHANG, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { FOCUS, MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
 import { checkProperties, classOf, colorVar, cssName, dataName, header, ownNames, propOf, rowVar, sheet } from "./shared.mjs";
@@ -49,7 +50,7 @@ function css(entry) {
   const has = (place, variant) => tones.some((tone) => states.some((state) => color(place, { variant, tone }, state)));
   const bordered = variants.filter((variant) => has("border", variant));
 
-  const { rule, note, text } = sheet(entry, ["surface"]);
+  const { rule, note, text } = sheet(entry, ["surface"], ["Icon"]);
   rule(`.${className}`, [
     ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${rowVar(look[size])}`),
     icons.length && `${own("overhang")}: max(${OVERHANG.least}px, round(calc(${use("icon")} / ${OVERHANG.part}), 1px))`,

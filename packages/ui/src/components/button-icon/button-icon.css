@@ -1,11 +1,247 @@
-@import "../button/button.css";
+@import "../../behaviors/surface.css";
+@import "../icon/icon.css";
 @import "../tooltip/tooltip.css";
 
-/* Figma Button Icon reuses Button's treatments, target height, states and
- * icon run. Its square target centres the Icon directly, without overhang.
+/* Figma Button Icon has Button's treatments and target heights. Its square target centres
+ * the Icon directly, without overhang. Button itself is made from its contract, so this
+ * sheet states its own treatments and never relies on Button's.
  */
 .stylos-button-icon {
-  width: var(--_stylos-button-height);
-  padding-inline: var(--stylos-dimension-gap-g-0_000);
-  gap: var(--stylos-dimension-gap-g-0_000);
+  --_stylos-button-icon-surface: var(--_stylos-button-icon-default);
+  --stylos-icon-footprint: var(--_stylos-button-icon-glyph);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  justify-self: start;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--_stylos-button-icon-height);
+  height: var(--_stylos-button-icon-height);
+  padding: var(--stylos-dimension-gap-g-0_000);
+  margin: var(--stylos-dimension-gap-g-0_000);
+  border: 0;
+  border-radius: var(--stylos-radius-medium);
+  background-color: var(--_stylos-button-icon-surface);
+  color: var(--_stylos-button-icon-foreground);
+  box-shadow: var(--_stylos-surface-shadow);
+  vertical-align: middle;
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
+
+.stylos-button-icon[data-state="hover"],
+.stylos-button-icon:enabled:hover {
+  --_stylos-button-icon-surface: var(--_stylos-button-icon-hover);
+}
+
+.stylos-button-icon[data-state="active"],
+.stylos-button-icon:enabled:active {
+  --_stylos-button-icon-surface: var(--_stylos-button-icon-active);
+}
+
+.stylos-button-icon[data-state="disabled"],
+.stylos-button-icon:disabled {
+  --_stylos-button-icon-surface: var(--_stylos-button-icon-disabled);
+  color: var(--stylos-color-text-disabled);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Focus's rectangle is inset -2 with an OUTSIDE 2-unit stroke in Figma.
+ * The outline follows that rectangle's 8-unit corner with a 2-unit offset.
+ */
+.stylos-button-icon[data-is-focused="true"]:enabled,
+.stylos-button-icon:enabled:focus-visible {
+  outline: var(--stylos-border-width-thick) solid var(--stylos-color-border-primary);
+  outline-offset: var(--stylos-dimension-gap-g-0_250);
+}
+
+.stylos-button-icon:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* FND-MOTION-13: local-state colour changes become immediate. */
+@media (prefers-reduced-motion: reduce) {
+  .stylos-button-icon {
+    transition: none;
+  }
+}
+
+.stylos-button-icon[data-size="extra small"] {
+  --_stylos-button-icon-height: var(--stylos-dimension-size-s-3_000);
+  --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-2_000);
+}
+
+.stylos-button-icon[data-size="small"] {
+  --_stylos-button-icon-height: var(--stylos-dimension-size-s-4_000);
+  --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-2_500);
+}
+
+.stylos-button-icon[data-size="medium"] {
+  --_stylos-button-icon-height: var(--stylos-dimension-size-s-5_000);
+  --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-3_000);
+}
+
+.stylos-button-icon[data-size="large"] {
+  --_stylos-button-icon-height: var(--stylos-dimension-size-s-6_000);
+  --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-3_500);
+}
+
+.stylos-button-icon[data-size="extra large"] {
+  --_stylos-button-icon-height: var(--stylos-dimension-size-s-7_000);
+  --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-4_000);
+}
+
+.stylos-button-icon.stylos-button-base {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-inverted);
+}
+
+.stylos-button-icon.stylos-button-base[data-tone="base"] {
+  --_stylos-button-icon-default: var(--stylos-color-surface-bold-base-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-bold-base-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-bold-base-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-bold-base-disabled);
+}
+
+.stylos-button-icon.stylos-button-base[data-tone="primary"] {
+  --_stylos-button-icon-default: var(--stylos-color-surface-bold-primary-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-bold-primary-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-bold-primary-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-bold-primary-disabled);
+}
+
+.stylos-button-icon.stylos-button-base[data-tone="warning"] {
+  --_stylos-button-icon-default: var(--stylos-color-surface-bold-warning-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-bold-warning-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-bold-warning-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-bold-warning-disabled);
+}
+
+.stylos-button-icon.stylos-button-base[data-tone="danger"] {
+  --_stylos-button-icon-default: var(--stylos-color-surface-bold-danger-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-bold-danger-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-bold-danger-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-bold-danger-disabled);
+}
+
+.stylos-button-icon.stylos-button-base[data-tone="success"] {
+  --_stylos-button-icon-default: var(--stylos-color-surface-bold-success-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-bold-success-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-bold-success-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-bold-success-disabled);
+}
+
+/* The INSIDE stroke keeps Outline the same width as Base and Ghost. */
+.stylos-button-icon.stylos-button-outline::before {
+  /* `content: "" / ""` gives this decorative box empty alternative text, so
+   * Chrome does not expose it to Orca as an unnamed object. It is below the
+   * Baseline floor (Firefox 128, Safari 17.4); an older browser drops that
+   * declaration and keeps the plain `content: ""` before it, as before. */
+  content: "";
+  content: "" / "";
+  position: absolute;
+  inset: 0;
+  border: var(--stylos-border-width-normal) solid var(--_stylos-button-icon-border);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.stylos-button-icon.stylos-button-outline[data-tone="base"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-base);
+  --_stylos-button-icon-border: var(--stylos-color-border-default);
+  --_stylos-button-icon-default: var(--stylos-color-surface-subtle-base-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-base-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-subtle-base-disabled);
+}
+
+.stylos-button-icon.stylos-button-outline[data-tone="primary"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-primary);
+  --_stylos-button-icon-border: var(--stylos-color-border-primary);
+  --_stylos-button-icon-default: var(--stylos-color-surface-subtle-primary-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-primary-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-primary-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-subtle-primary-disabled);
+}
+
+.stylos-button-icon.stylos-button-outline[data-tone="warning"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-warning);
+  --_stylos-button-icon-border: var(--stylos-color-border-warning);
+  --_stylos-button-icon-default: var(--stylos-color-surface-subtle-warning-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-warning-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-warning-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-subtle-warning-disabled);
+}
+
+.stylos-button-icon.stylos-button-outline[data-tone="danger"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-danger);
+  --_stylos-button-icon-border: var(--stylos-color-border-danger);
+  --_stylos-button-icon-default: var(--stylos-color-surface-subtle-danger-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-danger-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-danger-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-subtle-danger-disabled);
+}
+
+.stylos-button-icon.stylos-button-outline[data-tone="success"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-success);
+  --_stylos-button-icon-border: var(--stylos-color-border-success);
+  --_stylos-button-icon-default: var(--stylos-color-surface-subtle-success-default);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-success-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-success-active);
+  --_stylos-button-icon-disabled: var(--stylos-color-surface-subtle-success-disabled);
+}
+
+.stylos-button-icon.stylos-button-outline[data-state="disabled"],
+.stylos-button-icon.stylos-button-outline:disabled {
+  --_stylos-button-icon-border: var(--stylos-color-border-secondary);
+}
+
+.stylos-button-icon.stylos-button-ghost {
+  --_stylos-button-icon-default: transparent;
+  --_stylos-button-icon-disabled: transparent;
+}
+
+.stylos-button-icon.stylos-button-ghost[data-tone="base"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-base);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-base-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-base-active);
+}
+
+.stylos-button-icon.stylos-button-ghost[data-tone="primary"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-primary);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-primary-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-primary-active);
+}
+
+.stylos-button-icon.stylos-button-ghost[data-tone="warning"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-warning);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-warning-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-warning-active);
+}
+
+.stylos-button-icon.stylos-button-ghost[data-tone="danger"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-danger);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-danger-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-danger-active);
+}
+
+.stylos-button-icon.stylos-button-ghost[data-tone="success"] {
+  --_stylos-button-icon-foreground: var(--stylos-color-text-success);
+  --_stylos-button-icon-hover: var(--stylos-color-surface-subtle-success-hover);
+  --_stylos-button-icon-active: var(--stylos-color-surface-subtle-success-active);
+}
+
+/* A filled button has no border, so forced colours, which repaint its
+ * background as Canvas, would leave only its icon. An inset outline keeps
+ * its shape without changing its size; focus replaces it with the focus ring. */
+/* stylelint-disable scale-unlimited/declaration-strict-value */
+@media (forced-colors: active) {
+  .stylos-button-icon.stylos-button-base:not(:focus-visible, [data-is-focused="true"]) {
+    outline: var(--stylos-border-width-normal) solid ButtonText;
+    outline-offset: calc(-1 * var(--stylos-border-width-normal));
+  }
+}
+/* stylelint-enable scale-unlimited/declaration-strict-value */

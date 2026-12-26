@@ -29,9 +29,12 @@ const today = applySetting(root, TODAY);
 const withTones = (tones, colors) => applySetting(root, settingWith({ tones }), colors);
 const colorOf = ({ collections }, role, mode) => resolve(collections, "color", role, mode);
 
+/** The part of tokens.css with the sizes, which comes after the tokens. */
+const sizesIn = (css) => css.slice(css.lastIndexOf("/* GENERATED"));
+
 test("today's setting gives today's tokens", () => {
   const { css } = buildCss({ collections: loadCanonical(root), naming: readNaming(root), effectStyles: loadEffectStyles(root), surfaceMotion: loadSurfaceMotionProfile(root) });
-  assert.equal(today.css, css);
+  assert.equal(today.css, `${css}\n${sizesIn(today.css)}`);
   assert.deepEqual(today.setting, TODAY);
 });
 
@@ -194,7 +197,7 @@ test("a choice that a product does not have is refused at its place, and the mes
 });
 
 /**
- * What the rows of sizes.css are worth on an element with these attributes, by the order of the
+ * What the rows of a size are worth on an element with these attributes, by the order of the
  * rules. Without attributes it is the page itself.
  */
 function computed(css, attributes) {
@@ -217,7 +220,7 @@ test("a row has the same size in CSS and in Figma, in every setting, density and
   for (const { anchor, difference } of allSettings(loadDensity(root, entries))) {
     const library = renderLibrary(root, entries, { ...today, setting: { ...TODAY, anchor, difference } });
     const { size, density, scale } = library.collections;
-    const css = renderSizes(library);
+    const css = renderSizes(library.collections, library.settings);
     density.modes.forEach((oneDensity, d) => size.modes.forEach((oneSize, s) => {
       const made = computed(css, { "data-density": oneDensity, "data-size": oneSize });
       for (const [name, { values, code }] of Object.entries(size.variables)) {
@@ -231,15 +234,23 @@ test("a row has the same size in CSS and in Figma, in every setting, density and
   assert.ok(compared >= 18 * 15 * 20, `${compared}`);
 });
 
+test("the styles of a product have the sizes of its Figma library, although they read no contract", () => {
+  for (const choices of [{}, { anchor: 34, difference: 0.16, densities: ["spacious", "regular"] }]) {
+    const product = applySetting(root, settingWith(choices));
+    const { collections, settings } = renderLibrary(root, entries, product);
+    assert.equal(sizesIn(product.css), renderSizes(collections, settings));
+  }
+});
+
 test("a density alone sets the rows of the medium size, for the gaps of a page", () => {
-  const css = readSizes();
+  const css = sizesIn(today.css);
   assert.deepEqual(computed(css, { "data-density": "compact" }), computed(css, { "data-density": "compact", "data-size": "medium" }));
   // A page that names no density is regular, which is why every product has it.
   assert.deepEqual(computed(css, {}), computed(css, { "data-density": "regular", "data-size": "medium" }));
 });
 
-test("the two files of tokens have every variable that the made components use", () => {
-  const known = new Set([...`${today.css}${readSizes()}`.matchAll(/(--stylos-[\w-]+):/g)].map(([, name]) => name));
+test("tokens.css has every variable that the made components use", () => {
+  const known = new Set([...today.css.matchAll(/(--stylos-[\w-]+):/g)].map(([, name]) => name));
   for (const entry of entries.filter(({ look }) => look)) {
     const css = renderCss(entry, entries);
     const used = [...css.matchAll(/var\((--stylos-[\w-]+)(,?)/g)].map(([, name, comma]) => ({ name, other: Boolean(comma) }));
@@ -249,7 +260,3 @@ test("the two files of tokens have every variable that the made components use",
     for (const one of used) assert.ok(known.has(one.name) || offered(one), `${entry.id}: nothing gives ${one.name}`);
   }
 });
-
-function readSizes() {
-  return renderSizes(renderLibrary(root, entries, today));
-}

@@ -19,7 +19,7 @@ function css(entry, { inner }) {
   const className = classOf(entry);
   const { own, use } = ownNames(className);
   // The shadow, the bar for scrolling, how the list comes and goes, and one list in place of another.
-  const { rule, note, text } = sheet(entry, ["surface", "scrollbar", "surface-motion", "dropdown-navigation"]);
+  const { rule, note, text } = sheet(entry, ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], [look.option]);
   const box = `.${className}`;
   const option = inner("option").look;
   const line = "var(--stylos-border-width-normal)";

@@ -21,11 +21,8 @@ import { fileURLToPath } from "node:url";
 import { drawRegistered } from "./icon-preset.mjs";
 import path from "node:path";
 
-import { loadCanonical } from "./tokens.mjs";
-import { loadEffectStyles } from "./effect-styles.mjs";
 import { slugPath, propertyDefault } from "./registry.mjs";
-import { readNaming } from "../check-tokens.mjs";
-import { buildCss } from "../build-css.mjs";
+import { TODAY, applySetting } from "./setting.mjs";
 import { builtComponents } from "../build-ui-types.mjs";
 import { componentCss } from "./component-css.mjs";
 import { startingSetIds, startingSetPreview } from "./preview-starting-set.mjs";
@@ -503,14 +500,7 @@ export function buildPreviewAssets(root, entries) {
   const built = builtComponents(root, entries);
   if (built.length === 0) return null;
 
-  const { css: tokensCss, errors } = buildCss({
-    collections: loadCanonical(root),
-    naming: readNaming(root),
-    effectStyles: loadEffectStyles(root),
-  });
-  if (errors.length > 0) {
-    throw new Error(`preview: the token sheet did not build:\n${errors.join("\n")}`);
-  }
+  const { css: tokensCss } = applySetting(root, TODAY);
 
   const byId = new Map(
     built.map((entry) => {
