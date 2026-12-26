@@ -45,6 +45,9 @@ export function buildGenerator(root, out = path.join(root, OUT_DIR)) {
     writeFileSync(path.join(out, output), text);
     files.push(output);
   }
+  const license = "packages/engine/src/colors/vendor/LICENSE.huetone";
+  copyFileSync(path.join(root, license), path.join(out, license));
+  files.push(license);
   mkdirSync(path.join(out, "tokens"), { recursive: true });
   for (const name of readdirSync(path.join(root, "tokens")).filter(name => name.endsWith(".yaml"))) {
     const file = `tokens/${name}`;

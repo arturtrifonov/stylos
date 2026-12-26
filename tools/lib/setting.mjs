@@ -5,7 +5,7 @@
 // carries this file with what it imports (build-ui-generator.mjs), so a product makes its own
 // styles from here, without the contracts and without the icon font.
 
-import { huesOf, settingErrors } from "../../packages/engine/src/index.mts";
+import { huesOf, rgbFromHex, settingErrors } from "../../packages/engine/src/index.mts";
 import { loadChoices, loadSystemInputs, TODAY, TONES } from "./engine-inputs.mjs";
 import {
   MODES, assignRole, createDraft, exportChanges, importAssignments, importChanges, noAssignments, rampPaths, scaleRef, withDraftRoles,
@@ -62,8 +62,11 @@ export function toneDraft(snapshot, tones, colors) {
   return exportChanges(snapshot, palette, colors?.coordinates, assignments);
 }
 
-const channels = (hex) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
-const distance = (one, other) => Math.hypot(...channels(one).map((value, i) => value - channels(other)[i]));
+function distance(one, other) {
+  const [r, g, b] = rgbFromHex(one);
+  const [x, y, z] = rgbFromHex(other);
+  return Math.hypot(r * 255 - x * 255, g * 255 - y * 255, b * 255 - z * 255);
+}
 
 /**
  * The shadows of the product. The halo of a focused field is recorded as a colour and not as a

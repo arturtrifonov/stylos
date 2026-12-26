@@ -1,9 +1,12 @@
 // Validation shared by complete projects and the older, partial colour editor edits.
+import { checkCoordinate, projectColor } from "./colors/math.mts";
+import type { Coordinate } from "./colors/math.mts";
+
 export const MODES = ["light", "dark"] as const;
 export type Mode = typeof MODES[number];
 type BothModes = Record<Mode, string>;
 export type Palette = Record<string, BothModes>;
-export type Coordinates = Record<string, { space: "oklch" | "cielch"; lch: [number, number, number] }>;
+export type Coordinates = Record<string, Coordinate>;
 export type Bindings = Record<string, Partial<BothModes>>;
 export interface ColorDefinition {
   palette: Palette;
@@ -51,12 +54,25 @@ export function validateCoordinates(coordinates: Coordinates, palette: Palette) 
   if (!coordinates || typeof coordinates !== "object" || Array.isArray(coordinates)) throw new Error("Invalid LCH coordinates.");
   for (const [key, point] of Object.entries(coordinates)) {
     const [mode, path] = key.split(":");
-    if (!MODES.includes(mode as Mode) || key !== `${mode}:${path}` || !own(palette, path) ||
-        !point || !["oklch", "cielch"].includes(point.space) || !Array.isArray(point.lch) || point.lch.length !== 3 ||
-        point.lch.some(value => typeof value !== "number" || !Number.isFinite(value))) throw new Error(`Invalid LCH coordinates: ${key}.`);
-    const [l, c, h] = point.lch;
-    if (l < 0 || l > 100 || c < 0 || c > (point.space === "oklch" ? 0.5 : 150) || h < 0 || h > 360) throw new Error(`LCH coordinates out of range: ${key}.`);
+    if (!MODES.includes(mode as Mode) || key !== `${mode}:${path}` || !own(palette, path)) {
+      throw new Error(`Invalid LCH coordinates: ${key}.`);
+    }
+    checkCoordinate(point, key);
   }
+}
+
+/** Drafts can carry unfinished edits. Check their previews once the palette is complete. */
+export function validateProjections(palette: Palette, coordinates: Coordinates): string[] {
+  const outside: string[] = [];
+  for (const [key, point] of Object.entries(coordinates)) {
+    const [mode, path] = key.split(":");
+    const projection = projectColor(point);
+    if (projection.hex !== palette[path]?.[mode as Mode]?.toLowerCase()) {
+      throw new Error(`The LCH coordinates and HEX preview disagree for ${path} (${mode}).`);
+    }
+    if (!projection.inGamut) outside.push(key);
+  }
+  return outside;
 }
 
 /** Only a disabled role drops its hue (FND-COLOR-08). */

@@ -2,7 +2,7 @@
 // No writes: the result can be reviewed or passed to a separate authoring step.
 import { loadColorInputs } from './engine-inputs.mjs';
 import { MODES, importAssignments, importChanges, exportChanges, scaleRef, withDraftRoles, resolveRole } from './color-changes/model.mjs';
-import { validateProjections, projectCoordinate } from './color-changes/projection.mjs';
+import { validateProjections } from '../../packages/engine/src/colors.mts';
 import { validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
 import { verifyCanonical } from './verify.mjs';
 import { buildCss } from '../build-css.mjs';
@@ -17,8 +17,7 @@ export function renderColorDraft(inputs, input, { effectStyles = inputs.effectSt
   const draft = importChanges(snapshot, input);
   const assignments = importAssignments(snapshot, input, draft);
   const patch = exportChanges(snapshot, draft, input.coordinates ?? {}, assignments);
-  validateProjections(draft, patch.coordinates);
-  const outside = Object.entries(patch.coordinates).filter(([, point]) => !projectCoordinate(point).displayable).map(([key]) => key);
+  const outside = validateProjections(draft, patch.coordinates);
 
   const collections = structuredClone(inputs.collections);
   const palette = collections.find(collection => collection.name === 'palette');

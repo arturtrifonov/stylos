@@ -18,6 +18,16 @@ const inputs = loadSystemInputs(root);
 const { revisions } = await examples();
 const roundTrip = data => JSON.parse(JSON.stringify(data));
 
+function checkColorMath(api) {
+  const point = { space: "oklch", lch: [55, 0.33, 276.1] };
+  const projection = api.projectColor(point);
+  assert.deepEqual(roundTrip(projection.source), point);
+  assert.equal(projection.inGamut, false);
+  assert.equal(projection.hex, "#554eff");
+  const layer = api.composite(api.projectColor("#f00", 0.5), api.projectColor("#00f", 0.5));
+  assert.deepEqual(roundTrip(layer), { rgb: [2 / 3, 0, 1 / 3], alpha: 0.75 });
+}
+
 test("the engine can use a JSON definition in an isolated browser bundle without a filesystem or a DOM", async () => {
   const bundle = await build({
     configFile: false, logLevel: "silent",
@@ -30,6 +40,7 @@ test("the engine can use a JSON definition in an isolated browser bundle without
   assert.deepEqual(chunk.imports, []);
   for (const id of chunk.moduleIds) assert.ok(id.startsWith(root + "packages/engine/src/"), id);
   const api = runInNewContext(chunk.code + "\nStylosEngine", { structuredClone });
+  checkColorMath(api);
   const engine = api.createEngine(roundTrip(inputs.definition));
   for (const { configuration } of revisions) {
     const result = inputs.engine.resolve(configuration);
@@ -58,7 +69,9 @@ test("the installed JavaScript generator can reuse loaded inputs after the sourc
   const out = path.join(temp, "node_modules/@stylos/ui/dist/generator");
   const files = buildGenerator(root, out);
   assert.ok(files.every(file => !file.endsWith(".mts")));
+  assert.ok(files.includes("packages/engine/src/colors/vendor/LICENSE.huetone"));
   const module = name => import(pathToFileURL(path.join(out, "tools/lib", name)));
+  checkColorMath(await module("../../packages/engine/src/index.mjs"));
   const loader = await module("engine-inputs.mjs");
   const { resolvePrepared: render } = await module("setting.mjs");
   const installed = loader.loadSystemInputs(out);
@@ -93,6 +106,7 @@ test("invalid inputs fail inside the engine before any renderer is needed", () =
     [c => { c.colors.roles["border/primary"].dark = "palette/missing/700"; }, /needs a palette step/],
     [c => { delete c.colors.palette["brick/700"]; }, /incomplete/],
     [c => { c.colors.coordinates["dark:teal/700"].lch[0] = 110; }, /out of range/],
+    [c => { c.colors.palette["teal/700"].dark = "#ffffff"; }, /coordinates and HEX preview disagree for teal\/700 \(dark\)/],
     [c => { c.colors.other = {}; }, /Unknown colors.other/],
   ]) {
     const draft = structuredClone(revisions[2].configuration);
