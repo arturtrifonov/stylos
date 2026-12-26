@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { addHue } from "../../tools/lib/color-changes/model.mjs";
-import { projectCoordinate } from "../../tools/lib/color-changes/projection.mjs";
+import { projectColor } from "@stylos/engine";
 import { copyProject, defaultProject, publishRevision, publishedRevision, saveRevision } from "../../tools/lib/project.mjs";
 import { configurationOf } from "../../tools/lib/revision.mjs";
 
@@ -13,7 +13,7 @@ export function editPalette({ colors }) {
   colors.palette = addHue(colors.palette, "brick", "red");
   const point = { space: "oklch", lch: [52, 0.1, 180] };
   colors.coordinates["dark:teal/700"] = point;
-  colors.palette["teal/700"].dark = projectCoordinate(point).hex;
+  colors.palette["teal/700"].dark = projectColor(point).hex;
   colors.roles["surface/bold/danger/default"].dark = "palette/brick/700";
   colors.specialScale["text/special/{hue}"].light = "palette/{hue}/800";
 }

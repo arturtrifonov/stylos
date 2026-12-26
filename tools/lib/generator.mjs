@@ -5,6 +5,7 @@
 // `choicesOf` says what may be chosen, `checkSetting` says what is wrong with a setting, and
 // `generate` gives everything that follows from it.
 
+import { relativeLuminance, rgbFromHex } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { MODES } from "./color-changes/model.mjs";
 import { renderLibrary } from "./figma-library.mjs";
@@ -70,11 +71,7 @@ function heightsOf({ settings: { densities }, collections: { size, density, scal
 
 /** The contrast of two colours, from 1 to 21 (WCAG 2.2). */
 export function contrastOf(...colors) {
-  const [dark, light] = colors.map((hex) => {
-    const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
-      .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }).sort((a, b) => a - b);
+  const [dark, light] = colors.map(hex => relativeLuminance(rgbFromHex(hex))).sort((a, b) => a - b);
   return (light + 0.05) / (dark + 0.05);
 }
 

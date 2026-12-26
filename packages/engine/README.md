@@ -18,11 +18,15 @@ prepares the definition from the release. Only `inputs.definition` needs to cros
 In Node, `resolvePrepared(inputs, configuration)` also runs the current style generators using the
 already loaded source data. The revision reader checks compatibility before handing over a saved configuration.
 
-In step 2.1 the engine checks the structure, allowed choices, palette completeness, coordinate
-ranges and per-mode references. It returns an independent result with the system identity,
+The engine checks structure, allowed choices, palette completeness, coordinate ranges,
+agreement with HEX previews and per-mode references. It returns an independent result with the system identity,
 settings in release order and explicit colour choices. A tone choice never rebinds a role.
-Consistency between coordinates and the display colour, size calculations and output rendering
-still run in the adapters. See the [remaining steps](../../PLAN.md#shared-calculations).
+
+[Colour calculations](../../ARCHITECTURE.md#colour-calculations) work without a release definition.
+`rgbFromHex` and `hexFromRgb` use encoded sRGB channels from 0 to 1. `toCoordinate` returns
+OKLCH or CIELCH. `projectColor` preserves the input alongside the display RGB, HEX, opacity
+and gamut status. `composite` takes the foreground first and retains partial opacity. Supply
+the final visible RGB to `relativeLuminance`. See the [remaining steps](../../PLAN.md#colour-calculations).
 
 Run `npm run check -w @stylos/engine` to check the types. Run `node tools/lib/engine.test.mjs`
 for the portable bundle and project isolation checks. The installed UI package carries compiled

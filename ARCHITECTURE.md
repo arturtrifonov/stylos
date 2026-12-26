@@ -279,9 +279,35 @@ It keeps canonical token maps, CSS naming and the other renderer inputs separate
 and preserves individual colour bindings. Compact settings and full revisions use this path.
 The installed package carries the engine as JavaScript alongside its offline generator.
 
-The [remaining steps](PLAN.md#shared-calculations) move colour projection, role resolution and
+The [remaining steps](PLAN.md#shared-calculations) move role resolution, contrast checks and
 size calculations into the result. Today the adapters still calculate derived values, and
 the Figma generator still reads its component contracts and calculates size levels separately.
+
+#### Colour calculations
+
+The [colour work](PLAN.md#colour-calculations) lives in the same engine. Studio takes the
+palette layout, sliders, tone controls and immediate contrast feedback from Colors. The
+editor and agents use the same operations. A saved revision must work without the editor.
+
+| Responsibility | Decision |
+| --- | --- |
+| **Color Math** | Convert HEX and sRGB to and from OKLCH and CIELCH. Keep the authored point when reducing chroma for display. Composite layers in sRGB and calculate relative luminance from linear channels. |
+| **Palette** | Edit a cell, a hue, a step, a selection or the whole palette in the chosen modes. A curve updates the affected values in one edit. Store those values and their coordinates. The curve and selection belong to the editor. |
+| **Semantics** | Resolve tone defaults, individual role bindings, special scale templates and the focus halo. Keep the path from each role to its palette step. A template change reaches every generated hue. |
+| **Modes** | Resolve light and dark independently. A binding follows its tone until explicitly overridden in that mode. Resetting it restores the current default. |
+| **Analysis** | Inspect any pair, semantic pairs and the states described by available component contracts. Use the actual resolved colours and opacity on the declared background. Report the mode, state, references and measured ratio. |
+
+**Implemented in 2.2.1.** [Color Math](packages/engine/src/colors/math.mts) uses lightness
+from 0 to 100 in both spaces and hue in degrees. Project HEX values remain six-digit sRGB.
+The engine checks each saved HEX against its optional original coordinates. An out-of-gamut
+point is valid when its preview agrees. Editing resumes from the original point.
+Opacity stays separate. Two half-opaque layers give a layer with 75% opacity. Analysis
+needs the background beneath it before it can report a contrast ratio.
+
+**Planned in 2.2.2–2.2.4.** Changing a tone updates the roles that follow it. A manually
+chosen dark binding stays fixed even if it happens to match today's default. Version 1
+stores the resolved references and cannot distinguish those two intentions. Decide how to
+record overrides and read older revisions before changing the project format.
 
 ### 2.2 Components
 

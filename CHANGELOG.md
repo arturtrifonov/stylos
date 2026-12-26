@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **The shared engine now checks colour previews before rendering.** OKLCH and CIELCH
+  edits keep their original coordinates when a colour falls outside sRGB. The browser
+  and offline package use the same conversions, layer compositing and luminance calculations.
+
 - **Project settings now use a shared TypeScript engine.** One release definition can
   validate multiple drafts in memory. The offline product build carries the same checks
   for scale, density, palette and semantic bindings. The revision format stays at version 1.

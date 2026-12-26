@@ -1,8 +1,10 @@
-import { MODES, huesOf, validateAssignments, validateCoordinates, validatePalette } from "./colors.mts";
+import { MODES, huesOf, validateAssignments, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
 export { huesOf };
 export type { Mode, ProjectColors } from "./colors.mts";
+export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toCoordinate } from "./colors/math.mts";
+export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
   schemaVersion: 1;
@@ -91,6 +93,7 @@ export function createEngine(input: SystemDefinition) {
     }
     validatePalette(colors, palette);
     validateCoordinates(coordinates, palette);
+    validateProjections(palette, coordinates);
     validateAssignments(colors, palette, { roles, scale: specialScale });
     const requested = configuration.density.available;
     const errors = settingErrors(definition, palette, { ...configuration.scale, densities: requested, tones });

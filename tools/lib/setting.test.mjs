@@ -8,10 +8,8 @@ import { buildCss } from "../build-css.mjs";
 import { renderCss } from "../build-components.mjs";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { readNaming } from "../check-tokens.mjs";
-import { oklch } from "./color-changes/colorModels.mjs";
+import { projectColor, rgbFromHex, toCoordinate } from "@stylos/engine";
 import { addHue, assignRole, exportChanges, noAssignments, rampPaths } from "./color-changes/model.mjs";
-import { projectCoordinate } from "./color-changes/projection.mjs";
-import { hex2rgb, rgb2xyz } from "./color-changes/utils.mjs";
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { loadRegistry, slugPath } from "./registry.mjs";
@@ -118,7 +116,7 @@ test("text can be read on every tone with every hue of the palette", () => {
   for (const hue of hues) readable(withTones(Object.fromEntries(TONES.map((tone) => [tone, hue]))), hue);
 });
 
-const lchOf = (hex) => oklch.xyz2lch(rgb2xyz(hex2rgb(hex).map((channel) => channel / 255)));
+const lchOf = (hex) => toCoordinate(rgbFromHex(hex), "oklch").lch;
 
 /**
  * The palette with one more hue, added as in Colors: a copy of a hue, turned by some degrees
@@ -130,7 +128,7 @@ function withHue(name, from, turn) {
   for (const path of rampPaths(palette, name)) {
     palette[path] = Object.fromEntries(Object.entries(palette[path]).map(([mode, hex]) => {
       const [l, c] = lchOf(hex);
-      return [mode, projectCoordinate({ space: "oklch", lch: [l, c, angle] }).hex];
+      return [mode, projectColor({ space: "oklch", lch: [l, c, angle] }).hex];
     }));
   }
   return palette;

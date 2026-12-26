@@ -1,12 +1,12 @@
 // Stylos's own reader of the `stylos-color-changes` draft format (ARCHITECTURE.md
 // §2.1): Colors writes it, `colors:review` reads it here. Copied from
-// Colors when it left this repository; the colour math is Huetone's (LICENSE.huetone).
+// Colors when it left this repository. The engine owns colour math and validation.
 // Shared by the browser and the review CLI. No filesystem or browser APIs.
 /** @typedef {'light'|'dark'} Theme */
 /** @typedef {Record<string, Record<Theme, string>>} Palette */
 /** @typedef {{path:string, ref:Record<string,string>, alpha:Record<Theme,number>, generated:string|null}} Role */
 /** @typedef {{schemaVersion:number, fingerprint:string, version:string, palette:Palette, roles:Role[], specialScale:object}} Snapshot */
-/** @typedef {{space:'oklch'|'cielch', lch:[number,number,number]}} Coordinate */
+/** @typedef {import('../../../packages/engine/src/colors/math.mts').Coordinate} Coordinate */
 /** @typedef {Record<string, Coordinate>} Coordinates */
 /** @typedef {{path:string, mode:Theme, before:string|null, after:string}} Change */
 /** @typedef {Record<string, Partial<Record<Theme,string>>>} Bindings */

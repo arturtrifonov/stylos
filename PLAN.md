@@ -18,7 +18,7 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-The [local revision flow](tools/README.md#local-project-revisions) covers step 1. Step 2.1 introduces the [engine boundary](ARCHITECTURE.md#shared-calculations). Next, move colour calculations into the engine in [step 2.2](#shared-calculations).
+The [local revision flow](tools/README.md#local-project-revisions) covers step 1. Steps 2.1 and 2.2.1 establish the [engine boundary](ARCHITECTURE.md#shared-calculations) and colour math. Next, move palette editing into the engine in [step 2.2.2](#colour-calculations).
 
 ## Transition to Stylos Studio
 
@@ -53,6 +53,18 @@ Take step 2 through small pull requests into `stylos-from-contract`. Keep the [t
 | 2.4 Output adapters | Generate CSS and Figma data from the same result. Read preview values directly from it. | Neither generator recomputes shared decisions. The default CSS matches the package and the corresponding Figma variables agree for each mode and density. |
 | 2.5 Queries and diagnostics | Index references in both directions. Expose diagnostics, differences between results and the affected roles and components. | An editor or agent can trace a role to its source, find affected consumers and compare two revisions without rendering either library. |
 | 2.6 Cross-environment checks | Exercise the engine in a browser, the server runtime and the installed offline package. | The three examples yield identical values, references and diagnostics in all environments. Measure an editing pass before deciding whether to cache partial results. |
+
+### Colour calculations
+
+Deliver the [colour engine](ARCHITECTURE.md#colour-calculations) in four pull requests. Use
+the same inputs in Node, the browser bundle and the offline package. Studio controls come in step 5.
+
+| Step | Work | Acceptance |
+| --- | --- | --- |
+| 2.2.1 Color Math | Move HEX, sRGB, OKLCH, CIELCH, gamut mapping, opacity, compositing and luminance into the engine. | Both spaces reproduce the source palette. Out-of-gamut previews preserve original coordinates. A stale HEX fails before rendering. Two 50% layers retain 75% opacity. Keep revision format 1. |
+| 2.2.2 Palette | Add single and bulk edits, hue and step operations, whole-palette adjustments and curve application. | One edit returns a new configuration. Unselected cells and modes remain unchanged. Reopening reproduces the edited values without replaying the controls. |
+| 2.2.3 Semantics and modes | Resolve tones, roles, special scales and the focus halo. Define explicit override and reset operations. Agree on versioning and migration before changing saved data. | Changing a tone moves inherited bindings. A dark override equal to the old default stays fixed after reopening. Reset follows the new default. |
+| 2.2.4 Analysis | Evaluate arbitrary pairs, semantic pairs and available component states on their actual backgrounds. Expand coverage with the contracts in step 4. | Changing only the dark primary button fill from indigo/700 to indigo/200 exposes the contrast drop from 10.19 to 2.80 even when the tone stays the same. A translucent background with no known base reports missing context. |
 
 ## Next component wave
 

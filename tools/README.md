@@ -65,8 +65,9 @@ proposed set through the CSS builder and prints its diff and affected-role count
 With `--out <preview-directory>` it writes review.txt, impact.json, tokens.css,
 tokens.json and draft.json for trying the result in a consumer, and a proposed
 `_special.yaml` when the draft changes the scale. It writes no canonical token
-file. It reads the draft through `lib/color-changes/`, Stylos's own copy of the
-`stylos-color-changes` format and the Huetone colour math it needs.
+file. The reader in `lib/color-changes/` handles the `stylos-color-changes` format.
+The [engine](../packages/engine/README.md) checks its colour projections using the
+[Huetone conversions](../packages/engine/src/colors/vendor/LICENSE.huetone).
 
 ## `package-ui-branch.mjs`
 

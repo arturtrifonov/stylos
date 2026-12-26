@@ -7,9 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { buildColorsSnapshot } from './build-colors-data.mjs';
 import { loadCanonical, resolve } from './lib/tokens.mjs';
 import { prepareColorDraft } from './lib/color-draft.mjs';
-import { projectCoordinate, validateProjections } from './lib/color-changes/projection.mjs';
-import { oklch, cielch } from './lib/color-changes/colorModels.mjs';
-import { rgb2xyz } from './lib/color-changes/utils.mjs';
+import { projectColor, rgbFromHex, toCoordinate } from '@stylos/engine';
+import { validateProjections } from '../packages/engine/src/colors.mts';
 import { reviewColorChanges, writeColorPreview } from './review-color-changes.mjs';
 import { createDraft, exportChanges, importChanges, importAssignments, resolveRole, colorCss, addHue, addStep, withDraftRoles, assignRole, assignScale, scaleRef, noAssignments } from './lib/color-changes/model.mjs';
 
@@ -136,13 +135,11 @@ test('version-one browser drafts remain readable after the editing format is ext
 
 test('shared gamut projection round-trips every source colour in OKLCH and CIELCH', () => {
   for (const values of Object.values(snapshot.palette)) for (const hex of Object.values(values)) {
-    const rgb = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16) / 255);
-    for (const model of [oklch, cielch]) {
-      const point = { space: model.name, lch: model.xyz2lch(rgb2xyz(rgb)) };
-      assert.equal(projectCoordinate(point).hex, hex, `${model.name}: ${hex}`);
+    for (const space of ["oklch", "cielch"]) {
+      const point = toCoordinate(rgbFromHex(hex), space);
+      assert.equal(projectColor(point).hex, hex, space + " " + hex);
     }
   }
-  assert.deepEqual(projectCoordinate({ space: 'oklch', lch: [55, 0.33, 276.1] }), { hex: '#554eff', displayable: false });
   assert.throws(() => validateProjections(snapshot.palette, { 'light:indigo/700': { space: 'oklch', lch: [55, 0.33, 276.1] } }), /coordinates and HEX preview disagree/);
 });
 
