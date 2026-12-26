@@ -10,9 +10,16 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "svelte": "./src/index.ts",
+  "bin": {
+    "stylos": "./product/cli.mjs"
+  },
   "exports": {
     ".": {
       "svelte": "./src/index.ts"
+    },
+    "./vite": {
+      "types": "./product/vite.d.ts",
+      "default": "./product/vite.mjs"
     },
     "./tokens.css": "./dist/tokens.css",
     "./fonts.css": "./dist/fonts.css",
@@ -66,7 +73,13 @@
     }
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "^5.0.0",
+    "vite": ">=6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@sveltejs/package": "^2.3.0",

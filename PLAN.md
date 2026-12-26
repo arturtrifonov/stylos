@@ -55,4 +55,4 @@ Everything after the starting set. A milestone is a decision about distribution,
 
 Colors, the colour editor, is planned in [its own repository](https://github.com/arturtrifonov/colors).
 
-The owner decided on 2026-12-24 to build one new service where a product sets up its own version of Stylos. The service takes the functionality of Colors ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1). The system generates the components of a version, in code and in Figma, and they keep the look and the set that Stylos has today.
+The owner decided on 2026-12-24 to build one new service where a product sets up its own version of Stylos. The service takes the functionality of Colors ([`ARCHITECTURE.md`](ARCHITECTURE.md) §2.1). The system generates the components of a version, in code and in Figma, and they keep the look and the set that Stylos has today. The seven components that are made so far are in the package, and a product can already take its look from a project. The service itself comes next: the server that publishes projects, and its interface.

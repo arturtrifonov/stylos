@@ -359,7 +359,7 @@ test("refuses to run when the canonical set does not check out, and writes nothi
   const error = console.error;
   console.error = (line) => said.push(line);
   try {
-    assert.equal(main(empty, ["--out", path.join(empty, "dist")]), 1);
+    assert.equal(await main(empty, ["--out", path.join(empty, "dist")]), 1);
   } finally {
     console.error = error;
   }

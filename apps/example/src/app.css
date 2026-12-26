@@ -1,0 +1,52 @@
+/* The page of the product. Its gaps are rows of Stylos too, so they follow the project. */
+body {
+  margin: 0;
+  background-color: var(--stylos-color-background-base);
+  color: var(--stylos-color-text-base);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stylos-space-2000);
+  box-sizing: border-box;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: var(--stylos-space-2800);
+}
+
+h1,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stylos-space-1600);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--stylos-gap-components);
+}
+
+.people,
+.people ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stylos-space-1000);
+  list-style: none;
+}
+
+/* A button inside a component takes its size from whoever holds it. Here it is an icon in a row. */
+.people li {
+  --stylos-button-inner-footprint: var(--stylos-object-icon);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stylos-gap-components);
+}

@@ -1,7 +1,9 @@
 // What a product chooses, and the tokens that follow from it. The sizes are worked out in
 // version.mjs from the anchor and the difference. The colour of a tone is a hue of the palette.
 // The choice becomes a draft in the format of Colors, so the reader of those drafts checks it.
-// Whoever needs the whole result of a setting asks generator.mjs.
+// Whoever needs the whole result of a setting asks generator.mjs. The package `@stylos/ui`
+// carries this file with what it imports (build-ui-generator.mjs), so a product makes its own
+// styles from here, without the contracts and without the icon font.
 
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
@@ -9,7 +11,9 @@ import {
   MODES, assignRole, createDraft, exportChanges, importAssignments, importChanges, noAssignments, rampPaths, withDraftRoles,
 } from "./color-changes/model.mjs";
 import { prepareColorDraft } from "./color-draft.mjs";
-import { DENSITY_FILE, loadDensity } from "./version.mjs";
+import { renderSizes } from "./size-css.mjs";
+import { sizeLevels } from "./size-levels.mjs";
+import { ALWAYS, DENSITY_FILE, loadDensity, readBase } from "./version.mjs";
 
 /** The setting that Stylos has today. Which one a new product starts with is not decided. */
 export const TODAY = {
@@ -19,9 +23,6 @@ export const TODAY = {
 
 /** The tones that a product colours. `base` is not one of them: it is the grey of text, borders and pages. */
 export const TONES = Object.keys(TODAY.tones);
-
-/** The density of a page that names none, and of a new frame in Figma. So every product has it. */
-export const ALWAYS = "regular";
 
 /** The setting of today with some values changed. It is a copy, so whoever has it may change it. */
 export const settingWith = ({ tones, ...choices }) => ({ ...structuredClone(TODAY), ...choices, tones: { ...TODAY.tones, ...tones } });
@@ -139,7 +140,8 @@ export const checkSetting = (root, setting, colors) => readSetting(root, setting
 
 /**
  * The tokens of one product: every collection with its colours, the recorded shadows, and
- * tokens.css. `colors` is the draft that Colors downloads, when a person changed the palette there.
+ * tokens.css, which has every colour and every size. `colors` is the draft that Colors
+ * downloads, when a person changed the palette there.
  */
 export function applySetting(root, asked, colors) {
   const { snapshot, palette, density, errors } = readSetting(root, asked, colors);
@@ -151,5 +153,6 @@ export function applySetting(root, asked, colors) {
   };
   const effectStyles = withHalo(loadEffectStyles(root), snapshot.palette, palette, toneHue(snapshot, "primary"), setting.tones.primary);
   const { collections, css } = prepareColorDraft(root, toneDraft(snapshot, setting.tones, colors), { effectStyles });
-  return { setting, collections, effectStyles, css };
+  const sizes = renderSizes(sizeLevels(readBase(collections), density.system, setting), setting);
+  return { setting, collections, effectStyles, css: `${css}\n${sizes}` };
 }

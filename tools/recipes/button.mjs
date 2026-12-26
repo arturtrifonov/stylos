@@ -2,7 +2,8 @@
 // certain button looks like is in the `look` block of its contract.
 
 import { camelName, typeName } from "../build-ui-types.mjs";
-import { FOCUS, MADE_AS, OVERHANG, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { FOCUS, MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
 import { checkProperties, classOf, colorVar, cssName, dataName, header, ownNames, propOf, rowVar, sheet } from "./shared.mjs";

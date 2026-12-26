@@ -3,7 +3,8 @@
 // text-field.mjs and select.mjs add the control itself.
 
 import { camelName, pascalName } from "../build-ui-types.mjs";
-import { MADE_AS, OVERHANG, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
 import { checkProperties, classOf, colorRules, ownNames, propOf, rowVar, sheet } from "./shared.mjs";

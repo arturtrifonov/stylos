@@ -51,7 +51,7 @@ test("Select independent CSS includes its shared field and popup profiles", () =
   const css = buildPreviewAssets(root, entries).byId.get("Select");
   assert.match(css, /box-shadow: var\(--stylos-focus-base\)/);
   assert.match(css, /--stylos-motion-surface-layer-3-shift/);
-  assert.match(css, /\.stylos-select:not\(\[data-size="extra large"\]\)\[data-is-filled="false"\]/);
+  assert.match(css, /\.stylos-select\[data-is-filled="false"\] \.stylos-select-value/);
   assert.doesNotMatch(css, /stylos-select-value[^}]*translateY/);
   assert.throws(() => render({ state: "hover" }), /no value/);
   assert.throws(() => render({ "is filled": "true" }), /no api property/);

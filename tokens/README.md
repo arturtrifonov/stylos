@@ -13,7 +13,7 @@ How it works and why it is shaped this way: SPEC 0001.
 | `_naming.yaml` | **authored.** Which Figma collection and mode each canonical one comes from, and which roles may legitimately differ per mode. |
 | `_styles.yaml` | **recorded from Figma styles.** Effect styles omitted by variable exports, with source IDs, ordered layers and theme colours. Maintained separately from collection imports. |
 | `_special.yaml` | **authored.** The step scale the special colour roles are generated from, for every palette hue group (FND-COLOR-14). Never imported. |
-| `_density.yaml` | **authored, not built yet.** What a product may choose about sizes and density, and what Stylos holds. The report, the checks and the generator of components read it, the Figma library and the `sizes.css` made by Stylos take their sizes from it, and no token value comes from it. |
+| `_density.yaml` | **authored.** What a product may choose about sizes and density, and what Stylos holds. The rows of sizes in `tokens.css` and in the Figma library that Stylos makes come from it. |
 | `_history.yaml` | **generated.** A line per import: when, which collection, how many tokens, what it did. |
 | everything else | **generated.** Overwritten by `npm run tokens:import`. Never hand-edit — your change is gone at the next import, and the file says so at the top. |
 
@@ -151,11 +151,11 @@ Three rules say how parts fit inside each other:
 **Every row of `size` has a line in `system.about`** that says what the row is for. A
 designer reads it in Figma beside the variable.
 
-**The package takes no value from this file yet.** Neither do `tokens:css` and the
-library that people draw in Figma. What `components:generate` makes does: the library for
-Figma, and `sizes.css` with the rows, such as `--stylos-object-height`, in every density
-that the product has ([`tools/README.md`](../tools/README.md)). The same command takes the
-anchor, the difference and the densities that a product chose, and a hue for each tone.
+**`tokens:css` writes the rows after the tokens**, such as `--stylos-object-height`, in every
+density that the product has. The seven components that are made from their contracts use
+them. The components written by hand and the library that people draw in Figma do not yet:
+their sizes are the roles of `dimension.yaml`. A product gets the rows for the anchor, the
+difference and the densities that it chose ([`tools/README.md`](../tools/README.md)).
 
 To see every setting, and where each value breaks, run:
 
