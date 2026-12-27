@@ -5,7 +5,7 @@
 // `choicesOf` says what may be chosen, `checkSetting` says what is wrong with a setting, and
 // `generate` gives everything that follows from it.
 
-import { relativeLuminance, rgbFromHex } from "../../packages/engine/src/index.mts";
+import { inMode, relativeLuminance, rgbFromHex } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { MODES } from "./color-changes/model.mjs";
 import { renderLibrary } from "./figma-library.mjs";
@@ -83,13 +83,15 @@ export function contrastOf(...colors) {
 function remarksOf(entries, { setting, collections }, before) {
   const button = filledButton(entries);
   const states = MADE_AS.button.states.filter((state) => state !== "disabled");
-  return TONES.filter((tone) => setting.tones[tone] !== before.tones[tone]).flatMap((tone) => MODES.flatMap((theme) => {
+  return TONES.flatMap((tone) => MODES.flatMap((theme) => {
+    const hue = inMode(setting.tones[tone], theme);
+    if (hue === inMode(before.tones[tone] ?? TODAY.tones[tone], theme)) return [];
     const color = (role) => resolve(collections, "color", role, theme).value;
     const [lowest] = states.map((state) => ({ state, contrast: contrastOf(color(button("text", tone, state)), color(button("fill", tone, state))) }))
       .sort((a, b) => a.contrast - b.contrast);
     // Two digits, but 4.499 is not written as the 4.5 that it does not reach.
     const contrast = Math.min(Math.round(lowest.contrast * 100), LEAST * 100 - 1) / 100;
-    return lowest.contrast < LEAST ? [{ tone, hue: setting.tones[tone], theme, state: lowest.state, contrast, least: LEAST }] : [];
+    return lowest.contrast < LEAST ? [{ tone, hue, theme, state: lowest.state, contrast, least: LEAST }] : [];
   }));
 }
 

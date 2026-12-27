@@ -1,6 +1,6 @@
 {
   "format": "stylos-project-revision",
-  "version": 1,
+  "version": 2,
   "projectId": "example",
   "revision": 1,
   "parentRevision": null,
@@ -8,7 +8,7 @@
   "message": "Start with Stylos",
   "system": {
     "version": "0.4.0",
-    "build": "be4bb7506abe4680c2a560c74854229ae0922daa2d84e9d66c8e7abb7cb1f680"
+    "build": "1c61217ca42b2745bb940fc04d31d5ae5e2e0d9fdb5e26ec35122a218361709c"
   },
   "configuration": {
     "scale": {
@@ -1183,366 +1183,389 @@
         "info": "blue",
         "success": "green",
         "warning": "amber",
-        "danger": "red"
+        "danger": "red",
+        "base": "slate"
       },
       "roles": {
         "surface/bold/base/default": {
-          "light": "palette/slate/700",
-          "dark": "palette/slate/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/base/hover": {
-          "light": "palette/slate/800",
-          "dark": "palette/slate/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/base/active": {
-          "light": "palette/slate/900",
-          "dark": "palette/slate/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/base/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/primary/default": {
-          "light": "palette/indigo/700",
-          "dark": "palette/indigo/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/primary/hover": {
-          "light": "palette/indigo/800",
-          "dark": "palette/indigo/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/primary/active": {
-          "light": "palette/indigo/900",
-          "dark": "palette/indigo/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/primary/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/info/default": {
-          "light": "palette/blue/700",
-          "dark": "palette/blue/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/info/hover": {
-          "light": "palette/blue/800",
-          "dark": "palette/blue/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/info/active": {
-          "light": "palette/blue/900",
-          "dark": "palette/blue/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/info/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/warning/default": {
-          "light": "palette/amber/600",
-          "dark": "palette/amber/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/warning/hover": {
-          "light": "palette/amber/700",
-          "dark": "palette/amber/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/warning/active": {
-          "light": "palette/amber/800",
-          "dark": "palette/amber/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/warning/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/danger/default": {
-          "light": "palette/red/600",
-          "dark": "palette/red/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/danger/hover": {
-          "light": "palette/red/700",
-          "dark": "palette/red/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/danger/active": {
-          "light": "palette/red/800",
-          "dark": "palette/red/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/danger/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/success/default": {
-          "light": "palette/green/600",
-          "dark": "palette/green/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/success/hover": {
-          "light": "palette/green/700",
-          "dark": "palette/green/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/success/active": {
-          "light": "palette/green/800",
-          "dark": "palette/green/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/success/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/base/default": {
-          "light": "palette/slate/50",
-          "dark": "palette/slate/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/base/hover": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/base/active": {
-          "light": "palette/slate/200",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/base/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/primary/default": {
-          "light": "palette/indigo/50",
-          "dark": "palette/indigo/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/primary/hover": {
-          "light": "palette/indigo/100",
-          "dark": "palette/indigo/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/primary/active": {
-          "light": "palette/indigo/200",
-          "dark": "palette/indigo/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/primary/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/info/default": {
-          "light": "palette/blue/50",
-          "dark": "palette/blue/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/info/hover": {
-          "light": "palette/blue/100",
-          "dark": "palette/blue/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/info/active": {
-          "light": "palette/blue/200",
-          "dark": "palette/blue/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/info/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/warning/default": {
-          "light": "palette/amber/50",
-          "dark": "palette/amber/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/warning/hover": {
-          "light": "palette/amber/100",
-          "dark": "palette/amber/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/warning/active": {
-          "light": "palette/amber/200",
-          "dark": "palette/amber/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/warning/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/danger/default": {
-          "light": "palette/red/50",
-          "dark": "palette/red/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/danger/hover": {
-          "light": "palette/red/100",
-          "dark": "palette/red/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/danger/active": {
-          "light": "palette/red/200",
-          "dark": "palette/red/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/danger/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/success/default": {
-          "light": "palette/green/50",
-          "dark": "palette/green/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/success/hover": {
-          "light": "palette/green/100",
-          "dark": "palette/green/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/success/active": {
-          "light": "palette/green/200",
-          "dark": "palette/green/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/success/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/base": {
-          "light": "palette/slate/950",
-          "dark": "palette/slate/950"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/secondary": {
-          "light": "palette/slate/800",
-          "dark": "palette/slate/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/tertiary": {
-          "light": "palette/slate/700",
-          "dark": "palette/slate/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/primary": {
-          "light": "palette/indigo/800",
-          "dark": "palette/indigo/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/info": {
-          "light": "palette/blue/800",
-          "dark": "palette/blue/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/warning": {
-          "light": "palette/amber/700",
-          "dark": "palette/amber/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/danger": {
-          "light": "palette/red/700",
-          "dark": "palette/red/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/success": {
-          "light": "palette/green/700",
-          "dark": "palette/green/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/inverted": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/static-light": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/975"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/static-dark": {
-          "light": "palette/slate/975",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/disabled": {
-          "light": "palette/slate/400",
-          "dark": "palette/slate/400"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/base": {
-          "light": "palette/mono/white",
-          "dark": "palette/mono/black"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/secondary": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/tertiary": {
-          "light": "palette/slate/50",
-          "dark": "palette/slate/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/primary": {
-          "light": "palette/indigo/50",
-          "dark": "palette/indigo/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/info": {
-          "light": "palette/blue/50",
-          "dark": "palette/blue/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/success": {
-          "light": "palette/green/50",
-          "dark": "palette/green/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/warning": {
-          "light": "palette/amber/50",
-          "dark": "palette/amber/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/danger": {
-          "light": "palette/red/50",
-          "dark": "palette/red/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/default": {
-          "light": "palette/slate/400",
-          "dark": "palette/slate/400"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/secondary": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/primary": {
-          "light": "palette/indigo/800",
-          "dark": "palette/indigo/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/info": {
-          "light": "palette/blue/800",
-          "dark": "palette/blue/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/success": {
-          "light": "palette/green/700",
-          "dark": "palette/green/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/warning": {
-          "light": "palette/amber/700",
-          "dark": "palette/amber/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/danger": {
-          "light": "palette/red/700",
-          "dark": "palette/red/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "shadow/base": {
-          "light": "palette/mono/black",
-          "dark": "palette/mono/black"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "shadow/primary": {
-          "light": "palette/indigo/700",
-          "dark": "palette/indigo/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "shadow/backdrop": {
-          "light": "palette/mono/black",
-          "dark": "palette/mono/black"
+          "light": "inherit",
+          "dark": "inherit"
         }
       },
       "specialScale": {
         "surface/bold/special/{hue}/default": {
-          "light": "palette/{hue}/600",
-          "dark": "palette/{hue}/700"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/special/{hue}/hover": {
-          "light": "palette/{hue}/700",
-          "dark": "palette/{hue}/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/special/{hue}/active": {
-          "light": "palette/{hue}/800",
-          "dark": "palette/{hue}/900"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/bold/special/{hue}/disabled": {
-          "light": "palette/slate/100",
-          "dark": "palette/slate/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/special/{hue}/default": {
-          "light": "palette/{hue}/50",
-          "dark": "palette/{hue}/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/special/{hue}/hover": {
-          "light": "palette/{hue}/100",
-          "dark": "palette/{hue}/100"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/special/{hue}/active": {
-          "light": "palette/{hue}/200",
-          "dark": "palette/{hue}/200"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "surface/subtle/special/{hue}/disabled": {
-          "light": "palette/slate/25",
-          "dark": "palette/slate/25"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "text/special/{hue}": {
-          "light": "palette/{hue}/700",
-          "dark": "palette/{hue}/800"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "background/special/{hue}": {
-          "light": "palette/{hue}/50",
-          "dark": "palette/{hue}/50"
+          "light": "inherit",
+          "dark": "inherit"
         },
         "border/special/{hue}": {
-          "light": "palette/{hue}/700",
-          "dark": "palette/{hue}/800"
+          "light": "inherit",
+          "dark": "inherit"
+        }
+      },
+      "focus": {
+        "light": "inherit",
+        "dark": "inherit"
+      },
+      "opacity": {
+        "shadow/base": {
+          "light": "inherit",
+          "dark": "inherit"
+        },
+        "shadow/primary": {
+          "light": "inherit",
+          "dark": "inherit"
+        },
+        "shadow/backdrop": {
+          "light": "inherit",
+          "dark": "inherit"
+        },
+        "focus/primary": {
+          "light": "inherit",
+          "dark": "inherit"
         }
       }
     }

@@ -1,9 +1,19 @@
+import { migrateBindings } from "./colors/migrate.mts";
+import type { LegacyConfiguration } from "./colors/migrate.mts";
+import { resolveSemantics } from "./colors/semantics.mts";
+import type { SemanticRules } from "./colors/semantics.mts";
+import { applySemanticEdit } from "./colors/edit-semantics.mts";
+import type { SemanticEdit } from "./colors/edit-semantics.mts";
 import { applyPaletteEdit } from "./colors/palette.mts";
 import type { PaletteEdit, PaletteEditResult } from "./colors/palette.mts";
 import { fields, group } from "./fields.mts";
-import { MODES, huesOf, validateAssignments, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
+import { MODES, huesOf, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
+export type { LegacyConfiguration } from "./colors/migrate.mts";
+export type { SemanticEdit } from "./colors/edit-semantics.mts";
+export type { ResolvedColor, SemanticRules } from "./colors/semantics.mts";
+export { defaultBindings, inMode } from "./colors/semantics.mts";
 export { huesOf };
 export type { PaletteEdit, PaletteEditResult, PaletteOperation, PaletteTarget } from "./colors/palette.mts";
 export type { Mode, ProjectColors } from "./colors.mts";
@@ -11,7 +21,8 @@ export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toC
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 1;
+  schemaVersion: 2;
+  rules: SemanticRules;
   system: { version: string; build: string };
   scale: { anchors: number[]; differences: number[] };
   density: { available: string[]; required: string };
@@ -25,11 +36,10 @@ export interface ProjectConfiguration {
   colors: ProjectColors;
 }
 
-// The first stage resolves the supported choices and their order. The colour
-// and size renderers still use their own adapters for derived values.
 export interface ResolvedSystem {
   system: SystemDefinition["system"];
   setting: ProjectConfiguration["scale"] & { densities: string[]; tones: ProjectColors["tones"] };
+  semantics: ReturnType<typeof resolveSemantics>;
   colors: Omit<ProjectColors, "tones">;
 }
 
@@ -57,7 +67,13 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
   } else if (!densities.includes(required)) wrong("densities", `densities has no ${required}. Every product has it, because it applies where nobody names a density`);
   if (group(tones)) {
     const hues = huesOf(definition.colors, palette);
-    for (const tone of toneNames) oneOf(`tones.${tone}`, tones[tone], hues);
+    for (const tone of toneNames) {
+      const selection = tones[tone];
+      if (group(selection)) {
+        known(selection, [...MODES], `tones.${tone}.`);
+        for (const mode of MODES) oneOf(`tones.${tone}.${mode}`, selection[mode], hues);
+      } else oneOf(`tones.${tone}`, selection, hues);
+    }
     known(tones, toneNames, "tones.");
   } else wrong("tones", `tones is ${JSON.stringify(tones)}. It has to name a hue for ${toneNames.join(", ")}`);
   known(setting, ["anchor", "difference", "densities", "tones"]);
@@ -65,35 +81,34 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 1) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 2) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
   const definition = structuredClone(input);
   const { colors, density, tones: toneNames } = definition;
-  const roleNames = colors.roles.filter(role => !role.generated).map(role => role.path);
-  const templates = Object.keys(colors.specialScale.roles);
+  const { rules } = definition;
+  fields(rules, ["defaults", "roles", "opacity", "baseTemplates", "focus"], "rules");
+  fields(rules.defaults, toneNames, "rules.defaults");
+  fields(rules.roles, colors.roles.filter(role => !role.generated).map(role => role.path), "rules.roles");
+  for (const [path, rule] of Object.entries(rules.roles)) {
+    if (rule.tone !== null && !toneNames.includes(rule.tone)) throw new Error(`Unknown tone at ${path}.`);
+  }
 
   function validate(configuration: ProjectConfiguration) {
     fields(configuration, ["scale", "density", "colors"], "configuration");
     fields(configuration.scale, ["anchor", "difference"], "scale");
     fields(configuration.density, ["available"], "density");
-    fields(configuration.colors, ["palette", "coordinates", "tones", "roles", "specialScale"], "colors");
-    const { palette, coordinates, roles, specialScale, tones } = configuration.colors;
+    fields(configuration.colors, ["palette", "coordinates", "tones", "roles", "specialScale", "focus", "opacity"], "colors");
+    const { palette, coordinates, tones } = configuration.colors;
     if (!group(palette) || !group(coordinates)) throw new Error("Expected a palette and colour coordinates.");
     for (const [key, point] of Object.entries(coordinates)) fields(point, ["space", "lch"], key);
-    fields(roles, roleNames, "colors.roles");
-    fields(specialScale, templates, "colors.specialScale");
-    for (const bindings of [roles, specialScale]) {
-      for (const [key, values] of Object.entries(bindings)) fields(values, MODES, key);
-    }
     validatePalette(colors, palette);
     validateCoordinates(coordinates, palette);
     const outside = validateProjections(palette, coordinates);
-    validateAssignments(colors, palette, { roles, scale: specialScale });
     const requested = configuration.density.available;
     const errors = settingErrors(definition, palette, { ...configuration.scale, densities: requested, tones });
     if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
-    return outside;
+    return { outside, semantics: resolveSemantics(definition, configuration.colors) };
   }
 
   function editPalette(configuration: ProjectConfiguration, edit: PaletteEdit): PaletteEditResult {
@@ -102,13 +117,20 @@ export function createEngine(input: SystemDefinition) {
       validate(edit.operation.from);
     }
     const result = applyPaletteEdit(configuration, colors.palette, edit);
-    const outside = new Set(validate(result.configuration));
+    const outside = new Set(validate(result.configuration).outside);
     return { ...result, outOfGamut: result.changed.filter(key => outside.has(key)) };
   }
 
+  function editSemantics(configuration: ProjectConfiguration, edit: SemanticEdit) {
+    const { semantics } = validate(configuration);
+    const result = applySemanticEdit(definition, configuration, semantics, edit);
+    const after = validate(result.configuration).semantics;
+    return { ...result, semantics: after };
+  }
+
   function resolve(configuration: ProjectConfiguration): ResolvedSystem {
-    validate(configuration);
-    const { palette, coordinates, roles, specialScale, tones } = configuration.colors;
+    const { semantics } = validate(configuration);
+    const { tones, ...projectColors } = configuration.colors;
     const requested = configuration.density.available;
     return structuredClone({
       system: definition.system,
@@ -117,8 +139,11 @@ export function createEngine(input: SystemDefinition) {
         densities: density.available.filter(name => requested.includes(name)),
         tones: Object.fromEntries(toneNames.map(name => [name, tones[name]])),
       },
-      colors: { palette, coordinates, roles, specialScale },
+      colors: projectColors, semantics,
     });
   }
-  return { resolve, editPalette };
+  function migrateV1(legacy: LegacyConfiguration) {
+    return migrateBindings(definition, legacy, config => validate(config).semantics);
+  }
+  return { resolve, editPalette, editSemantics, migrateV1 };
 }

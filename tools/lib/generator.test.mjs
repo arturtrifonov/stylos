@@ -39,7 +39,7 @@ test("every value that is offered may be chosen, and no other", () => {
 
 test("a tone has its roles with their steps, and a sample is the filled button in that hue", async () => {
   const { tones } = choices;
-  assert.deepEqual(TONES.map((tone) => Object.keys(tones[tone].roles).length), [10, 9, 9, 9, 9]);
+  assert.deepEqual(TONES.map((tone) => Object.keys(tones[tone].roles).length), [10, 9, 9, 9, 9, 29]);
   assert.deepEqual([tones.primary.roles["surface/bold/primary/default"], tones.danger.roles["surface/bold/danger/default"]],
     [{ light: "700", dark: "700" }, { light: "600", dark: "700" }]);
   const { css } = await made({ tones: { primary: "teal", danger: "rose" } });

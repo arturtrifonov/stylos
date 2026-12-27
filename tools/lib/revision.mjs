@@ -1,12 +1,13 @@
 // The portable input shared by the publishing tools and the installed package.
-// An editor gesture (e.g. "make primary teal") is resolved ONCE, before saving.
+// Version 2 preserves binding intent. Generation still requires the exact pinned build.
 import { loadSystemInputs } from "./engine-inputs.mjs";
 import { resolvePrepared } from "./setting.mjs";
 import { systemOf } from "./system.mjs";
 
 export { configurationOf } from "./setting.mjs";
 export const REVISION_FORMAT = "stylos-project-revision";
-export const REVISION_VERSION = 1;
+export const REVISION_VERSION = 2;
+export const supportedRevision = version => version === 1 || version === REVISION_VERSION;
 
 const group = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 function fields(value, names, at) {
@@ -20,7 +21,7 @@ export function resolveConfiguration(root, configuration) {
 }
 
 export function resolveRevision(root, record) {
-  if (record?.format !== REVISION_FORMAT || record.version !== REVISION_VERSION) {
+  if (record?.format !== REVISION_FORMAT || !supportedRevision(record.version)) {
     throw new Error("Unsupported Stylos project revision format. Update the reader first.");
   }
   fields(record, ["format", "version", "projectId", "revision", "parentRevision", "system", "createdAt",
@@ -36,5 +37,9 @@ export function resolveRevision(root, record) {
   if (system.version !== installed.version || system.build !== installed.build) {
     throw new Error(`${projectId} revision ${revision} requires Stylos ${system.version} build ${system.build}. Install the matching build or publish a compatible revision.`);
   }
-  return resolvePrepared(loadSystemInputs(root, installed), record.configuration);
+  const inputs = loadSystemInputs(root, installed);
+  const migrated = record.version === 1 ? inputs.engine.migrateV1(record.configuration) : null;
+  const result = resolvePrepared(inputs, migrated?.configuration ?? record.configuration);
+  if (migrated) result.migration = { assumedInherited: migrated.assumedInherited, fixed: migrated.fixed };
+  return result;
 }

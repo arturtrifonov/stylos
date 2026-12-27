@@ -20,7 +20,7 @@ already loaded source data. The revision reader checks compatibility before hand
 
 The engine checks structure, allowed choices, palette completeness, coordinate ranges,
 agreement with HEX previews and per-mode references. It returns an independent result with the system identity,
-settings in release order and explicit colour choices. A tone choice never rebinds a role.
+settings in release order, saved colour choices and resolved semantic colours.
 
 [Colour calculations](../../ARCHITECTURE.md#colour-calculations) work without a release definition.
 `rgbFromHex` and `hexFromRgb` use encoded sRGB channels from 0 to 1. `toCoordinate` returns
@@ -55,3 +55,23 @@ The result includes the new `configuration` and lists keyed by mode and path, su
 `dark:indigo/700`. `changed` includes coordinate-only changes. `outOfGamut` lists changed
 cells whose display needs gamut mapping. `limited` identifies relative adjustments clipped
 to a channel limit. See [palette tests](../../tools/lib/palette.test.mjs) for worked cases.
+
+## Editing semantic colours
+
+`engine.editSemantics(configuration, edit)` validates a group as one operation. It returns
+a new configuration, resolved semantics and skipped cells. Choose one or both modes for
+each edit. A tone is either one shared hue or a pair with `light` and `dark` values.
+
+| Operation | Meaning |
+| --- | --- |
+| `tone` | Select a numbered hue for Base, Primary, Info, Success, Warning or Danger. |
+| `bind` | Set a role to `tone/600` to follow its tone at step 600, or `palette/teal/600` to pin it. Use `palette/{hue}/600` for a special template. |
+| `shift` | Move named paths by a count of lighter or darker steps. Skip fixed and custom choices unless `includeOverrides` is true. |
+| `copySteps` | Copy matching slots between tones, protecting destination overrides by default. |
+| `opacity` | Set a value from 0 to 1 or restore `inherit` for shadows or `focus/primary`. |
+| `reset` | Restore the inherited binding and opacity in the chosen modes. |
+
+`resolve(configuration).semantics` contains roles, expanded special colours, templates and
+focus. Each resolved colour carries its palette path, value, alpha and binding source.
+`migrateV1` returns the upgraded configuration and lists of assumed inherited and fixed
+bindings. File identity and build checks belong to the [revision reader](../../tools/lib/revision.mjs).

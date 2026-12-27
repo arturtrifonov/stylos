@@ -1,5 +1,6 @@
 // The filesystem boundary for project settings. The portable definition can be
 // sent as JSON. Canonical collections and CSS naming stay with the Node adapter.
+import { defaultTones, semanticContract } from "./semantic-contract.mjs";
 import { createEngine } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { readNaming, runCheck } from "../check-tokens.mjs";
@@ -13,10 +14,9 @@ import { ALWAYS, loadDensity } from "./version.mjs";
 /** The settings used to seed the built-in Stylos project. */
 export const TODAY = {
   anchor: 40, difference: 0.2, densities: ["compact", "regular", "spacious"],
-  tones: { primary: "indigo", info: "blue", success: "green", warning: "amber", danger: "red" },
+  tones: { ...defaultTones },
 };
 
-/** The tones that a product colours. `base` is not one of them: it is the grey of text, borders and pages. */
 export const TONES = Object.keys(TODAY.tones);
 
 export function loadChoices(root) {
@@ -27,10 +27,12 @@ export function loadChoices(root) {
     colors: buildColorsSnapshot(root),
     tones: [...TONES],
   };
-  return { choices, density };
+  const effectStyles = loadEffectStyles(root);
+  choices.rules = semanticContract(choices.colors, effectStyles);
+  return { choices, density, effectStyles };
 }
 
-export function loadColorInputs(root, snapshot) {
+export function loadColorInputs(root, snapshot, effectStyles = loadEffectStyles(root)) {
   const check = runCheck({ root });
   if (!check.ok) throw new Error(check.errors.join("\n"));
   return {
@@ -38,17 +40,18 @@ export function loadColorInputs(root, snapshot) {
     collections: loadCanonical(root, [], { derived: false }),
     specialScale: loadSpecialScale(root),
     naming: readNaming(root),
-    effectStyles: loadEffectStyles(root),
+    effectStyles,
     surfaceMotion: loadSurfaceMotionProfile(root),
   };
 }
 
 /** Prepare once per release build. No project data is retained here. */
 export function loadSystemInputs(root, system = systemOf(root)) {
-  const { choices, density } = loadChoices(root);
-  const definition = { schemaVersion: 1, system, ...choices };
+  const { choices, density, effectStyles } = loadChoices(root);
+  const inputs = loadColorInputs(root, choices.colors, effectStyles);
+  const definition = { schemaVersion: 2, system, ...choices };
   return {
     definition, engine: createEngine(definition), density,
-    ...loadColorInputs(root, definition.colors),
+    ...inputs,
   };
 }

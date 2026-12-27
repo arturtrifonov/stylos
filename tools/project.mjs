@@ -5,12 +5,13 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { copyProject, defaultProject, openProject, publishRevision, publishedRevision, restoreRevision, saveRevision } from "./lib/project.mjs";
+import { copyProject, defaultProject, migrateDraft, openProject, publishRevision, publishedRevision, restoreRevision, saveRevision } from "./lib/project.mjs";
 import { resolveRevision } from "./lib/revision.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const usage = `npm run project -- init <directory>
 npm run project -- copy <directory> <source-directory> <id> <name>
+npm run project -- migrate <directory>
 npm run project -- save <directory> [message]
 npm run project -- restore <directory> <revision>
 npm run project -- publish <directory> [revision]`;
@@ -65,6 +66,11 @@ export async function runProject([command, directory, ...args]) {
     mkdirSync(directory);
     store(project);
     return draftFile;
+  }
+  if (command === "migrate" && !args.length) {
+    const { draft, report } = migrateDraft(root, { ...load(directory), draft: read(draftFile) });
+    update(draftFile, draft);
+    return `Migrated the draft only. Version 1 cannot distinguish matching overrides from defaults. Review before saving.\n${json(report)}`;
   }
   if (command === "save" && args.length <= 1) {
     const project = saveRevision(root, { ...load(directory), draft: read(draftFile) }, args[0]);

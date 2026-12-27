@@ -3,7 +3,7 @@
 import { loadColorInputs } from './engine-inputs.mjs';
 import { MODES, importAssignments, importChanges, exportChanges, scaleRef, withDraftRoles, resolveRole } from './color-changes/model.mjs';
 import { validateProjections } from '../../packages/engine/src/colors.mts';
-import { validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
+import { insertSpecialRoles, SCALE_FILE, validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
 import { verifyCanonical } from './verify.mjs';
 import { buildCss } from '../build-css.mjs';
 
@@ -19,12 +19,7 @@ export function renderColorDraft(inputs, input, { effectStyles = inputs.effectSt
   const patch = exportChanges(snapshot, draft, input.coordinates ?? {}, assignments);
   const outside = validateProjections(draft, patch.coordinates);
 
-  const collections = structuredClone(inputs.collections);
-  const palette = collections.find(collection => collection.name === 'palette');
-  palette.tokens = new Map(Object.entries(draft).map(([name, values]) => [name, {
-    ...(palette.tokens.get(name) ?? { type: 'color', id: null, scopes: [], alpha: new Map(), ref: null }),
-    values: new Map(Object.entries(values)),
-  }]));
+  const { collections, palette } = withPalette(inputs, draft);
   const scale = { ...source, roles: source.roles.map(({ template, ref }) => ({ template, ref: assignments.scale[template]
     ? new Map(MODES.map(mode => [mode, scaleRef(snapshot, assignments, template, mode)])) : ref })) };
   const color = collections.find(collection => collection.name === 'color');
@@ -52,4 +47,40 @@ export function renderColorDraft(inputs, input, { effectStyles = inputs.effectSt
     });
   }
   return { snapshot, draft, patch, outside, affected, scale, collections: proposed, css: output.css, manifest: output.manifest };
+}
+
+function withPalette(inputs, draft) {
+  const collections = structuredClone(inputs.collections);
+  const palette = collections.find(collection => collection.name === 'palette');
+  palette.tokens = new Map(Object.entries(draft).map(([name, values]) => [name, {
+    ...(palette.tokens.get(name) ?? { type: 'color', id: null, scopes: [], alpha: new Map(), ref: null }),
+    values: new Map(Object.entries(values)),
+  }]));
+  return { collections, palette };
+}
+
+/** Keep the canonical order and token metadata. The engine already decided every binding. */
+export function renderResolvedColors(inputs, draft, semantics) {
+  const { collections } = withPalette(inputs, draft);
+  const color = collections.find(collection => collection.name === 'color');
+  const generated = new Map();
+  for (const [path, pair] of Object.entries(semantics.roles)) {
+    const token = pair.light.template
+      ? { type: 'color', id: null, scopes: [], values: new Map(), generated: SCALE_FILE }
+      : color.tokens.get(path);
+    const ref = new Map(MODES.map(mode => [mode, pair[mode].ref]));
+    const alpha = new Map(MODES.filter(mode => pair[mode].alpha !== 1).map(mode => [mode, pair[mode].alpha]));
+    (token.generated ? generated : color.tokens).set(path, { ...token, ref, alpha });
+  }
+  const proposed = collections.map(item => item === color ? insertSpecialRoles(color, generated) : item);
+  const effectStyles = structuredClone(inputs.effectStyles);
+  const halo = effectStyles.get('focus/base').layers.find(layer => layer.name === 'halo').color;
+  halo.values = new Map(MODES.map(mode => [mode, semantics.focus[mode].value]));
+  halo.alphaByMode = new Map(MODES.map(mode => [mode, semantics.focus[mode].alpha]));
+  const problems = { errors: [], warnings: [] };
+  verifyCanonical({ collections: proposed }, problems);
+  if (problems.errors.length) throw new Error(problems.errors.join('\n'));
+  const output = buildCss({ collections: proposed, naming: inputs.naming, effectStyles, surfaceMotion: inputs.surfaceMotion });
+  if (output.errors.length) throw new Error(output.errors.join('\n'));
+  return { collections: proposed, effectStyles, css: output.css };
 }

@@ -1,8 +1,9 @@
 // Local Studio project model. Only the selected revision leaves the workspace.
 // Operations return new records so a failed validation or publication cannot
 // advance the old one. The server can later persist these as separate documents.
+import { loadSystemInputs } from "./engine-inputs.mjs";
 import { generateRevision } from "./generator.mjs";
-import { configurationOf, resolveRevision, REVISION_FORMAT, REVISION_VERSION } from "./revision.mjs";
+import { configurationOf, resolveRevision, REVISION_FORMAT, REVISION_VERSION, supportedRevision } from "./revision.mjs";
 import { TODAY } from "./setting.mjs";
 import { systemOf } from "./system.mjs";
 
@@ -51,7 +52,7 @@ export function openProject(project) {
   if (!Array.isArray(revisions) || latestRevision !== (revisions.length || null)) throw new Error("Invalid project history.");
   for (let i = 0; i < revisions.length; i++) {
     const record = revisionOf(project, i + 1);
-    if (record.format !== REVISION_FORMAT || record.version !== REVISION_VERSION || record.parentRevision !== (i || null)) {
+    if (record.format !== REVISION_FORMAT || !supportedRevision(record.version) || record.parentRevision !== (i || null)) {
       throw new Error("Unsupported revision or invalid project history.");
     }
   }
@@ -72,6 +73,18 @@ export function copyProject(project, { id, name, description = "" }, at = now())
 /** Restore into a working copy. A subsequent save still follows the latest revision. */
 export function restoreRevision(project, number, at = now()) {
   return { ...project, updatedAt: at, draft: draftOf(project.id, revisionOf(project, number), project.latestRevision) };
+}
+
+/** An explicit upgrade changes only the working copy. Old publications stay pinned. */
+export function migrateDraft(root, project) {
+  const { draft } = project;
+  if (draft.projectId !== project.id || draft.baseRevision !== project.latestRevision) throw new Error("Invalid or stale draft.");
+  const { engine, definition } = loadSystemInputs(root);
+  if (draft.system.version !== definition.system.version || !/^[0-9a-f]{64}$/.test(draft.system.build)) {
+    throw new Error("Migration requires a version 1 draft from the same Stylos release.");
+  }
+  const { configuration, ...report } = engine.migrateV1(draft.configuration);
+  return { draft: { ...draft, configuration, system: definition.system }, report };
 }
 
 export function saveRevision(root, project, message = "", at = now()) {

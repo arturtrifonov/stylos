@@ -4,7 +4,7 @@ import type { Coordinate } from "./colors/math.mts";
 
 export const MODES = ["light", "dark"] as const;
 export type Mode = typeof MODES[number];
-type BothModes = Record<Mode, string>;
+export type BothModes = Record<Mode, string>;
 export type Palette = Record<string, BothModes>;
 export type Coordinates = Record<string, Coordinate>;
 export type Bindings = Record<string, Partial<BothModes>>;
@@ -16,7 +16,9 @@ export interface ColorDefinition {
 export interface ProjectColors {
   palette: Palette;
   coordinates: Coordinates;
-  tones: Record<string, string>;
+  tones: Record<string, string | BothModes>;
+  opacity: Record<string, Record<Mode, number | "inherit">>;
+  focus: BothModes;
   roles: Record<string, BothModes>;
   specialScale: Record<string, BothModes>;
 }

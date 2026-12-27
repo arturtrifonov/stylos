@@ -38,6 +38,10 @@ function checkPaletteEdits(engine) {
     const result = engine.editPalette(roundTrip(configuration), roundTrip(command));
     assert.deepEqual(roundTrip(result), expected);
     assert.deepEqual(engine.resolve(result.configuration), inputs.engine.resolve(expected.configuration));
+    const change = { kind: "tone", tone: "base", hue: "stone", modes: ["dark"] };
+    const edited = engine.editSemantics(result.configuration, roundTrip(change));
+    assert.deepEqual(roundTrip(edited), inputs.engine.editSemantics(expected.configuration, change));
+    assert.equal(edited.semantics.roles["border/default"].dark.ref, "palette/stone/400");
   }
 }
 
@@ -114,7 +118,7 @@ test("definition, draft and result have separate ownership and density order fol
 });
 
 test("invalid inputs fail inside the engine before any renderer is needed", () => {
-  assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 2 }), /Unsupported/);
+  assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 3 }), /Unsupported/);
   for (const [edit, reason] of [
     [c => { c.scale.anchor = 33; }, /anchor is 33/],
     [c => { c.density.available = ["compact"]; }, /no regular/],
