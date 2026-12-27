@@ -340,6 +340,29 @@ Neither the index nor its reports enter a project revision or either library.
   Invalid inputs still fail resolution. A removed check or missing background never
   establishes a fix. Geometry checks require an explicit constraint.
 
+#### Cross-environment checks and editing cost
+
+**Step 2.6, 2026-12-27.** Run the [same scenarios](tools/engine/scenarios.mjs) in
+Node.js, a real headless browser and the JavaScript generator in an isolated installation
+of the UI package. Each environment resolves all three example revisions and replays
+the edits locally. Compare the resolved system, references, preview, queries, diagnostics
+and stylesheet at each checkpoint. Check Figma projections at the Node boundary.
+Keep independent expected values for representative decisions so a common regression
+across all three environments also fails.
+
+Final values, bindings, check outcomes and CSS must match exactly. Only intermediate
+RGB, LCH and unrounded ratios may differ by up to 1e-12 in absolute terms.
+Measure hue in turns for this comparison (3.6e-10 degrees).
+Never use this allowance to choose a palette step, round a size or decide a check.
+Report the environment, checkpoint and first differing path. Correctness gates CI.
+
+Measure warmed edits separately from release loading. A slider move updates the selected
+pair and preview. Run wider diagnostics and dependency inspection when needed, compare
+snapshots at the end of the gesture, and validate the full revision on publication.
+Record median and P95 on the standard project and at five and ten times the semantic
+roles and component cases. Timings are observations on a named machine. A timing
+change alone never fails CI. See the [measurements and decisions](tools/engine/README.md).
+
 #### Colour calculations
 
 The [colour work](PLAN.md#colour-calculations) lives in the same engine. Studio takes the

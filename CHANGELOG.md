@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Check project results across environments.** The same editing scenarios now run
+  in Chrome, Node.js and the installed offline package. A separate benchmark measures
+  editing and inspection with the standard project and two larger synthetic systems.
+
 - **Trace project values and compare drafts.** Inspect the source of a colour, shadow or
   size, find known consumers and see when a binding changes without changing the displayed
   value. Diagnostics link to the affected use and report partial component coverage.

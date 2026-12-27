@@ -36,6 +36,10 @@ Run `npm run check -w @stylos/engine` to check the types. Run `node tools/lib/en
 for the portable bundle and project isolation checks. The installed UI package carries compiled
 JavaScript from this same source.
 
+After building the UI package, run `npm run engine:check` to replay the same edits
+in Chrome, Node.js and an isolated installation of the package. Run
+`npm run engine:bench` separately to [measure editing and inspection](../../tools/engine/README.md).
+
 ## Queries and diagnostics
 
 Create a reader with `engine.queries(resolved, { policy, backdrop })`. Both options

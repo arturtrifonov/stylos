@@ -18,7 +18,20 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The [engine](ARCHITECTURE.md#shared-calculations) handles inputs, palette edits, semantics, modes and [contrast](ARCHITECTURE.md#contrast-and-diagnostics). [Step 2.3](#shared-calculations) now supplies sizes, component rows, spacing and icon proportions to both libraries and contrast checks. The [playground](tools/experiments/README.md) shows the seven spacing positions and three icon scales. [Step 2.4](ARCHITECTURE.md#output-adapters) gives CSS, Figma and preview independent access to the resolved system. [Step 2.5](ARCHITECTURE.md#queries-and-diagnostics) adds tracing and comparison for one release build. Next is step 2.6, cross-environment checks and editing measurements.
+The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The
+[shared engine](ARCHITECTURE.md#shared-calculations) now supplies colours, geometry,
+[diagnostics and tracing](ARCHITECTURE.md#queries-and-diagnostics) to independent
+[output adapters](ARCHITECTURE.md#output-adapters). The [geometry playground](tools/experiments/README.md)
+shows the seven spacing positions and three icon scales. Step 2 ends with the
+[three-environment checks and editing measurements](tools/engine/README.md).
+
+Next is step 3. Take corner radii through the project setting, the shared calculation,
+CSS and Figma. Use Button, Select, Dropdown and its items to check nested corners and focus rings.
+
+Before wiring the Studio sliders in step 5, profile repeated validation during an edit
+and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
+missed the provisional 16 ms P95 target in two of three Chrome runs. Keep diagnostics
+outside the drag loop and repeat the measurements on the real form.
 
 ## Transition to Stylos Studio
 
@@ -52,7 +65,7 @@ Take step 2 through small pull requests into `stylos-from-contract`. Keep the [t
 | 2.3 Scale and density | Move [base sizes and one spacing scale](ARCHITECTURE.md#base-sizes-and-spacing), proportions and component rows into the shared result. Support integer spacing shifts −3 through +3 and one icon scale of 90%, 100% or 110% applied to Object and Element shares of 55% and 45%. Use resolved text sizes for contrast. | Omitted settings preserve existing values and references. All seven shifts resolve through the largest density and size. A single shift moves padding and gaps. Direct steps keep mixed-size columns aligned. Both icon levels scale once. Button Inner fills a parent-supplied slot. Base sizes stay fixed. Size calculations need no CSS names or Figma scopes. |
 | 2.4 Output adapters | Resolve foundations, semantic colours, geometry and ordered effect layers once. [CSS, Figma and preview](ARCHITECTURE.md#output-adapters) consume that result independently. Keep recipes, publishing and plugin execution outside the engine. | Check all three revisions, default package CSS, aliases and opacity in both themes, and all size and density rows. Render in-memory browser CSS from JSON. Read preview values and build Figma data with CSS disabled. |
 | 2.5 Queries and diagnostics | Build an on-demand [dependency index](ARCHITECTURE.md#queries-and-diagnostics) with inspect, trace, dependents, compare and diagnose. Report partial component coverage. Keep the index outside revisions. | Trace colours, effects and geometry in both directions. Pin a role without changing its value, shift spacing and compare actual changes with possible dependents. Compare diagnostics across drafts and revisions of one build without rendering either library. |
-| 2.6 Cross-environment checks | Exercise the engine in a browser, the server runtime and the installed offline package. | The three examples yield identical values, references and diagnostics in all environments. Measure an editing pass before deciding whether to cache partial results. |
+| 2.6 Cross-environment checks | Replay three revisions and editing scenarios in headless Chrome, Node and the installed package. Verify independent expectations and Figma projections. [Measure editing cost](ARCHITECTURE.md#cross-environment-checks-and-editing-cost) at 1×, 5× and 10×. | CI reports the first mismatch in values, links, diagnostics or CSS. Record median and P95 for live edits, preview, inspection and comparison. Decide whether to optimise from the measurements. |
 
 ### Colour calculations
 

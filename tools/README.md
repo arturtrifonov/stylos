@@ -81,6 +81,13 @@ build, if available. The report retains all readings, including silent levels. P
 checks the entire saved revision before writing files. Warnings appear on stderr. A
 blocking failure keeps the last publication and the saved revision available.
 
+## Checking the shared engine
+
+After `npm run ui:generate` and `npm run ui:build`, run `npm run engine:check`.
+This compares Node, headless Chrome and the installed generator and checks the Figma data.
+Use `npm run engine:bench` on an idle machine to write `build/engine-benchmark.json`.
+See the [scenarios, browser setup and measurements](engine/README.md).
+
 ## Preparing a release for repeated calculations
 
 `loadSystemInputs(root)` in [engine-inputs.mjs](lib/engine-inputs.mjs) reads the release and

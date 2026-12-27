@@ -1,0 +1,48 @@
+import * as api from "@stylos/engine";
+import { renderProjectCss } from "../lib/css-output.mjs";
+import { scenarios, compare, checkExamples, primary } from "./scenarios.mjs";
+import { benchmark } from "./benchmark.mjs";
+
+const tokens = document.querySelector("#tokens");
+const button = document.querySelector("button");
+function apply(css) {
+  tokens.textContent = css;
+  // Force style and layout. The measurement ends before paint.
+  return button.getBoundingClientRect().height;
+}
+
+function checkButton(name, { css, system }) {
+  for (const mode of ["light", "dark"]) {
+    document.documentElement.dataset.theme = mode;
+    const { value: hex, alpha } = system.semantics.roles[primary][mode];
+    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(", ");
+    const { components } = system.geometry.byDensity.regular;
+    const height = apply(css);
+    const style = getComputedStyle(button);
+    compare(components["button/height"].values[2], height, name + "/height");
+    compare(components["button/padding"].values[2] + "px", style.paddingLeft, name + "/padding");
+    compare(alpha === 1 ? `rgb(${rgb})` : `rgba(${rgb}, ${alpha})`, style.backgroundColor, name + "/" + mode + "/fill");
+  }
+}
+
+function run({ definition, cssMetadata, revisions, expected }) {
+  const runtime = { api, definition, engine: api.createEngine(definition), css: system => renderProjectCss(system, cssMetadata) };
+  if (!expected) return [1, 5, 10].map(factor => benchmark(runtime, revisions[0].configuration, factor, apply));
+  const names = [];
+  scenarios(runtime, revisions, (name, output) => {
+    checkExamples(name, output);
+    compare(expected[name], output, "Chrome/" + name);
+    checkButton(name, output);
+    names.push(name);
+  });
+  compare(Object.keys(expected), names, "Chrome/checkpoints");
+  return names;
+}
+
+let report;
+try {
+  report = { result: run(JSON.parse(document.querySelector("#data").textContent)) };
+} catch (error) {
+  report = { error: error.stack || String(error) };
+}
+document.body.textContent = "RESULT:" + encodeURIComponent(JSON.stringify(report));
