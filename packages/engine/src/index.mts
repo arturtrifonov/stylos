@@ -13,6 +13,8 @@ import { fields, group } from "./fields.mts";
 import { MODES, huesOf, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
+export { spaceAt, spaceScale } from "./spacing.mts";
+export type { SpaceDefinition } from "./spacing.mts";
 export type { LegacyConfiguration } from "./colors/migrate.mts";
 export type { SemanticEdit } from "./colors/edit-semantics.mts";
 export type { ResolvedColor, SemanticRules } from "./colors/semantics.mts";

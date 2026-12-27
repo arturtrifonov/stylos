@@ -54,7 +54,7 @@ article p,section p{font-size:14px;color:var(--sub);max-width:80ch;margin-top:7p
 .row{flex-wrap:wrap}
 .preview{display:flex;align-items:center;justify-content:center;height:var(--h);padding-inline:var(--x);font-size:var(--fs);font-weight:500;line-height:1;white-space:nowrap;position:relative;background:#5752f1;color:#f8fafc;border-radius:6px;width:fit-content}
 .preview.field,.preview.light{background:white;color:var(--ink);box-shadow:inset 0 0 0 1px #a3b3c4}
-.preview.field{justify-content:space-between;width:100%;min-width:0;gap:6px}
+.preview.field{justify-content:space-between;width:100%;min-width:0;gap:var(--space)}
 .field svg{width:var(--icon);height:var(--icon);flex-shrink:0}
 .highlight:before,.highlight:after{content:"";position:absolute;inset-block:0;width:var(--x);background:#d7fcff47;pointer-events:none}
 .highlight:before{left:0;border-right:1px dashed currentColor}
@@ -83,7 +83,7 @@ td.active,th.active{color:var(--blue);background:var(--tint);font-weight:620}
 td{min-width:46px}
 aside .hint{font-size:13px;color:var(--sub)}
 .note{margin-top:13px;font-size:13px;color:var(--sub)}
-.doc{margin-top:18px}
+summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .preview svg{flex:none}
 .doc p{font-size:14px;max-width:85ch}
 .out{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .out .seg{pointer-events:none}
@@ -99,15 +99,15 @@ aside .hint{font-size:13px;color:var(--sub)}
 <div class="layout">
 <aside>
 <h2>Настройки проекта</h2>
-<label><span>Базовая высота <output id="baseVal"></output></span><input id="anchor" type="range" min="32" max="48" step="2" value="40"><span class="pair"><span>32 px</span><span>48 px</span></span></label>
+<label><span>Базовый размер <output id="baseVal"></output></span><input id="anchor" type="range" min="32" max="48" step="2" value="40"><span class="pair"><span>32 px</span><span>48 px</span></span></label>
 <div><label>Шаг размера</label><div class="seg" id="difference" role="group" aria-label="Шаг размера"></div></div>
 <label>Размеры в библиотеке<select id="window"><option value="0:5">XS · S · M · L · XL</option><option value="0:3">XS · S · M</option><option value="1:4">S · M · L</option><option value="2:5">M · L · XL</option><option value="2:3">Только M</option></select></label>
 <hr>
-<label><span>Внутренние отступы <output id="paddingVal"></output></span><input id="padding" type="range" min="-1" max="1" value="0"><span class="pair"><span>Меньше</span><span>Больше</span></span></label>
-<label><span>Между компонентами <output id="gapVal"></output></span><input id="gap" type="range" min="-1" max="1" value="0"><span class="pair"><span>Ближе</span><span>Дальше</span></span></label>
+<label><span>Просторность <output id="spacingVal"></output></span><input id="spacing" type="range" min="-1" max="1" value="0"><span class="pair"><span>Плотнее</span><span>Свободнее</span></span></label>
+<label>Иконки · эксперимент<select id="icons"><option value="">Текущая привязка</option><option value="0.5">50% от контейнера</option><option value="0.55">55% от контейнера</option><option value="0.6">60% от контейнера</option></select></label>
 <hr>
 <div><label>Плотность для просмотра</label><div class="seg" id="mode" role="group" aria-label="Плотность"></div></div>
-<div class="hint">Плотность меняет размеры и отступы вместе. Сдвиги отступов действуют во всех плотностях проекта.</div>
+<div class="hint">Плотность меняет размеры и отступы вместе. Просторность сдвигает только расстояния, сразу для всех плотностей.</div>
 </aside>
 <div class="stack">
 <article>
@@ -130,16 +130,18 @@ aside .hint{font-size:13px;color:var(--sub)}
 </main>
 <script type="module">
 /* MATRIX */
+const {resolveMatrix,shifts,levels,iconRatios}=Geometry
+const icons = /* ICONS */
 const release = /* RELEASE */
 const $ = id => document.getElementById(id)
 const codes = ["XS","S","M","L","XL"]
 const code = size => codes[release.sizes.indexOf(size)]
-const tabs = ["Высоты","Внутренние отступы","Внешние интервалы","Вложенность","Выпуск"]
-const sections = ["heights","padding","gaps","nesting","output"]
+const tabs = ["Размеры","Пространство","Иконки","Вложенность","Выпуск"]
+const sections = ["heights","spacing","icons","nesting","output"]
 const start = () => ({tab:1,difference:0.2,mode:"regular",size:"medium"})
 let state = start()
 function followSection(){
-  const requested=sections.indexOf(location.hash.slice(1))
+  const requested=location.hash==="#gaps"?1:sections.indexOf(location.hash.slice(1))
   state.tab=requested<0?1:requested
   render()
 }
@@ -163,33 +165,31 @@ function group(id, field, items){
   items.forEach(([value],i)=>node.children[i].setAttribute("aria-pressed",state[field]===value))
 }
 function render(){
-  const anchor=Number($("anchor").value), padding=Number($("padding").value), gap=Number($("gap").value)
+  const anchor=Number($("anchor").value), spacing=Number($("spacing").value), iconRatio=Number($("icons").value)||null
   const {difference,mode,tab}=state
   const sizes=release.sizes.slice(...$("window").value.split(":").map(Number))
   if (!sizes.includes(state.size)) state.size="medium"
   const size=state.size
-  const data=resolveMatrix(release,{anchor,difference,padding,gap,sizes})
+  const data=resolveMatrix(release,{anchor,difference,spacing,iconRatio,sizes})
   const m=data[mode][size]
   const at=release.sizes.indexOf(size)-2+release.shifts[mode]
   const input=release.settings[anchor+"/"+difference]
   $("baseVal").textContent=anchor+" px"
-  for (const [id,n] of [["padding",padding],["gap",gap]]) {
-    $(id+"Val").textContent=stepName(n)
-    $(id).setAttribute("aria-valuetext",stepName(n))
-  }
+  $("spacingVal").textContent=stepName(spacing)
+  $("spacing").setAttribute("aria-valuetext",stepName(spacing))
   group("chapters","tab",tabs.map((name,i)=>[i,name]))
   group("difference","difference",release.differences.map(x=>[x,Math.round(x*100)+" %"]))
   group("mode","mode",release.densities.map(x=>[x,x[0].toUpperCase()+x.slice(1)]))
   group("size","size",sizes.map(x=>[x,code(x)]))
   const px=(key)=>m[key]+" px"
-  const H=m["object/height"], X=m["padding/regular"], W=m["padding/wide"], I=m["element/height"]
+  const lengthOf=key=>m[key]+"px"
+  const H=m["object/height"], X=m["object/padding/1000"], W=m["object/padding/1600"], I=m["object/icon"]
   const label=(title,body,note="")=>`<div><div class="label">${title}</div>${body}<div class="caption">${note}</div></div>`
-  const field=(highlight=false)=>`<div class="preview field ${highlight?"highlight":""}" style="--h:${H}px;--fs:${m["object/text/1000"]}px;--x:${X}px;--icon:${I}px">Автор<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div>`
+  const field=(highlight=false)=>`<div class="preview field ${highlight?"highlight":""}" style="--h:${H}px;--fs:${m["object/text/1000"]}px;--x:${X}px;--icon:${I}px;--space:${lengthOf("gap/icon and text")}">Автор<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div>`
   const button=(name,kind="")=>`<div class="preview ${kind}" style="--h:${H}px;--fs:${m["object/text/1100"]}px;--x:${W}px">${name}</div>`
-  const list=(items)=>`<div class="panel" style="--g:${m["between/block"]}px;--panel:${m["panel/inside"]}px;--stroke:${release.border}px;--block:${m["row/block"]}px;--side:${m["row/inline"]}px;--fs:${m["object/text/1000"]}px;--icon:${I}px">${items.map(s=>'<div class="option"><span>'+s+'</span></div>').join("")}</div>`
+  const list=(items)=>`<div class="panel" style="--g:${m["object/padding/300"]}px;--panel:${m["panel/inside"]}px;--stroke:${release.border}px;--block:${m["row/block"]}px;--side:${m["row/inline"]}px;--fs:${m["object/text/1000"]}px;--icon:${I}px">${items.map(s=>'<div class="option"><span>'+s+'</span></div>').join("")}</div>`
   const baseRows=[["Объект","object/height"],["Элемент","element/height"],["Примитив","primitive/height"],["Точка","dot/height"]]
-  const objectRows=[["Узкий","padding/tight"],["Обычный · Select","padding/regular"],["Широкий · Button","padding/wide"]]
-  const groupRows=[...objectRows,["Элемент · Tag","padding/element"],["Примитив · Badge","padding/primitive"],["Столбец таблицы","padding/column"],["Иконка и текст","inside/icon"]]
+  const groupRows=[["Поля кнопки","object/padding/1600"],["Поля Select","object/padding/1000"],["Поля ячейки","space/800"],["Иконка и текст","gap/icon and text"],["Между кнопками","gap/components"],["Между строками","object/padding/300"]]
   const table=(title,rows,note,columns=sizes,selected=size,head=code,read=(c,k)=>data[mode][c][k])=>{
     $("tableTitle").textContent=title
     $("context").textContent=mode+" · "+code(size)+" · px"
@@ -208,61 +208,75 @@ function render(){
   if(tab===0){
     const names=["Объект","Элемент","Примитив","Точка"]
     const view=levels.map((k,i)=>`<div class="level"><span>${names[i]}</span><div class="bar" style="width:${100*m[k]/H}%;height:${m[k]}px;opacity:${1-i*.17}"></div><strong>${px(k)}</strong></div>`).join("")
-    chapter("Одна шкала высот","Размер указывает позицию. Плотность сдвигает её для всех уровней.",view,
+    chapter("Базовые размеры","Размер указывает позицию. Плотность сдвигает её для всех уровней.",view,
       "Ступень "+(at+4)+" из 7. Цель "+Number((anchor*(1+at*difference)).toFixed(2))+" px → объект "+H+" px.",
       ["База — высота объекта M в Regular. XS, S, M, L, XL смещают позицию на −2, −1, 0, +1 и +2. Compact добавляет −1, Spacious добавляет +1.",
       "Цель равна базе, умноженной на (1 + позиция × шаг). Все семь высот рассчитываются от меньшей к большей. Минимум объекта 20 px. При совпадении округлённых высот следующая ступень поднимается выше.",
       "Элемент занимает 64% высоты объекта, примитив 45%, точка 25%. Каждый уровень округляется по допустимым чётным значениям. Размер текста выбирается из шкалы шрифта. Доли взяты из текущего контракта Stylos."],false)
-    table("Размерные уровни",[...baseRows,["Текст поля","object/text/1000"],["Текст кнопки","object/text/1100"]],"База и шаг влияют на высоты. Сдвиги отступов их не меняют.")
+    table("Размерные уровни",[...baseRows,["Текст поля","object/text/1000"],["Текст кнопки","object/text/1100"]],"База и шаг влияют на высоты. Просторность и выбор иконок их не меняют.")
   } else if(tab===1){
-    const variants=shifts.map(n=>resolveMatrix(release,{anchor,difference,padding:n,gap,sizes})[mode][size])
-    const guide=m["padding/column"]
-    const col=`<div style="background:white;border:1px solid var(--line);border-radius:5px"><div style="display:grid;grid-template-columns:1fr 1fr"><div style="padding:8px ${guide}px;border-right:1px solid var(--line)">Роль</div><div style="padding:8px ${guide}px">Код</div></div></div>`
-    const tag=`<div class="row"><div class="preview light" style="--h:${I}px;--x:${m["padding/element"]}px;--fs:${m["element/text"]}px">Метка</div><div class="preview" style="--h:${m["primitive/height"]}px;--x:${m["padding/primitive"]}px;--fs:${Math.min(m["element/text"],m["primitive/height"]-2)}px">8</div></div>`
-    chapter("Один сдвиг для всех","Цветные поля показывают боковые отступы. Сдвиг применяется к каждому ряду от его собственной стартовой ступени.",
-      label("Обычный · Select",field(true),"По "+X+" px с каждой стороны")+label("Широкий · Button",button("Далее","highlight"),"По "+W+" px с каждой стороны")+
-      label("Элемент и примитив",tag,"По "+m["padding/element"]+" и "+m["padding/primitive"]+" px")+label("Таблица",col,"По "+guide+" px внутри ячейки"),
-      "Узкий / обычный / широкий при "+code(size)+" · "+objectRows.map(([,key])=>m[key]).join(" / ")+" px",
-      ["Контракт выбирает ряд один раз. В этом эксперименте для объектов есть три ширины. Узкий ряд начинается со ступени 800, обычный с 1000, широкий с 1600. Числа обозначают адреса в шкале.",
-      "К позиции ряда прибавляются смещения размера, плотности и внутренних отступов. Все значения берутся из шкалы для текущей базы. На нижней границе сохраняется минимальное значение.",
-      "У таблицы сохраняется одна сетка колонок при любом размере строки. Её отступ движется вместе с проектом и плотностью, но пропускает сдвиг размера. У кнопки и поля свободное место по вертикали зависит от высоты и содержимого.",
-      "Tag и Badge показывают предлагаемую привязку уровней. Их производственные контракты пока используют собственные таблицы."])
-    const ladder=input.spaces.map((n,i)=>i===release.steps.indexOf(1000)+at+padding?"["+n+"]":String(n)).join(" · ")
-    $("detail").insertAdjacentHTML("beforeend",'<p><strong>Шкала в пикселях. В скобках — текущая позиция обычного ряда.</strong></p><p>'+ladder+'</p>')
-    table("Сдвиг внутренних отступов",groupRows,"Выделен профиль проекта. Смена размера и плотности пересчитывает все три колонки.",shifts,padding,n=>["−1","База","+1"][n+1],(n,key)=>variants[n+1][key])
+    const variants=shifts.map(n=>resolveMatrix(release,{anchor,difference,spacing:n,sizes})[mode][size])
+    const guide=m["space/800"]
+    const col=`<div style="background:white;border:1px solid var(--line);border-radius:5px">${["S","L"].map((n,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;border-top:${i}px solid var(--line)"><div style="padding:${i?10:4}px ${guide}px;border-right:1px solid var(--line)">${n}</div><div style="padding:${i?10:4}px ${guide}px">Код</div></div>`).join("")}</div>`
+    const pair=`<div class="row" style="gap:${lengthOf("gap/components")}">${button("А","highlight")}${button("Б","highlight")}</div>`
+    chapter("Одна шкала пространства","Просторность двигает поля и интервалы на одну и ту же ступень. Размеры самих объектов сохраняются.",
+      label("Кнопки",pair,"Поля "+W+" px · интервал "+px("gap/components"))+
+      label("Поле",field(true),"По "+X+" px с каждой стороны")+
+      label("Строки разного размера",col,"Сетка колонок · по "+guide+" px")+
+      label("Список",list(["Автор","Гость"]),"Внутри строки "+px("row/block")+" · между строками "+px("object/padding/300")),
+      "Поля ячейки / Select / кнопки · "+[guide,X,W].join(" / ")+" px",
+      ["Контракт выбирает позиции на одной шкале. У кнопки центральная ступень 1600, у поля 1000. Эти числа обозначают адреса. Компоненту доступны все подходящие ступени.",
+      "К позиции добавляются смещения размера, плотности и просторности. Прямая ссылка ячейки на 800 пропускает смещение размера. Для нерегулярного ряда можно указать пять ступеней, в том числе повторяющиеся.",
+      "Строки S и L в таблице показывают только выравнивание колонок. Их вертикальные поля условны. Высота кнопки фиксирована, а высота строки списка складывается из содержимого и отступов."])
+    const ladder=input.spaces.slice(0,release.steps.length+1).map((n,i)=>i===release.steps.indexOf(1000)+at+spacing?"["+n+"]":String(n)).join(" · ")
+    $("detail").insertAdjacentHTML("beforeend",'<p><strong>Шкала в пикселях. В скобках — текущая позиция поля.</strong></p><p>'+ladder+'</p>')
+    table("Один сдвиг для всех расстояний",groupRows,"Выделен сдвиг проекта. Совпадающие значения могут иметь разные привязки.",shifts,spacing,n=>["−1","База","+1"][n+1],(n,key)=>variants[n+1][key])
+    const scaleRows=release.steps.map((name,i)=>[String(name),i])
+    const summary=document.createElement("details")
+    summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><table><thead><tr><th>Ступень</th><th>−1</th><th>База</th><th>+1</th></tr></thead><tbody>'+scaleRows.map(([name,i])=>'<tr><th>'+name+'</th>'+shifts.map(n=>'<td class="'+(n===spacing?"active":"")+'">'+(input.spaces[Math.max(0,i+release.shifts[mode]+n)]??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table><p>Знак «—» означает, что шкала закончилась. Такие ссылки требуют проверки при сборке.</p>'
+    $("detail").append(summary)
   } else if(tab===2){
-    chapter("Интервалы между соседями","Один профиль задаёт пару интервалов. Горизонталь и вертикаль идут по разным рядам.",
-      label("В строке",`<div class="row" style="gap:${m["between/inline"]}px">${button("А")}${button("Б")}</div>`,"По горизонтали · "+px("between/inline"))+
-      label("В списке",list(["Автор","Гость"]),"По вертикали · "+px("between/block")),
-      "Поля кнопки "+W+" px · между кнопками "+px("between/inline")+" · между строками "+px("between/block"),
-      ["Проект выбирает один из трёх сдвигов. Горизонтальный интервал начинается со ступени 800, вертикальный со ступени 300. Оба получают один и тот же сдвиг. Соотношение зафиксировано в позициях шкалы, поэтому отношение пикселей может меняться.",
-      "Внутренний зазор иконки и текста принадлежит содержимому. Он не меняется при регулировке внешних интервалов. У залитой кнопки боковые поля могут быть больше расстояния до соседней кнопки.",
-      "Разница между полями строки и интервалом может быть большой даже при ограниченных сдвигах. Проверять её стоит на всей группе. В примере оба направления обозначают расстояние между соседями. Для других типов группирования, например разделов страницы, нужны свои пары исходных ступеней."])
-    table("Интервалы и поля",[["Между кнопками","between/inline"],["Между строками","between/block"],["Иконка и текст","inside/icon"],["Поля кнопки","padding/wide"]],"Последние две строки относятся к внутренним отступам и даны для сравнения.")
+    const ratios=[null,...iconRatios]
+    const compare=ratios.map(iconRatio=>resolveMatrix(release,{anchor,difference,spacing,sizes,iconRatio})[mode][size])
+    const title=r=>r===null?"Сейчас":Math.round(r*100)+"%"
+    const mark=(name,n)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="${icons[name].viewBox}"><path fill="currentColor" d="${icons[name].paths[0].d}"/></svg>`
+    const samples=compare.map((r,i)=>{
+      const x=r["object/icon"], y=r["element/icon"], z=r["primitive/icon"]
+      const control=`<div class="preview" style="--h:${H}px;--x:${W}px;--fs:${r["object/text/1100"]}px;padding-inline-start:${W-r["icon/overhang"]}px;gap:${lengthOf("gap/icon and text")}">${mark("add",x)}Ещё</div>`
+      const chip=`<div class="preview light" style="--h:${lengthOf("element/height")};--x:${lengthOf("object/padding/800")};--fs:${lengthOf("element/text")};gap:${lengthOf("gap/icon and text")}">${mark("edit",y)}Тег</div>`
+      const badge=z?`<div class="preview" style="--h:${lengthOf("primitive/height")};--x:${lengthOf("example/400")};--fs:0">${mark("check",z)}</div>`:""
+      return label(title(ratios[i])+(ratios[i]===iconRatio?" · выбрано":""),'<div class="row">'+control+chip+badge+'</div>',[x,y,z??"—"].join(" / ")+" px")
+    }).join("")
+    chapter("Иконка внутри контейнера","В каждом примере меняется только привязка иконки. Порядок слева направо — объект, элемент, примитив.",samples,
+      "Объект "+H+" px · иконка "+I+" px · место у края "+(I-m["icon/overhang"])+" px",
+      ["Сейчас основная иконка объекта берёт размер элемента, а иконка элемента — размер примитива. Для иконки внутри примитива общий контракт пока не задаёт размер.",
+      "В эксперименте берём долю от базового размера непосредственного контейнера. Выбираем ближайшую чётную ступень. При равном расстоянии выигрывает большая. Вложенный счётчик сохраняет размер примитива.",
+      "Сравни миниатюры в XS Compact. Малый знак может потерять детали. В этих примерах минимальный размер иконки намеренно не задан. Оптическая компенсация у края кнопки учитывает свободное место внутри рисунка."])
+    table("Размеры иконок",[["Объект · "+H,"object/icon"],["Элемент · "+m["element/height"],"element/icon"],["Примитив · "+m["primitive/height"],"primitive/icon"],["Высота строки","row/height"]],"В последней строке виден эффект на меню, где иконка задаёт высоту содержимого.",ratios,iconRatio,title,(c,key)=>compare[ratios.indexOf(c)][key]??"—")
   } else if(tab===3){
     const old=input.legacy[at], actual=release.border+old.side+old.item
     const eq=`<div class="calc">Рамка <b>${release.border} px</b></div><div class="calc">Поле панели <b>${px("panel/inside")}</b></div><div class="calc">Поле строки <b>${px("row/inline")}</b></div><hr style="margin-top:12px"><div class="calc">Начало текста <b>${X} px</b></div>`
     chapter("Общая направляющая","Пунктир проходит через начало текста поля и строк меню без ведущих иконок.",
       `<div class="compound" style="--edge:${X}px">${field()}${list(["Автор","Гость"])}</div>`+label("От края панели",eq),
       release.border+" + "+m["panel/inside"]+" + "+m["row/inline"]+" = "+X+" px · отступ поля "+X+" px",
-      ["Обычный ряд определяет общую направляющую. Край панели берётся со ступени 300 вместе с рамкой. Остаток до направляющей получает строка. Эти три части не округляются независимо.",
-      "Вертикальное поле строки начинается со ступени 500 и движется вместе с внутренними отступами. Высота одной строки равна высоте иконки плюс два вертикальных поля. Отступ по вертикали не должен превышать боковой отступ строки.",
+      ["Ступень отступа поля определяет общую направляющую. Край панели берётся со ступени 300 вместе с рамкой. Остаток до направляющей получает строка. Эти три части не округляются независимо.",
+      "Вертикальное поле строки начинается со ступени 500 и движется вместе со всей шкалой пространства. Высота одной строки равна высоте иконки плюс два вертикальных поля. Отступ по вертикали не должен превышать боковой отступ строки.",
       "В текущей библиотеке без проектных сдвигов на этой позиции рамка и два независимых поля дают "+actual+" px при отступе Select "+dataForDefault()+" px. Новая привязка требует согласованного изменения CSS и Figma."])
-    function dataForDefault(){return resolveMatrix(release,{anchor,difference})[mode][size]["padding/regular"]}
-    table("Вложенная геометрия",[["Направляющая","padding/regular"],["Панель с рамкой","panel/edge"],["Строка · сбоку","row/inline"],["Строка · сверху и снизу","row/block"],["Высота строки","row/height"]],"Расчёт для однострочного пункта. Оптический вынос иконки считается отдельно.")
+    function dataForDefault(){return resolveMatrix(release,{anchor,difference})[mode][size]["object/padding/1000"]}
+    table("Вложенная геометрия",[["Направляющая","object/padding/1000"],["Панель с рамкой","panel/edge"],["Строка · сбоку","row/inline"],["Строка · сверху и снизу","row/block"],["Высота строки","row/height"]],"Расчёт для однострочного пункта. Оптический вынос иконки считается отдельно.")
   } else {
     chapter("Что попадает в библиотеку","Размеры выбираются до генерации. В итоговой матрице сохраняются исходные имена и позиции.",
       label("Размеры",`<div class="row">${sizes.map(s=>'<strong>'+code(s)+'</strong>').join("")}</div>`,sizes.length+" из 5")+
       label("Плотности","Compact · Regular · Spacious","По умолчанию Regular"),
       "Button / "+code(size)+" / "+mode+" → высота "+H+" px · боковые поля "+W+" px",
       ["В этом эксперименте можно оставить последовательное окно размеров с M. Отбрасывание крайних столбцов не меняет ни одной сохранённой величины. Правило сохранения M пока служит удобным способом выбрать значение по умолчанию.",
-      "В проект сохраняются база, шаг, сдвиги матриц и список доступных размеров и плотностей. Контракт компонента указывает роль. Библиотека получает только выбранные размеры и плотности, без вариантов padding или gap.",
+      "В проект предлагается сохранять база, шаг, сдвиг пространства и список доступных размеров и плотностей. Контракт компонента указывает роль. Библиотека получает только выбранные размеры и плотности, без вариантов padding или gap.",
       "Это проверка данных для генерации. Она не изменяет опубликованные библиотеки, текущую схему ревизий, список свойств реальных компонентов или файл Figma."])
     table("Высота объекта в выпуске",release.densities.map(d=>[d,d]),"Посмотри, как сохраняются ступени при смене набора размеров.",sizes,size,code,(c,d)=>data[d][c]["object/height"])
   }
 }
-for(const id of ["anchor","window","padding","gap"]) $(id).oninput=render
-$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("window").value="0:5";$("padding").value=0;$("gap").value=0;render()}
+for(const id of ["anchor","window","spacing","icons"]) $(id).oninput=render
+$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("window").value="0:5";$("spacing").value=0;$("icons").value="";render()}
 followSection()
 </script>
 </html>

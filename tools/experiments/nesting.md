@@ -8,15 +8,16 @@ its stroke in its footprint. The field already compensates its stroke.
 
 | Measurement | Derivation | M Regular, 40 px |
 | --- | --- | ---: |
-| Content guide | Regular object padding | 12 |
-| Panel edge, including stroke | Internal row starting at 300 | 4 |
+| Content guide | Field row starting at 1000 | 12 |
+| Panel edge, including stroke | Shared row starting at 300 | 4 |
 | Panel padding inside the stroke | Panel edge minus stroke | 3 |
 | Option inline padding | Guide minus panel edge | 8 |
-| Option block padding | Internal row starting at 500 | 6 |
-| Single-line option height | Element height plus twice block padding | 38 |
+| Option block padding | Shared row starting at 500 | 6 |
+| Single-line option height | Object icon plus twice block padding | 38 |
 | Text inset beside the icon | Half the difference of icon and text sizes | 4 |
 
-After rounding, the stroke, panel padding and option padding must add up to
+The table uses the current icon binding. An experimental icon ratio can change
+the content height. After rounding, the stroke, panel padding and option padding must add up to
 the field guide. Compute the remainder once. The result can differ from a
 named spacing step. It represents the remaining room inside a parent.
 

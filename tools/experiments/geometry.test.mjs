@@ -1,64 +1,98 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { geometryLab, projectVariables } from "./geometry.mjs";
-import { bindings, levels, resolveMatrix, shifts } from "./matrix.mjs";
+import { spaceAt, spaceScale } from "@stylos/engine";
+import { bindings, iconRatios, levels, resolveMatrix, shifts } from "./matrix.mjs";
 
 const { resolve, release } = geometryLab();
 const standard = { anchor: 40, difference: 0.2 };
 const scales = release.anchors.flatMap(anchor => release.differences.map(difference => ({ anchor, difference })));
 const subsets = [["regular"], ["regular", "compact"], ["regular", "spacious"], release.densities];
 
-test("a project moves families and cannot tune a component or one axis separately", () => {
-  for (const [padding, expected] of [[-1, [8, 10, 16]], [0, [10, 12, 20]], [1, [12, 16, 24]]]) {
-    const row = resolve({ ...standard, padding }).regular.medium;
-    assert.deepEqual(["table", "select", "button"].map(id => row[bindings[id].padding]), expected);
+test("one offset moves all distances, preserving sizes and direct bindings", () => {
+  for (const [spacing, expected] of [[-1, [8, 10, 16, 5, 8, 3]], [0, [10, 12, 20, 6, 10, 4]], [1, [12, 16, 24, 7, 12, 5]]]) {
+    const row = resolve({ ...standard, spacing }).regular.medium;
+    assert.deepEqual([bindings.table.padding, bindings.select.padding, bindings.button.padding, bindings.button.gap,
+      bindings.actions.gap, bindings.panel.gap].map(key => row[key]), expected);
     assert.equal(row["object/height"], 40);
-    assert.equal(row["between/inline"], 10);
-    assert.equal(row["between/block"], 4);
+    assert.equal(row["object/icon"], 26);
   }
-  for (const bad of [{ padding: 2 }, { gap: 0.5 }, { gap: "1" }, { itemBlock: 800 }, { button: {} },
-    { proportions: { controlText: 0.55 } }, { sizes: ["small", "large"] }, { sizes: ["medium", "extra large"] },
+  for (const bad of [{ padding: 1 }, { gap: 1 }, { spacing: 2 }, { spacing: 0.5 }, { spacing: "1" },
+    { itemBlock: 800 }, { button: {} }, { iconRatio: 55 }, { proportions: { controlText: 0.55 } },
+    { sizes: ["small", "large"] }, { sizes: ["medium", "extra large"] },
     { densities: ["compact"] }, { densities: ["regular", "regular"] }]) {
     assert.throws(() => resolve({ ...standard, ...bad }));
   }
 });
 
-test("2,430 contexts preserve spacing order, common alignment, nesting and independent families", () => {
+test("fit a shared ladder before shifting, with explicit support for its edges", () => {
+  const definition = { reference: 40, steps: [10, 12], allowed: [4, 8, 10, 12, 14] };
+  const scale = spaceScale(definition, 36);
+  assert.deepEqual(scale, [8, 10, 12, 14]);
+  assert.equal(spaceAt(scale, 0, -1, -1), 8);
+  assert.equal(spaceAt(scale, 1, 1, 1), 14);
+  assert.equal(spaceAt(scale, 1, -1, 1), 10);
+  assert.equal(spaceAt([1, 2], 1, 1), undefined);
+  assert.throws(() => spaceAt(scale, -1, 0));
+  assert.throws(() => spaceScale({ ...definition, steps: [10, 10] }, 40));
+  assert.throws(() => spaceScale(definition, NaN));
+});
+
+test("3,240 contexts preserve spacing order, common alignment and container dimensions", () => {
   let checked = 0;
   for (const scale of scales) {
     const normal = resolve(scale);
-    for (const padding of shifts) for (const gap of shifts) {
-      const matrix = resolve({ ...scale, padding, gap });
-      const inside = resolve({ ...scale, padding });
-      const outside = resolve({ ...scale, gap });
+    for (const spacing of shifts) for (const iconRatio of [null, ...iconRatios]) {
+      const matrix = resolve({ ...scale, spacing, iconRatio });
       for (const mode of release.densities) for (const [index, size] of release.sizes.entries()) {
         const row = matrix[mode][size];
         for (const [key, value] of Object.entries(row)) {
           assert.ok(Number.isFinite(value) && value >= 0, key);
-          assert.equal(value, (key.startsWith("between/") ? outside : inside)[mode][size][key], key);
-          if (index) assert.ok(value >= matrix[mode][release.sizes[index - 1]][key] ||
-            ["row/inset", "object/air"].includes(key), key);
+          if (key in release.runs) {
+            assert.ok(spacing * (value - normal[mode][size][key]) >= 0, key);
+            if (index) assert.ok(value >= matrix[mode][release.sizes[index - 1]][key], key);
+          }
         }
         for (const [i, key] of levels.entries()) {
           assert.equal(row[key], normal[mode][size][key]);
           if (i) assert.ok(row[key] < row[levels[i - 1]]);
         }
-        assert.equal(row["padding/column"], matrix[mode].medium["padding/column"]);
-        assert.ok(row["padding/tight"] < row["padding/regular"] && row["padding/regular"] < row["padding/wide"]);
-        assert.equal(row["padding/regular"], release.border + row["panel/inside"] + row["row/inline"]);
+        assert.equal(row["space/800"], matrix[mode].medium["space/800"]);
+        assert.equal(row["object/padding/1000"], release.border + row["panel/inside"] + row["row/inline"]);
         assert.ok(row["row/block"] <= row["row/inline"]);
-        assert.ok(row["between/block"] <= row["between/inline"]);
         assert.ok(row["row/inline"] >= row["icon/overhang"]);
-        assert.equal(row["object/air"] * 2 + row["element/height"], row["object/height"]);
+        assert.equal(row["object/air"] * 2 + row["object/icon"], row["object/height"]);
         if (index && mode === "compact") {
           const earlier = matrix.regular[release.sizes[index - 1]];
-          for (const key of Object.keys(row)) if (key !== "padding/column") assert.equal(row[key], earlier[key], key);
+          for (const key of Object.keys(row)) {
+            const run = release.runs[key];
+            if (run && (!Array.isArray(run) || release.steps.indexOf(run[index]) - release.steps.indexOf(run[index-1]) !== 1)) continue;
+            assert.equal(row[key], earlier[key], key);
+          }
         }
         checked++;
       }
     }
   }
-  assert.equal(checked, 2430);
+  assert.equal(checked, 3240);
+});
+
+test("a repeated run follows project spacing without changing its size pattern", () => {
+  for (const [spacing, expected] of [[-1,[1,2,2,3,3]],[0,[2,3,3,4,4]],[1,[3,4,4,5,5]]]) {
+    const data = resolve({ ...standard, spacing });
+    assert.deepEqual(Object.values(data.regular).map(r => r["gap/text lines"]), expected);
+  }
+});
+
+test("compare current icon bindings to one ratio applied to each actual container", () => {
+  for (const [iconRatio, expected] of [[null,[26,18,undefined]], [0.50,[20,14,10]], [0.55,[22,14,10]], [0.60,[24,16,10]]]) {
+    const row = resolve({ ...standard, iconRatio }).regular.medium;
+    assert.deepEqual(["object", "element", "primitive"].map(k => row[k + "/icon"]), expected);
+    assert.equal(row["primitive/height"], 18);
+  }
+  const small = resolve({ ...standard, iconRatio: 0.55 }).compact["extra small"];
+  assert.equal(small["primitive/icon"], 6);
+  assert.equal(small["element/icon"], 6);
 });
 
 test("measure the existing discrepancy before deriving a shared guide", () => {
@@ -68,7 +102,7 @@ test("measure the existing discrepancy before deriving a shared guide", () => {
     const { legacy } = release.settings[scale.anchor + "/" + scale.difference];
     for (const mode of release.densities) release.sizes.forEach((size, i) => {
       const { side, item } = legacy[i - 2 + release.shifts[mode]];
-      const x = matrix[mode][size]["padding/regular"];
+      const x = matrix[mode][size]["object/padding/1000"];
       if (side + item !== x) drift++;
       if (side + item + release.border !== x) includingStroke++;
     });
@@ -104,7 +138,7 @@ function variables(css, selector) {
 
 test("CSS and Figma variable data carry only the selected size and density modes", () => {
   for (const scale of scales) for (const densities of subsets) {
-    const choices = { ...scale, densities, sizes: ["small", "medium", "large"], gap: 1, padding: -1 };
+    const choices = { ...scale, densities, sizes: ["small", "medium", "large"], spacing: -1, iconRatio: 0.55 };
     const data = resolve(choices);
     const { collections, css } = projectVariables(data, choices);
     const { scale: numbers, density, size, component } = collections;

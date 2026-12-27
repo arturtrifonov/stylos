@@ -13,12 +13,12 @@
 // one size and the icon of another. On the ladder these two move apart, so the tables
 // here give a role one value per size.
 //
-// No size is built from it yet. tools/version-report.mjs, tokens:check, the reader of
-// looks and the tests use it, and nothing here writes a file.
+// This adapter supplies the generators, the size report and release checks.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { spaceAt, spaceScale } from "../../packages/engine/src/spacing.mts";
 import { parse } from "./yaml.mjs";
 import { resolve } from "./tokens.mjs";
 
@@ -490,37 +490,10 @@ export function buildLadder(base, { anchor, difference, system }) {
   }));
 }
 
-/**
- * The values that are nearest to the targets taken together, while each one is larger
- * than the one before it. Only the lowest value may repeat, where there is nothing below
- * it to take. Of two equally near values, the larger, as everywhere here.
- */
-function spread(targets, values) {
-  // For each value, the best way to reach it with the targets seen so far.
-  let ways = values.map(() => ({ cost: 0, path: [] }));
-  const better = (a, b) => (!a || b.cost < a.cost ? b : a);
-  targets.forEach((target, n) => {
-    ways = values.map((value, i) => {
-      const before = n ? ways.filter((way, k) => way && (k < i || (k === 0 && i === 0))).reduce(better, null) : ways[i];
-      const tie = value > target ? 1e-6 : 0;
-      return before && { cost: before.cost + Math.abs(value - target) - tie, path: [...before.path, value] };
-    });
-  });
-  return ways.filter(Boolean).reduce(better, null)?.path ?? [];
-}
-
-/**
- * Level 2: every space step at one anchor and density. A step grows with the anchor, and
- * a density moves it to its neighbour. The lowest step has none below and keeps its value,
- * and the highest takes the next allowed value.
- */
-export function spacesOf({ line, spaces, spacesAt }, { anchor, shift = 0 }) {
-  const values = spread([...spaces.values()].map((value) => round((value * anchor) / spacesAt)), line);
-  const last = line.indexOf(values.at(-1));
-  return new Map([...spaces.keys()].map((name, i) => {
-    const past = i + shift - (values.length - 1);
-    return [name, past > 0 ? line[last + past] : values[Math.max(0, i + shift)]];
-  }));
+/** Level 2. A project moves every spacing reference by the same amount. */
+export function spacesOf({ line, spaces, spacesAt }, { anchor, shift = 0, spacing = 0 }) {
+  const scale = spaceScale({ reference: spacesAt, steps: [...spaces.values()], allowed: line }, anchor);
+  return new Map([...spaces.keys()].map((name, i) => [name, spaceAt(scale, i, shift, spacing)]));
 }
 
 /** The steps that a row of spaces gives to the five sizes. One step stands for medium, and the others are its neighbours. */
@@ -534,12 +507,12 @@ export function runOf(spaces, step) {
  * Level 3 in one density: every row, with a value for each size. A height takes the
  * nearest even step, a text the nearest size that `font` has, and a space its own step.
  */
-export function sizeRows(base, system, { ladder, anchor, shift }) {
+export function sizeRows(base, system, { ladder, anchor, shift, spacing = 0 }) {
   const even = steps(base, system).filter((value) => value > 0 && value % 2 === 0);
   const fonts = base.fonts.map(({ value }) => value);
   const own = stepsOf(ladder, system, shift);
   const { height, text, space } = system.size;
-  const spaces = spacesOf(system, { anchor, shift });
+  const spaces = spacesOf(system, { anchor, shift, spacing });
   return new Map([
     ...[...height].map(([name, part]) => [name, own.map(({ object }) => nearest(round(object * part), even))]),
     ...[...text].map(([name, part]) => [name, own.map(({ object }) => Math.max(system.min_text, nearest(round(object * part), fonts)))]),
@@ -548,9 +521,9 @@ export function sizeRows(base, system, { ladder, anchor, shift }) {
 }
 
 /** Level 4 in one density: every property with what it points to and its value for each size. */
-export function componentRows(base, system, { ladder, anchor, shift }) {
-  const rows = sizeRows(base, system, { ladder, anchor, shift });
-  const spaces = spacesOf(system, { anchor, shift });
+export function componentRows(base, system, { ladder, anchor, shift, spacing = 0 }) {
+  const rows = sizeRows(base, system, { ladder, anchor, shift, spacing });
+  const spaces = spacesOf(system, { anchor, shift, spacing });
   const valuesOf = (target) => {
     const [, group, name] = /^(space|radius)\/(.+)$/.exec(target) ?? [];
     if (!group) return rows.get(target);

@@ -1,50 +1,42 @@
-// The same pure resolver runs in the playground and Node. All choices belong to
-// the project. Bindings and offsets are fixed by the release.
+// The same resolver runs in the playground and Node. A component selects a
+// size row, an explicit sequence or a direct step. All use one spacing offset.
+import { spaceAt } from "../../packages/engine/src/spacing.mts";
+
 export const shifts = [-1, 0, 1];
 export const levels = ["object/height", "element/height", "primitive/height", "dot/height"];
+export const iconRatios = [0.50, 0.55, 0.60];
+
 export const bindings = {
-  button: { height: "object/height", padding: "padding/wide", gap: "inside/icon", text: "object/text/1100" },
-  input: { height: "object/height", padding: "padding/regular", gap: "inside/icon", text: "object/text/1000" },
-  select: { height: "object/height", padding: "padding/regular", gap: "inside/icon", text: "object/text/1000" },
-  table: { padding: "padding/column" },
-  tag: { height: "element/height", padding: "padding/element", text: "element/text" },
-  badge: { height: "primitive/height", padding: "padding/primitive" },
-  panel: { padding: "panel/inside", gap: "between/block" },
-  item: { padding: "row/inline", block: "row/block", gap: "inside/icon", text: "object/text/1000" },
-  actions: { gap: "between/inline" },
+  button: { height: "object/height", padding: "object/padding/1600", gap: "gap/icon and text", text: "object/text/1100", icon: "object/icon" },
+  input: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
+  select: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
+  table: { padding: "space/800" },
+  tag: { height: "element/height", padding: "object/padding/800", text: "element/text", icon: "element/icon" },
+  badge: { height: "primitive/height", padding: "example/400" },
+  panel: { padding: "panel/inside", gap: "object/padding/300" },
+  item: { padding: "row/inline", block: "gap/icon and text", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
+  actions: { gap: "gap/components" },
 };
 
-// Step IDs name positions in the release, never amounts chosen by the user.
-// Each tuple gives the origin, the family to move and optional size behaviour.
-export const runs = {
-  "padding/tight": [800, "padding"],
-  "padding/regular": [1000, "padding"],
-  "padding/wide": [1600, "padding"],
-  "padding/element": [800, "padding"],
-  "padding/primitive": [400, "padding"],
-  "padding/column": [800, "padding", "densityOnly"],
-  "inside/icon": [500, "padding"],
-  "panel/edge": [300, "padding"],
-  "row/block": [500, "padding"],
-  "between/inline": [800, "gap"],
-  "between/block": [300, "gap"],
-};
+function iconSize(allowed, extent, ratio) {
+  const target = Number((extent * ratio).toFixed(6));
+  return allowed.reduce((best, n) => Math.abs(n - target) <= Math.abs(best - target) ? n : best);
+}
 
 export function resolveMatrix(release, choices) {
-  const keys = ["anchor", "difference", "densities", "sizes", "padding", "gap"];
+  const keys = ["anchor", "difference", "densities", "sizes", "spacing", "iconRatio"];
   if (!choices || typeof choices !== "object" || Array.isArray(choices)) throw new Error("Missing geometry settings");
   for (const key of Object.keys(choices)) if (!keys.includes(key)) throw new Error(`Unknown geometry option: ${key}`);
-  const { anchor, difference, densities = release.densities, sizes = release.sizes, padding = 0, gap = 0 } = choices;
+  const { anchor, difference, densities = release.densities, sizes = release.sizes, spacing = 0, iconRatio = null } = choices;
   if (!release.anchors.includes(anchor) || !release.differences.includes(difference)) throw new Error("Unsupported scale");
-  if (!shifts.includes(padding) || !shifts.includes(gap)) throw new Error("Unsupported matrix shift");
+  if (!shifts.includes(spacing)) throw new Error("Unsupported spacing shift");
+  if (iconRatio !== null && !iconRatios.includes(iconRatio)) throw new Error("Unsupported icon proportion");
   if (!Array.isArray(densities) || !densities.includes("regular") || new Set(densities).size !== densities.length ||
       densities.some(d => !release.densities.includes(d))) throw new Error("Invalid densities");
-  // Select a window after solving the full ladder, without recentering it.
   const first = Array.isArray(sizes) ? release.sizes.indexOf(sizes[0]) : -1;
   if (first < 0 || !sizes.includes("medium") || sizes.some((s, i) => s !== release.sizes[first + i])) {
     throw new Error("Choose consecutive sizes including medium");
   }
-  const shiftsByFamily = { padding, gap };
   const { dimensions, spaces } = release.settings[anchor + "/" + difference];
   const result = {};
   for (const mode of release.densities) {
@@ -52,27 +44,32 @@ export function resolveMatrix(release, choices) {
     const density = release.shifts[mode];
     result[mode] = {};
     for (const size of sizes) {
-      const offset = release.sizes.indexOf(size) - release.sizes.indexOf("medium");
-      const step = offset + density;
+      const index = release.sizes.indexOf(size);
+      const step = index - release.sizes.indexOf("medium") + density;
       const values = { ...dimensions[step] };
-      for (const [role, [origin, family, rule]] of Object.entries(runs)) {
-        const start = release.steps.indexOf(origin);
-        const index = start + (rule === "densityOnly" ? density : step) + shiftsByFamily[family];
-        // The smallest space has no predecessor. The upper end must be provisioned.
-        const value = spaces[Math.max(0, index)];
-        if (start < 0 || !Number.isFinite(value)) throw new Error("Missing spacing step for " + role);
+      for (const [role, run] of Object.entries(release.runs)) {
+        const name = Array.isArray(run) ? run[index] : run;
+        const value = spaceAt(spaces, release.steps.indexOf(name), density, spacing);
+        if (!Number.isFinite(value)) throw new Error("Missing spacing step for " + role);
         values[role] = value;
       }
-      // A compound control has one content guide, measured from its outer edge.
-      values["panel/inside"] = values["panel/edge"] - release.border;
-      values["row/inline"] = values["padding/regular"] - values["panel/edge"];
-      values["row/height"] = values["element/height"] + 2 * values["row/block"];
-      values["object/air"] = (values["object/height"] - values["element/height"]) / 2;
-      values["row/inset"] = (values["element/height"] - values["object/text/1000"]) / 2;
-      if (values["row/block"] > values["row/inline"] || values["row/inset"] < 0 || values["panel/inside"] < 0 ||
-          values["between/block"] > values["between/inline"] || values["row/inline"] < values["icon/overhang"]) {
-        throw new Error(`Inconsistent geometry at ${mode}/${size}`);
+      if (iconRatio !== null) {
+        for (const level of ["object", "element", "primitive"]) {
+          values[level + "/icon"] = iconSize(release.even, values[level + "/height"], iconRatio);
+        }
       }
+      // A compound control has one content guide, measured from its outer edge.
+      const icon = values["object/icon"];
+      values["icon/overhang"] = Math.max(release.optical.least, Math.round(icon / release.optical.part));
+      values["panel/edge"] = values["object/padding/300"];
+      values["panel/inside"] = values["panel/edge"] - release.border;
+      values["row/inline"] = values["object/padding/1000"] - values["panel/edge"];
+      values["row/block"] = values["gap/icon and text"];
+      values["row/height"] = icon + 2 * values["row/block"];
+      values["object/air"] = (values["object/height"] - icon) / 2;
+      values["row/inset"] = (icon - values["object/text/1000"]) / 2;
+      if (values["row/block"] > values["row/inline"] || values["row/inset"] < 0 || values["panel/inside"] < 0 ||
+          values["row/inline"] < values["icon/overhang"]) throw new Error(`Inconsistent geometry at ${mode}/${size}`);
       result[mode][size] = values;
     }
   }

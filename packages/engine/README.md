@@ -93,3 +93,12 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
   `compareContrast(before, after)` compares result arrays by use and level. It reports new,
   existing and fixed failures and identifies cases still needing context. Removing a use
   or losing the backdrop does not count as a fix.
+
+## Spacing
+
+`spaceScale(definition, anchor)` fits the release's ordered spacing steps together
+at a base size. The result includes the remaining allowed values above the last
+named step. `spaceAt(scale, position, density, spacing)` looks up a zero-based
+position with two signed offsets. A missing upper value returns `undefined` for
+the caller to diagnose. The neutral project shift is zero. The [playground](../../tools/experiments/README.md)
+uses the same lookup with a single shift for all spacing.

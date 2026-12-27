@@ -393,6 +393,26 @@ existing failures. Saving, previewing and comparing remain available. Neither th
 nor the diagnostics enter the lock, CSS or Figma data. Passing these checks alone cannot
 establish WCAG conformance.
 
+#### Base sizes and spacing
+
+**Decision of 2026-12-27 for step 2.3.** A project controls base size and spacing.
+Object, Element and Primitive are size levels. Height, width and a square footprint
+are uses of a base size. The release owns the proportions between levels.
+
+Use one ordered [spacing scale](tools/experiments/spacing.md) for padding, gaps and
+both axes. One project offset moves all explicit distances. A component contract
+can bind a centred row, list the steps by size with repeats, or reference one
+step directly. Direct references follow density and spacing while ignoring size.
+This keeps mixed-size table rows aligned. No extra padding tiers or spacing
+variant axes belong on an instance. Resolve nested alignments from a common
+edge after rounding. Keep optical corrections and distributed space separate.
+
+The [engine](packages/engine/src/spacing.mts) fits the release scale and looks
+up shifted positions. The current generators use the neutral project offset.
+[The playground](tools/experiments/README.md) exercises the proposed controls
+and compares container-relative icon ratios with current level bindings. Icon
+ratios and minimums remain open. No new project fields ship with this experiment.
+
 ### 2.2 Components
 
 The code package separates DOM behaviour in `packages/ui/src/behaviors/` from
