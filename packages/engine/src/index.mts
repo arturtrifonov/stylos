@@ -1,3 +1,6 @@
+import { analyzeContrast, contrastReport } from "./colors/diagnostics.mts";
+import type { ContrastContract, ContrastPolicy } from "./colors/diagnostics.mts";
+import type { ContrastInput } from "./colors/contrast.mts";
 import { migrateBindings } from "./colors/migrate.mts";
 import type { LegacyConfiguration } from "./colors/migrate.mts";
 import { resolveSemantics } from "./colors/semantics.mts";
@@ -15,13 +18,18 @@ export type { SemanticEdit } from "./colors/edit-semantics.mts";
 export type { ResolvedColor, SemanticRules } from "./colors/semantics.mts";
 export { defaultBindings, inMode } from "./colors/semantics.mts";
 export { huesOf };
+export { measureContrast, assessContrast, contrastPair, paletteContrast, nearestContrastStep } from "./colors/contrast.mts";
+export type { ContrastUse, ContrastPair, ContrastInput } from "./colors/contrast.mts";
+export { analyzeContrast, contrastReport, compareContrast, defaultContrastPolicy, validateContrastPolicy } from "./colors/diagnostics.mts";
+export type { ContrastPolicy, ContrastResult, ContrastContract } from "./colors/diagnostics.mts";
 export type { PaletteEdit, PaletteEditResult, PaletteOperation, PaletteTarget } from "./colors/palette.mts";
 export type { Mode, ProjectColors } from "./colors.mts";
 export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toCoordinate } from "./colors/math.mts";
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 2;
+  schemaVersion: 3;
+  contrast: ContrastContract;
   rules: SemanticRules;
   system: { version: string; build: string };
   scale: { anchors: number[]; differences: number[] };
@@ -81,9 +89,11 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 2) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 3) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
+  fields(input.contrast, ["pairs", "textSizes"], "contrast");
+  if (!Array.isArray(input.contrast.pairs) || !group(input.contrast.textSizes)) throw new Error("Missing contrast data.");
   const definition = structuredClone(input);
   const { colors, density, tones: toneNames } = definition;
   const { rules } = definition;
@@ -145,5 +155,8 @@ export function createEngine(input: SystemDefinition) {
   function migrateV1(legacy: LegacyConfiguration) {
     return migrateBindings(definition, legacy, config => validate(config).semantics);
   }
-  return { resolve, editPalette, editSemantics, migrateV1 };
+  function analyze(configuration: ProjectConfiguration, policy?: ContrastPolicy, backdrop?: Partial<Record<typeof MODES[number], ContrastInput>>) {
+    return contrastReport(analyzeContrast(resolve(configuration), definition.contrast, backdrop), policy);
+  }
+  return { resolve, editPalette, editSemantics, migrateV1, analyze };
 }

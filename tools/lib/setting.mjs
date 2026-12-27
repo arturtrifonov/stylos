@@ -1,5 +1,5 @@
 // Compact CLI settings and Colors drafts enter the same project engine as revisions.
-import { defaultBindings, huesOf, settingErrors } from "../../packages/engine/src/index.mts";
+import { analyzeContrast, defaultBindings, huesOf, settingErrors } from "../../packages/engine/src/index.mts";
 import { loadChoices, loadSystemInputs, TODAY, TONES } from "./engine-inputs.mjs";
 import { createDraft, importAssignments, importChanges } from "./color-changes/model.mjs";
 import { renderResolvedColors } from "./color-draft.mjs";
@@ -61,8 +61,11 @@ export function applySetting(root, asked, edits) {
 
 /** CSS and Figma consume the same resolved references and per-mode opacity. */
 export function resolvePrepared(inputs, configuration) {
-  const { setting, colors, semantics } = inputs.engine.resolve(configuration);
+  const system = inputs.engine.resolve(configuration);
+  const { setting, colors, semantics } = system;
   const { collections, effectStyles, css } = renderResolvedColors(inputs, colors.palette, semantics);
   const sizes = renderSizes(sizeLevels(readBase(collections), inputs.density.system, setting), setting);
-  return { setting, collections, effectStyles, css: `${css}\n${sizes}`, semantics };
+  return { setting, collections, effectStyles, css: `${css}\n${sizes}`, semantics,
+    get contrastResults() { return analyzeContrast(system, inputs.definition.contrast); },
+  };
 }

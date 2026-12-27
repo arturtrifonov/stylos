@@ -5,22 +5,18 @@
 // `choicesOf` says what may be chosen, `checkSetting` says what is wrong with a setting, and
 // `generate` gives everything that follows from it.
 
-import { inMode, relativeLuminance, rgbFromHex } from "../../packages/engine/src/index.mts";
+import { contrastReport, inMode, measureContrast, projectColor } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { MODES } from "./color-changes/model.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { drawIcon, openFont, readManifest } from "./icon-preset.mjs";
-import { MADE_AS, colorAt } from "./look.mjs";
+import { colorAt } from "./look.mjs";
 import { resolveRevision } from "./revision.mjs";
 import { loadRegistry } from "./registry.mjs";
 import { TODAY, TONES, applySetting, checkSetting, huesOf, toneSteps } from "./setting.mjs";
-import { resolve } from "./tokens.mjs";
 import { ALWAYS, SIZES, loadDensity } from "./version.mjs";
 
 export { checkSetting };
-
-/** The contrast that a text needs, WCAG 2.2 SC 1.4.3. */
-const LEAST = 4.5;
 
 /** The button that carries the colour of a tone: a filled one. Its colours are in the contract. */
 function filledButton(entries) {
@@ -70,28 +66,31 @@ function heightsOf({ settings: { densities }, collections: { size, density, scal
 }
 
 /** The contrast of two colours, from 1 to 21 (WCAG 2.2). */
-export function contrastOf(...colors) {
-  const [dark, light] = colors.map(hex => relativeLuminance(rgbFromHex(hex))).sort((a, b) => a - b);
-  return (light + 0.05) / (dark + 0.05);
+export function contrastOf(ink, surface) {
+  return measureContrast(projectColor(ink), projectColor(surface));
 }
 
-/**
- * The filled buttons whose text is hard to read, at the state where it is hardest. Only the
- * tones that a person changed count: Stylos has such colours itself, and they are not the
- * choice of the product.
- */
-function remarksOf(entries, { setting, collections }, before) {
-  const button = filledButton(entries);
-  const states = MADE_AS.button.states.filter((state) => state !== "disabled");
-  return TONES.flatMap((tone) => MODES.flatMap((theme) => {
-    const hue = inMode(setting.tones[tone], theme);
-    if (hue === inMode(before.tones[tone] ?? TODAY.tones[tone], theme)) return [];
-    const color = (role) => resolve(collections, "color", role, theme).value;
-    const [lowest] = states.map((state) => ({ state, contrast: contrastOf(color(button("text", tone, state)), color(button("fill", tone, state))) }))
-      .sort((a, b) => a.contrast - b.contrast);
-    // Two digits, but 4.499 is not written as the 4.5 that it does not reach.
-    const contrast = Math.min(Math.round(lowest.contrast * 100), LEAST * 100 - 1) / 100;
-    return lowest.contrast < LEAST ? [{ tone, hue, theme, state: lowest.state, contrast, least: LEAST }] : [];
+// Keep the compact button summary for existing consumers. The full report includes
+// unchanged uses too, so a project can enforce its policy on the whole release.
+function remarksOf(report, setting, before, snapshot) {
+  const enabled = new Set(report.notices.filter(n => n.checks.some(c => c.level === "aa")).map(n => n.id));
+  const buttons = report.results.filter(row => row.component === "Button" && row.at.variant === "base"
+    && row.part === "text" && row.use === "text" && enabled.has(row.id));
+  return TONES.flatMap(tone => MODES.flatMap(theme => {
+    const [lowest] = buttons.filter(row => {
+      if (row.at.tone !== tone || row.mode !== theme) return false;
+      if (inMode(setting.tones[tone], theme) !== inMode(before.tones[tone] ?? TODAY.tones[tone], theme)) return true;
+      // Compact settings carry no previous palette. Compare inherited cells against
+      // the release, leaving full revision comparisons to compareContrast.
+      return [row.foreground, row.background].some(({ ref, layer, binding }) => {
+        const original = snapshot.palette[ref.slice(8)]?.[theme];
+        return binding !== "inherit" || (original && original.toLowerCase() !== layer.hex);
+      });
+    }).sort((a, b) => a.ratio - b.ratio);
+    if (!lowest) return [];
+    const least = lowest.checks[0].minimum;
+    const contrast = Math.min(Math.round(lowest.ratio * 100), least * 100 - 1) / 100;
+    return [{ tone, hue: inMode(setting.tones[tone], theme), theme, state: lowest.at.state, contrast, least }];
   }));
 }
 
@@ -101,21 +100,22 @@ function remarksOf(entries, { setting, collections }, before) {
  * person started from, the last published one. Without one it is that of Stylos. `colors` is
  * the draft that Colors downloads. A setting that a product may not have stops it.
  */
-export async function generate(root, setting, { before, colors } = {}) {
-  return renderProduct(root, applySetting(root, setting, colors), before);
+export async function generate(root, setting, { before, colors, policy } = {}) {
+  return renderProduct(root, applySetting(root, setting, colors), before, policy);
 }
 
 /** The saved inputs also feed the offline build. Figma gets the identity of
  * the revision together with the generated objects, never the editable draft. */
-export async function generateRevision(root, record) {
+export async function generateRevision(root, record, { policy } = {}) {
   const product = resolveRevision(root, record);
   const { projectId, revision, system: { build } } = record;
-  const result = await renderProduct(root, product);
+  const result = await renderProduct(root, product, TODAY, policy);
   result.library.project = { projectId, revision, build };
   return result;
 }
 
-async function renderProduct(root, product, before) {
+async function renderProduct(root, product, before, policy) {
+  const contrast = contrastReport(product.contrastResults, policy);
   const entries = loadRegistry(root);
   icons ??= await readIcons(root, entries);
   const library = renderLibrary(root, entries, product, icons);
@@ -123,7 +123,8 @@ async function renderProduct(root, product, before) {
     settings: product.setting,
     css: product.css,
     heights: heightsOf(library),
-    remarks: remarksOf(entries, product, before ?? TODAY),
+    contrast,
+    remarks: remarksOf(contrast, product.setting, before ?? TODAY, buildColorsSnapshot(root)),
     library,
   };
 }

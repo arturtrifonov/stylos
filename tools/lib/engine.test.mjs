@@ -34,6 +34,9 @@ function checkPaletteEdits(engine) {
     operation: { kind: "curve", channel: "chroma", space: "oklch", operation: "shift", points: [[500, 0], [800, 0.2]] },
   };
   for (const { configuration } of revisions) {
+    const report = engine.analyze(roundTrip(configuration), { aa: "block", aaa: "warn" });
+    const expectedReport = inputs.engine.analyze(configuration, { aa: "block", aaa: "warn" });
+    assert.ok(JSON.stringify(report) === JSON.stringify(expectedReport), "browser and installed reports match the release");
     const expected = inputs.engine.editPalette(configuration, command);
     const result = engine.editPalette(roundTrip(configuration), roundTrip(command));
     assert.deepEqual(roundTrip(result), expected);
@@ -118,7 +121,7 @@ test("definition, draft and result have separate ownership and density order fol
 });
 
 test("invalid inputs fail inside the engine before any renderer is needed", () => {
-  assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 3 }), /Unsupported/);
+  assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 4 }), /Unsupported/);
   for (const [edit, reason] of [
     [c => { c.scale.anchor = 33; }, /anchor is 33/],
     [c => { c.density.available = ["compact"]; }, /no regular/],

@@ -11,7 +11,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSy
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { systemOf } from "./lib/system.mjs";
+import { loadSystemInputs } from "./lib/engine-inputs.mjs";
 
 export const OUT_DIR = "packages/ui/dist/generator";
 const ENTRY = "tools/lib/revision.mjs";
@@ -36,7 +36,10 @@ function withImports(root, file, found = new Map()) {
 }
 
 export function buildGenerator(root, out = path.join(root, OUT_DIR)) {
-  const modules = withImports(root, ENTRY);
+  // Replace the registry reader with its data. Products need neither YAML contracts nor font tools.
+  const { definition } = loadSystemInputs(root);
+  const compiled = `export const loadContrast = () => (${JSON.stringify(definition.contrast)});\n`;
+  const modules = withImports(root, ENTRY, new Map([["tools/lib/contrast-contract.mjs", compiled]]));
   rmSync(out, { recursive: true, force: true });
   const files = [];
   for (const [file, text] of modules) {
@@ -55,7 +58,7 @@ export function buildGenerator(root, out = path.join(root, OUT_DIR)) {
     files.push(file);
   }
   // The generator reads the release from here.
-  const { version, build: stylosBuild } = systemOf(root);
+  const { version, build: stylosBuild } = definition.system;
   writeFileSync(path.join(out, "package.json"), `${JSON.stringify({ version, stylosBuild, private: true }, null, 2)}\n`);
   return files.sort();
 }

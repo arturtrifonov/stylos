@@ -140,6 +140,14 @@ Studio owns the project, draft, history and publication. **Colors** is the refer
 
 **Live contrast.** Recalculate the selected pair as the designer moves a slider or changes a binding. Show the affected text and surface together in context. A translucent pair needs a known background before the editor can give a ratio. Keep this feedback available throughout editing, independently of publication checks.
 
+**Project contrast settings.** Give AA and AAA separate controls with three choices each.
+Suppress notifications, warn or block publication. Start with AA warnings and AAA silent.
+A ratio of 5 for ordinary text passes AA. Choosing an AAA warning lets the project publish,
+while choosing an AAA block keeps the old publication in place. Keep both readings visible
+in the inspector even when notifications are off. Show missing context separately. Compare
+with the published revision and offer a nearby passing palette step for manual review.
+The [local commands](../tools/README.md#contrast-policy) expose these choices ahead of the editor.
+
 The revision's `configuration.colors` holds the editable palette by mode, authored colour coordinates where supplied, tone choices, semantic bindings, special scale choices, focus and opacity. The engine resolves each mode from these choices. Version 2 preserves explicit choices even when they match the default. Review inferred bindings when [upgrading an older draft](../tools/README.md#local-project-revisions). The first version supports light and dark. Keep the inspector selection, grayscale preview, undo history and computed contrast readings local to the editor. An importer must report unsupported data before changing a project.
 
 ## Publication and updates

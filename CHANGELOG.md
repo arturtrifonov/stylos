@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Projects can set separate AA and AAA contrast rules.** Silence notifications, warn or
+  block publication at each level. Compare a draft with a saved revision, trace affected
+  colours and component states, and see which checks still need a background.
+
 - **Base and the five accent tones can now differ between light and dark.** A role can
   follow its default, keep a custom step or stay on a fixed colour. CSS and Figma share
   the resolved special colours, shadows and focus halo. Project revisions now use version 2.
