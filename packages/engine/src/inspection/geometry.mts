@@ -73,6 +73,11 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
         // Only a declared box and its own icon provide a size constraint.
         if (!bindings.height) continue;
         const height = data.components[`${component}/height`].values[i];
+        // The surrounding hit area and spacing are only known to the consumer.
+        if (["button", "button icon"].includes(component) && height < 24) {
+          graph.report({ id: `target/${part("height")}`, target: part("height"), code: "geometry",
+            actual: height, expected: { minimum: 24, check: "target spacing" }, action: "warn" });
+        }
         for (const key of ["icon", "icon secondary"]) {
           if (!bindings[key]) continue;
           const icon = data.components[`${component}/${key}`].values[i];

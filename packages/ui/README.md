@@ -76,7 +76,7 @@ that goes this whole way with a small stand-in for it.
 
 `data-density` on any element sets the density of everything inside: `compact`, `regular` or
 `spacious`, if the project has it. Without the attribute it is regular. For now only Button,
-Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default follow the density
+Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default follow the density
 and the heights of a project. The other components follow the colours and keep their sizes.
 
 ```html
@@ -129,7 +129,7 @@ the stable-structure rule above.
 
 ## Generated, never hand-written
 
-- `src/components/` of Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default — the styles and the Svelte file, from the `look` block of the contract by `tools/build-ui-components.mjs`. They are in git and say so at the top. Change the contract or the recipe ([`tools/README.md`](../../tools/README.md)).
+- `src/components/` of Button, Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default — the styles and the Svelte file, from the `look` block of the contract by `tools/build-ui-components.mjs`. They are in git and say so at the top. Change the contract or the recipe ([`tools/README.md`](../../tools/README.md)).
 - `dist/generator/` — what `@stylos/ui/vite` makes the styles of a product with, by `tools/build-ui-generator.mjs`.
 - `src/components/<name>/props.ts` — from the entry's `api` by `tools/build-ui-types.mjs`, so props ↔ `api` is checked by the compiler.
 - `src/components/icon/icons.ts` and `dist/icons/` — the icon preset, drawn from the pinned font by `tools/build-ui-icons.mjs` (see [Icons](#icons)).
@@ -141,7 +141,7 @@ the stable-structure rule above.
 
 The registry holds the public contract; the generator converts its property names for Svelte under FND-NAMING-05 ([naming.md](../../docs/foundations/naming.md)).
 
-- Component exports use PascalCase: `Icon Button` → `IconButton`, `Indicator Status` → `IndicatorStatus`.
+- Component exports use PascalCase: `Button Icon` → `ButtonIcon`, `Indicator Status` → `IndicatorStatus`.
 - Names become camelCase: `label text` → `labelText`, `is required` → `isRequired`. The generator removes punctuation within each word before joining the words: `is read-only` → `isReadonly`.
 - When the contract has exactly one slot, its prop is `children`, following Svelte's convention for child content. With several slots, each prop uses the camelCase form of its contract name.
 - Variant values are copied unchanged. For example, `extra small` remains `"extra small"`.
@@ -678,8 +678,10 @@ its focused checks.
 
 `ButtonIcon` renders an icon-only native button with `variant="base" | "outline" | "ghost"`.
 It defaults to base/primary/medium and supports the same five tones and target
-heights as Button. Targets are square: 24/32/40/48/56 units with centred
-16/20/24/28/32-unit icons. The icon has no optical overhang.
+heights as Button. The target is square and the icon stays centred without
+optical overhang. Both buttons use `--stylos-object-icon`. On a 40 px target,
+90%, 100% and 110% give 20, 22 and 24 px. Omitting the scale gives 26 px,
+a change from the previous fixed 24 px for Button Icon.
 
 ```svelte
 {#snippet addIcon()}<Icon name="add" />{/snippet}
@@ -699,8 +701,8 @@ Native hover, press, keyboard focus, disabled fieldsets and form properties work
 as in Button. `type="button"` is the default; submit/reset, `id`, `name`, `value`,
 `form`, `descriptionIds` and `onclick` retain their native meanings. Its own CSS
 supplies surfaces, inside borders, shadows, focus and micro/linear Motion, with
-immediate changes under reduced motion. The footprint supports the recorded size
-presets; external dimension overrides are not part of this contract.
+immediate changes under reduced motion. The size, project scale and density
+determine the footprint. Check spacing around targets smaller than 24 px.
 
 Independent HTML uses `.stylos-button-icon` plus `.stylos-button-base`,
 `.stylos-button-outline` or `.stylos-button-ghost`, with the same data attributes

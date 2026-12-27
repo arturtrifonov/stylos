@@ -9,4 +9,4 @@ import { option } from "./option.mjs";
 import { select } from "./select.mjs";
 import { textField } from "./text-field.mjs";
 
-export const RECIPES = { button, "inner button": innerButton, label, "text field": textField, select, option, list };
+export const RECIPES = { button, "icon button": button, "inner button": innerButton, label, "text field": textField, select, option, list };

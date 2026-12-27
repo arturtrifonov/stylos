@@ -1,3 +1,4 @@
+import { buttonContract } from "./button-contract.mjs";
 import { inputContract, inputParts } from "./input-contract.mjs";
 import { MADE_AS } from "./look.mjs";
 
@@ -16,14 +17,13 @@ export function familyContract(entries, corners) {
     if (Object.hasOwn(members, id)) throw new Error(`Duplicate member ${id}.`);
     members[id] = { name };
     if (!["Button", "Button Icon", "Input Text", "Select"].includes(id)) continue;
-    const parts = id === "Button Icon" ? ["icon"] : [...look.parts];
-    if (key === "Input") {
-      const field = inputContract(entry);
-      if (result[key].field && JSON.stringify(result[key].field) !== JSON.stringify(field)) {
-        throw new Error(`Diverging Input field rules for ${id}.`);
-      }
-      result[key].field = field;
+    const parts = [...look.parts];
+    const kind = key === "Input" ? "field" : "button";
+    const contract = kind === "field" ? inputContract(entry) : buttonContract(entry);
+    if (result[key][kind] && JSON.stringify(result[key][kind]) !== JSON.stringify(contract)) {
+      throw new Error(`Diverging ${key} rules for ${id}.`);
     }
+    result[key][kind] = contract;
     const when = key === "Input" ? inputParts : { focus: "focused" };
     if (key === "Button") parts.push("focus");
     if (key === "Input") parts.splice(parts.indexOf("value") + 1, 0, "placeholder");

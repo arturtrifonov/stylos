@@ -5,6 +5,7 @@ import { benchmark } from "./benchmark.mjs";
 
 const tokens = document.querySelector("#tokens");
 const button = document.querySelector("button");
+const square = document.querySelector(".stylos-button-icon");
 function apply(css) {
   tokens.textContent = css;
   // Force style and layout. The measurement ends before paint.
@@ -30,7 +31,11 @@ function checkButton(name, { css, system }) {
         getComputedStyle(document.querySelector(selector)).borderTopLeftRadius, name + "/" + component + "/radius");
     }
     if (name === "corners") compare("none", style.boxShadow, name + "/shadow");
-    for (const box of document.querySelectorAll('[data-surface-layer="1"]')) {
+    const iconStyle = getComputedStyle(square);
+    compare(style.backgroundColor, iconStyle.backgroundColor, name + "/shared fill");
+    compare(style.color, iconStyle.color, name + "/shared foreground");
+    compare(name === "corners", iconStyle.boxShadow === "none", name + "/icon shadow");
+    for (const box of document.querySelectorAll('div[data-surface-layer="1"]')) {
       const key = name + "/" + box.className;
       compare(name === "corners", getComputedStyle(box, "::before").boxShadow === "none", key + "/shadow");
       compare(false, getComputedStyle(box, "::after").boxShadow === "none", key + "/halo");
@@ -39,6 +44,23 @@ function checkButton(name, { css, system }) {
     compare(components["button/padding"].values[2] + "px", style.paddingLeft, name + "/padding");
     compare(alpha === 1 ? `rgb(${rgb})` : `rgba(${rgb}, ${alpha})`, style.backgroundColor, name + "/" + mode + "/fill");
   }
+}
+
+function checkSquare({ system }) {
+  for (const [density, data] of Object.entries(system.geometry.byDensity)) {
+    square.dataset.density = density;
+    system.geometry.sizes.forEach((size, i) => {
+      square.dataset.size = size;
+      const target = square.getBoundingClientRect();
+      const glyph = square.firstElementChild.getBoundingClientRect();
+      const height = data.rows["object/height"][i];
+      const icon = data.rows["object/icon"][i];
+      compare([height, height, icon, icon], [target.width, target.height, glyph.width, glyph.height], density + "/" + size);
+      compare([target.x + height / 2, target.y + height / 2], [glyph.x + icon / 2, glyph.y + icon / 2], "centred icon");
+    });
+  }
+  delete square.dataset.density;
+  square.dataset.size = "medium";
 }
 
 function checkRound({ system }) {
@@ -71,6 +93,7 @@ function run({ definition, cssMetadata, revisions, expected }) {
     checkExamples(name, output);
     compare(expected[name], output, "Chrome/" + name);
     checkButton(name, output);
+    checkSquare(output);
     if (name === "family-round") checkRound(output);
     names.push(name);
   });

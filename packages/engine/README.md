@@ -146,7 +146,7 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
 
 ## Component families
 
-SystemDefinition v8 stores every registry ID in exactly one family, including
+SystemDefinition v9 stores every registry ID in exactly one family, including
 singletons. Inspect `definition.families` for member names, declared settings
 and model coverage. Call `engine.component(id, input)` for Input Text, Select,
 Button or Button Icon. Other members report missing model coverage.
@@ -156,7 +156,11 @@ contract properties. Fields accept `filled`, Select also accepts `clearable`
 and buttons accept `focused`. The result gives a stable variant key, resolved
 axes, available parts and property keys. Optional slots still need content.
 For example a disabled Select ignores hover, suppresses validation and omits
-both interactive adornments. For fields, `appearance` includes the resolved
+both interactive adornments. For both buttons, `appearance` supplies the shared colour roles and normal
+shadow. Keyboard focus is an independent part, available while enabled.
+Use `component/Button Icon/outline/shadow` to inspect Outline elevation.
+A target below 24 px produces a geometry warning to check spacing.
+For fields, `appearance` includes the resolved
 validation, Label state, mark, colour roles and shadow. Pass a resolved
 system as the third argument to `engine.component` to include project
 shadow suppression. Omission uses the normal elevation. Inspect

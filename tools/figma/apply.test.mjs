@@ -53,6 +53,7 @@ test("an empty file gets every variable, shadow and variant of the library", asy
   assert.deepEqual(effects.map(({ offset, radius, spread }) => [offset.y, radius, spread]), layers.map(({ y, blur, spread }) => [y, blur, spread]).reverse());
   assert.equal(effects[0].boundVariables.color.id, variables.find(({ name }) => name === "shadow/primary").id);
   assert.deepEqual(report.sets.map(({ name, variants }) => [name, variants]), [["Button Base", 100], ["Button Outline", 100], ["Button Ghost", 100],
+    ["Button Icon Base", 100], ["Button Icon Outline", 100], ["Button Icon Ghost", 100],
     ["Button Inner", 4], ["Dropdown Item Default", 40], ["Dropdown", 5], ["Label", 25], ["Input Text", 140], ["Select", 140]]);
   assert.deepEqual(report.unknown, []);
   assert.equal(setOf(figma, "Button Base").descriptionMarkdown, library.sets[0].description);
@@ -93,6 +94,20 @@ test("a variant binds what the library says, and the properties reach its parts"
   assert.ok(!off.children.some(({ name }) => name === "focus"), "a disabled button takes no focus");
   assert.equal(off.effectStyleId, "");
   assert.notEqual(variant.effectStyleId, "");
+
+  const square = setOf(figma, "Button Icon Outline").children.find(node => node.name === variant.name);
+  const target = await boundTo(figma, square);
+  assert.equal(target.width, "component:button icon/height");
+  assert.equal(target.height, target.width);
+  assert.equal(target.topLeftRadius, "component:button icon/radius");
+  assert.deepEqual([square.primaryAxisAlignItems, square.counterAxisAlignItems], ["CENTER", "CENTER"]);
+  assert.deepEqual(square.children.map(node => node.name), ["icon", "focus"]);
+  const [icon, outline] = square.children;
+  assert.equal((await boundTo(figma, icon)).width, "component:button icon/icon");
+  assert.deepEqual(linked(icon.children[0].children[0]), { mainComponent: "icon" });
+  assert.deepEqual(linked(outline), { visible: "is focused" });
+  assert.equal((await boundTo(figma, outline)).topLeftRadius, "radius:focus/button icon");
+  assert.equal(square.effectStyleId, variant.effectStyleId);
 });
 
 test("a field is a column with its label, and binds what the library says", async () => {
@@ -460,7 +475,9 @@ test("the report names a new thing once, and says what a value was and becomes",
   assert.deepEqual(changes, []);
   assert.deepEqual(made.filter((what) => /^(collection size|component|page)/.test(what)), [
     `collection size, ${Object.keys(library.collections.size.variables).length} variables`, "page Button", "component Button Base, 100 variants",
-    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Button Inner", "component Button Inner, 4 variants", "page Dropdown Item Default",
+    "component Button Outline, 100 variants", "component Button Ghost, 100 variants", "page Button Icon",
+    "component Button Icon Base, 100 variants", "component Button Icon Outline, 100 variants", "component Button Icon Ghost, 100 variants",
+    "page Button Inner", "component Button Inner, 4 variants", "page Dropdown Item Default",
     "component Dropdown Item Default, 40 variants", "page Dropdown", "component Dropdown, 5 variants", "page Label", "component Label, 25 variants",
     "page Input Text", "component Input Text, 140 variants", "page Select", "component Select, 140 variants",
   ]);
@@ -469,5 +486,5 @@ test("the report names a new thing once, and says what a value was and becomes",
   const plan = await applyLibrary(figma, other, { write: false, step: async (one) => { steps.push(one); } });
   assert.ok(plan.changes.includes("density:object/height/medium in regular: px 40 → px 34"), plan.changes.join("\n"));
   assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));
-  assert.deepEqual([steps.length, steps[0], steps.pop()], [654, { name: "Button Base", done: 1, of: 654 }, { name: "Select", done: 654, of: 654 }]);
+  assert.deepEqual([steps.length, steps[0], steps.pop()], [954, { name: "Button Base", done: 1, of: 954 }, { name: "Select", done: 954, of: 954 }]);
 });

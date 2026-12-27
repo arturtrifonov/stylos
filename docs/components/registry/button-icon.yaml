@@ -65,14 +65,14 @@ a11y:
   -
     status: "requires"
     criterion: "WCAG 2.2 SC 2.5.8"
-    note: "The smallest target is 24 by 24. The consumer preserves the full target and verifies its spacing and interaction in the surrounding layout."
+    note: "The original smallest target is 24 by 24. Check the resolved size at other densities. The consumer preserves the full target and verifies its spacing and interaction in the surrounding layout."
 sizing_model:
   horizontal: "fixed"
   vertical: "fixed"
   adjustable:
     horizontal: false
     vertical: false
-  intent: "Both axes follow the fixed square Object run, matching Button heights. A centred Element-run icon occupies 16/20/24/28/32 units inside targets of 24/32/40/48/56 units. There is no label, optical overhang or consumer dimension override. The inside outline costs no layout space; radius/medium and the outside focus ring stay constant across sizes."
+  intent: "Both axes follow the fixed square Object run, matching Button heights. The generated icon follows object/icon. The sizes below record the original Figma drawing. There is no label, optical overhang or consumer dimension override. The inside outline costs no layout space; the outside focus ring follows the family radius."
   sizes:
     -
       size: "extra small"
@@ -135,7 +135,7 @@ api:
     name: "size"
     kind: "variant"
     default: "medium"
-    description: "The fixed square target and its centred icon, using the recorded Object and Element size runs."
+    description: "The fixed square target follows Object height and the centred icon uses the shared Object icon scale."
     values:
       -
         value: "extra small"
@@ -222,6 +222,11 @@ api:
     name: "onclick"
     kind: "event"
     description: "Native click callback for pointer and keyboard activation. It receives a MouseEvent; preventDefault cancels the native submit/reset action. Disabled controls do not activate."
+look:
+  shared: "Button"
+  made_as: "icon button"
+  parts:
+    - "icon"
 limitations:
   - "No visible label or persistent selection. Supply both the configured icon and a non-empty action name."
   - "The component uses fixed presets on both axes; external width or height overrides are not part of its contract."

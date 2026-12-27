@@ -1,6 +1,6 @@
 # The trial product
 
-A small product with one screen, made of the seven components that Stylos makes from their contracts. It is here to show and to check the whole way from a project to a page: it takes its look from a project, as every product will.
+A small product with one screen, made of seven of the components Stylos generates from contracts. It is here to show and to check the whole way from a project to a page: it takes its look from a project, as every product will.
 
 ```bash
 npm run ui:build                   # once, at the root of the repository

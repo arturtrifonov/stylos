@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { drawRegistered } from "./icon-preset.mjs";
 import path from "node:path";
 
-import { slugPath, propertyDefault } from "./registry.mjs";
+import { loadRegistry, slugPath, propertyDefault } from "./registry.mjs";
 import { TODAY, applySetting } from "./setting.mjs";
 import { builtComponents } from "../build-ui-types.mjs";
 import { componentCss } from "./component-css.mjs";
@@ -47,7 +47,9 @@ const kebab = (name) => name.trim().replace(/\s+/g, "-");
  * through every caller would buy nothing here, where the only reader is this
  * repository's own tooling.
  */
-const registeredIcons = await drawRegistered(fileURLToPath(new URL("../..", import.meta.url)));
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const registeredIcons = await drawRegistered(root);
+const nestedButton = loadRegistry(root).find(entry => entry.id === "Button");
 let inputPreviewCounter = 0;
 function iconDrawings() {
   return registeredIcons;
@@ -140,7 +142,7 @@ export function sampleHtml(entry, props = {}) {
   const treatmentClass = entry.id === "Button Icon" ? "stylos-button" : baseClass;
   const cls = treatment ? `${baseClass} ${treatmentClass}-${treatment}` : baseClass;
   if (["Button", "Button Icon"].includes(entry.id)) {
-    attrs.push(`data-surface-layer="${treatment === "ghost" ? 0 : 1}"`, 'data-surface-attachment="in-layout"');
+    attrs.push(`data-surface-layer="${entry.look.colors[treatment].layer}"`, 'data-surface-attachment="in-layout"');
   } else if (["Dropdown", "Tooltip"].includes(entry.id)) {
     attrs.push(`data-surface-layer="${entry.id === "Dropdown" ? 3 : 2}"`, 'data-surface-attachment="control"');
   }
@@ -151,8 +153,7 @@ export function sampleHtml(entry, props = {}) {
     icon: name => sampleHtml({ id: "Icon", api: [{ name: "name", kind: "string" }] }, { name }),
     button: (label, variant, size, state = "default") => {
       const args = { "label text": label, variant, size, tone: variant === "base" ? "primary" : "base", state, type: "button" };
-      const api = Object.entries(args).map(([name, value]) => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value }] }));
-      return sampleHtml({ id: "Button", api }, args);
+      return sampleHtml(nestedButton, args);
     },
   });
 
@@ -182,8 +183,7 @@ export function sampleHtml(entry, props = {}) {
     const zone = `data-has-button="${withButton}" data-invalid="${invalid}" data-drag-over="false"`;
     if (!withButton) return `<label class="${cls}"${attr} ${zone}>${body}</label>`;
     const args = { "label text": props["browse text"] ?? "choose files", variant: "outline", tone: "base", size: "small", state: disabled ? "disabled" : "default", type: "button" };
-    const api = Object.entries(args).map(([name, value]) => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value }] }));
-    const button = sampleHtml({ id: "Button", api }, args);
+    const button = sampleHtml(nestedButton, args);
     return `<div class="${cls}"${attr} ${zone} role="group">${body}${button}</div>`;
   }
   if (entry.id === "Mark") {
@@ -438,7 +438,7 @@ function windowPanelHtml(entry, props, attr) {
     if (!(props[`has ${kind} button`] ?? kind !== "tertiary")) return "";
     const values = { size: props.size ?? "medium", variant, tone: props[`${kind} button tone`] ?? tone,
       state: props[`${kind} button state`] ?? "default", "label text": props[`${kind} button text`] ?? fallback };
-    return sampleHtml({ id: "Button", api: Object.keys(values).map(name => ({ name, kind: name === "label text" ? "text" : "variant", values: [{ value: values[name] }] })) }, values);
+    return sampleHtml(nestedButton, values);
   };
   const hasActions = (props["has primary button"] ?? true) || (props["has secondary button"] ?? true) || (props["has tertiary button"] ?? false);
   return `<section class="stylos-window stylos-${entry.id.toLowerCase()}"${attr} id="${esc(id)}" aria-labelledby="${esc(id)}-heading" data-surface-layer="${modal ? 6 : 5}" data-surface-attachment="${modal ? "free" : "window-edge"}" data-surface-edge="${esc(props.position ?? "right")}"${previewStyle ? ` style="${esc(previewStyle)}"` : ""}><div class="stylos-window-header"><h2 class="stylos-window-heading" id="${esc(id)}-heading">${esc(heading)}</h2><button type="button" class="stylos-button-inner" data-state="default" aria-label="${esc(props["close accessible name"] ?? "Close")}">${icon}</button></div><div class="stylos-window-content stylos-scrollbar" data-scrollbar-size="medium" data-scrollbar-position="absolute">${props["content slot"] ?? ""}</div>${hasActions ? `<div class="stylos-window-footer">${action("tertiary", "ghost", "base", "Alternative")}${action("secondary", "outline", "base", "Cancel")}${action("primary", "base", "primary", "Confirm")}</div>` : ""}</section>`;

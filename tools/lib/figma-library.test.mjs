@@ -142,24 +142,26 @@ test("the theme is switched in one place, and every colour is then the recorded 
 });
 
 test("Figma and code take the same colour for every variant, tone and state", () => {
-  const css = renderCss(button);
   const states = ["default", "hover", "active", "disabled"];
   let compared = 0;
-  for (const variant of valuesOf(button, "variant")) {
-    const set = library.sets.find(({ name }) => name.toLowerCase() === `button ${variant}`);
-    for (const tone of valuesOf(button, "tone")) {
-      const [, body] = css.split(`.stylos-button-${variant}[data-tone="${tone}"] {`)[1].match(/^([^}]*)\}/);
-      const own = Object.fromEntries([...body.matchAll(/--_stylos-button-(\w+)-color-(\w+): ([^;]+);/g)].map(([, place, state, value]) => [`${place}/${state}`, value]));
-      for (const state of states) for (const place of ["fill", "border", "text"]) {
-        const inCode = own[`${place}/${state}`] ?? own[`${place}/default`] ?? "transparent";
-        const color = set.colors[`${tone}/${state}`][place];
-        const inFigma = color ? library.collections.color.variables[color.replace("color:", "")].code : "transparent";
-        assert.equal(inFigma, inCode, `${place} of ${variant}, ${tone}, ${state}`);
-        compared++;
+  for (const entry of entries.filter(e => e.family === "Button")) {
+    const css = renderCss(entry).replaceAll("--_stylos-button-icon-", "--_stylos-button-");
+    for (const variant of valuesOf(entry, "variant")) {
+      const set = library.sets.find(({ name }) => name.toLowerCase() === `${entry.id.toLowerCase()} ${variant}`);
+      for (const tone of valuesOf(button, "tone")) {
+        const [, body] = css.split(`.stylos-button-${variant}[data-tone="${tone}"] {`)[1].match(/^([^}]*)\}/);
+        const own = Object.fromEntries([...body.matchAll(/--_stylos-button-(\w+)-color-(\w+): ([^;]+);/g)].map(([, place, state, value]) => [`${place}/${state}`, value]));
+        for (const state of states) for (const place of ["fill", "border", "text"]) {
+          const inCode = own[`${place}/${state}`] ?? own[`${place}/default`] ?? "transparent";
+          const color = set.colors[`${tone}/${state}`][place];
+          const inFigma = color ? library.collections.color.variables[color.replace("color:", "")].code : "transparent";
+          assert.equal(inFigma, inCode, `${place} of ${variant}, ${tone}, ${state}`);
+          compared++;
+        }
       }
     }
   }
-  assert.equal(compared, 180);
+  assert.equal(compared, 360);
 });
 
 test("a name in CSS exists: in tokens.css, or in the styles that are made", () => {

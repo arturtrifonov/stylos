@@ -46,8 +46,10 @@ async function browser(temp, data) {
   const page = join(temp, "check.html");
   writeFileSync(page, `<!doctype html><html data-theme="dark"><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-    <style id="tokens"></style><style>${styles} .stylos-button { transition: none }</style>
+    <style id="tokens"></style><style>${styles} .stylos-button, .stylos-button-icon { transition: none }</style>
     <body><button class="stylos-button stylos-button-base" data-tone="primary" data-size="medium">Apply</button>
+    <button class="stylos-button-icon stylos-button-base" data-tone="primary" data-size="medium"
+      data-surface-layer="1" aria-label="Add"><span class="stylos-icon"></span></button>
     <div hidden>
       <div class="stylos-input-search"><div class="stylos-input-search-field" data-surface-layer="1"><input></div></div>
       <div class="stylos-text-area"><div class="stylos-text-area-field" data-surface-layer="1"><textarea style="height:200px"></textarea></div></div>
@@ -55,7 +57,7 @@ async function browser(temp, data) {
       <div class="stylos-input-text"><div class="stylos-input-text-field" data-surface-layer="1"><input></div></div>
       <div class="stylos-select"><div class="stylos-select-field" data-surface-layer="1"><button class="stylos-select-trigger"></button></div></div>
       <div class="stylos-dropdown"><div class="stylos-dropdown-item-default"></div></div>
-      <button class="stylos-button-icon"></button><button class="stylos-button-inner"></button><span class="stylos-tag-fill"></span>
+      <button class="stylos-button-inner"></button><span class="stylos-tag-fill"></span>
     </div>
     <script type="application/json" id="data">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>
     <script>${chunk.code.replaceAll("</script", "<\\/script")}</script></body></html>`);

@@ -301,6 +301,12 @@ Typography has no separate block. Size, gap, font size and line height change to
 
 ### `look`
 
+Button and Button Icon declare `shared: "Button"`. Their
+[shared look](../families/button.yaml) owns height, icon, radius and
+treatments. Each member keeps its own `parts` and `made_as`. The labelled
+member also names its padding, gap and text rules. The `icon button` kind
+centres its only icon and takes its width from the height.
+
 Input Text and Select declare `shared: "Input"` in `look`. Edit their
 [shared field look](../families/input.yaml) for sizes, Label, validation
 icons and colour rules. Each member keeps `made_as` and `parts`. Select
@@ -311,7 +317,7 @@ What the system must be told to make the component (STD-08). A contract without 
 
 ```yaml
 look:
-  made_as: "button"                 # or "inner button", "label", "text field", "select", "option", "list"
+  made_as: "button"                 # or "icon button", "inner button", "label", "text field", "select", "option", "list"
   height: "object/height"
   padding: "object/padding/1600"
   gap: "gap/icon and text"

@@ -65,7 +65,7 @@ test("a made sheet styles no component but its own", () => {
 });
 
 test("a made sheet names the styles of the package that it needs", () => {
-  const shared = { Button: ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"], Select: ["surface"] };
+  const shared = { Button: ["surface"], "Button Icon": ["surface"], Dropdown: ["surface", "scrollbar", "surface-motion", "dropdown-navigation"], "Input Text": ["surface"], Select: ["surface"] };
   const made = entries.filter(({ look }) => look);
   for (const entry of made) {
     const css = renderCss(entry, entries);
@@ -192,7 +192,7 @@ test("a made component draws what it is asked for", async () => {
   // Svelte leaves its own marks in comments.
   const plain = (component, props) => render(component, { props }).body.replaceAll(/<!--.*?-->/g, "").replaceAll(/>\s+(?=<)/g, ">").trim();
   try {
-    assert.deepEqual(buildComponents(root, path.join(out, "made")), ["Button", "Button Inner", "Dropdown", "Dropdown Item Default", "Input Text", "Label", "Select"]);
+    assert.deepEqual(buildComponents(root, path.join(out, "made")), ["Button", "Button Icon", "Button Inner", "Dropdown", "Dropdown Item Default", "Input Text", "Label", "Select"]);
     const icon = createRawSnippet(() => ({ render: () => "<svg></svg>" }));
     // The drawing of a mark has its own tests, and nothing is measured on a server.
     await load("<script>let { name } = $props();</script><i data-name={name}></i>", "icon");

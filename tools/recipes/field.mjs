@@ -3,7 +3,7 @@
 // text-field.mjs and select.mjs add the control itself.
 
 import { camelName, pascalName } from "../build-ui-types.mjs";
-import { fieldShadow } from "../../packages/engine/src/families.mts";
+import { normalShadow } from "../../packages/engine/src/families.mts";
 import { inputContract } from "../lib/input-contract.mjs";
 import { MADE_AS, iconsOf, valuesOf } from "../lib/look.mjs";
 import { OVERHANG } from "../lib/size-levels.mjs";
@@ -257,7 +257,7 @@ export function fieldSets(entry, { before, after, suffix, shownBy, rows, onlyIn,
     colorsBy: ["state", "validation"],
     colors: Object.fromEntries(Object.entries(rows).map(([key, row]) => [key, {
       ...Object.fromEntries(Object.entries(row.colors).map(([place, color]) => [place, color && `color:${color}`])),
-      shadow: fieldShadow(row.shadow, shadow),
+      shadow: normalShadow(row.shadow, shadow),
       sign: row.sign,
       label: row.label,
       ...also,

@@ -152,7 +152,7 @@ Three rules say how parts fit inside each other:
 designer reads it in Figma beside the variable.
 
 **`tokens:css` writes the rows after the tokens**, such as `--stylos-object-height`, in every
-density that the product has. The seven components that are made from their contracts use
+density that the product has. The eight components that are made from their contracts use
 them. The components written by hand and the library that people draw in Figma do not yet:
 their sizes are the roles of `dimension.yaml`. A product gets the rows for the anchor, the
 difference and the densities that it chose ([`tools/README.md`](../tools/README.md)).

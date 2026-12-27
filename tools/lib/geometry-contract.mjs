@@ -16,10 +16,10 @@ export function loadComponentContracts(root, collections) {
 // existing Figma references intact even when the choice is shared.
 function loadCorners({ components }) {
   const step = key => components[key].radius.slice("radius/".length);
+  const action = { step: step("button"), focus: { side: "outside", border: FOCUS.offset } };
   return {
-    Button: { binding: "button", step: step("button"),
-      focus: { side: "outside", border: FOCUS.offset } },
-    "Button Icon": { binding: "button icon", step: step("button") },
+    Button: { binding: "button", ...action },
+    "Button Icon": { binding: "button icon", ...action },
     "Input Text": { binding: "input", step: step("input") },
     Select: { binding: "select", step: step("input") },
     "Input Search": { binding: "input search", step: step("input") },

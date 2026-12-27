@@ -9,6 +9,15 @@ import { readManifest } from "./icon-preset.mjs";
 import { LOOK_SIZES, loadDensity } from "./version.mjs";
 import { loadCanonical } from "./tokens.mjs";
 
+const button = {
+  states: ["default", "hover", "active", "disabled"],
+  properties: ["variant", "tone", "size", "state"],
+  places: ["fill", "border", "text"],
+  always: ["text"],
+  beside: ["layer", "fill_on"],
+  parts: [],
+};
+
 const field = {
   states: ["default", "hover", "focus", "read only", "disabled"],
   needs: ["label", "label_gap", "label_padding", "height", "padding", "gap", "radius", "icon_secondary",
@@ -35,15 +44,15 @@ const field = {
  */
 export const MADE_AS = {
   button: {
-    states: ["default", "hover", "active", "disabled"],
-    properties: ["variant", "tone", "size", "state"],
+    ...button,
     needs: ["height", "padding", "gap", "text", "radius", "parts", "colors"],
     may: ["icon", "text_case"],
-    places: ["fill", "border", "text"],
-    always: ["text"],
-    beside: ["layer", "fill_on"],
     texts: 1,
-    parts: [],
+  },
+  "icon button": {
+    ...button,
+    needs: ["height", "icon", "radius", "parts", "colors"],
+    may: [],
   },
   // An icon that a person can press. It stands inside another component, and takes no more
   // place than an icon.
@@ -129,7 +138,7 @@ export function iconsOf(entry) {
   return parts.flatMap((name, i) => (property(entry, name)?.kind !== "instance" ? [] : [{
     name,
     // Only the first and the last part touch the padding.
-    side: i === 0 ? "start" : i === parts.length - 1 ? "end" : null,
+    side: parts.length === 1 ? null : i === 0 ? "start" : i === parts.length - 1 ? "end" : null,
     shownBy: entry.api.find(({ kind, controls }) => kind === "boolean" && controls?.includes(name))?.name ?? null,
   }]));
 }
@@ -202,6 +211,9 @@ export function lookErrors(entry, vocabulary) {
     if (!["instance", "text"].includes(kinds[i]) && !made.parts.includes(name)) fail(`.parts has "${name}", which is not an instance or a text property in api`);
     if (parts.indexOf(name) !== i) fail(`.parts has "${name}" twice`);
   });
+  if (look.made_as === "icon button" && (parts.length !== 1 || parts[0] !== "icon" || kinds[0] !== "instance")) {
+    fail(".parts needs exactly one icon instance");
+  }
   if (look.parts !== undefined) {
     if (made.texts && kinds.filter((kind) => kind === "text").length !== made.texts) {
       fail(`.parts needs exactly ${made.texts === 1 ? "one text property" : `${made.texts} text properties`}`);
