@@ -2,7 +2,7 @@
 
 [Geometry playground](README.md) · `#spacing`
 
-A project chooses one spacing shift. The experiment offers −1, 0 and +1.
+A project chooses one spacing shift. The experiment offers seven positions from −3 to +3.
 Padding, gaps, layout insets and distances on either axis use the same scale.
 The release owns the ordered steps. The component contract chooses how to read
 them. No object, element or primitive is restricted to a set of padding tiers.
@@ -35,17 +35,24 @@ that must align. Changing the object step percentage alone preserves this ladder
 For every binding, add the density offset and project spacing shift to the
 selected position. Read the resulting distance. At the lower boundary use the
 minimum. Above the named ladder use the remaining allowed distances in order.
-A binding that exhausts those distances needs a release decision. The playground
-marks unaddressable positions with a dash and rejects unresolved bindings.
+The release ends at 44 px. The playground appends 48, 52 and 56 px after
+fitting the ladder. A dotted underline marks these distances. This preserves
+the existing steps and covers every named position at Spacious +3, even
+at base 48. A missing step still fails validation.
 
-| Medium Regular, base 40 px | −1 | Default | +1 |
-| --- | ---: | ---: | ---: |
-| Button sides | 16 | 20 | 24 |
-| Field sides | 10 | 12 | 16 |
-| Table column | 8 | 10 | 12 |
-| Icon to text | 5 | 6 | 7 |
-| Between actions | 8 | 10 | 12 |
-| Between options | 3 | 4 | 5 |
+At −4, a Compact XS menu at base 32 would leave only 1 px beside an icon
+whose optical correction requires 2 px. At +4, some rows would have larger
+block than inline padding. The current range avoids both cases. Several
+small steps can still meet at the 1 px floor.
+
+| Medium Regular, base 40 px | −3 | −2 | −1 | Default | +1 | +2 | +3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Button sides | 10 | 12 | 16 | 20 | 24 | 28 | 32 |
+| Field sides | 7 | 8 | 10 | 12 | 16 | 20 | 24 |
+| Table column | 6 | 7 | 8 | 10 | 12 | 16 | 20 |
+| Icon to text | 3 | 4 | 5 | 6 | 7 | 8 | 10 |
+| Between actions | 6 | 7 | 8 | 10 | 12 | 16 | 20 |
+| Between options | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 
 A fixed-height control centres its content. A content-sized row can grow with
 its padding. Distributed space and optical corrections derive from geometry.

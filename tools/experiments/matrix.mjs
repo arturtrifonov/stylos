@@ -2,14 +2,11 @@
 // size row, an explicit sequence or a direct step. All use one spacing offset.
 import { spaceAt } from "../../packages/engine/src/spacing.mts";
 
-export const shifts = [-1, 0, 1];
+export const shifts = [-3, -2, -1, 0, 1, 2, 3];
 export const levels = ["object/height", "element/height", "primitive/height", "dot/height"];
-// Percentages in the playground. The range is for exploration only.
-export const iconControls = {
-  main: { min: 50, max: 65, initial: 55 },
-  small: { min: 40, max: 50, initial: 45 },
-};
-export const defaultIcons = { main: iconControls.main.initial, small: iconControls.small.initial };
+// A single project multiplier applies before rounding either level.
+export const iconScales = [90, 100, 110];
+export const iconShares = { object: 55, element: 45 };
 
 export const bindings = {
   button: { height: "object/height", padding: "object/padding/1600", gap: "gap/icon and text", text: "object/text/1100", icon: "object/icon" },
@@ -23,24 +20,20 @@ export const bindings = {
   actions: { gap: "gap/components" },
 };
 
-function iconSize(allowed, object, percent) {
-  const target = object * percent / 100;
+function iconSize(allowed, object, percent, scale) {
+  const target = object * percent * scale / 10000;
   return allowed.reduce((best, n) => Math.abs(n - target) <= Math.abs(best - target) ? n : best);
 }
 
 export function resolveMatrix(release, choices) {
-  const keys = ["anchor", "difference", "densities", "sizes", "spacing", "icons"];
+  const keys = ["anchor", "difference", "densities", "sizes", "spacing", "iconScale"];
   if (!choices || typeof choices !== "object" || Array.isArray(choices)) throw new Error("Missing geometry settings");
   for (const key of Object.keys(choices)) if (!keys.includes(key)) throw new Error(`Unknown geometry option: ${key}`);
-  const { anchor, difference, densities = release.densities, sizes = release.sizes, spacing = 0, icons = defaultIcons } = choices;
+  const { anchor, difference, densities = release.densities, sizes = release.sizes, spacing = 0, iconScale = 100 } = choices;
   if (!release.anchors.includes(anchor) || !release.differences.includes(difference)) throw new Error("Unsupported scale");
   if (!shifts.includes(spacing)) throw new Error("Unsupported spacing shift");
   // Null preserves the release rows for the side-by-side comparison.
-  if (icons !== null && (typeof icons !== "object" || Array.isArray(icons) || Object.keys(icons).length !== 2 ||
-    Object.entries(iconControls).some(([key, { min, max }]) =>
-      !Number.isInteger(icons[key]) || icons[key] < min || icons[key] > max))) {
-    throw new Error("Unsupported icon proportions");
-  }
+  if (iconScale !== null && !iconScales.includes(iconScale)) throw new Error("Unsupported icon scale");
   if (!Array.isArray(densities) || !densities.includes("regular") || new Set(densities).size !== densities.length ||
       densities.some(d => !release.densities.includes(d))) throw new Error("Invalid densities");
   const first = Array.isArray(sizes) ? release.sizes.indexOf(sizes[0]) : -1;
@@ -63,12 +56,12 @@ export function resolveMatrix(release, choices) {
         if (!Number.isFinite(value)) throw new Error("Missing spacing step for " + role);
         values[role] = value;
       }
-      if (icons !== null) {
+      if (iconScale !== null) {
         const object = values["object/height"];
-        values["object/icon"] = iconSize(release.even, object, icons.main);
-        const small = iconSize(release.even, object, icons.small);
-        values["object/icon secondary"] = small;
-        values["element/icon"] = small;
+        values["object/icon"] = iconSize(release.even, object, iconShares.object, iconScale);
+        values["element/icon"] = iconSize(release.even, object, iconShares.element, iconScale);
+        // Select assigns this slot to Button Inner. The child just fills its slot.
+        values["object/icon secondary"] = values["element/icon"];
       }
       // A compound control has one content guide, measured from its outer edge.
       const icon = values["object/icon"];

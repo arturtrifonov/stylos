@@ -8,7 +8,7 @@ with its matrix and calculation. Switch chapters to inspect the same project cho
 | --- | --- | --- |
 | [Heights and proportions](heights.md) | `#heights` | Which dimensions move with a size or a density? |
 | [Shared spacing](spacing.md) | `#spacing` | How do fields, buttons, columns and gaps move together? |
-| [Icon proportions](icons.md) | `#icons` | How do Main and Small icons respond to the same Object size? |
+| [Icon proportions](icons.md) | `#icons` | How does a single scale change icons at both levels and the slot passed to Button Inner? |
 | [Nested geometry](nesting.md) | `#nesting` | Which edge owns the alignment of a compound control? |
 | [Library output](output.md) | `#output` | What reaches an instance after generation? |
 

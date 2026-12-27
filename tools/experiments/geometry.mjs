@@ -29,7 +29,10 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
       });
     }
     const spaces = spaceScale({ reference: system.spacesAt, steps: [...system.spaces.values()], allowed: system.line }, anchor);
-    settings[anchor + "/" + difference] = { dimensions, legacy, spaces };
+    // Extend only the experimental lookup after fitting the release steps.
+    // The highest named step can move by +1 density and +3 project positions.
+    const extra = [48, 52, 56].filter(n => n > spaces.at(-1));
+    settings[anchor + "/" + difference] = { dimensions, legacy, spaces: spaces.concat(extra) };
   }
   const runs = Object.fromEntries([...system.size.space].map(([key, run]) => [key, runOf(system.spaces, run)]));
   // Direct step references bypass the size axis.
@@ -37,7 +40,7 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
     for (const target of properties.values()) if (target.startsWith("space/")) runs[target] = Number(target.slice(6));
   }
   const release = {
-    runs, optical: OVERHANG, even: steps(base, system).filter(n => n > 0 && n % 2 === 0),
+    runs, releaseSpaceMax: system.line.at(-1), optical: OVERHANG, even: steps(base, system).filter(n => n > 0 && n % 2 === 0),
     sizes: SIZES, densities: [...system.densities.keys()], shifts: Object.fromEntries(system.densities),
     anchors: density.anchor.candidates, differences: density.difference.candidates,
     steps: [...system.spaces.keys()], border: base.measure("border", "width/normal"), settings,

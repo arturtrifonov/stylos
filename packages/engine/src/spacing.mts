@@ -44,6 +44,6 @@ export function spaceScale({ reference, steps, allowed }: SpaceDefinition, ancho
  * reported to the calling validator instead of silently clamping large values. */
 export function spaceAt(scale: readonly number[], position: number, density: number, spacing = 0): number | undefined {
   if (!Number.isInteger(position) || position < 0 || !Number.isInteger(density) ||
-      !Number.isInteger(spacing) || Math.abs(spacing) > 1) throw new Error("Invalid spacing position or shift.");
+      !Number.isInteger(spacing) || Math.abs(spacing) > 3) throw new Error("Invalid spacing position or shift.");
   return scale[Math.max(0, position + density + spacing)];
 }

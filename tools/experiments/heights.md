@@ -22,14 +22,14 @@ The project chooses the reference height of Medium in Regular from 32 through
 | Element, such as a tag | 64% | 26 |
 | Primitive, such as a badge | 45% | 18 |
 | Dot | 25% | 10 |
-| Main icon, project starting value | 55% | 22 |
-| Small icon, project starting value | 45% | 18 |
+| Object icon at 100% | 55% | 22 |
+| Element icon at 100% | 45% | 18 |
 | Button text | 50% | 20 |
 | Field text | 45% | 18 |
 | Supporting text | 35% | 14 |
 
 The [release record](../../tokens/_density.yaml) supplies the level and text coefficients.
-The playground lets the project set both icon proportions. Independent sliders can break nesting even
+The playground applies one scale to the two icon proportions. Rounding can break nesting even
 when the unrounded ratios appear ordered. At 62 px, 56% for an icon gives 34 px
 and 55% for text gives 36 px. A future alternative profile must pass the full
 matrix after rounding. Tag and Badge illustrate level assignments. Their

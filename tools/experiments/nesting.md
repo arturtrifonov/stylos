@@ -13,10 +13,10 @@ its stroke in its footprint. The field already compensates its stroke.
 | Panel padding inside the stroke | Panel edge minus stroke | 3 |
 | Option inline padding | Guide minus panel edge | 8 |
 | Option block padding | Shared row starting at 500 | 6 |
-| Single-line option height | Main icon plus twice block padding | 34 |
+| Single-line option height | Object icon plus twice block padding | 34 |
 | Text inset beside the icon | Half the difference of icon and text sizes | 2 |
 
-The table uses the project’s 55% Main ratio. The release’s 26 px icon gives
+The table uses the Object icon at 55% and a 100% project scale. The release’s 26 px icon gives
 a 38 px row and a 4 px text inset at the same spacing. After rounding, the stroke, panel padding and option padding must add up to
 the field guide. Compute the remainder once. The result can differ from a
 named spacing step. It represents the remaining room inside a parent.

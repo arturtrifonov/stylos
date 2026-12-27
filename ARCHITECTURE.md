@@ -409,31 +409,38 @@ edge after rounding. Keep optical corrections and distributed space separate.
 
 The [engine](packages/engine/src/spacing.mts) fits the release scale and looks
 up shifted positions. The current generators use the neutral project offset.
-[The playground](tools/experiments/README.md) exercises these controls without
-adding fields to published projects.
+[The playground](tools/experiments/README.md) tests seven project positions
+from −3 to +3. It extends the fitted ladder with 48, 52 and 56 px so the
+highest named step can take both +1 density and +3 spacing. The release
+retains its 44 px ceiling. These bounds are experimental.
 
 #### Icon proportions
 
-**Decision of 2026-12-27 for step 2.3.** A project has two independent icon
-proportions. Both use the resolved Object base size for the chosen size and
-density. Multiply that size by each proportion and round each result once to
-the nearest allowed positive even size, choosing the larger value on a tie.
+**Step 2.3 experiment, 2026-12-27.** The project has one icon scale. The
+system owns two proportions for primary icons, one per level. Multiply the
+resolved Object base size by the level share and the project scale. Round
+only the final value to the nearest allowed positive even size, preferring
+the larger on a tie. Neither share depends on a rounded child size.
 
-| Role | Starting proportion | Size at Object 40 px | Bindings |
+| Icon level | Starting share | At Object 40 px and 100% | Examples |
 | --- | ---: | ---: | --- |
-| Main | 55% | 22 px | Primary icon in an Object, including Button and Select |
-| Small | 45% | 18 px | Secondary icon in an Object, such as clear, and icons in Elements such as Tag |
+| Object | 55% | 22 px | Button icon, Select arrow |
+| Element | 45% | 18 px | Tag icon, slot chosen by Select for its clear action |
 
-Icon itself is a Primitive. There is no general icon slot inside a Primitive.
-The Small role and the Primitive base size have independent definitions even
-when both resolve to 18 px. A change to Element or Primitive proportions must
-leave both icon roles intact. Spacing and optical corrections apply separately.
-A component selects a role. Instances inherit the result without a ratio axis.
+Icon is a Primitive. There is no general icon slot inside a Primitive.
+A component chooses the level for each slot. A service mark may use the
+Element icon size. An icon's purpose alone does not determine its level.
 
-The [playground comparison](tools/experiments/icons.md) starts at 55% and 45%.
-The release still uses 64% and 45%. Check legibility at the smallest sizes and
-the effect on content-sized menu rows before migrating existing projects.
-Slider ranges are exploratory. They set no new release limits.
+[Button Inner](docs/components/registry/button-inner.yaml) takes its footprint
+from its parent. It has no size run of its own. Select supplies the resolved
+clear slot. Button Inner fills it without another scale or rounding pass.
+Another parent can supply a different measurement. Optical adjustments and
+hit areas remain separate from the icon calculation.
+
+The [playground comparison](tools/experiments/icons.md) tests 90%, 100% and
+110% against the current release shares of 64% and 45%. Check small marks
+and content-sized menu rows before adopting a range. These settings add no
+published project fields or instance properties.
 
 ### 2.2 Components
 
