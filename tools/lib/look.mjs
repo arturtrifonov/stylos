@@ -9,6 +9,16 @@ import { readManifest } from "./icon-preset.mjs";
 import { LOOK_SIZES, loadDensity } from "./version.mjs";
 import { loadCanonical } from "./tokens.mjs";
 
+const field = {
+  states: ["default", "hover", "focus", "read only", "disabled"],
+  needs: ["label", "label_gap", "label_padding", "height", "padding", "gap", "radius", "icon_secondary",
+    "text", "text_secondary", "parts", "marks", "colors"],
+  places: ["fill", "border", "text", "placeholder", "text_secondary", "mark", "mark_fill"],
+  always: ["fill", "border", "text", "placeholder", "text_secondary"],
+  beside: ["layer"],
+  marks: "validation",
+};
+
 /**
  * What a component can be made as, and what the system then knows without being told.
  *
@@ -61,29 +71,18 @@ export const MADE_AS = {
   },
   // A box in which a person types one line, with its label above it.
   "text field": {
-    states: ["default", "hover", "focus", "read only", "disabled"],
+    ...field,
     properties: ["type", "size", "state", "validation"],
-    needs: ["label", "label_gap", "label_padding", "height", "padding", "gap", "radius", "icon_secondary",
-      "text", "text_secondary", "parts", "marks", "colors"],
     may: ["icon"],
-    places: ["fill", "border", "text", "placeholder", "text_secondary", "mark", "mark_fill"],
-    always: ["fill", "border", "text", "placeholder", "text_secondary"],
-    beside: ["layer"],
     parts: ["value", "validation"],
-    marks: "validation",
   },
   // A box that shows the chosen option and opens a list with the others.
   select: {
-    states: ["default", "hover", "focus", "read only", "disabled"],
+    ...field,
     properties: ["size", "state", "validation"],
-    needs: ["label", "clear", "list", "label_gap", "label_padding", "height", "padding", "gap", "radius", "icon", "icon_secondary",
-      "text", "text_secondary", "parts", "marks", "colors"],
+    needs: [...field.needs, "clear", "list", "icon"],
     may: [],
-    places: ["fill", "border", "text", "placeholder", "text_secondary", "mark", "mark_fill"],
-    always: ["fill", "border", "text", "placeholder", "text_secondary"],
-    beside: ["layer"],
     parts: ["value", "clear", "validation", "arrow"],
-    marks: "validation",
     signs: ["clear", "arrow"],
   },
   // One row of a list, which a person chooses.

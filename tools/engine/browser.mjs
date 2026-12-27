@@ -30,6 +30,11 @@ function checkButton(name, { css, system }) {
         getComputedStyle(document.querySelector(selector)).borderTopLeftRadius, name + "/" + component + "/radius");
     }
     if (name === "corners") compare("none", style.boxShadow, name + "/shadow");
+    for (const box of document.querySelectorAll('[data-surface-layer="1"]')) {
+      const key = name + "/" + box.className;
+      compare(name === "corners", getComputedStyle(box, "::before").boxShadow === "none", key + "/shadow");
+      compare(false, getComputedStyle(box, "::after").boxShadow === "none", key + "/halo");
+    }
     compare(components["button/height"].values[2], height, name + "/height");
     compare(components["button/padding"].values[2] + "px", style.paddingLeft, name + "/padding");
     compare(alpha === 1 ? `rgb(${rgb})` : `rgba(${rgb}, ${alpha})`, style.backgroundColor, name + "/" + mode + "/fill");

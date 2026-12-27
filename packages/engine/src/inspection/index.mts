@@ -4,6 +4,7 @@ import type { ContrastInput } from "../colors/contrast.mts";
 import { analyzeContrast, contrastAction, contrastAddress, defaultContrastPolicy, validateContrastPolicy } from "../colors/diagnostics.mts";
 import type { ContrastPolicy } from "../colors/diagnostics.mts";
 import { addColors, addFoundations, colorId } from "./colors.mts";
+import { fieldShadow } from "../families.mts";
 import { addGeometry } from "./geometry.mts";
 import { differences, Graph } from "./graph.mts";
 
@@ -65,6 +66,17 @@ function index(definition: SystemDefinition, system: ResolvedSystem, options: Qu
   addColors(graph, system);
   addFoundations(graph, system);
   addGeometry(graph, system, definition.geometry);
+  for (const [family, rule] of Object.entries(definition.families)) {
+    if (!rule.field) continue;
+    const elevation = rule.field.rows["default/off"].shadow;
+    const shadow = fieldShadow(elevation, system.families[family].shadow);
+    for (const [component, member] of Object.entries(rule.members)) {
+      if (!member.model) continue;
+      const sources = [`families/${family}/shadow`];
+      if (shadow) sources.push(`light/effect/${shadow}`, `dark/effect/${shadow}`);
+      graph.add(`component/${component}/shadow`, "component", shadow, sources, { component });
+    }
+  }
   addChecks(graph, system, definition, options);
   graph.checkLinks();
   return graph;

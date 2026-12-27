@@ -80,7 +80,7 @@ Why: the system now makes a component from its contract, so the sizes and colour
 
 ### STD-08 — The look of a made component is in its contract
 
-**MUST.** Record the sizes, parts and colours of a component that the system makes in the `look` block of its contract.
+**MUST.** Record the sizes, parts and colours of a component that the system makes in the `look` block of its contract. A shared family look supplies common decisions once. Members declare the family and their own parts and cannot override shared decisions. (Amended 2026-12-27.)
 
 Why: Figma and code are both made from this block, so they cannot differ. A second record of the same look would let them.
 

@@ -1,5 +1,6 @@
 // Compile the same look and exceptions as the CSS/Figma generators.
 // Ship plain pairs and text metrics so a browser or installed package needs no registry.
+import { inputContract } from "./input-contract.mjs";
 import { FOCUS, MADE_AS, colorAt, valuesOf } from "./look.mjs";
 import { loadRegistry } from "./registry.mjs";
 import { readBase } from "./version.mjs";
@@ -24,16 +25,15 @@ function componentPairs(entry, base, parent) {
   const family = look.made_as;
   const made = MADE_AS[family];
   const pairs = [];
-  let cases = made.states.map(state => ({ state }));
+  const field = ["text field", "select"].includes(family) && inputContract(entry);
+  let cases = field ? Object.values(field.rows).map(({ state, validation }) => ({ state, validation }))
+    : made.states.map(state => ({ state }));
   for (const name of ["variant", "tone", "validation", "is selected"]) {
-    if (!made.properties.includes(name)) continue;
-    cases = cases.flatMap(at => {
-      const values = name === "validation" && ["read only", "disabled"].includes(at.state) ? ["off"] : valuesOf(entry, name);
-      return values.map(value => ({ ...at, [name]: value }));
-    });
+    if (field || !made.properties.includes(name)) continue;
+    cases = cases.flatMap(at => valuesOf(entry, name).map(value => ({ ...at, [name]: value })));
   }
   for (const at of cases) {
-    const color = place => colorAt(look, place, at);
+    const color = place => field ? field.rows[`${at.state}/${at.validation}`].colors[place] : colorAt(look, place, at);
     const fill = color("fill") ?? parent?.surface ?? null;
     function add(part, ink, surface, use, row) {
       if (!ink) return;
@@ -46,9 +46,9 @@ function componentPairs(entry, base, parent) {
       if (family === "inner button") add("icon", color(part), fill, "nonText");
       else add(part, color(part), fill, "text", part === "text_secondary" ? part : "text");
     }
-    if (family === "select" && !["read only", "disabled"].includes(at.state)) add("arrow", color("text"), fill, "nonText");
+    if (field && look.parts.includes("arrow") && field.onlyIn.editable.state.includes(at.state)) add("arrow", color("text"), fill, "nonText");
     if (at["is selected"] === "true") add("check", color("text"), fill, "nonText");
-    if (made.places.includes("mark")) add("validation", color("mark"), color("mark_fill") ?? fill, "nonText");
+    if (field && field.onlyIn.validated.validation.includes(at.validation)) add("validation", color("mark"), color("mark_fill") ?? fill, "nonText");
     // A boundary or a halo may supplement another visible cue. Flag it for review.
     if (made.places.includes("border")) add("border", color("border"), fill, "conditional");
     if (made.places.includes("divider")) add("divider", color("divider"), fill, "conditional");

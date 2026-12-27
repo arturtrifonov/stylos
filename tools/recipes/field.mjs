@@ -3,17 +3,15 @@
 // text-field.mjs and select.mjs add the control itself.
 
 import { camelName, pascalName } from "../build-ui-types.mjs";
-import { MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { fieldShadow } from "../../packages/engine/src/families.mts";
+import { inputContract } from "../lib/input-contract.mjs";
+import { MADE_AS, iconsOf, valuesOf } from "../lib/look.mjs";
 import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
-import { checkProperties, classOf, controlSize, colorRules, ownNames, propOf, sheet } from "./shared.mjs";
+import { checkProperties, classOf, rowVar, controlSize, colorRules, ownNames, propOf, sheet } from "./shared.mjs";
 
 const { places, states } = MADE_AS["text field"];
-/** The states in which a person can change the value. Only there does the check of it say something. */
-export const OPEN = ["default", "hover", "focus"];
-/** The results of a check that need words. Success is told by its mark alone. */
-const TOLD = ["error", "warning"];
 /** What every field writes by itself. The rest are the parts of the look. */
 const KNOWN = [
   "size", "state", "validation", "value", "has label", "label text", "has additional text", "additional text",
@@ -52,7 +50,7 @@ export function readField(entry, { own, added = [] }) {
   if (free.length) throw new Error(`${entry.file}: "${kind}" needs a boolean property that shows ${free.join(", ")}`);
   const known = [...KNOWN, ...own];
   checkProperties(entry, [...known, ...extra, ...extra.map(shownBy)], known);
-  return { leading, trailing, suffix, before, after, shownBy };
+  return { leading, trailing, suffix, before, after, shownBy, ...inputContract(entry) };
 }
 
 /**
@@ -66,7 +64,7 @@ export function readField(entry, { own, added = [] }) {
  * - `last` is the selector of the icon at the end, and `ending` writes its rules. Both are
  *   absent when the field has none.
  */
-export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":focus", lines, inside, last, ending }) {
+export function fieldCss(entry, { leading, suffix, rows, borderWidth }, { control, shut, focus = ":focus", lines, inside, last, ending }) {
   const { look } = entry;
   const className = classOf(entry);
   const { own, use } = ownNames(className);
@@ -79,7 +77,10 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
   const pseudo = { hover: `${open}:hover`, focus: `${open}${focus}`, "read only": shut, disabled: ":disabled" };
   const select = (state, validation) => `.${className}${validation ? `[data-validation="${validation}"]` : ""}` +
     (state === "default" ? "" : `:has(> ${input}${pseudo[state]})`);
-  const { start, rules } = colorRules(entry, { places, states, by: "validation", values: valuesOf(entry, "validation"), select });
+  const { start, rules } = colorRules(entry, {
+    places, states, by: "validation", values: valuesOf(entry, "validation"), select,
+    resolve: (place, state, value) => (rows[`${state}/${value}`] ?? rows[`${state}/off`]).colors[place],
+  });
 
   const empty = ['content: ""', 'content: "" / ""'];
   const quick = "var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear)";
@@ -105,18 +106,18 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
   rule([`${box}::before`, `${box}::after`], [
     ...empty, "position: absolute", "inset: 0", "z-index: -1", `border-radius: ${use("radius")}`, "pointer-events: none", `transition: opacity ${quick}`,
   ]);
-  rule(`${box}::before`, ["box-shadow: var(--_stylos-surface-shadow)", "opacity: 1"]);
+  rule(`${box}::before`, ["box-shadow: var(--stylos-input-shadow, var(--_stylos-surface-shadow))", "opacity: 1"]);
   rule(`${box}::after`, ["box-shadow: var(--stylos-focus-base)", "opacity: 0"]);
   rule([`${box}:has(> ${control}${pseudo.focus})::before`, `${box}:has(> ${control}:is(:disabled, ${shut}))::before`], ["opacity: 0"]);
   rule(`${box}:has(> ${control}${pseudo.focus})::after`, ["opacity: 1"]);
 
   note("The border is inside the box and does not add to its padding. The parts at the sides lie over\n" +
     ` * the ${control === "input" ? "input" : "button"}, and behaviors/input-text.ts measures how much place they take.`);
-  const inset = (side) => `calc(${use("padding")} - var(--stylos-border-width-normal) + var(--_stylos-input-${side}-reserve, 0rem))`;
+  const inset = (side) => `calc(${use("padding")} - ${rowVar(borderWidth)} + var(--_stylos-input-${side}-reserve, 0rem))`;
   rule(input, [
     ...lines.start, "box-sizing: border-box", "width: 100%", "height: 100%", "min-width: 0", "margin: 0", "padding-block: 0",
     `padding-inline-start: ${inset("leading")}`, `padding-inline-end: ${inset("trailing")}`,
-    `border: var(--stylos-border-width-normal) solid ${use("border color")}`, `border-radius: ${use("radius")}`, "appearance: none",
+    `border: ${rowVar(borderWidth)} solid ${use("border color")}`, `border-radius: ${use("radius")}`, "appearance: none",
     `background-color: ${use("fill color")}`, `color: ${use("text color")}`, ...font(use, "text", "emphasis"),
     ...lines.end, `transition: border-color ${quick}`,
   ]);
@@ -166,19 +167,27 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
 
 /** The properties in the list that a Svelte file takes. `more` replaces the ones with these names. */
 export const fieldProps = (entry, more = {}) => entry.api.map((property) => `    ${more[property.name] ??
-  (property.name === "value" ? `value = $bindable(${JSON.stringify(property.default ?? "")})` : propOf(property))},`).join("\n");
+  (property.name === "state" ? `state: interactionState = ${JSON.stringify(property.default)}` :
+  property.name === "value" ? `value = $bindable(${JSON.stringify(property.default ?? "")})` : propOf(property))},`).join("\n");
 
-/** The lines of the script that find what the field says about itself. `state` is the name of its state there. */
-export function fieldScript(entry, { suffix, shownBy }, state) {
+/** The lines of the script that find what the field says about itself. */
+export function fieldScript(entry, { suffix, shownBy, rows, onlyIn }) {
   const words = suffix && camelName(suffix);
-  const marks = Object.fromEntries(["off", ...valuesOf(entry, "validation")].map((value) => [value, entry.look.marks[value] ?? ""]));
+  // Hover and focus are CSS states. Only availability affects the DOM.
+  const atRest = Object.values(rows).filter(row => row.state === "default");
+  const messages = atRest.filter(row => row.label.validation !== "off").map(row => row.validation);
+  const marks = Object.fromEntries(atRest.map(row => [row.validation, row.sign ?? ""]));
+  const editable = onlyIn.editable.state.filter(value => valuesOf(entry, "state").includes(value));
   return [
+    "  let fieldsetDisabled = $state(false);",
+    '  const fieldState = $derived(fieldsetDisabled ? "disabled" : interactionState);',
     "  const messageId = $derived(`${controlId}-message`);",
     "  const labelTextId = $derived(`${controlId}-label`);",
     suffix && "  const suffixId = $derived(`${controlId}-suffix`);",
     `  // Only a field that a person can ${entry.look.made_as === "select" ? "change" : "type in"} has a result of a check, and success needs no words.`,
-    `  const outcome = $derived(${state} === "default" ? validation : "off");`,
-    `  const told = $derived(${TOLD.map((value) => `outcome === "${value}"`).join(" || ")} ? outcome : "off");`,
+    `  const editable = $derived(${editable.map(value => `fieldState === "${value}"`).join(" || ")});`,
+    "  const outcome = $derived(editable ? validation : \"off\");",
+    `  const told = $derived(${messages.map((value) => `outcome === "${value}"`).join(" || ")} ? outcome : "off");`,
     '  const showsMessage = $derived(told !== "off" || hasAdditionalText);',
     `  const describedBy = $derived([descriptionIds, showsMessage ? messageId : undefined${suffix ? `, ${camelName(shownBy(suffix))} && ${words} ? suffixId : undefined` : ""}]`,
     '    .filter(Boolean).join(" ") || undefined);',
@@ -188,12 +197,12 @@ export function fieldScript(entry, { suffix, shownBy }, state) {
 }
 
 /** The label above the box, or the message alone, which the control still points to. */
-export function labelMarkup({ look }, state) {
+export function labelMarkup({ look }) {
   const Label = pascalName(look.label);
   return `  {#if hasLabel}
     <${Label}
       {size} {labelText} {hasAdditionalText} {additionalText} {isRequired}
-      state={${state} === "disabled" ? "disabled" : "default"}
+      state={fieldState === "disabled" ? "disabled" : "default"}
       validation={told}
       htmlFor={controlId}
       additionalTextId={messageId}
@@ -209,18 +218,16 @@ export function labelMarkup({ look }, state) {
  * or chooses. `value` is the name and the text of the value, `added` draws the parts that
  * the kind of field adds, and `more` are their properties and what they take in each look.
  */
-export function fieldSets(entry, { before, after, suffix, shownBy }, { own, description }, { value, added = {}, properties = [], also = {} }) {
+export function fieldSets(entry, { before, after, suffix, shownBy, rows, onlyIn, borderWidth }, { own, description, shadow }, { value, added = {}, properties = [], also = {} }) {
   const { look } = entry;
   const of = (property) => entry.api.find((item) => item.name === property);
   const validations = valuesOf(entry, "validation");
-  const looks = states.flatMap((state) => (OPEN.includes(state) ? validations : ["off"]).map((validation) => ({ state, validation })));
-  const shadowOf = (state) => (state === "focus" ? "focus/base" : OPEN.includes(state) && look.colors.layer ? `elevation/${look.colors.layer}` : null);
   const words = { size: own("text"), weight: "font:weight/emphasis", width: "fill", cut: true };
   const part = (side) => (name) => {
     if (added[name]) return added[name];
     if (name === "validation") {
       return { type: "mark", name, size: own("icon secondary"), disc: own(look.icon ? "icon" : "icon secondary"),
-        icon: "sign", color: "mark", fill: "mark_fill", onlyIn: { validation: validations.filter((result) => look.marks[result]) } };
+        icon: "sign", color: "mark", fill: "mark_fill", onlyIn: onlyIn.validated };
     }
     if (name === suffix) {
       return { type: "text", name, property: name, shownBy: shownBy(name), size: own("text secondary"), weight: "font:weight/base", color: "text_secondary" };
@@ -248,12 +255,11 @@ export function fieldSets(entry, { before, after, suffix, shownBy }, { own, desc
       ...properties,
     ],
     colorsBy: ["state", "validation"],
-    colors: Object.fromEntries(looks.map((at) => [`${at.state}/${at.validation}`, {
-      ...Object.fromEntries(places.map((place) => [place, colorAt(look, place, at)]).map(([place, color]) => [place, color && `color:${color}`])),
-      shadow: shadowOf(at.state),
-      sign: look.marks[at.validation] ?? null,
-      // Which variant of the label stands above the box.
-      label: { state: at.state === "disabled" ? "disabled" : "default", validation: TOLD.includes(at.validation) ? at.validation : "off" },
+    colors: Object.fromEntries(Object.entries(rows).map(([key, row]) => [key, {
+      ...Object.fromEntries(Object.entries(row.colors).map(([place, color]) => [place, color && `color:${color}`])),
+      shadow: fieldShadow(row.shadow, shadow),
+      sign: row.sign,
+      label: row.label,
       ...also,
     }])),
     // The width is only that of the drawing: whoever uses the field gives it one.
@@ -263,11 +269,11 @@ export function fieldSets(entry, { before, after, suffix, shownBy }, { own, desc
         { type: "component", name: look.label, page: look.label, set: look.label, variant: "label", axes: ["size"], width: "fill" },
       ] },
       { type: "row", name: "field", width: "fill", height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"),
-        fill: "fill", border: "border", shadow: "shadow", clip: true, parts: [
+        fill: "fill", border: "border", borderWidth: borderWidth.replace("/", ":"), shadow: "shadow", clip: true, parts: [
           ...before.map(part("end")),
-          { type: "text", name: "value", property: value.name, color: "text", ...words, onlyIn: { "is filled": ["true"] } },
+          { type: "text", name: "value", property: value.name, color: "text", ...words, onlyIn: onlyIn.filled },
           // The place stays when the placeholder is switched off, so the parts after it do not move.
-          { type: "row", name: "placeholder", width: "fill", onlyIn: { "is filled": ["false"] }, parts: [
+          { type: "row", name: "placeholder", width: "fill", onlyIn: onlyIn.empty, parts: [
             { type: "text", name: "placeholder text", property: "placeholder text", shownBy: "has placeholder", color: "placeholder", ...words },
           ] },
           ...after.map(part("start")),

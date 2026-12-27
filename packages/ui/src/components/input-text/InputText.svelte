@@ -6,12 +6,12 @@
   import Label from "../label/Label.svelte";
   import Icon from "../icon/Icon.svelte";
   import type { InputTextProps } from "./props.ts";
-  import { inputTextBehavior } from "../../behaviors/input-text.ts";
+  import { inputTextBehavior, observeFieldsets } from "../../behaviors/input-text.ts";
 
   let {
     type = "text",
     size = "medium",
-    state = "default",
+    state: interactionState = "default",
     validation = "off",
     value = $bindable(""),
     hasLabel = true,
@@ -41,11 +41,14 @@
   const instanceId = $props.id();
   const initialValue = untrack(() => value);
   const controlId = $derived(id ?? `input-text-${instanceId}`);
+  let fieldsetDisabled = $state(false);
+  const fieldState = $derived(fieldsetDisabled ? "disabled" : interactionState);
   const messageId = $derived(`${controlId}-message`);
   const labelTextId = $derived(`${controlId}-label`);
   const suffixId = $derived(`${controlId}-suffix`);
   // Only a field that a person can type in has a result of a check, and success needs no words.
-  const outcome = $derived(state === "default" ? validation : "off");
+  const editable = $derived(fieldState === "default");
+  const outcome = $derived(editable ? validation : "off");
   const told = $derived(outcome === "error" || outcome === "warning" ? outcome : "off");
   const showsMessage = $derived(told !== "off" || hasAdditionalText);
   const describedBy = $derived([descriptionIds, showsMessage ? messageId : undefined, hasSuffixText && suffixText ? suffixId : undefined]
@@ -63,7 +66,8 @@
   class="stylos-input-text"
   data-type={type}
   data-size={size}
-  data-state={state}
+  {@attach (field) => observeFieldsets(field, (next) => { fieldsetDisabled = next; })}
+  data-state={fieldState}
   data-validation={outcome}
   data-is-filled={value !== ""}
   data-has-placeholder={hasPlaceholder}
@@ -71,7 +75,7 @@
   {#if hasLabel}
     <Label
       {size} {labelText} {hasAdditionalText} {additionalText} {isRequired}
-      state={state === "disabled" ? "disabled" : "default"}
+      state={fieldState === "disabled" ? "disabled" : "default"}
       validation={told}
       htmlFor={controlId}
       additionalTextId={messageId}
@@ -90,8 +94,8 @@
       bind:value
       defaultValue={initialValue}
       placeholder={hasPlaceholder ? placeholderText : undefined}
-      disabled={state === "disabled"}
-      readonly={state === "read only"}
+      disabled={interactionState === "disabled"}
+      readonly={interactionState === "read only"}
       required={isRequired}
       aria-label={hasLabel ? undefined : accessibleName}
       aria-labelledby={hasLabel ? labelTextId : labelIds}

@@ -26,7 +26,7 @@ function* drafts(engine, revisions) {
   yield ["geometry", { ...base, scale: { anchor: 48, difference: 0.16, spacing: -3, iconScale: 110 },
     density: { available: ["regular", "spacious"] } }, base];
   yield ["corners", { ...base, corners: { scale: 1, round: true },
-    families: { Input: { corners: "scale" }, Button: { shadow: "off" } } }, base];
+    families: { Input: { corners: "scale", shadow: "off" }, Button: { shadow: "off" } } }, base];
   yield ["manual-corners", { ...base, corners: { scale: [0, 0, 3.5, 6, 10] }, families: { Input: { corners: "round" } } }, base];
   yield ["family-round", { ...base, scale: { ...base.scale, anchor: 48 }, corners: { round: true } }, base];
   const all = engine.editPalette(base, {
@@ -56,6 +56,7 @@ export function scenarios(runtime, revisions, visit) {
     const system = engine.resolve(draft);
     const query = engine.queries(system, { policy });
     const output = {
+      field: engine.component("Input Text", { states: ["hover", "focus"], axes: { validation: "error" } }, system),
       select: engine.component("Select", { states: ["hover", "disabled"], filled: true, clearable: true }),
       system, css: css(system), preview: api.previewOf(system),
       pair: api.contrastPair(system, "dark", activePair),

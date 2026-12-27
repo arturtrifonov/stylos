@@ -58,6 +58,8 @@
 .stylos-input-text:has(> .stylos-input-text-field > input[readonly]) {
   --_stylos-input-text-fill-color: var(--stylos-color-background-secondary);
   --_stylos-input-text-border-color: var(--stylos-color-border-secondary);
+  --_stylos-input-text-mark-color: transparent;
+  --_stylos-input-text-mark-fill-color: transparent;
 }
 
 .stylos-input-text:has(> .stylos-input-text-field > input:disabled) {
@@ -66,6 +68,8 @@
   --_stylos-input-text-text-color: var(--stylos-color-text-disabled);
   --_stylos-input-text-placeholder-color: var(--stylos-color-text-disabled);
   --_stylos-input-text-text-secondary-color: var(--stylos-color-text-disabled);
+  --_stylos-input-text-mark-color: transparent;
+  --_stylos-input-text-mark-fill-color: transparent;
 }
 
 .stylos-input-text > .stylos-label {
@@ -95,7 +99,7 @@
 }
 
 .stylos-input-text-field::before {
-  box-shadow: var(--_stylos-surface-shadow);
+  box-shadow: var(--stylos-input-shadow, var(--_stylos-surface-shadow));
   opacity: 1;
 }
 

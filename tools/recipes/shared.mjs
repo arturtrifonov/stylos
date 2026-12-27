@@ -90,11 +90,11 @@ export const propOf = ({ name, default: value }) => `${camelName(name)}${value =
  * back what an earlier one changes. Without `by` only the state changes a colour. `removed` are the places that a recipe does not draw at
  * all without a colour, so nothing has to paint them over.
  */
-export function colorRules(entry, { places, states, by, values = [undefined], select, removed = [] }) {
+export function colorRules(entry, { places, states, by, values = [undefined], select, removed = [], resolve }) {
   const { own } = ownNames(classOf(entry));
   const [rest, ...others] = states;
   const [usual, ...more] = values;
-  const color = (place, state, value) => colorAt(entry.look, place, { state, [by]: value });
+  const color = resolve ?? ((place, state, value) => colorAt(entry.look, place, { state, [by]: value }));
   const line = (place, state, value) => {
     const name = color(place, state, value);
     return (name || !removed.includes(place)) && `${own(`${place} color`)}: ${colorVar(name)}`;

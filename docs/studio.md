@@ -103,8 +103,8 @@ Restoring an older revision copies its inputs into a draft. Saving it appends to
 
 Studio offers system defaults and the settings a family declares. Show one
 entry for a singleton. The component view explains inherited choices and
-anatomy. Changing Input corners affects Input Text, Select, Input Search and
-Text Area together. A designer can bind a new component to the family's
+anatomy. Changing Input corners or switching off its normal shadow affects Input Text, Select, Input Search and
+Text Area together. Focus remains visible. Dropdown keeps its own elevation. A designer can bind a new component to the family's
 radius or to Object / Round. Growing the frame with content preserves the
 radius for the selected size. See [component families](../ARCHITECTURE.md#component-families).
 

@@ -301,6 +301,12 @@ Typography has no separate block. Size, gap, font size and line height change to
 
 ### `look`
 
+Input Text and Select declare `shared: "Input"` in `look`. Edit their
+[shared field look](../families/input.yaml) for sizes, Label, validation
+icons and colour rules. Each member keeps `made_as` and `parts`. Select
+also names `clear`, `list` and the two icons that only it draws. The
+registry loads the combined look before checking or rendering it.
+
 What the system must be told to make the component (STD-08). A contract without this block is still built by hand. The owner decided on 2026-12-24 that the look lives in the contract.
 
 ```yaml

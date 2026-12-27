@@ -76,7 +76,7 @@ The only editable levels are the project and the family.
 
 | Family ID | Corners | Shadow |
 | --- | --- | --- |
-| `Input` | `inherit`, `scale` or `round` | — |
+| `Input` | `inherit`, `scale` or `round` | `inherit` or `off` |
 | `Button` | `inherit`, `scale` or `round` | `inherit` or `off` |
 | `Tag` | `inherit`, `scale` or `round` | — |
 
@@ -85,7 +85,9 @@ Input Text, Select, Input Search and Text Area follow the same Object size.
 Dropdown and its items keep their normal steps. Choose `"scale"` to keep a
 family on its ordinary step even if project Round is enabled. Omission and
 `"inherit"` follow the project. Set `configuration.families.Button.shadow`
-to `"off"` to remove normal shadows from both button types.
+to `"off"` to remove normal shadows from both button types. Set
+`configuration.families.Input.shadow` to `"off"` for all four fields.
+Focus and the Dropdown shadow remain visible.
 
 Run `npm run project -- migrate .local/acme` on an older draft from the same
 release. Matching version 2 component choices become a single family choice.
