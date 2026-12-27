@@ -1,7 +1,11 @@
+import { applyPaletteEdit } from "./colors/palette.mts";
+import type { PaletteEdit, PaletteEditResult } from "./colors/palette.mts";
+import { fields, group } from "./fields.mts";
 import { MODES, huesOf, validateAssignments, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
 export { huesOf };
+export type { PaletteEdit, PaletteEditResult, PaletteOperation, PaletteTarget } from "./colors/palette.mts";
 export type { Mode, ProjectColors } from "./colors.mts";
 export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toCoordinate } from "./colors/math.mts";
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
@@ -30,15 +34,6 @@ export interface ResolvedSystem {
 }
 
 export interface Diagnostic { at: string; reason: string }
-
-const group = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-
-function fields(value: unknown, names: readonly string[], at: string) {
-  if (!group(value)) throw new Error(`Expected an object at ${at}.`);
-  for (const key of names) if (!Object.hasOwn(value, key)) throw new Error(`Missing ${at}.${key}.`);
-  for (const key of Object.keys(value)) if (!names.includes(key)) throw new Error(`Unknown ${at}.${key}.`);
-}
 
 /** Also accepts the compact choices used by the original CLI. */
 export function settingErrors(definition: Pick<SystemDefinition, "scale" | "density" | "tones" | "colors">,
@@ -78,7 +73,7 @@ export function createEngine(input: SystemDefinition) {
   const roleNames = colors.roles.filter(role => !role.generated).map(role => role.path);
   const templates = Object.keys(colors.specialScale.roles);
 
-  function resolve(configuration: ProjectConfiguration): ResolvedSystem {
+  function validate(configuration: ProjectConfiguration) {
     fields(configuration, ["scale", "density", "colors"], "configuration");
     fields(configuration.scale, ["anchor", "difference"], "scale");
     fields(configuration.density, ["available"], "density");
@@ -93,11 +88,28 @@ export function createEngine(input: SystemDefinition) {
     }
     validatePalette(colors, palette);
     validateCoordinates(coordinates, palette);
-    validateProjections(palette, coordinates);
+    const outside = validateProjections(palette, coordinates);
     validateAssignments(colors, palette, { roles, scale: specialScale });
     const requested = configuration.density.available;
     const errors = settingErrors(definition, palette, { ...configuration.scale, densities: requested, tones });
     if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
+    return outside;
+  }
+
+  function editPalette(configuration: ProjectConfiguration, edit: PaletteEdit): PaletteEditResult {
+    validate(configuration);
+    if (edit?.kind === "edit" && edit.operation?.kind === "reset" && edit.operation.from !== undefined) {
+      validate(edit.operation.from);
+    }
+    const result = applyPaletteEdit(configuration, colors.palette, edit);
+    const outside = new Set(validate(result.configuration));
+    return { ...result, outOfGamut: result.changed.filter(key => outside.has(key)) };
+  }
+
+  function resolve(configuration: ProjectConfiguration): ResolvedSystem {
+    validate(configuration);
+    const { palette, coordinates, roles, specialScale, tones } = configuration.colors;
+    const requested = configuration.density.available;
     return structuredClone({
       system: definition.system,
       setting: {
@@ -108,5 +120,5 @@ export function createEngine(input: SystemDefinition) {
       colors: { palette, coordinates, roles, specialScale },
     });
   }
-  return { resolve };
+  return { resolve, editPalette };
 }

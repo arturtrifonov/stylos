@@ -18,7 +18,7 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-The [local revision flow](tools/README.md#local-project-revisions) covers step 1. Steps 2.1 and 2.2.1 establish the [engine boundary](ARCHITECTURE.md#shared-calculations) and colour math. Next, move palette editing into the engine in [step 2.2.2](#colour-calculations).
+The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The [engine](ARCHITECTURE.md#shared-calculations) handles project inputs, colour math and palette edits. Next, resolve semantic colours and modes in [step 2.2.3](#colour-calculations).
 
 ## Transition to Stylos Studio
 
@@ -62,9 +62,14 @@ the same inputs in Node, the browser bundle and the offline package. Studio cont
 | Step | Work | Acceptance |
 | --- | --- | --- |
 | 2.2.1 Color Math | Move HEX, sRGB, OKLCH, CIELCH, gamut mapping, opacity, compositing and luminance into the engine. | Both spaces reproduce the source palette. Out-of-gamut previews preserve original coordinates. A stale HEX fails before rendering. Two 50% layers retain 75% opacity. Keep revision format 1. |
-| 2.2.2 Palette | Add single and bulk edits, hue and step operations, whole-palette adjustments and curve application. | One edit returns a new configuration. Unselected cells and modes remain unchanged. Reopening reproduces the edited values without replaying the controls. |
+| 2.2.2 Palette | Implement [atomic palette edits](ARCHITECTURE.md#palette-edits), channel adjustments, absolute and relative curves, row duplication, step insertion, reset and explicit sRGB fitting. | A dark-only edit leaves light and unselected cells intact. A failed edit changes nothing. Reopening reproduces authored coordinates and both outputs without replaying the controls. |
 | 2.2.3 Semantics and modes | Resolve tones, roles, special scales and the focus halo. Define explicit override and reset operations. Agree on versioning and migration before changing saved data. | Changing a tone moves inherited bindings. A dark override equal to the old default stays fixed after reopening. Reset follows the new default. |
 | 2.2.4 Analysis | Evaluate arbitrary pairs, semantic pairs and available component states on their actual backgrounds. Expand coverage with the contracts in step 4. | Changing only the dark primary button fill from indigo/700 to indigo/200 exposes the contrast drop from 10.19 to 2.80 even when the tone stays the same. A translucent background with no known base reports missing context. |
+
+Exercise step 2.2.2 by reducing chroma across selected rows, copying lightness across a
+step and inserting step 750. Compare previews from the same starting point, including a
+return to zero. Check copied coordinates outside sRGB even when the HEX stays the same.
+Defer renaming and removing palette entries until role dependencies are available.
 
 ## Next component wave
 

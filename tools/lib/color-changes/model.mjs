@@ -26,10 +26,7 @@ const refFor = (ref, mode) => ref[mode] ?? ref.default
 /** @returns {Assignments} */
 export const noAssignments = () => ({ roles: {}, scale: {} })
 
-/** @param {Palette} palette @param {string} hue */
-export function rampPaths(palette, hue) {
-  return Object.keys(palette).filter(path => path.startsWith(`${hue}/`)).sort((a, b) => Number(a.split('/')[1]) - Number(b.split('/')[1]))
-}
+export { rampPaths, addHue, addStep } from '../../../packages/engine/src/colors/ramps.mts'
 
 /** An override equal to the source is no override, so a draft never carries noise.
  * @param {Bindings} bindings @param {string} key @param {Theme} mode @param {string} ref @param {string} source @returns {Bindings} */
@@ -173,28 +170,6 @@ export function withDraftRoles(snapshot, palette, assignments = noAssignments())
     if (!known.has(path)) roles.push({ path, ref, alpha: { light: 1, dark: 1 }, generated: 'tokens/_special.yaml' })
   }
   return { ...snapshot, roles }
-}
-
-/** @param {Palette} palette @param {string} name @param {string} fromHue @returns {Palette} */
-export function addHue(palette, name, fromHue) {
-  if (!/^[a-z][a-z0-9-]*$/.test(name) || name === 'mono') throw new Error('Use a hue name with lowercase letters, numbers and hyphens.')
-  if (Object.keys(palette).some(path => path.startsWith(`${name}/`))) throw new Error('That hue already exists.')
-  const paths = rampPaths(palette, fromHue)
-  if (!paths.length || fromHue === 'mono') throw new Error('Select a numbered ramp to duplicate.')
-  const result = structuredClone(palette)
-  for (const path of paths) result[`${name}/${path.split('/')[1]}`] = { ...palette[path] }
-  return result
-}
-
-/** @param {Palette} palette @param {string} step @param {(hue:string,mode:Theme)=>string} valueFor @returns {Palette} */
-export function addStep(palette, step, valueFor) {
-  if (!validPath(`custom/${step}`)) throw new Error('Use a numbered step from 25 to 975.')
-  if (Object.keys(palette).some(path => path.split('/')[1] === step)) throw new Error('That step already exists.')
-  const result = structuredClone(palette)
-  for (const hue of new Set(Object.keys(palette).map(path => path.split('/')[0]))) {
-    if (hue !== 'mono') result[`${hue}/${step}`] = { light: valueFor(hue, 'light'), dark: valueFor(hue, 'dark') }
-  }
-  return result
 }
 
 /** @param {Snapshot} snapshot @param {Palette} draft @param {string} path @param {Theme} mode */

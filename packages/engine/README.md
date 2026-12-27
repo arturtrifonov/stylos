@@ -31,3 +31,27 @@ the final visible RGB to `relativeLuminance`. See the [remaining steps](../../PL
 Run `npm run check -w @stylos/engine` to check the types. Run `node tools/lib/engine.test.mjs`
 for the portable bundle and project isolation checks. The installed UI package carries compiled
 JavaScript from this same source.
+
+## Editing a palette
+
+`engine.editPalette(configuration, edit)` accepts a plain [PaletteEdit](src/colors/palette.mts).
+It validates both the input and result. Keep the starting configuration for the whole drag,
+preview each edit against it and commit the final returned configuration once.
+
+| Edit | Effect |
+| --- | --- |
+| `edit` | Select explicit paths, rows with an optional inclusive step range, steps across rows or all numbered colours with optional row exclusions. Specify one or both modes. |
+| `addHue` | Duplicate a numbered row with both modes and its original coordinates. |
+| `addStep` | Insert a numbered step into every row in both modes. Step 725 is a quarter of the way from 700 to 800. |
+
+Use `color` for a HEX or LCH replacement. Channel operations take an explicit space and
+channel. Use `set`, `shift` or `scale` for a constant, offset or factor. A factor of 0.85
+reduces chroma by 15%. Use `copy` to take one channel from a cell or `copyRow` to match
+steps with a source row. A `curve` sets or shifts that channel between ordered pairs of
+step and value. `fitSrgb` accepts mapped previews. `reset` restores the release value or
+the value in a supplied configuration.
+
+The result includes the new `configuration` and lists keyed by mode and path, such as
+`dark:indigo/700`. `changed` includes coordinate-only changes. `outOfGamut` lists changed
+cells whose display needs gamut mapping. `limited` identifies relative adjustments clipped
+to a channel limit. See [palette tests](../../tools/lib/palette.test.mjs) for worked cases.
