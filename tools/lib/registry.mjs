@@ -232,6 +232,14 @@ function toEntry(root, file) {
   };
 }
 
+// Allow only member anatomy and dependencies alongside a shared look.
+const sharedLooks = new Map([
+  ["text field", { family: "Input", local: [] }],
+  ["select", { family: "Input", local: ["clear", "list"] }],
+  ["button", { family: "Button", local: ["padding", "gap", "text", "text_case"] }],
+  ["icon button", { family: "Button", local: [] }],
+]);
+
 /**
  * Every registry entry, sorted by id so output does not depend on the order a
  * filesystem happens to return directory entries in. Ties break on the path,
@@ -241,28 +249,29 @@ function toEntry(root, file) {
 export function loadRegistry(root) {
   const dir = path.join(root, "docs/components/registry");
   const entries = walk(dir).map(file => toEntry(root, file));
-  let common;
+  const families = new Map();
   for (const entry of entries) {
     const look = entry.look;
     if (!look || typeof look !== "object") continue;
-    const field = ["text field", "select"].includes(look.made_as);
-    if (!field && !Object.hasOwn(look, "shared")) continue;
-    if (!field || entry.family !== "Input" || look.shared !== "Input") {
-      throw new Error(`${entry.file}: expected an Input field with shared: "Input"`);
+    const spec = sharedLooks.get(look.made_as);
+    if (!spec && !Object.hasOwn(look, "shared")) continue;
+    if (!spec || entry.family !== spec.family || look.shared !== spec.family) {
+      throw new Error(`${entry.file}: expected shared family ${spec?.family ?? "for a supported recipe"}`);
     }
-    const filename = path.join(root, "docs/components/families/input.yaml");
-    common ??= plain(parse(readFileSync(filename, "utf8"), { filename })).look;
     const { shared, marks, ...local } = look;
-    const select = local.made_as === "select";
-    const allowed = ["made_as", "parts", ...(select ? ["clear", "list"] : [])];
-    if (Object.keys(local).some(key => !allowed.includes(key)) ||
-        (marks !== undefined && (!select || !marks || typeof marks !== "object" || Array.isArray(marks) ||
-          Object.keys(marks).some(key => !["arrow", "clear"].includes(key)))) ||
-        ["made_as", "parts", "clear", "list"].some(key => Object.hasOwn(common, key)) ||
-        ["arrow", "clear"].some(key => Object.hasOwn(common.marks, key))) {
-      throw new Error(`${entry.file}: Input owns shared measurements, validation marks and colours`);
+    if (!families.has(shared)) {
+      const filename = path.join(root, `docs/components/families/${shared.toLowerCase()}.yaml`);
+      families.set(shared, plain(parse(readFileSync(filename, "utf8"), { filename })).look);
     }
-    entry.look = { ...structuredClone(common), ...local, marks: { ...common.marks, ...marks } };
+    const common = families.get(shared);
+    if (Object.keys(local).some(key => !["made_as", "parts", ...spec.local].includes(key) || Object.hasOwn(common, key)) ||
+        (marks !== undefined && (local.made_as !== "select" || !marks || typeof marks !== "object" || Array.isArray(marks) ||
+          Object.keys(marks).some(key => !["arrow", "clear"].includes(key)))) ||
+        ["made_as", "parts", "clear", "list", "shared"].some(key => Object.hasOwn(common, key)) ||
+        ["arrow", "clear"].some(key => Object.hasOwn(common.marks ?? {}, key))) {
+      throw new Error(`${entry.file}: ${shared} owns shared measurements, marks and colours`);
+    }
+    entry.look = { ...structuredClone(common), ...local, ...(marks && { marks: { ...common.marks, ...marks } }) };
   }
   return entries.sort((a, b) => String(a.id).localeCompare(String(b.id)) || a.file.localeCompare(b.file));
 }

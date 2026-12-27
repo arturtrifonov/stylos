@@ -398,7 +398,7 @@ draws, and which values are the sum of others.
 ## `build-components.mjs` — a component from its contract
 
 Makes a component from the `look` block of its contract (STD-08), in code and for Figma.
-Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default have this block so far.
+Button, Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default have this block so far.
 
 ```bash
 npm run components:generate
@@ -415,8 +415,10 @@ npm run components:generate -- --anchor 34 --difference 0.16 --densities regular
 
 The generator does not know any component by name. A recipe in `recipes/` says what a kind
 of control does, such as the native attributes of a button, and the contract says the rest.
-There are seven: `button`, `inner button`, `label`, `text field`, `select`, `option` and
-`list`. Each one writes the styles, the Svelte file and the drawing for Figma. A text field
+The eight kinds are `button`, `icon button`, `inner button`, `label`, `text field`,
+`select`, `option` and `list`. Each produces styles, a Svelte file and a Figma
+drawing. The first two share [one recipe](recipes/button.mjs) and
+[one family look](../docs/components/families/button.yaml). A text field
 and a select are the same box in a form, and what they share is in `recipes/field.mjs`. A
 recipe can read the look of a component that stands inside or around its own: a list needs
 the height of an option to know how high it may grow. The other known facts are the ones
@@ -428,7 +430,7 @@ component would silently ignore it.
 `lib/look.mjs` reads and checks the block. `validate:registry` runs the same check, so a
 name that does not exist fails there, before anything is made.
 
-**The package has these seven components as they are made here**, and the rest of its
+**The package has these eight components as they are made here**, and the rest of its
 components are written by hand. A sheet that is written by hand does not style a made
 component on its own, and `npm test` checks that. Some things a made component takes from
 the package: the script that measures the parts at the sides of a field

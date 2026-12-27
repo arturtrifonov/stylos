@@ -4,7 +4,7 @@ import type { ContrastInput } from "../colors/contrast.mts";
 import { analyzeContrast, contrastAction, contrastAddress, defaultContrastPolicy, validateContrastPolicy } from "../colors/diagnostics.mts";
 import type { ContrastPolicy } from "../colors/diagnostics.mts";
 import { addColors, addFoundations, colorId } from "./colors.mts";
-import { fieldShadow } from "../families.mts";
+import { normalShadow } from "../families.mts";
 import { addGeometry } from "./geometry.mts";
 import { differences, Graph } from "./graph.mts";
 
@@ -67,14 +67,19 @@ function index(definition: SystemDefinition, system: ResolvedSystem, options: Qu
   addFoundations(graph, system);
   addGeometry(graph, system, definition.geometry);
   for (const [family, rule] of Object.entries(definition.families)) {
-    if (!rule.field) continue;
-    const elevation = rule.field.rows["default/off"].shadow;
-    const shadow = fieldShadow(elevation, system.families[family].shadow);
+    if (!rule.field && !rule.button) continue;
     for (const [component, member] of Object.entries(rule.members)) {
       if (!member.model) continue;
-      const sources = [`families/${family}/shadow`];
-      if (shadow) sources.push(`light/effect/${shadow}`, `dark/effect/${shadow}`);
-      graph.add(`component/${component}/shadow`, "component", shadow, sources, { component });
+      const variants = member.model.axes.variant?.values ?? [""];
+      for (const variant of variants) {
+        const elevation = rule.field ? rule.field.rows["default/off"].shadow :
+          rule.button!.rows[`${variant}/${member.model.axes.tone.initial}/default`].shadow;
+        const shadow = normalShadow(elevation, system.families[family].shadow);
+        const sources = elevation ? [`families/${family}/shadow`] : [];
+        if (shadow) sources.push(`light/effect/${shadow}`, `dark/effect/${shadow}`);
+        const path = variant ? `${component}/${variant}` : component;
+        graph.add(`component/${path}/shadow`, "component", shadow, sources, { component });
+      }
     }
   }
   addChecks(graph, system, definition, options);

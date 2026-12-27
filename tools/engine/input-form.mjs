@@ -13,6 +13,12 @@ async function checkForm() {
   const group = form.querySelector("fieldset");
   const input = form.querySelector("input");
   const select = form.querySelector("[data-dropdown-trigger]");
+  const action = form.querySelector(".stylos-button-icon");
+  let submitted;
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    submitted = Object.fromEntries(new FormData(form, event.submitter));
+  });
   const data = () => Object.fromEntries(new FormData(form));
   const initial = { text: "hello", choice: "a" };
   const validations = () => [...form.querySelectorAll(".stylos-input-text, .stylos-select")].map(e => e.dataset.validation);
@@ -22,6 +28,8 @@ async function checkForm() {
   await settle();
   compare(["off", "off"], validations(), "disabled fieldset");
   compare({}, data(), "disabled submission");
+  action.click();
+  compare(undefined, submitted, "disabled action");
   group.disabled = false;
   await settle();
   compare(["error", "warning"], validations(), "restored validation");
@@ -48,7 +56,15 @@ async function checkForm() {
   input.dispatchEvent(new Event("input", { bubbles: true }));
   await settle();
   compare({ text: "changed", choice: "" }, data(), "edit");
-  form.reset();
+  action.focus();
+  await settle();
+  const tip = document.querySelector(".stylos-tooltip");
+  compare("Add item", action.getAttribute("aria-label"), "action name");
+  compare(["Add item", "true", "open"], [tip.textContent, tip.getAttribute("aria-hidden"), tip.dataset.state], "name tooltip");
+  compare("hint", action.getAttribute("aria-describedby"), "no duplicate tooltip description");
+  action.click();
+  compare({ text: "changed", choice: "", action: "add" }, submitted, "icon submitter");
+  form.querySelector(".stylos-button").click();
   await settle();
   compare(initial, data(), "form reset");
 }

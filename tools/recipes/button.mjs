@@ -2,7 +2,9 @@
 // certain button looks like is in the `look` block of its contract.
 
 import { camelName, typeName } from "../build-ui-types.mjs";
-import { FOCUS, MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
+import { normalShadow } from "../../packages/engine/src/families.mts";
+import { buttonContract } from "../lib/button-contract.mjs";
+import { MADE_AS, iconsOf, valuesOf } from "../lib/look.mjs";
 import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
@@ -23,13 +25,17 @@ function read(entry) {
   const icons = iconsOf(entry);
   const label = look.parts.find((name) => !icons.some((icon) => icon.name === name));
   const variants = entry.api.filter(({ name, kind }) => kind === "variant" && !ATTRIBUTES[name]).map(({ name }) => name);
-  checkProperties(entry, [...Object.keys(ATTRIBUTES), ...variants, ...look.parts, ...icons.map(({ shownBy }) => shownBy)]);
-  return { icons, variants, label, className: classOf(entry), states: MADE_AS.button.states };
+  const square = look.made_as === "icon button";
+  const required = square ? ["accessible name"] : [];
+  checkProperties(entry, [...Object.keys(ATTRIBUTES), ...variants, ...look.parts, ...required, ...icons.map(({ shownBy }) => shownBy)], required);
+  return { icons, variants, label, square, className: classOf(entry), states: MADE_AS.button.states, ...buttonContract(entry) };
 }
 
 function css(entry) {
   const { look } = entry;
-  const { icons, className, states } = read(entry);
+  const { icons, className, states, square, rows, focus, borderWidth } = read(entry);
+  // Keep the shared public treatment class and scope icon-only rules to their target.
+  const treatment = variant => square ? `.${className}.stylos-button-${variant}` : `.${className}-${variant}`;
   const { own, use } = ownNames(className);
   // A size and a colour may have the same name, as the text does.
   const ownColor = (place, state) => own(`${place}-color-${state}`);
@@ -37,7 +43,7 @@ function css(entry) {
   const [rest, ...others] = states;
   const [variants, tones] = [valuesOf(entry, "variant"), valuesOf(entry, "tone")];
   const everyLook = variants.flatMap((variant) => tones.map((tone) => ({ variant, tone })));
-  const color = (place, at, state) => colorAt(look, place, { ...at, state });
+  const color = (place, at, state) => rows[`${at.variant}/${at.tone}/${state}`].colors[place];
   /**
    * The states that set the colour of a place: the first one where it differs from rest, in
    * any variant and tone, and every state after it. A pressed button is hovered too, so
@@ -50,10 +56,10 @@ function css(entry) {
   const has = (place, variant) => tones.some((tone) => states.some((state) => color(place, { variant, tone }, state)));
   const bordered = variants.filter((variant) => has("border", variant));
 
-  const { rule, note, text } = sheet(entry, ["surface"], ["Icon"]);
+  const { rule, note, text } = sheet(entry, ["surface"], square ? ["Icon", "Tooltip"] : ["Icon"]);
   rule(`.${className}`, [
-    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${controlSize(className, size, look[size])}`),
-    icons.length && `${own("overhang")}: max(${OVERHANG.least}px, round(calc(${use("icon")} / ${OVERHANG.part}), 1px))`,
+    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${controlSize("stylos-button", size, look[size])}`),
+    !square && icons.length && `${own("overhang")}: max(${OVERHANG.least}px, round(calc(${use("icon")} / ${OVERHANG.part}), 1px))`,
     icons.length && `--stylos-icon-footprint: ${use("icon")}`,
     ...PLACES.filter((place) => place !== "border" || bordered.length).map((place) => `${ownColor(place, "now")}: ${useColor(place, rest)}`),
     "position: relative",
@@ -65,24 +71,25 @@ function css(entry) {
     "justify-content: center",
     "box-sizing: border-box",
     `height: ${use("height")}`,
-    "padding-block: 0",
-    `padding-inline: ${use("padding")}`,
-    `gap: ${use("gap")}`,
+    ...(square ? [`width: ${use("height")}`, "padding: 0"] :
+      ["padding-block: 0", `padding-inline: ${use("padding")}`, `gap: ${use("gap")}`]),
     "margin: 0",
     "border: 0",
     `border-radius: ${use("radius")}`,
     `background-color: ${useColor("fill", "now")}`,
     `color: ${useColor("text", "now")}`,
     "box-shadow: var(--stylos-button-shadow, var(--_stylos-surface-shadow))",
-    "font-family: var(--stylos-font-family-normal)",
-    "font-weight: var(--stylos-font-weight-emphasis)",
-    `font-size: ${use("text")}`,
-    `line-height: ${use("text")}`,
-    "font-stretch: normal",
-    `letter-spacing: var(--stylos-font-letter-spacing-style-${look.text_case ?? "normal"})`,
-    look.text_case && `text-transform: ${look.text_case}`,
-    "text-align: center",
-    "white-space: nowrap",
+    ...(square ? [] : [
+      "font-family: var(--stylos-font-family-normal)",
+      "font-weight: var(--stylos-font-weight-emphasis)",
+      `font-size: ${use("text")}`,
+      `line-height: ${use("text")}`,
+      "font-stretch: normal",
+      `letter-spacing: var(--stylos-font-letter-spacing-style-${look.text_case ?? "normal"})`,
+      look.text_case && `text-transform: ${look.text_case}`,
+      "text-align: center",
+      "white-space: nowrap",
+    ]),
     "vertical-align: middle",
     "cursor: pointer",
     "appearance: none",
@@ -99,19 +106,19 @@ function css(entry) {
   if (bordered.length) {
     note("The border is drawn inside, so every variant has the same width. The empty alternative text\n" +
       " * keeps this box out of the accessibility tree, and an older browser takes the plain line before it.");
-    rule(bordered.map((variant) => `.${className}-${variant}::before`), [
+    rule(bordered.map((variant) => `${treatment(variant)}::before`), [
       'content: ""',
       'content: "" / ""',
       "position: absolute",
       "inset: 0",
-      `border: var(--stylos-border-width-normal) solid ${useColor("border", "now")}`,
+      `border: ${rowVar(borderWidth)} solid ${useColor("border", "now")}`,
       "border-radius: inherit",
       "pointer-events: none",
     ]);
   }
 
   for (const at of everyLook) {
-    rule(`.${className}-${at.variant}[data-tone="${at.tone}"]`, PLACES.filter((place) => has(place, at.variant)).flatMap((place) =>
+    rule(`${treatment(at.variant)}[data-tone="${at.tone}"]`, PLACES.filter((place) => has(place, at.variant)).flatMap((place) =>
       [rest, ...changes[place]].map((state) => `${ownColor(place, state)}: ${colorVar(color(place, at, state))}`)));
   }
 
@@ -125,8 +132,8 @@ function css(entry) {
   }
 
   rule([`.${className}[data-is-focused="true"]:enabled`, `.${className}:enabled:focus-visible`], [
-    `outline: ${rowVar(`border/${FOCUS.width}`)} solid ${colorVar(FOCUS.color)}`,
-    `outline-offset: ${rowVar(`border/${FOCUS.offset}`)}`,
+    `outline: ${rowVar(`border/${focus.width}`)} solid ${colorVar(focus.color)}`,
+    `outline-offset: ${rowVar(`border/${focus.offset}`)}`,
   ]);
   rule(`.${className}:focus:not(:focus-visible)`, ["outline: none"]);
   rule(`.${className}`, ["transition: none"], "@media (prefers-reduced-motion: reduce)");
@@ -135,7 +142,7 @@ function css(entry) {
   const plain = variants.filter((variant) => !bordered.includes(variant) && has("fill", variant) && !look.colors[variant].fill_on);
   if (plain.length) {
     note("Forced colours repaint a fill as the page, so a variant without a border needs a line to keep its shape.");
-    rule(plain.map((variant) => `.${className}-${variant}:not(:focus-visible, [data-is-focused="true"])`), [
+    rule(plain.map((variant) => `${treatment(variant)}:not(:focus-visible, [data-is-focused="true"])`), [
       "outline: var(--stylos-border-width-normal) solid ButtonText",
       "outline-offset: calc(-1 * var(--stylos-border-width-normal))",
     ], "@media (forced-colors: active)");
@@ -145,7 +152,7 @@ function css(entry) {
 
 function svelte(entry) {
   const { look } = entry;
-  const { icons, variants, label, className } = read(entry);
+  const { icons, variants, label, className, square, layers } = read(entry);
   const shown = (name) => `${camelName(name)}Shown`;
   const attribute = ([name, to]) => {
     const property = entry.api.find((item) => item.name === name);
@@ -154,26 +161,28 @@ function svelte(entry) {
     if (property.default === "" && !KEEPS_EMPTY.includes(name)) return `${to}={${own} || undefined}`;
     return own === to ? `{${own}}` : `${to}={${own}}`;
   };
-  const layers = Object.entries(look.colors).map(([variant, { layer }]) => `${JSON.stringify(variant)}: ${layer}`);
+  const surface = Object.entries(layers).map(([variant, layer]) => `${JSON.stringify(variant)}: ${layer}`);
   const attributes = [
     ...Object.entries(ATTRIBUTES).map(attribute),
-    `class={\`${className} ${className}-\${variant}\`}`,
-    `data-surface-layer={{ ${layers.join(", ")} }[variant]}`,
+    square && 'aria-label={accessibleName || undefined}',
+    `class={\`${className} stylos-button-\${variant}\`}`,
+    `data-surface-layer={{ ${surface.join(", ")} }[variant]}`,
     'data-surface-attachment="in-layout"',
     ...variants.map((name) => `${dataName(name)}={${camelName(name)}}`),
     'disabled={state === "disabled"}',
-    ...icons.map(({ name }) => `${dataName(name)}={${shown(name)} ? "" : undefined}`),
+    square && 'use:nameTooltip={{ id: tooltipId, text: accessibleName, size }}',
+    ...icons.filter(icon => icon.side).map(({ name }) => `${dataName(name)}={${shown(name)} ? "" : undefined}`),
   ].filter(Boolean);
-  const content = look.parts.map((name) => (name === label ? `{${camelName(name)}}` : `{@render ${shown(name)}?.()}`));
+  const content = look.parts.map((name) => (name === label ? `{${camelName(name)}}` : `{@render ${square ? camelName(name) : shown(name)}?.()}`));
   return `<!-- ${header(entry)} -->
 <script lang="ts">
-  import "./${slugPath(entry.id)}.css";
+  ${square ? 'import { nameTooltip } from "../../behaviors/tooltip.ts";\n  ' : ""}import "./${slugPath(entry.id)}.css";
   import type { ${typeName(entry.id)} } from "./props.ts";
 
   let {
-${entry.api.map((property) => `    ${propOf(property)},`).join("\n")}
+${entry.api.map((property) => `    ${property.name === "accessible name" ? 'accessibleName = ""' : propOf(property)},`).join("\n")}
   }: ${typeName(entry.id)} = $props();
-${icons.map(({ name, shownBy }) =>
+${square ? "  const tooltipId = $props.id();" : icons.map(({ name, shownBy }) =>
     `  const ${shown(name)} = $derived(${shownBy ? `${camelName(shownBy)} ? ${camelName(name)} : undefined` : camelName(name)});`).join("\n")}
 </script>
 
@@ -189,7 +198,7 @@ const title = (text) => text.replaceAll(/(^| )\w/g, (letter) => letter.toUpperCa
 function sets(entry, { own, ring, shadow, description }) {
   if (!ring) throw new Error(`${entry.file}: missing focus ring geometry`);
   const { look } = entry;
-  const { states } = MADE_AS.button;
+  const { states, square, rows, focus, borderWidth } = read(entry);
   const of = (name) => entry.api.find((item) => item.name === name);
   const axes = { tone: valuesOf(entry, "tone"), size: valuesOf(entry, "size"), state: states };
   const icons = new Map(iconsOf(entry).map((icon) => [icon.name, icon]));
@@ -202,11 +211,11 @@ function sets(entry, { own, ring, shadow, description }) {
     return { type: "icon", name, property: name, shownBy: icon.shownBy, size: own("icon"), color: "text", ...place };
   });
   const colors = (variant) => Object.fromEntries(axes.tone.flatMap((tone) => states.map((state) => {
-    const { layer } = look.colors[variant];
-    const ref = (place) => colorAt(look, place, { variant, tone, state });
+    const row = rows[`${variant}/${tone}/${state}`];
+    const ref = (place) => row.colors[place];
     return [`${tone}/${state}`, {
       ...Object.fromEntries(PLACES.map((place) => [place, ref(place) && `color:${ref(place)}`])),
-      shadow: shadow !== "off" && layer && state !== "disabled" ? `elevation/${layer}` : null,
+      shadow: normalShadow(row.shadow, shadow),
     }];
   })));
 
@@ -228,10 +237,12 @@ function sets(entry, { own, ring, shadow, description }) {
     ],
     colorsBy: ["tone", "state"],
     colors: colors(variant),
-    frame: { align: "center", height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"), fill: "fill", border: "border", shadow: "shadow" },
+    frame: { align: "center", height: own("height"),
+      ...(square ? { width: own("height") } : { padding: own("padding"), gap: own("gap") }),
+      radius: own("radius"), fill: "fill", border: "border", borderWidth: borderWidth.replace("/", ":"), shadow: "shadow" },
     parts: [...parts, {
       type: "ring", name: "focus", shownBy: "is focused", ...ring,
-      color: `color:${FOCUS.color}`, width: `border:${FOCUS.width}`, onlyIn: { state: states.filter((state) => state !== "disabled") },
+      color: `color:${focus.color}`, width: `border:${focus.width}`, onlyIn: { state: focus.states },
     }],
   }));
 }

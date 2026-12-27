@@ -19,7 +19,8 @@ Figma account or network request is needed.
 The check also mounts [a generated Input form](InputForm.svelte) in Chrome.
 It verifies fieldset and read-only behaviour, validation restoration, opening
 and dismissing the list with keyboard events, focus after clearing, submitted
-values and native form reset. The benchmark skips this fixture.
+values and native form reset. Button Icon submits the form and supplies its
+name as a tooltip on focus. Button resets the form. The benchmark skips this fixture.
 
 ## What must agree
 
@@ -48,7 +49,8 @@ CSS and check outcomes agreed. The comparator never changes a value in the engin
 unchanged table padding across sizes, a binding-only change and the 10.19 to 2.80
 contrast drop. Chrome applies the generated token sheet and built component CSS. It checks
 Button height, padding and background plus eleven component radii in both themes.
-A tall Text Area and a Button use the same Round in all fifteen size and density combinations. Node checks
+A tall Text Area and a Button use the same Round in all fifteen size and density combinations.
+Chrome measures the square Button Icon and its centred glyph in every available size and density. Node checks
 [Figma library data](figma.mjs) including palette and semantic variables, opacity,
 component references, size and density links and elevation layers. This check ends
 before the plugin writes a Figma file.

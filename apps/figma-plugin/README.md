@@ -5,6 +5,11 @@ setting of the product or the release of Stylos changes. The library is the one 
 `npm run components:generate` describes: the variables, the shadows and the component sets
 ([`tools/README.md`](../../tools/README.md)).
 
+The local build includes Button Icon Base, Outline and Ghost. Each set has
+100 variants. The generated library now holds 954 variants in total.
+The checks use a plugin test environment. Running the new build on the
+owner’s Figma file is separate.
+
 **It is in the Figma account of the owner, and nobody else has it yet.** On 2026-12-24 it
 changed the library of the test file from 34 px, 16 % and `teal` to 40 px, 20 % and `indigo`:
 

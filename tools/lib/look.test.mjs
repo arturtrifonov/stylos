@@ -35,7 +35,7 @@ test("every look in the registry can be made, and a contract without one is left
 test("each kind of mistake in a look is named", () => {
   named(button, [
     [/look\.colour is not a known field/, (look) => { look.colour = {}; }],
-    [/look\.made_as is "link"\. Expected one of button, inner button, label, text field, select, option, list/, (look) => { look.made_as = "link"; }],
+    [/look\.made_as is "link"\. Expected one of button, icon button, inner button, label, text field, select, option, list/, (look) => { look.made_as = "link"; }],
     [/needs the variant property "tone" in api/, (look, entry) => { entry.api = entry.api.filter(({ name }) => name !== "tone"); }],
     [/look\.radius is missing/, (look) => { delete look.radius; }],
     [/look\.padding points to "object\/padding\/900"/, (look) => { look.padding = "object/padding/900"; }],

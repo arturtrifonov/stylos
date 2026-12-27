@@ -29,9 +29,9 @@ shows the seven spacing positions and three icon scales. Step 2 ends with the
 choices through revisions, previews, CSS and Figma. Checks cover all thirteen rows,
 manual radii, nested lists and keyboard focus.
 
-[Steps 4.1 and 4.2](#component-families) introduce family settings, stable keys
-and shared field decisions for Input Text and Select. Next is step 4.3.
-Generate Button Icon alongside Button and verify their shared treatments.
+[Steps 4.1–4.3](#component-families) cover family settings, stable keys and
+shared decisions for Input and Button. Next is step 4.4. Map stable keys to
+Figma nodes and verify that repeat runs and renames preserve instances.
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -69,7 +69,7 @@ choices each family exposes. The release owns component-specific decisions.
 | --- | --- |
 | 4.1 Model | Compile membership and stable IDs. Resolve one state and its available parts on demand. Check family inheritance, shadow suppression, migration conflicts and reusable Round bindings across sizes and densities. |
 | 4.2 Input | Compile one field look for Input Text and Select. Check all 140 variants of each, mark and Label decisions, optional parts, contrast and focus with shadows off. Preserve keyboard and form behaviour. Input Search and Text Area inherit family settings until their step 7 migration. |
-| 4.3 Button | Generate Button Icon alongside Button. Share treatments and focus rules while keeping its square target, centred icon, accessible name and tooltip. Check the existing API and both libraries. |
+| 4.3 Button | Generate both buttons from one treatment and focus contract. Bind both glyphs to `object/icon`. Check all 600 variants, independent focus, contrast, Round, shadow suppression, form behaviour and the named tooltip. Keep Button Icon square and Button Inner independent. |
 | 4.4 Figma identity | Persist stable key to node mappings per project library. Preview removals. Rename in a test file without replacing instances or losing overrides. Apply again with zero changes. |
 
 ### Shared calculations

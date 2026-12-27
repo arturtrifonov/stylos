@@ -1,0 +1,34 @@
+# Shared look for Button and Button Icon.
+look:
+  height: "object/height"
+  icon: "object/icon"
+  radius: "radius/medium"
+  colors:
+    base:
+      layer: 1
+      fill: "surface/bold/{tone}/{state}"
+      text: "text/inverted"
+    outline:
+      layer: 1
+      fill: "surface/subtle/{tone}/{state}"
+      border: "border/{tone}"
+      text: "text/{tone}"
+    ghost:
+      layer: 0
+      fill: "surface/subtle/{tone}/{state}"
+      fill_on:
+        - "hover"
+        - "active"
+      text: "text/{tone}"
+  except:
+    -
+      variant: "outline"
+      tone: "base"
+      border: "border/default"
+    -
+      variant: "outline"
+      state: "disabled"
+      border: "border/secondary"
+    -
+      state: "disabled"
+      text: "text/disabled"

@@ -8,7 +8,7 @@
   "message": "Start with Stylos",
   "system": {
     "version": "0.4.0",
-    "build": "d381630d7cf55b40a7aab930d3c268ddf6b92bd47d4401afd24387fd8e5869cd"
+    "build": "c8a5f9c59733a54d07f350450ad8b46ef176cfcca913a8630619f0505bdf145d"
   },
   "configuration": {
     "scale": {

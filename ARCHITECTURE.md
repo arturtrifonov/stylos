@@ -19,9 +19,9 @@ Every domain has exactly one authoritative source. When two places disagree, the
 | Variables, styles — the *values* | Figma | Figma cloud | by hand in the file |
 | Components — the *contract* | YAML registry | `docs/components/registry/` | by hand, validated by `npm run validate:registry`, read with `npm run registry:view` |
 | Components in Figma — one *implementation* of that contract | Figma | Figma cloud | by hand, or via skills through Figma Agent |
-| The Figma library made by Stylos — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | a Figma file of its own | `tools/lib/figma-library.mjs` writes its data and `tools/figma/apply.mts` draws it, inside the plugin of [`apps/figma-plugin/`](apps/figma-plugin/README.md), from the contracts, `tokens/` and the setting of a product; never by hand |
-| Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice, except the seven in the next row; validated by `npm run ui:check` and `npm run lint:css` |
-| Components made from their contract — Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | `packages/ui/src/components/` | `tools/build-components.mjs`, from the `look` block of the contract, as part of `npm run ui:generate`; never by hand, and `npm test` compares the files with the contracts. They are the same for every product |
+| The Figma library made by Stylos — Button, Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | a Figma file of its own | `tools/lib/figma-library.mjs` writes its data and `tools/figma/apply.mts` draws it, inside the plugin of [`apps/figma-plugin/`](apps/figma-plugin/README.md), from the contracts, `tokens/` and the setting of a product; never by hand |
+| Components in code — the other *implementation* (`@stylos/ui`) | Svelte and CSS sources | `packages/ui/src/` | by hand per SPEC 0009, slice by slice, except the eight in the next row; validated by `npm run ui:check` and `npm run lint:css` |
+| Components made from their contract — Button, Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far | *derived* | `packages/ui/src/components/` | `tools/build-components.mjs`, from the `look` block of the contract, as part of `npm run ui:generate`; never by hand, and `npm test` compares the files with the contracts. They are the same for every product |
 | The look of a product including scale, densities, palette and bindings | a saved revision of a local project | `stylos.lock.json` in the product | `npx stylos pull` takes the published revision, and the build of the product makes `tokens.css` from it (§2.1) |
 | Rules — the visual language, behaviour, patterns, content | Markdown | `docs/foundations/`, `docs/behavior/`, `docs/patterns/`, `docs/content/` | by hand, validated by `npm run validate:rules` |
 | Figma-specific authoring conventions | Markdown | `figma/`, including naming, foundations, icons and component readiness | by hand, applied by Figma skills; not rules of the global design language |
@@ -41,7 +41,7 @@ Every domain has exactly one authoritative source. When two places disagree, the
 
 **Values are authored where they are judged by eye; contracts are authored where they can bind more than one implementation.** Colours and dimensions are decided in Figma, so Figma holds them and `tokens/` imports them. A component's contract cannot be held by Figma, because Figma is one of the two things that must satisfy it — the Svelte package is the other, and neither can be authoritative over the other. A limitation of one tool would otherwise become a rule of the system. See [`docs/components/README.md`](docs/components/README.md).
 
-**Amended 2026-12-24 — the look of a component lives in its contract, by the owner's decision.** The system will make the components of a product's version, in Figma and in code, so the sizes, parts and colours of a component need one place that both are made from. That place is the `look` block of the contract (STD-08). The block names rows and roles and holds no values, so one block serves every height, density and set of colours. Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default have this block so far. The others are still built by hand.
+**Amended 2026-12-24 — the look of a component lives in its contract, by the owner's decision.** The system will make the components of a product's version, in Figma and in code, so the sizes, parts and colours of a component need one place that both are made from. That place is the `look` block of the contract (STD-08). The block names rows and roles and holds no values, so one block serves every height, density and set of colours. Button, Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default have this block so far. The others are still built by hand.
 
 Contract completeness follows STD-04 and is independent of implementation links. Component readiness requires a complete contract and verified Figma representation under [STD-05](docs/components/STANDARD.md#std-05--readiness-includes-verification-of-the-implementation); a code implementation alone cannot establish `ready`, unless the component has nothing of its own to draw and its contract says so in `figma.not_drawn`. The local validator checks required data and recorded verification evidence. Live implementation review and the error-free state of published components belong to [figma/components.md](figma/components.md).
 
@@ -60,7 +60,7 @@ Authoring values in Figma is current practice, not a permanent commitment; movin
 - **The library that people draw**: the files listed in [`figma/README.md`](figma/README.md). The repository does not write to them. They are *checked against* the contract, not edited from the repository.
 - **The library that Stylos makes** for a product's version: its variables, shadows and components. Only the generator writes it. Nobody edits it by hand, because the next run puts every difference right. A change is made in the contract or in `tokens/`.
 
-The relationship stays **one-directional** in both: no file is edited by hand and written by the generator at the same time, so nothing has to be merged back. The second kind is one test file with Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default so far. A person makes such a library with the plugin in [`apps/figma-plugin/`](apps/figma-plugin/README.md), which shows every change before it writes. It is in the Figma account of the owner, and nobody else has it yet. The first reasoning, decision 0001, is in git history (§5).
+The relationship stays **one-directional** in both: no file is edited by hand and written by the generator at the same time, so nothing has to be merged back. The test file for the second kind previously covered Button, Button Inner, Label, Input Text, Select, Dropdown and Dropdown Item Default. Step 4.3 adds Button Icon to generated library data and plugin tests. A person makes such a library with the plugin in [`apps/figma-plugin/`](apps/figma-plugin/README.md), which shows every change before it writes. It is in the Figma account of the owner, and nobody else has it yet. The first reasoning, decision 0001, is in git history (§5).
 
 ---
 
@@ -601,7 +601,7 @@ Button Inner has its own family. Turning shadows back on restores each
 treatment's normal behaviour, including the absence of elevation on Ghost
 and disabled buttons. Focus remains available.
 
-SystemDefinition v8 carries the membership index, allowed settings and
+SystemDefinition v9 carries the membership index, allowed settings and
 [portable state models](packages/engine/src/families.mts). The registry ID
 identifies a component across display renames. Property and part keys are
 stable within that component. A variant ID encodes the component ID and
@@ -617,7 +617,7 @@ availability, independent of whether the caller supplied content.
 The first four models cover Input Text, Select, Button and Button Icon.
 Other entries expose membership only. Family settings already feed CSS and
 Figma variables. Input Text and Select share field decisions. Button and
-Button Icon follow in step 4.3. Browser focus, forms and events stay on the
+Button Icon share action treatments. Browser focus, forms and events stay on the
 web. Figma owns layout, properties and node creation. Step 4.4 will map the
 stable keys to actual nodes in each project library and verify renames on
 existing instances. The original drawing's node IDs stay outside the model.
@@ -650,6 +650,32 @@ Figma combines fourteen legal state and validation pairs with five sizes
 and two content states, giving 140 variants per member. Optional content
 and clearing stay instance properties. Density travels through variables.
 
+**Step 4.3, 2026-12-28.** The [Button look](docs/components/families/button.yaml)
+owns Object height, Object icon size, Medium corners, Base, Outline and Ghost
+treatments, including their colour exceptions and elevation. The
+[button compiler](tools/lib/button-contract.mjs) resolves each treatment,
+tone and interaction once for use by the engine, recipes and contrast checks.
+Disabled wins over active, hover and rest. Keyboard focus can coexist with
+any enabled state. The same outside ring follows both shapes, even when
+normal shadows are off. Ghost has no elevation and gains a fill only on
+hover or press. A disabled button has neither elevation nor focus.
+
+Button fits its single label, padding and optional edge icons. Button Icon
+centres one icon in a square whose width and height follow the same Object
+row. Only edge icons use optical overhang. Both use `object/icon`, including
+the release proportion when `iconScale` is omitted. At Regular Medium that
+changes the previously fixed Button Icon glyph from 24 to 26 px. Explicit
+100% gives 22 px for both. The components keep separate measurement groups.
+Button Inner still follows its parent slot.
+
+Keep the native button API and form behaviour. Button Icon takes an action
+name for its accessible label and matching web tooltip. Evaluate the glyph
+as non-text and Button's label as text. A transparent Ghost requires its
+surrounding surface for a contrast result. Below 24 px in height, report
+a warning to check target spacing in context. Figma creates three sets per
+member, with five tones, five sizes and four interaction states per set.
+Focus and icon swaps remain instance properties. Density uses variables.
+
 Revision 3 replaces component corner overrides with `configuration.families`.
 [Migrate](tools/README.md#family-settings) only a working copy. Agreeing pins
 move together. A pin and inheritance have different intent even if they look
@@ -664,11 +690,11 @@ hover, focus, dismissal and floating placement; its wrapper supplies the trigger
 and lifecycle, while CSS uses shared Motion tokens for visibility transitions.
 Button's base, outline and ghost variants use native buttons for activation, keyboard focus, disabled and form behaviour. The treatments share one markup definition, geometry and local-state Motion in the made `button.css`; the contract names the colour roles, border and shadow of each. The unified registry records web integration properties; the event property kind generates the onclick callback alongside the other props. The package guide records the integration contract and verification limits.
 
-**Amended 2026-10-10 — Button Icon.** One ButtonIcon API maps base, outline and
-ghost to the three authored Figma sets. Its stylesheet states the
-treatments, state behaviour and Motion itself (since 2026-12-25, because Button is made
-from its contract), with the square target and centred Element-run icon geometry. Native buttons retain form integration; the consumer supplies a
-decorative icon snippet, an action name and any contextual Tooltip.
+**Amended 2026-12-28 — Button Icon.** One ButtonIcon API maps base, outline and
+ghost to three Figma sets. The [family recipe](#component-families) generates
+its stylesheet and Svelte component. The consumer supplies a decorative
+icon snippet and an action name. The component shows the name as a tooltip
+and retains native form integration.
 
 **Amended 2026-10-10 — native Radio grouping.** Radio Input owns a native input;
 Label and Text compose it. The framework-free adapter mirrors native checked

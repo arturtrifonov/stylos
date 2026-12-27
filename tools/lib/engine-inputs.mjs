@@ -59,7 +59,7 @@ export function loadSystemInputs(root, system) {
   const contrast = loadContrast(root, inputs.collections);
   const components = loadComponentContracts(root, inputs.collections);
   const definition = {
-    schemaVersion: 8, system: system ?? systemOf(root), ...choices, contrast, ...components,
+    schemaVersion: 9, system: system ?? systemOf(root), ...choices, contrast, ...components,
     foundations: foundationsOf(inputs.collections), styles: stylesOf(inputs.effectStyles), surfaceMotion: inputs.surfaceMotion,
   };
   return { definition, engine: createEngine(definition), cssMetadata: cssMetadata(inputs) };

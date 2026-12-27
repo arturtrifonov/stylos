@@ -27,7 +27,14 @@ interface Field {
   rows: Record<string, FieldRow>;
   onlyIn: Record<string, Record<string, string[]>>;
 }
+interface Button {
+  borderWidth: string;
+  focus: { width: string; offset: string; color: string; states: string[] };
+  layers: Record<string, number>;
+  rows: Record<string, Pick<FieldRow, "colors" | "shadow">>;
+}
 interface Family {
+  button?: Button;
   field?: Field;
   members: Record<string, { name: string; model?: Model }>;
   round?: "object" | "element" | "pill";
@@ -54,6 +61,19 @@ export function indexFamilies(families: Families) {
     for (const [id, member] of Object.entries(rule.members)) {
       const model = member.model;
       if (!model) continue;
+      if (model.axes.tone) {
+        const button = rule.button;
+        if (!button?.focus?.states?.length || !model.axes.variant) throw new Error(`Missing button rules in ${id}.`);
+        for (const variant of model.axes.variant.values) for (const tone of model.axes.tone.values) {
+          for (const state of rule.states ?? []) {
+            const key = `${variant}/${tone}/${state}`;
+            const row = button.rows?.[key];
+            if (!group(row?.colors) || !row.colors.text || !Number.isInteger(button.layers?.[variant])) {
+              throw new Error(`Missing button decision in ${id} for ${key}.`);
+            }
+          }
+        }
+      }
       if (model.axes.validation) {
         const field = rule.field;
         if (!field || !field.onlyIn?.editable?.state || model.parts.some(p => p.when !== "always" && !field.onlyIn[p.when])) {
@@ -113,7 +133,7 @@ export interface ComponentState {
   focused?: boolean;
 }
 
-export function fieldShadow(shadow: string | null, setting?: FamilySetting["shadow"]) {
+export function normalShadow(shadow: string | null, setting?: FamilySetting["shadow"]) {
   return setting === "off" && shadow?.startsWith("elevation/") ? null : shadow;
 }
 
@@ -121,7 +141,7 @@ export function fieldShadow(shadow: string | null, setting?: FamilySetting["shad
 export function describeComponent(families: Families, owners: Map<string, string>, id: string, input: ComponentState = {}, settings?: ResolvedFamilies) {
   const family = owners.get(id);
   if (!family) throw new Error(`Unknown component ${id}.`);
-  const { members, states, field } = families[family];
+  const { members, states, field, button } = families[family];
   const { name, model } = members[id];
   if (!model || !states) throw new Error(`No state model for ${id}.`);
   const clear = model.parts.some(p => p.when === "clearable");
@@ -145,12 +165,13 @@ export function describeComponent(families: Families, owners: Map<string, string
   // Optional slots remain available even if a particular instance leaves them empty.
   const parts = model.parts.filter(({ when }) => {
     if (when === "always") return true;
-    if (when === "focused") return editable && input.focused;
+    if (when === "focused") return button?.focus.states.includes(state) && input.focused;
     if (!field || (when === "clearable" && !input.clearable)) return false;
     return Object.entries(field.onlyIn[when]).every(([axis, choices]) => choices.includes(values[axis]));
   }).map(part => part.id);
-  const appearance = field && structuredClone(field.rows[`${state}/${values.validation}`]);
-  if (appearance) appearance.shadow = fieldShadow(appearance.shadow, settings?.[family]?.shadow);
+  const appearance = field ? structuredClone(field.rows[`${state}/${values.validation}`])
+    : button && structuredClone(button.rows[`${values.variant}/${values.tone}/${state}`]);
+  if (appearance) appearance.shadow = normalShadow(appearance.shadow, settings?.[family]?.shadow);
   const variant = JSON.stringify([id, Object.keys(values).sort().map(key => [key, values[key]])]);
   return { family, id, name, variant, axes: values, parts, properties: [...model.properties], ...(appearance && { appearance }) };
 }

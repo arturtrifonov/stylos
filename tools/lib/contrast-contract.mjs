@@ -1,5 +1,6 @@
 // Compile the same look and exceptions as the CSS/Figma generators.
 // Ship plain pairs and text metrics so a browser or installed package needs no registry.
+import { buttonContract } from "./button-contract.mjs";
 import { inputContract } from "./input-contract.mjs";
 import { FOCUS, MADE_AS, colorAt, valuesOf } from "./look.mjs";
 import { loadRegistry } from "./registry.mjs";
@@ -25,6 +26,7 @@ function componentPairs(entry, base, parent) {
   const family = look.made_as;
   const made = MADE_AS[family];
   const pairs = [];
+  const button = ["button", "icon button"].includes(family) && buttonContract(entry);
   const field = ["text field", "select"].includes(family) && inputContract(entry);
   let cases = field ? Object.values(field.rows).map(({ state, validation }) => ({ state, validation }))
     : made.states.map(state => ({ state }));
@@ -33,7 +35,9 @@ function componentPairs(entry, base, parent) {
     cases = cases.flatMap(at => valuesOf(entry, name).map(value => ({ ...at, [name]: value })));
   }
   for (const at of cases) {
-    const color = place => field ? field.rows[`${at.state}/${at.validation}`].colors[place] : colorAt(look, place, at);
+    const row = button ? button.rows[`${at.variant}/${at.tone}/${at.state}`]
+      : field && field.rows[`${at.state}/${at.validation}`];
+    const color = place => row ? row.colors[place] : colorAt(look, place, at);
     const fill = color("fill") ?? parent?.surface ?? null;
     function add(part, ink, surface, use, row) {
       if (!ink) return;
@@ -43,7 +47,7 @@ function componentPairs(entry, base, parent) {
     }
     for (const part of ["text", "placeholder", "text_secondary", "marker"]) {
       if (!made.places.includes(part)) continue;
-      if (family === "inner button") add("icon", color(part), fill, "nonText");
+      if (family === "inner button" || family === "icon button") add("icon", color(part), fill, "nonText");
       else add(part, color(part), fill, "text", part === "text_secondary" ? part : "text");
     }
     if (field && look.parts.includes("arrow") && field.onlyIn.editable.state.includes(at.state)) add("arrow", color("text"), fill, "nonText");
@@ -55,7 +59,7 @@ function componentPairs(entry, base, parent) {
     if (at.state === "focus") add("halo", "focus/primary", null, "conditional");
     if (family === "option" && at.state !== "disabled") add("focus ring", FOCUS.color, fill, "nonText");
   }
-  if (family === "button" || family === "inner button") {
+  if (button || family === "inner button") {
     pairs.push({ component, at: { ...(parent && { parent: parent.id }), state: "focus" }, part: "focus ring", ink: FOCUS.color, surface: parent?.surface ?? null, use: "nonText" });
   }
   return pairs;

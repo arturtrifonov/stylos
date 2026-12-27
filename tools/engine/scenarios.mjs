@@ -56,6 +56,8 @@ export function scenarios(runtime, revisions, visit) {
     const system = engine.resolve(draft);
     const query = engine.queries(system, { policy });
     const output = {
+      buttonIcon: engine.component("Button Icon", { states: ["active", "hover"], focused: true,
+        axes: { variant: "outline", tone: "danger" } }, system),
       field: engine.component("Input Text", { states: ["hover", "focus"], axes: { validation: "error" } }, system),
       select: engine.component("Select", { states: ["hover", "disabled"], filled: true, clearable: true }),
       system, css: css(system), preview: api.previewOf(system),

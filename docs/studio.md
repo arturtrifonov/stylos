@@ -101,6 +101,10 @@ Restoring an older revision copies its inputs into a draft. Saving it appends to
 
 ### Family settings
 
+Button and Button Icon share the family corner and shadow controls. Use the
+project icon scale for both. Round gives a pill for the labelled button and
+a circle for the square one. Button Inner follows its parent slot.
+
 Studio offers system defaults and the settings a family declares. Show one
 entry for a singleton. The component view explains inherited choices and
 anatomy. Changing Input corners or switching off its normal shadow affects Input Text, Select, Input Search and

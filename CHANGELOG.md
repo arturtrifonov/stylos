@@ -4,6 +4,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Generate Button Icon alongside Button.** Both follow the same icon
+  scale, colours, shadows and focus rules in CSS and Figma. At Regular
+  Medium the icon-only button now uses 26 px when icon scale is omitted
+  (previously 24 px), or 22 px at explicit 100%.
+
 - **Style Input fields together.** Input Text and Select share their field
   layout, validation and colours across CSS and Figma. Turn off normal
   shadows for the Input family while keeping focus visible.
