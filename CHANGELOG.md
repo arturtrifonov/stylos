@@ -4,6 +4,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Base and the five accent tones can now differ between light and dark.** A role can
+  follow its default, keep a custom step or stay on a fixed colour. CSS and Figma share
+  the resolved special colours, shadows and focus halo. Project revisions now use version 2.
+  The local migration command reports which version 1 bindings it assumes were inherited.
+
 - **The shared engine can edit a whole palette in one operation.** Adjust selected colours
   in light or dark mode, apply a curve, duplicate a row or insert a step. Reopening the
   project restores the resulting colours and original coordinates in revision format 1.

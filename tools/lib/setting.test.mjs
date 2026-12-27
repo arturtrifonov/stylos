@@ -13,7 +13,7 @@ import { addHue, assignRole, exportChanges, noAssignments, rampPaths } from "./c
 import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { loadRegistry, slugPath } from "./registry.mjs";
-import { TODAY, TONES, applySetting, checkSetting, huesOf, settingWith, toneDraft, toneHue, toneSteps } from "./setting.mjs";
+import { TODAY, TONES, applySetting, checkSetting, huesOf, settingWith, toneSteps } from "./setting.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
 import { loadCanonical, resolve } from "./tokens.mjs";
@@ -49,14 +49,14 @@ function compare(tones, product, before = today) {
 }
 
 test("another hue moves the roles of its tone to the same steps, and nothing else", () => {
-  assert.deepEqual(TONES.map((tone) => toneHue(snapshot, tone)), TONES.map((tone) => TODAY.tones[tone]));
+  assert.deepEqual(TONES.map(tone => TODAY.tones[tone]), ["indigo", "blue", "green", "amber", "red", "slate"]);
   for (const [tone, hue] of [["primary", "teal"], ["info", "sky"], ["success", "emerald"], ["warning", "orange"], ["danger", "rose"]]) {
-    const { roles, changes, scale } = toneDraft(snapshot, { [tone]: hue });
-    assert.deepEqual([changes, scale], [[], []]);
-    for (const { before, after } of roles) assert.equal(after, before.replace(`/${TODAY.tones[tone]}/`, `/${hue}/`));
     const product = withTones({ [tone]: hue });
     const moved = compare({ [tone]: hue }, product);
-    assert.deepEqual([...new Set(roles.map(({ path: role }) => role))].sort(), [...moved].sort());
+    for (const role of moved) for (const mode of ["light", "dark"]) {
+      const expected = today.semantics.roles[role][mode].ref.replace(`/${TODAY.tones[tone]}/`, `/${hue}/`);
+      assert.equal(product.semantics.roles[role][mode].ref, expected);
+    }
     assert.deepEqual(Object.keys(toneSteps(snapshot, tone)).sort(), [...moved].sort());
     // A role that is named after a hue keeps it, also where a tone had the hue.
     const special = `text/special/${TODAY.tones[tone]}`;
@@ -87,7 +87,7 @@ test("the halo of a focused field follows the main colour in both themes, as str
 });
 
 /** Holds the text on the surfaces of these tones to the contrast that the hues of today have. */
-function readable(product, name, tones = TONES) {
+function readable(product, name, tones = TONES.filter(tone => tone !== "base")) {
   const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
       .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
@@ -113,7 +113,7 @@ function readable(product, name, tones = TONES) {
 test("text can be read on every tone with every hue of the palette", () => {
   const hues = huesOf(snapshot, snapshot.palette);
   assert.equal(hues.length, 22);
-  for (const hue of hues) readable(withTones(Object.fromEntries(TONES.map((tone) => [tone, hue]))), hue);
+  for (const hue of hues) readable(withTones(Object.fromEntries(TONES.filter(tone => tone !== "base").map((tone) => [tone, hue]))), hue);
 });
 
 const lchOf = (hex) => toCoordinate(rgbFromHex(hex), "oklch").lch;
@@ -138,7 +138,7 @@ test("text can be read on a hue that was added to the palette in Colors", () => 
   // A larger turn can need a correction by hand: red turned to green loses contrast.
   for (const hue of huesOf(snapshot, snapshot.palette)) for (const turn of [-15, 15]) {
     const colors = exportChanges(snapshot, withHue("added", hue, turn));
-    readable(withTones(Object.fromEntries(TONES.map((tone) => [tone, "added"])), colors), `${hue} turned by ${turn}`);
+    readable(withTones(Object.fromEntries(TONES.filter(tone => tone !== "base").map((tone) => [tone, "added"])), colors), `${hue} turned by ${turn}`);
   }
 });
 
@@ -166,7 +166,7 @@ test("a choice that a product does not have is refused at its place, and the mes
     [{ anchor: "34" }, "anchor", /^anchor is "34"/],
     [{ difference: 0.18 }, "difference", /^difference is 0\.18\. A product may choose 0\.16, 0\.2$/],
     [{ tones: { warning: "mono" } }, "tones.warning", /^tones\.warning is "mono"\. A product may choose slate/],
-    [{ tones: { base: "slate" } }, "tones.base", /^A setting has no tones\.base/],
+    [{ tones: { unknown: "slate" } }, "tones.unknown", /^A setting has no tones\.unknown/],
     [{ icon: 0.7 }, "icon", /^A setting has no icon/],
     [{ densities: ["compact"] }, "densities", /^densities has no regular/],
     [{ densities: ["regular", "dense"] }, "densities", /\["regular","dense"\]\. A product may choose compact, regular, spacious/],

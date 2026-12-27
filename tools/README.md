@@ -38,9 +38,15 @@ npm run components:generate -- --revision apps/example/stylos.lock.json --out bu
 Only `--out` can accompany `--revision`. The [example](../apps/example/README.md) exercises
 the installed package. The [project model](lib/project.mjs) handles history and
 [the revision reader](lib/revision.mjs) checks the portable document. Its
-`resolveConfiguration` result supplies preview styles. The palette and final role bindings
-for both modes travel with each revision. The tone choices describe the bulk selection and
-drive the focus halo. Changing `tones` alone never rewrites an individual binding.
+`resolveConfiguration` result supplies preview styles. Revision version 2 keeps the
+[binding choices](../ARCHITECTURE.md#semantic-colours-and-modes) in each mode.
+
+For a version 1 draft from the same Stylos release, run `npm run project -- migrate <directory>`.
+The command upgrades only `draft.json` to the current build. It reports the paths assumed
+to inherit and those kept fixed. An old manual choice equal to its default is indistinguishable
+from an inherited choice. Review the report and pin any exceptions before saving. To start
+from a saved version 1 revision, restore it into the draft first. Existing history and
+published files stay on their original builds.
 
 ## Preparing a release for repeated calculations
 

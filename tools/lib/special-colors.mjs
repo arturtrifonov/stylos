@@ -103,7 +103,10 @@ export function generateSpecialRoles(scale, palette) {
  * says so — so the loaded set never holds two answers for one name.
  */
 export function withSpecialRoles(color, palette, scale) {
-  const generated = generateSpecialRoles(scale, palette);
+  return insertSpecialRoles(color, generateSpecialRoles(scale, palette));
+}
+
+export function insertSpecialRoles(color, generated) {
   if (generated.size === 0) return color;
 
   const area = (tokenPath) => tokenPath.split("/")[0];

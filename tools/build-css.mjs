@@ -370,7 +370,7 @@ export function buildCss({ collections, naming, effectStyles = new Map(), surfac
         const layers = style.layers.map(layer => {
           const color = layer.color.ref
             ? `var(${refProperty(layer.color.ref, mode, `style/${styleName}`)})`
-            : cssColor(layer.color.values.get(mode), layer.color.alpha);
+            : cssColor(layer.color.values.get(mode), layer.color.alphaByMode?.get(mode) ?? layer.color.alpha);
           return `${layer.x}px ${layer.y}px ${layer.blur}px ${layer.spread}px ${color}`;
         });
         lines.push(`  ${name}:`, layers.map(layer => `    ${layer}`).join(",\n") + `;`);

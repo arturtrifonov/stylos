@@ -234,12 +234,12 @@ Stylos has its own draft and revision history. A new project takes a copy of the
 configuration and system build. Restore writes a draft based on the latest save. Publication
 moves its pointer after generating the lock, CSS, Figma data and checksums.
 
-The portable document has format `stylos-project-revision`, version 1. Its identity is
+The portable document has format `stylos-project-revision`, version 2. Its identity is
 `(projectId, revision)`. The package and publisher check the exact release and
 [build fingerprint](tools/lib/system.mjs) before generation. Each revision holds both
-palette modes, optional source coordinates, tone choices, final semantic bindings, special
-scale, size scale and densities. Explicit bindings survive bulk hue choices. The installed
-package also reads the earlier numeric format 1 for products with compact settings.
+palette modes, optional source coordinates, tone choices, [semantic binding rules](#semantic-colours-and-modes),
+opacity, focus, special scale, size scale and densities. The installed package also reads
+version 1 revisions and the earlier numeric format 1 for products with compact settings.
 
 The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` version 1.
 For a project publication it records project ID, revision and build after a second comparison
@@ -279,7 +279,7 @@ It keeps canonical token maps, CSS naming and the other renderer inputs separate
 and preserves individual colour bindings. Compact settings and full revisions use this path.
 The installed package carries the engine as JavaScript alongside its offline generator.
 
-The [remaining steps](PLAN.md#shared-calculations) move role resolution, contrast checks and
+The [remaining steps](PLAN.md#shared-calculations) move contrast checks and
 size calculations into the result. Today the adapters still calculate derived values, and
 the Figma generator still reads its component contracts and calculates size levels separately.
 
@@ -330,10 +330,41 @@ preview as one undo action. The engine keeps no selection, history or links betw
   the release or a supplied earlier configuration. A missing source cancels the reset.
   Deletion and renaming await dependency checks for semantic references.
 
-**Planned in 2.2.3–2.2.4.** Changing a tone updates the roles that follow it. A manually
-chosen dark binding stays fixed even if it happens to match today's default. Version 1
-stores the resolved references and cannot distinguish those two intentions. Decide how to
-record overrides and read older revisions before changing the project format.
+##### Semantic colours and modes
+
+**Step 2.2.3.** The [release contract](tools/lib/semantic-contract.mjs) assigns each authored
+role to Base, Primary, Info, Success, Warning, Danger or a fixed source. It supplies explicit
+slots for copying steps across tones. The release builder includes these rules and the
+recorded focus colour in SystemDefinition version 2. The [engine](packages/engine/src/colors/semantics.mts)
+resolves them once per configuration. CSS and Figma use the same paths and per-mode opacity.
+
+Base starts on Slate. It controls neutral surfaces, text, borders, secondary backgrounds
+and disabled surfaces across all tones and special families. The page background and
+black shadows retain their mono sources. Changing a tone can affect one or both modes.
+
+| Saved choice | After changing Primary from Indigo to Teal |
+| --- | --- |
+| Inherit the default step 700 | Teal 700 |
+| Keep step 600 on the role's tone | Teal 600 |
+| Pin Indigo 700, even when it matches the default | Indigo 700 |
+
+Reset follows the current default in the selected modes. Group shifts follow the ordered
+steps, including inserted steps. Lighter moves toward smaller numbers in light mode and
+larger ones in dark mode. Shifts and copies skip explicit choices by default and report
+the skipped cells. A missing step cancels the entire operation. Copy reads the matching
+slots of the source tone once. It creates no permanent link between tones.
+
+Special roles use one template per use and state. Each numbered hue receives its own
+family. Disabled templates follow Base by default. Shadow and focus opacity can vary by
+mode. Focus follows Primary 900 in light and 800 in dark. Its inherited colour keeps
+the recorded Figma value while the original source is unchanged. An explicit step takes
+the palette value directly.
+
+Version 1 recorded only final paths. [Migration](tools/README.md#local-project-revisions)
+reconstructs the defaults from the saved tones and assumes inheritance where paths match.
+Other paths stay fixed, including changes within the same hue. The report lists both sets.
+Upgrade only the draft, validate it against the target build and save a new revision.
+Reading or publishing a saved revision still requires the pinned build.
 
 ### 2.2 Components
 

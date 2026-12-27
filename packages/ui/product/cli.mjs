@@ -51,7 +51,7 @@ function compare(before, next) {
   const simple = ({ scale, density }) => ({ ...scale, densities: density.available });
   const result = changes(simple(before.configuration), simple(next.configuration));
   for (const [part, data] of Object.entries(next.configuration.colors)) {
-    const prior = before.configuration.colors[part];
+    const prior = before.configuration.colors[part] ?? {};
     const keys = new Set([...Object.keys(prior), ...Object.keys(data)]);
     const count = [...keys].filter(key => !isDeepStrictEqual(prior[key], data[key])).length;
     if (count) result.push(`${part}: ${count} changed`);

@@ -93,7 +93,7 @@ test("a person sees what would change, applies it, and the file knows what it ha
 test("the panel shows every choice of the product on a line of its own", () => {
   const [, source] = /(const NAMES = [\s\S]*?)\n\n/.exec(ui);
   const { describe, differences } = new Function(`${source}\nreturn { describe, differences };`)();
-  assert.equal(describe(today), `Stylos ${today.release}, 40 px, 20 %, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red`);
+  assert.equal(describe(today), `Stylos ${today.release}, 40 px, 20 %, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red, base slate`);
   const again = JSON.parse(JSON.stringify(today));
   assert.deepEqual(differences(again, today), []);
   assert.deepEqual(differences(again, other), [["anchor", "40 px", "34 px"], ["difference", "20 %", "16 %"], ["primary", "indigo", "teal"]]);

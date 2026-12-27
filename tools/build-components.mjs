@@ -30,7 +30,7 @@ import { pascalName, renderProps } from "./build-ui-types.mjs";
 import { lookErrors, readVocabulary } from "./lib/look.mjs";
 import { generate, generateRevision } from "./lib/generator.mjs";
 import { loadRegistry, slugPath } from "./lib/registry.mjs";
-import { TONES, settingWith } from "./lib/setting.mjs";
+import { toneLabel, TONES, settingWith } from "./lib/setting.mjs";
 import { RECIPES } from "./recipes/index.mjs";
 import { connect } from "./recipes/shared.mjs";
 
@@ -116,7 +116,7 @@ if (isMain) {
     writeProduct(product, out);
     const { settings: { anchor, difference, densities, tones }, library, remarks } = product;
     console.log(`OK: ${library.sets.map(({ name }) => name).join(", ")} for Figma in ${dir}/${FIGMA_LIBRARY}`);
-    console.log(`OK: the sizes start from ${anchor} px with a difference of ${difference} in ${densities.join(", ")}, and the colours are ${TONES.map((tone) => `${tone} ${tones[tone]}`).join(", ")}`);
+    console.log(`OK: the sizes start from ${anchor} px with a difference of ${difference} in ${densities.join(", ")}, and the colours are ${TONES.map((tone) => `${tone} ${toneLabel(tones[tone])}`).join(", ")}`);
     for (const { tone, theme, state, contrast, least } of remarks) console.log(`NOTE: the text of a ${tone} button has a contrast of ${contrast} in the ${theme} theme (${state}), below ${least}`);
   } catch (error) {
     console.error(error.message);

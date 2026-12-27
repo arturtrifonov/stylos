@@ -13,7 +13,7 @@ import { RECIPES } from "../recipes/index.mjs";
 import { connect } from "../recipes/shared.mjs";
 import { INNER, lookErrors, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
-import { TODAY, applySetting } from "./setting.mjs";
+import { TODAY, applySetting, toneLabel } from "./setting.mjs";
 import { SIZE_SCOPES, sizeLevels } from "./size-levels.mjs";
 import { resolve } from "./tokens.mjs";
 import { loadDensity, readBase } from "./version.mjs";
@@ -55,7 +55,7 @@ function colorCollections(collections, styles) {
         ...own("color").map((name) => [name, {
           values: THEMES.map(value("color", name)), scopes: SCOPES[`color/${name.split("/")[0]}`], code: code("color", name),
         }]),
-        ...inShadows.map((color) => [shadowColor(color), { values: THEMES.map((theme) => `${color.values.get(theme)}@${color.alpha}`), scopes: [] }]),
+        ...inShadows.map((color) => [shadowColor(color), { values: THEMES.map((theme) => `${color.values.get(theme)}@${color.alphaByMode?.get(theme) ?? color.alpha}`), scopes: [] }]),
       ]),
     },
     ...Object.fromEntries(THEMES.map((theme) => [`palette.${theme}`, {
@@ -126,7 +126,7 @@ export function renderLibrary(root, entries, { setting, collections, effectStyle
     format: "stylos-figma-library", version: 1,
     // The plugin draws a library of its own release or of an earlier one.
     release: JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version,
-    settings: setting,
+    settings: { ...setting, tones: Object.fromEntries(Object.entries(setting.tones).map(([name, value]) => [name, toneLabel(value)])) },
     font: measure("font", "family/normal"),
     // In the order in which a designer sees them.
     collections: {

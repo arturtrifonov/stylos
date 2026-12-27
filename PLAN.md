@@ -18,7 +18,7 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The [engine](ARCHITECTURE.md#shared-calculations) handles project inputs, colour math and palette edits. Next, resolve semantic colours and modes in [step 2.2.3](#colour-calculations).
+The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The [engine](ARCHITECTURE.md#shared-calculations) handles inputs, palette edits, semantic colours and modes. Next, check contrast and report missing context in [step 2.2.4](#colour-calculations).
 
 ## Transition to Stylos Studio
 
@@ -63,7 +63,7 @@ the same inputs in Node, the browser bundle and the offline package. Studio cont
 | --- | --- | --- |
 | 2.2.1 Color Math | Move HEX, sRGB, OKLCH, CIELCH, gamut mapping, opacity, compositing and luminance into the engine. | Both spaces reproduce the source palette. Out-of-gamut previews preserve original coordinates. A stale HEX fails before rendering. Two 50% layers retain 75% opacity. Keep revision format 1. |
 | 2.2.2 Palette | Implement [atomic palette edits](ARCHITECTURE.md#palette-edits), channel adjustments, absolute and relative curves, row duplication, step insertion, reset and explicit sRGB fitting. | A dark-only edit leaves light and unselected cells intact. A failed edit changes nothing. Reopening reproduces authored coordinates and both outputs without replaying the controls. |
-| 2.2.3 Semantics and modes | Resolve tones, roles, special scales and the focus halo. Define explicit override and reset operations. Agree on versioning and migration before changing saved data. | Changing a tone moves inherited bindings. A dark override equal to the old default stays fixed after reopening. Reset follows the new default. |
+| 2.2.3 Semantics and modes | Deliver [six tones including Base](ARCHITECTURE.md#semantic-colours-and-modes), per-mode inheritance, step and fixed overrides, group edits, special templates, opacity, focus and revision migration in one PR. | A fixed dark override survives a tone change and reopening. A custom step follows the new hue. Reset uses the current default. Version 1 migration reports uncertain choices. CSS and Figma agree. |
 | 2.2.4 Analysis | Evaluate arbitrary pairs, semantic pairs and available component states on their actual backgrounds. Expand coverage with the contracts in step 4. | Changing only the dark primary button fill from indigo/700 to indigo/200 exposes the contrast drop from 10.19 to 2.80 even when the tone stays the same. A translucent background with no known base reports missing context. |
 
 Exercise step 2.2.2 by reducing chroma across selected rows, copying lightness across a
