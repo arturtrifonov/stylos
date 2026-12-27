@@ -6,7 +6,7 @@ import { loadCanonical } from "../lib/tokens.mjs";
 import { allSettings, geometryDefinition, loadDensity, readBase } from "../lib/version.mjs";
 import { resolveGeometry } from "../../packages/engine/src/geometry.mts";
 import { renderSizes } from "../lib/size-css.mjs";
-import { property } from "../build-css.mjs";
+import { property } from "../lib/css-values.mjs";
 import { bindings, resolveMatrix } from "./matrix.mjs";
 
 export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.url))) {
@@ -71,5 +71,9 @@ export function projectVariables(data, choices) {
     density: { modes, variables: density },
     scale: { modes: ["default"], variables: scale },
   };
-  return { collections, css: renderSizes(collections, choices) };
+  const rows = Object.fromEntries(Object.keys(size).map(name => [name, { kind: "height" }]));
+  const byDensity = Object.fromEntries(modes.map(mode => [mode, {
+    spaces: {}, rows: Object.fromEntries(Object.keys(rows).map(role => [role, sizes.map(name => data[mode][name][role])])),
+  }]));
+  return { collections, css: renderSizes({ rows, sizes, byDensity }, choices) };
 }

@@ -3,7 +3,7 @@
 import { loadColorInputs } from './engine-inputs.mjs';
 import { MODES, importAssignments, importChanges, exportChanges, scaleRef, withDraftRoles, resolveRole } from './color-changes/model.mjs';
 import { validateProjections } from '../../packages/engine/src/colors.mts';
-import { insertSpecialRoles, SCALE_FILE, validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
+import { validateSpecialScale, withSpecialRoles } from './special-colors.mjs';
 import { verifyCanonical } from './verify.mjs';
 import { buildCss } from '../build-css.mjs';
 
@@ -57,30 +57,4 @@ function withPalette(inputs, draft) {
     values: new Map(Object.entries(values)),
   }]));
   return { collections, palette };
-}
-
-/** Keep the canonical order and token metadata. The engine already decided every binding. */
-export function renderResolvedColors(inputs, draft, semantics) {
-  const { collections } = withPalette(inputs, draft);
-  const color = collections.find(collection => collection.name === 'color');
-  const generated = new Map();
-  for (const [path, pair] of Object.entries(semantics.roles)) {
-    const token = pair.light.template
-      ? { type: 'color', id: null, scopes: [], values: new Map(), generated: SCALE_FILE }
-      : color.tokens.get(path);
-    const ref = new Map(MODES.map(mode => [mode, pair[mode].ref]));
-    const alpha = new Map(MODES.filter(mode => pair[mode].alpha !== 1).map(mode => [mode, pair[mode].alpha]));
-    (token.generated ? generated : color.tokens).set(path, { ...token, ref, alpha });
-  }
-  const proposed = collections.map(item => item === color ? insertSpecialRoles(color, generated) : item);
-  const effectStyles = structuredClone(inputs.effectStyles);
-  const halo = effectStyles.get('focus/base').layers.find(layer => layer.name === 'halo').color;
-  halo.values = new Map(MODES.map(mode => [mode, semantics.focus[mode].value]));
-  halo.alphaByMode = new Map(MODES.map(mode => [mode, semantics.focus[mode].alpha]));
-  const problems = { errors: [], warnings: [] };
-  verifyCanonical({ collections: proposed }, problems);
-  if (problems.errors.length) throw new Error(problems.errors.join('\n'));
-  const output = buildCss({ collections: proposed, naming: inputs.naming, effectStyles, surfaceMotion: inputs.surfaceMotion });
-  if (output.errors.length) throw new Error(output.errors.join('\n'));
-  return { collections: proposed, effectStyles, css: output.css };
 }

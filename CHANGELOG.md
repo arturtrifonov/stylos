@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **CSS, Figma and previews share one resolved project.** Inspect values without building
+  either library, or generate the stylesheet in memory. Both libraries use the same
+  colour bindings, geometry and ordered shadow layers.
+
 - **Projects can adjust spacing and icon scale.** Seven spacing positions move padding
   and gaps together. One icon scale applies to both Object and Element icons at 90%,
   100% or 110%. Projects that omit the new settings keep their existing sizes.

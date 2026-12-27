@@ -44,9 +44,11 @@ Publish the change once. The developer can pull it into the product, the designe
 These are boundaries within one system. One repository, one web application and one server process are enough. Keep file access, storage, network requests and Figma operations outside the calculations so the editor, server and local build can use the same engine.
 
 The [engine contract](../ARCHITECTURE.md#shared-calculations) separates release data from project choices.
-Studio keeps one engine for the selected build and resolves the draft after an edit. The frontend,
-Figma and catalogue generators consume the resulting system. The [migration plan](../PLAN.md#shared-calculations)
-records which calculations still live in the existing tools.
+Studio keeps one engine for the selected build and resolves the draft after an edit.
+The inspector reads values and references directly. A component preview uses the same CSS
+as the frontend, generated in memory. The [Figma adapter](../ARCHITECTURE.md#output-adapters)
+can build the library independently from that same result. The [migration plan](../PLAN.md#shared-calculations)
+covers queries and the catalogue.
 
 ## Two kinds of change
 

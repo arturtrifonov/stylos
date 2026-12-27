@@ -274,20 +274,42 @@ operations such as a bulk hue change produce a new configuration before the next
 
 **Implemented in step 2.1.** [The loader](tools/lib/engine-inputs.mjs) prepares a JSON definition
 with the build identity, scale candidates, density modes, tone names and colour vocabulary.
-It keeps canonical token maps, CSS naming and the other renderer inputs separately in memory.
+The loader converts canonical token maps to plain records and supplies CSS metadata separately.
 `createEngine(definition).resolve(configuration)` checks the choices, normalises their order
 and preserves individual colour bindings. Compact settings and full revisions use this path.
 The installed package carries the engine as JavaScript alongside its offline generator.
 
 **Implemented in step 2.3.** The [geometry contract](tools/lib/geometry-contract.mjs)
 combines release sizes, available distances, fonts, radii and component bindings
-in SystemDefinition version 4. The installed package includes that JSON.
+in the release definition. The installed package includes that JSON.
 The [engine](packages/engine/src/geometry.mts) resolves the full ladder before
 selecting the requested densities. Each density carries numeric rows, named
 spacing steps, component targets and values, icon footprints and text insets.
-The [size adapter](tools/lib/size-levels.mjs) maps the result to the same
-references for CSS and Figma. Figma scopes, CSS names and mode ordering stay
-in the adapter. The next step covers the remaining [output adapters](PLAN.md#shared-calculations).
+The [shared size layout](tools/lib/size-layout.mjs) orders the modes and retains
+the original spacing targets, including steps that happen to have the same value.
+
+#### Output adapters
+
+**Implemented in step 2.4.** Resolve one draft once. The result can cross a JSON
+boundary before any output is requested. SystemDefinition version 5 adds
+typography, radii, borders, dimensions, motion and effect definitions. Project
+revisions stay at version 2. Changing a release definition still changes its build ID.
+
+The [engine](packages/engine/src/foundations.mts) composes elevation layers in order
+and resolves the focus halo from the chosen colours. For elevation 2 both libraries
+receive two base layers and one primary layer. They retain the semantic colour
+references so a change of theme also changes the shadow.
+
+| Consumer | What it receives and does |
+| --- | --- |
+| [CSS](tools/lib/css-output.mjs) | Combine the result with release naming and provenance. Emit properties, theme selectors, size and density scopes and shadow strings. A translucent role uses the palette reference with `color-mix`. The same writer runs in memory in a browser and in the installed package. |
+| [Figma](tools/lib/figma-library.mjs) | Combine the result with validated release recipes and icon drawings. Emit collections, modes, scopes, aliases, code syntax, effects and sets. Opaque roles keep their palette aliases. A role with opacity carries the resolved colour and alpha in each mode. |
+| [Preview](packages/engine/src/preview.mts) | Read values, references, layers and the height matrix directly. When a preview needs actual components, use the generated CSS in memory with the release components. |
+
+The adapters can run independently. A preview of values requires neither library.
+Figma uses the shared property naming rule for Dev Mode without generating CSS.
+The existing plugin applies the library data to a file. Publishing, file sync and
+component behaviour remain separate from this calculation.
 
 #### Colour calculations
 
@@ -376,7 +398,7 @@ Reading or publishing a saved revision still requires the pinned build.
 
 **Step 2.2.4.** The [release builder](tools/lib/contrast-contract.mjs) compiles semantic
 pairs and component uses from the same looks, exceptions and size rows used for rendering.
-SystemDefinition version 4 carries pairs with text row references. Contrast uses
+SystemDefinition version 5 carries pairs with text row references. Contrast uses
 the resolved font size for each chosen density and size. This replaces the
 precomputed font table from version 3. The portable revision stays at version 2.
 
