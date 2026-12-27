@@ -216,7 +216,7 @@ function computed(css, attributes) {
 test("a row has the same size in CSS and in Figma, in every setting, density and size", () => {
   let compared = 0;
   for (const { anchor, difference } of allSettings(loadDensity(root, entries))) {
-    const library = renderLibrary(root, entries, { ...today, setting: { ...TODAY, anchor, difference } });
+    const library = renderLibrary(root, entries, applySetting(root, settingWith({ anchor, difference })));
     const { size, density, scale } = library.collections;
     const css = renderSizes(library.collections, library.settings);
     density.modes.forEach((oneDensity, d) => size.modes.forEach((oneSize, s) => {
@@ -256,5 +256,25 @@ test("tokens.css has every variable that the made components use", () => {
     // Whoever holds a component may set a variable with its name, and it does without.
     const offered = ({ name, other }) => other && name.startsWith(`--stylos-${slugPath(entry.id)}-`);
     for (const one of used) assert.ok(known.has(one.name) || offered(one), `${entry.id}: nothing gives ${one.name}`);
+  }
+});
+
+test("CSS and Figma consume the same resolved rows at the extreme project settings", () => {
+  for (const [anchor, spacing, iconScale] of [[32, -3, 90], [48, 3, 110]]) {
+    const product = applySetting(root, settingWith({ anchor, spacing, iconScale }));
+    const { collections } = renderLibrary(root, entries, product);
+    const { size, density, scale } = collections;
+    const css = sizesIn(product.css);
+    for (const [d, mode] of density.modes.entries()) for (const [s, name] of size.modes.entries()) {
+      const row = product.geometry.byDensity[mode];
+      const index = product.geometry.sizes.indexOf(name);
+      const values = computed(css, { "data-density": mode, "data-size": name });
+      for (const [role, run] of Object.entries(row.rows)) {
+        const variable = size.variables[role];
+        const distance = density.variables[variable.values[s].slice("density:".length)].values[d];
+        assert.equal(scale.variables[distance.slice("scale:".length)].values[0], run[index]);
+        assert.equal(values[variable.code.slice(4, -1)], run[index] + "px");
+      }
+    }
   }
 });

@@ -34,7 +34,8 @@ and import the styles once, where the product starts:
 
 const percent = (part) => `${Math.round(part * 100)} %`;
 /** The settings as a person reads them. */
-const spoken = ({ anchor, difference, densities, tones }) => ({
+const spoken = ({ anchor, difference, spacing = 0, iconScale, densities, tones }) => ({
+  "spacing shift": spacing, "icon scale": iconScale === undefined ? "release" : `${iconScale} %`,
   "height of a medium object": `${anchor} px`, "difference between sizes": percent(difference), densities: densities.join(", "), ...tones,
 });
 

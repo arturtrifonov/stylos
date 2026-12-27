@@ -104,3 +104,23 @@ test("invalid inputs cannot replace the last publication", async () => {
   await assert.rejects(publishRevision(root, invalid), /Unsupported/);
   assert.deepEqual(publishedRevision(invalid), before);
 });
+
+test("save, reopen, publish and restore a revision with a project spacing and icon scale", async () => {
+  const first = saveRevision(root, defaultProject(root));
+  const original = resolveRevision(root, first.revisions[0]);
+  Object.assign(first.draft.configuration.scale, { spacing: -3, iconScale: 110 });
+  const second = reopen(saveRevision(root, first));
+  const { project, output } = await publishRevision(root, second);
+  const saved = publishedRevision(project);
+  assert.deepEqual(saved.configuration.scale, { anchor: 40, difference: 0.2, spacing: -3, iconScale: 110 });
+  const product = resolveRevision(root, saved);
+  assert.equal(product.geometry.byDensity.regular.components["button/padding"].values[2], 10);
+  assert.equal(product.geometry.byDensity.regular.components["button/icon"].values[2], 24);
+  assert.equal(output.library.settings.iconScale, 110);
+  assert.equal(output.library.settings.spacing, -3);
+  assert.equal(output.css, product.css);
+  assert.ok(output.css.endsWith(renderSizes(output.library.collections, output.library.settings)));
+  const restored = restoreRevision(project, 1);
+  assert.equal(resolveConfiguration(root, restored.draft.configuration).css, original.css);
+  assert.deepEqual(publishedRevision(restored), saved);
+});

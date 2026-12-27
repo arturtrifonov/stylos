@@ -1,8 +1,8 @@
-// Compile the same look, exceptions and size rows as the CSS/Figma generators.
+// Compile the same look and exceptions as the CSS/Figma generators.
 // Ship plain pairs and text metrics so a browser or installed package needs no registry.
 import { FOCUS, MADE_AS, colorAt, valuesOf } from "./look.mjs";
 import { loadRegistry } from "./registry.mjs";
-import { readBase, buildLadder, sizeRows, SIZES } from "./version.mjs";
+import { readBase } from "./version.mjs";
 import { defaultTones } from "./semantic-contract.mjs";
 
 function semanticPairs() {
@@ -60,7 +60,7 @@ function componentPairs(entry, base, parent) {
   return pairs;
 }
 
-export function loadContrast(root, collections, { anchors, differences }, system) {
+export function loadContrast(root, collections) {
   const base = readBase(collections);
   const pairs = semanticPairs();
   const entries = loadRegistry(root).filter(entry => entry.look);
@@ -73,16 +73,5 @@ export function loadContrast(root, collections, { anchors, differences }, system
       if (surface) pairs.push(...componentPairs(entry, base, { id, surface }));
     }
   }
-  const names = new Set(pairs.map(pair => pair.textRow).filter(Boolean));
-  const textSizes = {};
-  for (const anchor of anchors) for (const difference of differences) {
-    const ladder = buildLadder(base, { system, anchor, difference });
-    const sizes = textSizes[`${anchor}/${difference}`] = {};
-    for (const [density, shift] of system.densities) {
-      const rows = sizeRows(base, system, { ladder, anchor, shift });
-      sizes[density] = Object.fromEntries([...names].map(name =>
-        [name, Object.fromEntries(SIZES.map((size, i) => [size, rows.get(name)[i]]))]));
-    }
-  }
-  return { pairs, textSizes };
+  return { pairs };
 }

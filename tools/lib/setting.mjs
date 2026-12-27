@@ -5,7 +5,6 @@ import { createDraft, importAssignments, importChanges } from "./color-changes/m
 import { renderResolvedColors } from "./color-draft.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { sizeLevels } from "./size-levels.mjs";
-import { readBase } from "./version.mjs";
 
 export { toneSteps } from "./semantic-contract.mjs";
 export { TODAY, TONES, huesOf };
@@ -40,7 +39,7 @@ function expandSetting(choices, input, edits) {
   const palette = edits ? importChanges(snapshot, edits) : createDraft(snapshot);
   const wrong = settingErrors(choices, palette, settings);
   if (wrong.length) throw new Error(wrong.map(({ reason }) => reason).join("\n"));
-  const { anchor, difference, densities, tones } = settings;
+  const { densities, tones, ...scale } = settings;
   const bindings = defaultBindings(snapshot, choices.rules);
   if (edits) {
     importAssignments(snapshot, edits, palette);
@@ -48,7 +47,7 @@ function expandSetting(choices, input, edits) {
     for (const { template, mode, after } of edits.scale ?? []) bindings.specialScale[template][mode] = after;
   }
   return {
-    scale: { anchor, difference },
+    scale,
     density: { available: [...densities] },
     colors: { palette, coordinates: structuredClone(edits?.coordinates ?? {}), tones: structuredClone(tones), ...bindings },
   };
@@ -64,8 +63,9 @@ export function resolvePrepared(inputs, configuration) {
   const system = inputs.engine.resolve(configuration);
   const { setting, colors, semantics } = system;
   const { collections, effectStyles, css } = renderResolvedColors(inputs, colors.palette, semantics);
-  const sizes = renderSizes(sizeLevels(readBase(collections), inputs.density.system, setting), setting);
-  return { setting, collections, effectStyles, css: `${css}\n${sizes}`, semantics,
+  const levels = sizeLevels(system.geometry);
+  const sizes = renderSizes(levels, setting);
+  return { setting, geometry: system.geometry, levels, collections, effectStyles, css: `${css}\n${sizes}`, semantics,
     get contrastResults() { return analyzeContrast(system, inputs.definition.contrast); },
   };
 }

@@ -1,6 +1,7 @@
 // The filesystem boundary for project settings. The portable definition can be
 // sent as JSON. Canonical collections and CSS naming stay with the Node adapter.
 import { defaultTones, semanticContract } from "./semantic-contract.mjs";
+import { loadGeometry } from "./geometry-contract.mjs";
 import { loadContrast } from "./contrast-contract.mjs";
 import { createEngine } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
@@ -50,8 +51,9 @@ export function loadColorInputs(root, snapshot, effectStyles = loadEffectStyles(
 export function loadSystemInputs(root, system = systemOf(root)) {
   const { choices, density, effectStyles } = loadChoices(root);
   const inputs = loadColorInputs(root, choices.colors, effectStyles);
-  const contrast = loadContrast(root, inputs.collections, choices.scale, density.system);
-  const definition = { schemaVersion: 3, system, ...choices, contrast };
+  const contrast = loadContrast(root, inputs.collections);
+  const geometry = loadGeometry(root, inputs.collections);
+  const definition = { schemaVersion: 4, system, ...choices, contrast, geometry };
   return {
     definition, engine: createEngine(definition), density,
     ...inputs,

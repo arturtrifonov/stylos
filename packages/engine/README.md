@@ -20,7 +20,7 @@ already loaded source data. The revision reader checks compatibility before hand
 
 The engine checks structure, allowed choices, palette completeness, coordinate ranges,
 agreement with HEX previews and per-mode references. It returns an independent result with the system identity,
-settings in release order, saved colour choices and resolved semantic colours.
+settings in release order, saved colour choices, resolved semantic colours and geometry.
 
 [Colour calculations](../../ARCHITECTURE.md#colour-calculations) work without a release definition.
 `rgbFromHex` and `hexFromRgb` use encoded sRGB channels from 0 to 1. `toCoordinate` returns
@@ -94,7 +94,21 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
   existing and fixed failures and identifies cases still needing context. Removing a use
   or losing the backdrop does not count as a fix.
 
-## Spacing
+## Scale and density
+
+SystemDefinition v4 supplies portable geometry rules. The optional draft fields
+`scale.spacing` (integer −3 through +3) and `scale.iconScale` (90, 100 or 110)
+use the same choices as the compact settings. Omission retains the original
+spacing and icon bindings. Explicit 100% opts into 55% and 45% of Object size.
+
+`engine.resolve(configuration).geometry` includes the shared ladder, size order,
+row definitions, component bindings and the requested densities. Each entry
+in `byDensity` contains named distances and arrays in canonical size order.
+For example, `byDensity.regular.components["button/icon"]` names the source row
+and gives its values for XS through XL. Contrast reads resolved text rows.
+The same result supplies the CSS and Figma projections.
+
+### Spacing
 
 `spaceScale(definition, anchor)` fits the release's ordered spacing steps together
 at a base size. The result includes the remaining allowed values above the last

@@ -153,9 +153,10 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 </main>
 <script type="module">
 /* MATRIX */
-const {resolveMatrix,shifts,levels,iconScales,iconShares,bindings}=Geometry
+const {resolveMatrix,shifts,levels,iconScales,bindings}=Geometry
 const icons = /* ICONS */
 const release = /* RELEASE */
+const iconShares=Object.fromEntries(Object.entries(release.geometry.icons).map(([role,ratio])=>[role,Math.round(ratio*100)]))
 const $ = id => document.getElementById(id)
 const codes = ["XS","S","M","L","XL"]
 const code = size => codes[release.sizes.indexOf(size)]
@@ -266,7 +267,7 @@ function render(){
     $("detail").insertAdjacentHTML("beforeend",'<p><strong>Шкала в пикселях. В скобках — текущая позиция поля.</strong></p><p>'+ladder+'</p>')
     const value=n=>n>release.releaseSpaceMax?`<span class="extended" title="Дополнительная ступень плейграунда">${n}</span>`:n
     const heading=n=>n===0?"База":signed(n)
-    table("Один сдвиг для всех расстояний",groupRows,"Выделен сдвиг проекта. Минимальный отступ — 1 px. Пунктиром отмечены экспериментальные значения выше "+release.releaseSpaceMax+" px.",shifts,spacing,heading,(n,key)=>value(variants.get(n)[key]))
+    table("Один сдвиг для всех расстояний",groupRows,"Выделен сдвиг проекта. Минимальный отступ — 1 px. Пунктиром отмечены дополнительные ступени выше "+release.releaseSpaceMax+" px.",shifts,spacing,heading,(n,key)=>value(variants.get(n)[key]))
     const summary=document.createElement("details")
     const row=(name,read,tag)=>'<tr><th>'+name+'</th>'+shifts.map(n=>`<${tag} class="${n===spacing?"active":""}">${read(n)}</${tag}>`).join("")+'</tr>'
     summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><div class="scroll"><table><thead>'+row("Ступень",heading,"th")+'</thead><tbody>'+release.steps.map((name,i)=>row(name,n=>value(input.spaces[Math.max(0,i+release.shifts[mode]+n)]),"td")).join("")+'</tbody></table></div>'

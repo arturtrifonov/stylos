@@ -28,8 +28,6 @@ export interface ContrastCase {
 }
 export interface ContrastContract {
   pairs: ContrastCase[];
-  // A release can provide its size rows as JSON until the size engine owns them.
-  textSizes: Record<string, Record<string, Record<string, Record<string, number>>>>;
 }
 
 export function textUse(px: number, weight: number): ContrastUse {
@@ -37,13 +35,14 @@ export function textUse(px: number, weight: number): ContrastUse {
   return px >= 24 || (weight >= 700 && px * 3 >= 56) ? "largeText" : "text";
 }
 
-function uses(pair: ContrastCase, contract: ContrastContract, system: ResolvedSystem) {
+function uses(pair: ContrastCase, system: ResolvedSystem) {
   const groups = new Map<ContrastUse, string[]>();
   if (pair.use !== "text" || !pair.textRow) return groups.set(pair.use, []);
-  const { anchor, difference, densities } = system.setting;
-  const rows = contract.textSizes[`${anchor}/${difference}`];
-  for (const density of densities) {
-    for (const [size, pixels] of Object.entries(rows[density][pair.textRow])) {
+  const { sizes, byDensity } = system.geometry;
+  for (const density of system.setting.densities) {
+    const row = byDensity[density].rows[pair.textRow];
+    for (const [index, size] of sizes.entries()) {
+      const pixels = row[index];
       const use = textUse(pixels, pair.weight!);
       if (!groups.has(use)) groups.set(use, []);
       groups.get(use)!.push(`${density}/${size}`);
@@ -68,7 +67,7 @@ export function analyzeContrast(system: ResolvedSystem, contract: ContrastContra
       pairs.push({ part: path, ink: path, surface: path.replace("text/", "background/"), use: "text" });
     }
   }
-  for (const pair of pairs) for (const [use, sizes] of uses(pair, contract, system)) for (const mode of MODES) {
+  for (const pair of pairs) for (const [use, sizes] of uses(pair, system)) for (const mode of MODES) {
     const id = [pair.component ?? "semantic", ...Object.entries(pair.at ?? {}).map(([key, value]) => `${key}=${value}`).sort(),
       pair.part, mode, use].join("|");
     const result = contrastPair(system, mode, {

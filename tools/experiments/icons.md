@@ -26,7 +26,7 @@ A different parent can pass any footprint its own layout requires.
 | 110% | 24 | 20 | 20 | 18 |
 
 At Compact XS with the same base and a 20% size step, 90% gives 10 and
-8 px. Review legibility before choosing a supported range.
+8 px. Check legibility in the intended context.
 
 The current 26 px Object icon makes a [one-line menu row](nesting.md) 38 px
 tall at Regular M. The proposed 22 px icon at 100% reduces it to 34 px with

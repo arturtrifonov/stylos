@@ -3,47 +3,41 @@
 import { fileURLToPath } from "node:url";
 import { loadRegistry } from "../lib/registry.mjs";
 import { loadCanonical } from "../lib/tokens.mjs";
-import { allSettings, buildLadder, loadDensity, readBase, runOf, SIZES, sizeRows, steps } from "../lib/version.mjs";
-import { spaceScale } from "../../packages/engine/src/spacing.mts";
-import { OVERHANG } from "../lib/size-levels.mjs";
+import { allSettings, geometryDefinition, loadDensity, readBase } from "../lib/version.mjs";
+import { resolveGeometry } from "../../packages/engine/src/geometry.mts";
 import { renderSizes } from "../lib/size-css.mjs";
 import { property } from "../build-css.mjs";
-import { bindings, levels, resolveMatrix } from "./matrix.mjs";
+import { bindings, resolveMatrix } from "./matrix.mjs";
 
 export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.url))) {
   const base = readBase(loadCanonical(root));
   const density = loadDensity(root, loadRegistry(root));
   const { system } = density;
+  const geometry = geometryDefinition(base, system);
+  const { sizes, shifts, space, rows } = geometry;
+  const densities = Object.keys(shifts);
   const settings = {};
   for (const { anchor, difference } of allSettings(density)) {
-    const ladder = buildLadder(base, { system, anchor, difference });
-    const dimensions = {};
+    const { byDensity, scale } = resolveGeometry(geometry, { anchor, difference }, densities);
     const legacy = {};
-    for (const shift of system.densities.values()) {
-      const rows = sizeRows(base, system, { ladder, anchor, shift });
-      SIZES.forEach((size, i) => {
-        const step = i - SIZES.indexOf("medium") + shift;
-        const names = [...levels, "object/icon", "object/icon secondary", "element/icon", ...system.size.text.keys()];
-        dimensions[step] = Object.fromEntries(names.map(name => [name, rows.get(name)[i]]));
-        legacy[step] = { side: rows.get("object/padding/300")[i], item: rows.get("object/padding/700")[i] };
+    for (const mode of densities) {
+      const current = byDensity[mode].rows;
+      sizes.forEach((size, i) => {
+        const step = i - sizes.indexOf("medium") + shifts[mode];
+        legacy[step] = { side: current["object/padding/300"][i], item: current["object/padding/700"][i] };
       });
     }
-    const spaces = spaceScale({ reference: system.spacesAt, steps: [...system.spaces.values()], allowed: system.line }, anchor);
-    // Extend only the experimental lookup after fitting the release steps.
-    // The highest named step can move by +1 density and +3 project positions.
-    const extra = [48, 52, 56].filter(n => n > spaces.at(-1));
-    settings[anchor + "/" + difference] = { dimensions, legacy, spaces: spaces.concat(extra) };
+    settings[anchor + "/" + difference] = { legacy, spaces: scale };
   }
-  const runs = Object.fromEntries([...system.size.space].map(([key, run]) => [key, runOf(system.spaces, run)]));
-  // Direct step references bypass the size axis.
-  for (const properties of system.component.values()) {
-    for (const target of properties.values()) if (target.startsWith("space/")) runs[target] = Number(target.slice(6));
+  const runs = Object.fromEntries(Object.entries(rows).filter(([, row]) => row.kind === "space")
+    .map(([name, row]) => [name, row.steps]));
+  for (const properties of Object.values(geometry.components)) {
+    for (const target of Object.values(properties)) if (target.startsWith("space/")) runs[target] = Number(target.slice(6));
   }
   const release = {
-    runs, releaseSpaceMax: system.line.at(-1), optical: OVERHANG, even: steps(base, system).filter(n => n > 0 && n % 2 === 0),
-    sizes: SIZES, densities: [...system.densities.keys()], shifts: Object.fromEntries(system.densities),
+    geometry, runs, releaseSpaceMax: space.allowed.at(-1), sizes, densities, shifts,
     anchors: density.anchor.candidates, differences: density.difference.candidates,
-    steps: [...system.spaces.keys()], border: base.measure("border", "width/normal"), settings,
+    steps: space.names, border: base.measure("border", "width/normal"), settings,
   };
   return { release, resolve: choices => resolveMatrix(release, choices) };
 }

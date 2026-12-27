@@ -279,8 +279,15 @@ It keeps canonical token maps, CSS naming and the other renderer inputs separate
 and preserves individual colour bindings. Compact settings and full revisions use this path.
 The installed package carries the engine as JavaScript alongside its offline generator.
 
-The [remaining steps](PLAN.md#shared-calculations) move size calculations into the result. Today the adapters still calculate derived values, and
-the Figma generator still reads its component contracts and calculates size levels separately.
+**Implemented in step 2.3.** The [geometry contract](tools/lib/geometry-contract.mjs)
+combines release sizes, available distances, fonts, radii and component bindings
+in SystemDefinition version 4. The installed package includes that JSON.
+The [engine](packages/engine/src/geometry.mts) resolves the full ladder before
+selecting the requested densities. Each density carries numeric rows, named
+spacing steps, component targets and values, icon footprints and text insets.
+The [size adapter](tools/lib/size-levels.mjs) maps the result to the same
+references for CSS and Figma. Figma scopes, CSS names and mode ordering stay
+in the adapter. The next step covers the remaining [output adapters](PLAN.md#shared-calculations).
 
 #### Colour calculations
 
@@ -369,8 +376,9 @@ Reading or publishing a saved revision still requires the pinned build.
 
 **Step 2.2.4.** The [release builder](tools/lib/contrast-contract.mjs) compiles semantic
 pairs and component uses from the same looks, exceptions and size rows used for rendering.
-SystemDefinition version 3 carries the pairs and text metrics as data. Step 2.3 will supply
-metrics directly from the shared size calculations. The portable revision stays at version 2.
+SystemDefinition version 4 carries pairs with text row references. Contrast uses
+the resolved font size for each chosen density and size. This replaces the
+precomputed font table from version 3. The portable revision stays at version 2.
 
 The [engine](packages/engine/src/colors/contrast.mts) resolves both sides in one mode.
 Composite the surface over any known backdrop and the foreground over that result.
@@ -407,16 +415,18 @@ This keeps mixed-size table rows aligned. No extra padding tiers or spacing
 variant axes belong on an instance. Resolve nested alignments from a common
 edge after rounding. Keep optical corrections and distributed space separate.
 
-The [engine](packages/engine/src/spacing.mts) fits the release scale and looks
-up shifted positions. The current generators use the neutral project offset.
-[The playground](tools/experiments/README.md) tests seven project positions
-from −3 to +3. It extends the fitted ladder with 48, 52 and 56 px so the
-highest named step can take both +1 density and +3 spacing. The release
-retains its 44 px ceiling. These bounds are experimental.
+The [engine](packages/engine/src/spacing.mts) fits the release scale and
+looks up shifted positions. Project revision v2 accepts optional
+`configuration.scale.spacing` as one of −3, −2, −1, 0, +1, +2, +3.
+Omission means zero. The minimum stays at 1 px. The engine appends 48, 52
+and 56 px after fitting the original distances through 44 px. This lets
+the highest step move by +1 density and +3 spacing even at a 48 px base.
+A missing distance fails resolution. At Regular M with a 40 px base, the
+seven positions give Button sides of 10, 12, 16, 20, 24, 28 and 32 px.
 
 #### Icon proportions
 
-**Step 2.3 experiment, 2026-12-27.** The project has one icon scale. The
+**Step 2.3 decision, 2026-12-27.** The project has one icon scale. The
 system owns two proportions for primary icons, one per level. Multiply the
 resolved Object base size by the level share and the project scale. Round
 only the final value to the nearest allowed positive even size, preferring
@@ -437,10 +447,17 @@ clear slot. Button Inner fills it without another scale or rounding pass.
 Another parent can supply a different measurement. Optical adjustments and
 hit areas remain separate from the icon calculation.
 
-The [playground comparison](tools/experiments/icons.md) tests 90%, 100% and
-110% against the current release shares of 64% and 45%. Check small marks
-and content-sized menu rows before adopting a range. These settings add no
-published project fields or instance properties.
+The optional project field `configuration.scale.iconScale` accepts 90, 100
+or 110 percent. An explicit 100 selects the shares above. An omitted field
+preserves the release rows (64% and 45%), including when only spacing changes.
+A 40 px object gives 20/16, 22/18 or 24/20 px respectively. The [playground](tools/experiments/icons.md)
+starts at 100% and displays the release alongside it. At Compact XS, 90%
+can yield an 8 px mark. Check legibility and the effect on content-sized
+menus in the preview. Neither setting adds an instance property.
+
+The build identity still pins a revision. Loading history leaves old records
+unchanged. Size windows and the proposed shared edge for Select and its
+dropdown remain [playground studies](tools/experiments/README.md).
 
 ### 2.2 Components
 

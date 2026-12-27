@@ -17,7 +17,6 @@ Run `node --test tools/experiments/geometry.test.mjs` to check the proposal.
 JavaScript shared by the tests and the generated document. The previous prototype
 allowed local overrides. This one rejects them.
 
-The shared engine fits the spacing ladder used by the existing generators.
-Project spacing controls, icon comparisons, derived menu alignment and size
-windows are available in this playground. The published project format and
-component APIs remain unchanged.
+The playground and both generators use the same engine for sizes, project
+spacing and icon scale. The derived menu guide and size windows remain local
+experiments. Project settings are described in the [tools guide](../README.md#scale-and-density).

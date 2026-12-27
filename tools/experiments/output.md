@@ -33,7 +33,6 @@ Medium and Regular first for consumers with first-mode defaults.
 - The CSS writer and experimental Figma variable data are compared for a
   three-size project at each of the 72 scale and density selections.
 
-The playground generates local examples. The default spacing calculation now runs in the engine. Component recipes,
-Figma plugin, lock format and contrast input remain unchanged. Production adoption
-requires a migration decision, narrowed size APIs and Figma properties, shared
-metrics for contrast and visual tests of the complete generated components.
+The playground generates local examples. The shared engine supplies size rows,
+spacing, icons and text metrics for contrast. The size window and the menu
+guide still require component and adapter work before release.

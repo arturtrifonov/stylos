@@ -2,7 +2,7 @@
 
 [Geometry playground](README.md) · `#spacing`
 
-A project chooses one spacing shift. The experiment offers seven positions from −3 to +3.
+A project chooses one spacing shift. The engine supports seven positions from −3 to +3.
 Padding, gaps, layout insets and distances on either axis use the same scale.
 The release owns the ordered steps. The component contract chooses how to read
 them. No object, element or primitive is restricted to a set of padding tiers.
@@ -35,7 +35,7 @@ that must align. Changing the object step percentage alone preserves this ladder
 For every binding, add the density offset and project spacing shift to the
 selected position. Read the resulting distance. At the lower boundary use the
 minimum. Above the named ladder use the remaining allowed distances in order.
-The release ends at 44 px. The playground appends 48, 52 and 56 px after
+The original ladder ends at 44 px. The engine appends 48, 52 and 56 px after
 fitting the ladder. A dotted underline marks these distances. This preserves
 the existing steps and covers every named position at Spacious +3, even
 at base 48. A missing step still fails validation.

@@ -1,13 +1,9 @@
 // The same resolver runs in the playground and Node. A component selects a
 // size row, an explicit sequence or a direct step. All use one spacing offset.
-import { spaceAt } from "../../packages/engine/src/spacing.mts";
+import { iconScales, spacingShifts as shifts, resolveGeometry, overhang } from "../../packages/engine/src/geometry.mts";
 
-export const shifts = [-3, -2, -1, 0, 1, 2, 3];
+export { shifts, iconScales };
 export const levels = ["object/height", "element/height", "primitive/height", "dot/height"];
-// A single project multiplier applies before rounding either level.
-export const iconScales = [90, 100, 110];
-export const iconShares = { object: 55, element: 45 };
-
 export const bindings = {
   button: { height: "object/height", padding: "object/padding/1600", gap: "gap/icon and text", text: "object/text/1100", icon: "object/icon" },
   input: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon", icon_secondary: "object/icon secondary" },
@@ -19,11 +15,6 @@ export const bindings = {
   item: { padding: "row/inline", block: "gap/icon and text", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
   actions: { gap: "gap/components" },
 };
-
-function iconSize(allowed, object, percent, scale) {
-  const target = object * percent * scale / 10000;
-  return allowed.reduce((best, n) => Math.abs(n - target) <= Math.abs(best - target) ? n : best);
-}
 
 export function resolveMatrix(release, choices) {
   const keys = ["anchor", "difference", "densities", "sizes", "spacing", "iconScale"];
@@ -40,32 +31,23 @@ export function resolveMatrix(release, choices) {
   if (first < 0 || !sizes.includes("medium") || sizes.some((s, i) => s !== release.sizes[first + i])) {
     throw new Error("Choose consecutive sizes including medium");
   }
-  const { dimensions, spaces } = release.settings[anchor + "/" + difference];
+  const { byDensity } = resolveGeometry(release.geometry, {
+    anchor, difference, spacing, ...(iconScale === null ? {} : { iconScale }),
+  }, densities);
   const result = {};
   for (const mode of release.densities) {
     if (!densities.includes(mode)) continue;
-    const density = release.shifts[mode];
+    const { rows, spaces } = byDensity[mode];
     result[mode] = {};
     for (const size of sizes) {
       const index = release.sizes.indexOf(size);
-      const step = index - release.sizes.indexOf("medium") + density;
-      const values = { ...dimensions[step] };
+      const values = Object.fromEntries(Object.entries(rows).map(([name, run]) => [name, run[index]]));
       for (const [role, run] of Object.entries(release.runs)) {
-        const name = Array.isArray(run) ? run[index] : run;
-        const value = spaceAt(spaces, release.steps.indexOf(name), density, spacing);
-        if (!Number.isFinite(value)) throw new Error("Missing spacing step for " + role);
-        values[role] = value;
-      }
-      if (iconScale !== null) {
-        const object = values["object/height"];
-        values["object/icon"] = iconSize(release.even, object, iconShares.object, iconScale);
-        values["element/icon"] = iconSize(release.even, object, iconShares.element, iconScale);
-        // Select assigns this slot to Button Inner. The child just fills its slot.
-        values["object/icon secondary"] = values["element/icon"];
+        if (!Array.isArray(run)) values[role] = spaces[run];
       }
       // A compound control has one content guide, measured from its outer edge.
       const icon = values["object/icon"];
-      values["icon/overhang"] = Math.max(release.optical.least, Math.round(icon / release.optical.part));
+      values["icon/overhang"] = overhang(icon);
       values["panel/edge"] = values["object/padding/300"];
       values["panel/inside"] = values["panel/edge"] - release.border;
       values["row/inline"] = values["object/padding/1000"] - values["panel/edge"];
