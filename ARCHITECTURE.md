@@ -311,6 +311,35 @@ Figma uses the shared property naming rule for Dev Mode without generating CSS.
 The existing plugin applies the library data to a file. Publishing, file sync and
 component behaviour remain separate from this calculation.
 
+#### Queries and diagnostics
+
+**Step 2.5, 2026-12-27.** The [engine](packages/engine/README.md#queries-and-diagnostics)
+builds an in-memory index on request for a resolved snapshot of its own release build.
+The index belongs to the reader. Queries require no CSS, Figma data or registry access.
+Neither the index nor its reports enter a project revision or either library.
+
+- `inspect` returns the value, binding and immediate sources of an address.
+  `trace` follows sources upstream. `dependents` follows the reverse links.
+  Each traversal includes each address once and retains the links between them.
+- Colour addresses include the mode. An inherited role depends on both the tone and
+  the selected palette cell. Pinning that cell removes the tone dependency immediately,
+  even if the displayed colour stays identical. Generated roles retain the template.
+- Geometry addresses include the active density and, where applicable, size.
+  A table cell can take a spacing step directly. A button can take a row that selects
+  a different step for each size. Equal distances never establish a link.
+- Component coverage is partial. Report the colour uses known through contrast
+  contracts separately from the geometry families with declared bindings.
+  An empty result gives no authority to remove a token.
+- `compare` compares two results from the same build. Distinguish changed values,
+  changed bindings, additions and removals, and changes in diagnostic evidence.
+  A reachable consumer can keep its value after rounding. Inspect both snapshots
+  to catch a reference that disappeared.
+- `diagnose` locates broken links, cycles, colour gamut, geometric constraints,
+  contrast and missing context. Link evidence to traceable addresses.
+  Keep the [contrast policy](#contrast-and-diagnostics) separate from the measurements.
+  Invalid inputs still fail resolution. A removed check or missing background never
+  establishes a fix. Geometry checks require an explicit constraint.
+
 #### Colour calculations
 
 The [colour work](PLAN.md#colour-calculations) lives in the same engine. Studio takes the

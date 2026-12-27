@@ -44,8 +44,12 @@ export function spaceScale({ reference, steps, allowed }: SpaceDefinition, ancho
 /** The contract selects a position by size or directly. Both kinds of binding
  * use the same density offset and project spacing shift. Missing headroom is
  * reported to the calling validator instead of silently clamping large values. */
-export function spaceAt(scale: readonly number[], position: number, density: number, spacing = 0): number | undefined {
+export function spacePosition(position: number, density: number, spacing = 0) {
   if (!Number.isInteger(position) || position < 0 || !Number.isInteger(density) ||
       !spacingShifts.some(value => value === spacing)) throw new Error("Invalid spacing position or shift.");
-  return scale[Math.max(0, position + density + spacing)];
+  return Math.max(0, position + density + spacing);
+}
+
+export function spaceAt(scale: readonly number[], position: number, density: number, spacing = 0): number | undefined {
+  return scale[spacePosition(position, density, spacing)];
 }

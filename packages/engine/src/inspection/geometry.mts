@@ -1,0 +1,66 @@
+import type { ResolvedSystem, GeometryDefinition } from "../index.mts";
+import { iconRows, ladderStart } from "../geometry.mts";
+import { spacePosition } from "../spacing.mts";
+import type { Graph } from "./graph.mts";
+
+export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryDefinition) {
+  const { setting, geometry } = system;
+  graph.add("scale/anchor", "setting", setting.anchor);
+  graph.add("scale/difference", "setting", setting.difference);
+  graph.add("scale/spacing", "setting", setting.spacing ?? 0);
+  // An omitted icon scale preserves the original release proportions.
+  graph.add("scale/iconScale", "setting", setting.iconScale ?? null);
+  for (const { step, object } of geometry.ladder) {
+    graph.add(`ladder/${step}`, "geometry", object, ["scale/anchor", "scale/difference"]);
+  }
+  geometry.scale.forEach((value, i) => graph.add(`spacing/${i}`, "geometry", value, ["scale/anchor"]));
+  for (const [name, row] of Object.entries(geometry.rows)) {
+    if (row.kind !== "space") graph.add(`share/${name}`, "geometry", row.share,
+      iconRows.some(icon => icon === name) ? ["scale/iconScale"] : []);
+  }
+
+  for (const [density, data] of Object.entries(geometry.byDensity)) {
+    const shift = def.shifts[density];
+    const densityId = `density/${density}`;
+    graph.add(densityId, "setting", shift);
+    def.space.names.forEach((name, i) => {
+      const index = spacePosition(i, shift, setting.spacing);
+      graph.add(`${density}/space/${name}`, "geometry", data.spaces[name],
+        [`spacing/${index}`, densityId, "scale/spacing"]);
+    });
+    geometry.sizes.forEach((size, i) => {
+      const cell = `${density}/${size}`;
+      const rowId = (name: string) => `${cell}/row/${name}`;
+      const base = `${cell}/object`;
+      const step = geometry.ladder[ladderStart(def, shift) + i];
+      graph.add(base, "geometry", step.object, [`ladder/${step.step}`, densityId]);
+      for (const [name, row] of Object.entries(geometry.rows)) {
+        const sources = row.kind === "space" ? [`${density}/space/${row.steps[i]}`] : [base, `share/${name}`];
+        graph.add(rowId(name), "geometry", data.rows[name][i], sources);
+        if (data.places[name]) graph.add(`${cell}/place/${name}`, "geometry", data.places[name][i], [rowId(name)]);
+      }
+      for (const [component, bindings] of Object.entries(geometry.bindings)) {
+        const part = (name: string) => `${cell}/component/${component}/${name}`;
+        for (const property of Object.keys(bindings)) {
+          const { target, values } = data.components[`${component}/${property}`];
+          const source = target.startsWith("space/") ? `${density}/${target}`
+            : target.startsWith("radius/") ? target : rowId(target);
+          graph.add(part(property), "component", values[i], [source], { component });
+        }
+        if (bindings["line gap"]) {
+          graph.add(part("text inset"), "component", data.insets[bindings.text][i],
+            [part("icon"), part("text")], { component });
+        }
+        // Only a declared box and its own icon provide a size constraint.
+        if (!bindings.height) continue;
+        const height = data.components[`${component}/height`].values[i];
+        for (const key of ["icon", "icon secondary"]) {
+          if (!bindings[key]) continue;
+          const icon = data.components[`${component}/${key}`].values[i];
+          if (icon > height) graph.report({ id: `fit/${part(key)}`, target: part(key), code: "geometry",
+            actual: icon, expected: { maximum: height, source: part("height") }, action: "warn" });
+        }
+      }
+    });
+  }
+}

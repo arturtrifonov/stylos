@@ -25,6 +25,7 @@ export interface ContrastCase {
   use: ContrastUse;
   textRow?: string;
   weight?: number;
+  weightRef?: string;
 }
 export interface ContrastContract {
   pairs: ContrastCase[];
@@ -57,6 +58,11 @@ export type ContrastResult = ContrastCase & ReturnType<typeof contrastPair> & {
   sizes: string[];
 };
 
+export function contrastAddress(pair: ContrastCase) {
+  return [pair.component ?? "semantic", ...Object.entries(pair.at ?? {}).map(([key, value]) => `${key}=${value}`).sort(),
+    pair.part].join("|");
+}
+
 /** Expand special pairs from the current palette, including rows introduced by the project. */
 export function analyzeContrast(system: ResolvedSystem, contract: ContrastContract,
   backdrop: Partial<Record<Mode, ContrastInput>> = {}): ContrastResult[] {
@@ -68,8 +74,7 @@ export function analyzeContrast(system: ResolvedSystem, contract: ContrastContra
     }
   }
   for (const pair of pairs) for (const [use, sizes] of uses(pair, system)) for (const mode of MODES) {
-    const id = [pair.component ?? "semantic", ...Object.entries(pair.at ?? {}).map(([key, value]) => `${key}=${value}`).sort(),
-      pair.part, mode, use].join("|");
+    const id = [contrastAddress(pair), mode, use].join("|");
     const result = contrastPair(system, mode, {
       foreground: pair.ink, background: pair.surface, use, backdrop: backdrop[mode],
     });
@@ -78,14 +83,20 @@ export function analyzeContrast(system: ResolvedSystem, contract: ContrastContra
   return results;
 }
 
+export function contrastAction(check: ContrastResult["checks"][number], policy: ContrastPolicy) {
+  const action = policy[check.level];
+  if (check.status === "fail") return action;
+  return check.status === "warning" && action !== "off" ? "warn" : "off";
+}
+
 /** One notification per use. Context and inactive controls never count as violations. */
 export function contrastReport(results: ContrastResult[], policy: ContrastPolicy = defaultContrastPolicy) {
   validateContrastPolicy(policy);
   const notices: { id: string; action: "block" | "warn"; checks: ContrastResult["checks"]; ratio: number | null }[] = [];
   for (const result of results) {
-    const checks = result.checks.filter(c => policy[c.level] !== "off" && (c.status === "fail" || c.status === "warning"));
+    const checks = result.checks.filter(c => contrastAction(c, policy) !== "off");
     if (!checks.length) continue;
-    const block = checks.some(c => c.status === "fail" && policy[c.level] === "block");
+    const block = checks.some(c => contrastAction(c, policy) === "block");
     notices.push({ id: result.id, action: block ? "block" : "warn", checks, ratio: result.ratio });
   }
   return { policy: { ...policy }, results, notices, blocked: notices.some(n => n.action === "block") };

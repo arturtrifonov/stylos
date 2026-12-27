@@ -1,4 +1,8 @@
 import { elevationLayers, resolveEffects } from "./foundations.mts";
+import { queriesFor } from "./inspection/index.mts";
+import type { QueryOptions } from "./inspection/index.mts";
+export type { QueryOptions };
+export type { Finding, InspectionNode } from "./inspection/graph.mts";
 import type { Foundations, Styles, SurfaceMotion } from "./foundations.mts";
 export type { Foundations, Styles, SurfaceMotion };
 export { previewOf } from "./preview.mts";
@@ -200,5 +204,8 @@ export function createEngine(input: SystemDefinition) {
   function analyze(configuration: ProjectConfiguration, policy?: ContrastPolicy, backdrop?: Partial<Record<typeof MODES[number], ContrastInput>>) {
     return contrastReport(analyzeContrast(resolve(configuration), definition.contrast, backdrop), policy);
   }
-  return { resolve, editPalette, editSemantics, migrateV1, analyze };
+  function queries(system: ResolvedSystem, options?: QueryOptions) {
+    return queriesFor(definition, system, options);
+  }
+  return { resolve, editPalette, editSemantics, migrateV1, analyze, queries };
 }

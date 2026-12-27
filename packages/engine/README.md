@@ -36,6 +36,48 @@ Run `npm run check -w @stylos/engine` to check the types. Run `node tools/lib/en
 for the portable bundle and project isolation checks. The installed UI package carries compiled
 JavaScript from this same source.
 
+## Queries and diagnostics
+
+Create a reader with `engine.queries(resolved, { policy, backdrop })`. Both options
+are optional. Pass the engine's resolved result or its JSON round trip. Create a new
+reader when the draft changes. Its index is local to the snapshot. All five operations
+return plain data and report coverage.
+
+| Operation | Result |
+| --- | --- |
+| `inspect(id)` | One `node` with its value, source IDs, and binding or context where applicable. Unknown IDs throw. |
+| `trace(id)` | Upstream `nodes`, starting at the selected address. Read each node's `sources` to reconstruct the branches. |
+| `dependents(id)` | The selected node followed by the reachable consumers, each once. They may keep their values after an edit. |
+| `compare(after)` | A second resolved result from the same build yields `changes` grouped by address and separate `diagnostics` changes. Each has `before` and `after`. A missing side is null. |
+| `diagnose()` | Raw `findings` with evidence, expected condition, action and target ID. Trace the target for the cause. |
+
+### Addresses
+
+| Example | Meaning |
+| --- | --- |
+| `dark/tone/primary`, `dark/palette/indigo/700` | Tone selection and palette cell in one mode |
+| `dark/color/surface/bold/primary/default` | Resolved HEX and alpha, selected binding and sources |
+| `light/template/text/special/{hue}` | Shared binding for generated special text roles |
+| `dark/effect/elevation/2` | Ordered layers with semantic colour and measurement dependencies |
+| `scale/spacing`, `regular/space/800` | Project spacing shift and one named distance |
+| `regular/medium/component/button/padding` | A component property at one density and size |
+| `regular/medium/row/object/padding/1600` | The row selecting a spacing step for this size |
+| `contrast/` followed by a contrast result ID | Measurement, applicable sizes and checks for a use |
+
+Use the returned IDs to navigate. Component colour uses carry the part, state and
+other choices in `context`. Coverage is partial. `colorComponents` lists the uses
+compiled from contrast contracts by component. `geometryFamilies` lists the groups
+in the geometry contract. These sets use different identifiers. A traversal that
+returns only its starting node has no known consumers within this coverage.
+
+A change can include both `value` and `binding`. Pinning an inherited colour
+to its current palette cell changes just the binding. A new palette row adds
+addresses (`added`). Omitting a density removes addresses (`removed`).
+Both snapshots use the same contrast policy and backdrop. A finding disappearing
+can mean that a check is no longer present. Verify a passing check before reporting
+a fix. Findings include muted checks. For publication use the existing contrast report,
+which groups notices by use. Structural errors in draft input still fail resolution.
+
 ## Editing a palette
 
 `engine.editPalette(configuration, edit)` accepts a plain [PaletteEdit](src/colors/palette.mts).

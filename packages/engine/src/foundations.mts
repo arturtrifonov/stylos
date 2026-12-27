@@ -50,7 +50,7 @@ export function elevationLayers(effect: Foundations[string] = {}) {
     throw new Error(`effect: shadow/spread has level${orphan.length > 1 ? "s" : ""} ${orphan.join(", ")} with no matching shadow/elevation.`);
   }
   const layer = (n: number, colour: string) => ({
-    x: 0, y: elevation.get(n)!, blur: elevation.get(n)!, spread: spread.get(n)!,
+    sourceLevel: n, x: 0, y: elevation.get(n)!, blur: elevation.get(n)!, spread: spread.get(n)!,
     color: { ref: `color/shadow/${colour}` },
   });
   return levels.map((level, i) => ({

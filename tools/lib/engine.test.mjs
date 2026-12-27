@@ -21,6 +21,20 @@ const inputs = loadSystemInputs(root);
 const { revisions } = await examples();
 const roundTrip = data => JSON.parse(JSON.stringify(data));
 
+function checkQueries(engine) {
+  const snapshots = revisions.map(r => engine.resolve(roundTrip(r.configuration)));
+  const query = engine.queries(snapshots[1]);
+  const expected = inputs.engine.queries(roundTrip(snapshots[1]));
+  for (const [method, target] of [
+    ["trace", "regular/medium/component/button/padding"],
+    ["dependents", "dark/tone/primary"],
+    ["diagnose"],
+    ["compare", snapshots[2]],
+  ]) {
+    assert.deepEqual(roundTrip(query[method](target)), roundTrip(expected[method](target)));
+  }
+}
+
 function checkColorMath(api) {
   const point = { space: "oklch", lch: [55, 0.33, 276.1] };
   const projection = api.projectColor(point);
@@ -69,6 +83,7 @@ test("the engine can use a JSON definition in an isolated browser bundle without
   checkColorMath(api);
   const engine = api.createEngine(roundTrip(inputs.definition));
   checkPaletteEdits(engine);
+  checkQueries(engine);
   for (const { configuration } of revisions) {
     const result = inputs.engine.resolve(configuration);
     assert.deepEqual(engine.resolve(roundTrip(configuration)), result);
@@ -107,6 +122,7 @@ test("the installed JavaScript generator can reuse loaded inputs after the sourc
   assert.deepEqual(installed.definition, inputs.definition);
   rmSync(out, { recursive: true });
   checkPaletteEdits(installed.engine);
+  checkQueries(installed.engine);
   for (const { configuration } of revisions) {
     assert.ok(render(installed, configuration).css === resolvePrepared(inputs, configuration).css);
   }

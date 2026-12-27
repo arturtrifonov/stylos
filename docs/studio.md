@@ -47,8 +47,13 @@ The [engine contract](../ARCHITECTURE.md#shared-calculations) separates release 
 Studio keeps one engine for the selected build and resolves the draft after an edit.
 The inspector reads values and references directly. A component preview uses the same CSS
 as the frontend, generated in memory. The [Figma adapter](../ARCHITECTURE.md#output-adapters)
-can build the library independently from that same result. The [migration plan](../PLAN.md#shared-calculations)
-covers queries and the catalogue.
+can build the library independently from that same result.
+
+The [inspection API](../packages/engine/README.md#queries-and-diagnostics) lets Studio and agents
+trace a value to its sources and find its possible consumers. Show confirmed changes by comparing
+the draft against a second resolved snapshot of the same build. Keep changes in bindings visible
+even when the two previews look identical. Show the coverage of component contracts alongside
+usage counts. An empty list alone cannot justify deleting a palette step.
 
 ## Two kinds of change
 

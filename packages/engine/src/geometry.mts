@@ -3,6 +3,7 @@ import type { SpaceDefinition } from "./spacing.mts";
 
 export { spacingShifts };
 export const iconScales = Object.freeze([90, 100, 110] as const);
+export const iconRows = ["object/icon", "object/icon secondary", "element/icon"] as const;
 export const optical = Object.freeze({ part: 10, least: 2 });
 export const overhang = (icon: number) => Math.max(optical.least, Math.round(icon / optical.part));
 
@@ -60,7 +61,7 @@ export function withIconScale(def: GeometryDefinition, scale?: number): Geometry
   if (scale === undefined) return def;
   if (!iconScales.some(value => value === scale)) throw new Error("Unsupported icon scale.");
   const rows = { ...def.rows };
-  for (const name of ["object/icon", "object/icon secondary", "element/icon"]) {
+  for (const name of iconRows) {
     const row = rows[name];
     if (row?.kind !== "height") throw new Error(`Missing icon row ${name}.`);
     const part = name === "object/icon" ? def.icons.object : def.icons.element;
@@ -90,9 +91,11 @@ export function fittedSpaces(space: GeometryDefinition["space"], anchor: number)
 }
 
 /** The ladder always spans all densities. Omitting a density never renumbers a size. */
+export const ladderStart = (def: GeometryDefinition, shift: number) => shift - Math.min(...Object.values(def.shifts));
+
 export function densityRows(def: GeometryDefinition, ladder: ReturnType<typeof geometryLadder>,
   scale: number[], shift: number, spacing = 0) {
-  const start = shift - Math.min(...Object.values(def.shifts));
+  const start = ladderStart(def, shift);
   const own = ladder.slice(start, start + def.sizes.length);
   const spaces: Numbers = {};
   for (const [i, name] of def.space.names.entries()) {
