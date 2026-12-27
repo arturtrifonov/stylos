@@ -134,6 +134,8 @@ Studio owns the project, draft, history and publication. **Colors** is the refer
 
 **Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Let the designer edit a ramp with graphs, sliders and numeric controls for lightness, chroma and hue in OKLCH or CIELCH. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
 
+**Group edits.** Use the [palette operations](../ARCHITECTURE.md#palette-edits) for sliders, curves and agent requests. A designer can copy the lightness of Indigo 700 across step 700, then adjust Blue 700 independently. Show which modes and cells changed, which reached a channel limit and which need sRGB mapping. Keep black and white out of bulk selections unless explicitly selected.
+
 **Semantic colours.** Above the palette, show roles grouped by use and state. A designer can change the hue for a tone such as `primary` in one operation or bind a single role to a different step in one mode. The bulk action edits the bindings. The resulting bindings are the authority when the project reopens. Show the affected roles and component previews, including individual exceptions. See [FND-COLOR-05 and FND-COLOR-14](foundations/color.md) for mode bindings and the special scale.
 
 **Live contrast.** Recalculate the selected pair as the designer moves a slider or changes a binding. Show the affected text and surface together in context. A translucent pair needs a known background before the editor can give a ratio. Keep this feedback available throughout editing, independently of publication checks.

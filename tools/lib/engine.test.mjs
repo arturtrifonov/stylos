@@ -28,6 +28,19 @@ function checkColorMath(api) {
   assert.deepEqual(roundTrip(layer), { rgb: [2 / 3, 0, 1 / 3], alpha: 0.75 });
 }
 
+function checkPaletteEdits(engine) {
+  const command = {
+    kind: "edit", modes: ["light", "dark"], target: { kind: "rows", hues: ["indigo", "teal"] },
+    operation: { kind: "curve", channel: "chroma", space: "oklch", operation: "shift", points: [[500, 0], [800, 0.2]] },
+  };
+  for (const { configuration } of revisions) {
+    const expected = inputs.engine.editPalette(configuration, command);
+    const result = engine.editPalette(roundTrip(configuration), roundTrip(command));
+    assert.deepEqual(roundTrip(result), expected);
+    assert.deepEqual(engine.resolve(result.configuration), inputs.engine.resolve(expected.configuration));
+  }
+}
+
 test("the engine can use a JSON definition in an isolated browser bundle without a filesystem or a DOM", async () => {
   const bundle = await build({
     configFile: false, logLevel: "silent",
@@ -42,6 +55,7 @@ test("the engine can use a JSON definition in an isolated browser bundle without
   const api = runInNewContext(chunk.code + "\nStylosEngine", { structuredClone });
   checkColorMath(api);
   const engine = api.createEngine(roundTrip(inputs.definition));
+  checkPaletteEdits(engine);
   for (const { configuration } of revisions) {
     const result = inputs.engine.resolve(configuration);
     assert.deepEqual(engine.resolve(roundTrip(configuration)), result);
@@ -77,6 +91,7 @@ test("the installed JavaScript generator can reuse loaded inputs after the sourc
   const installed = loader.loadSystemInputs(out);
   assert.deepEqual(installed.definition, inputs.definition);
   rmSync(out, { recursive: true });
+  checkPaletteEdits(installed.engine);
   for (const { configuration } of revisions) {
     assert.ok(render(installed, configuration).css === resolvePrepared(inputs, configuration).css);
   }

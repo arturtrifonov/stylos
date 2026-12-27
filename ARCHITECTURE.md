@@ -304,7 +304,33 @@ point is valid when its preview agrees. Editing resumes from the original point.
 Opacity stays separate. Two half-opaque layers give a layer with 75% opacity. Analysis
 needs the background beneath it before it can report a contrast ratio.
 
-**Planned in 2.2.2–2.2.4.** Changing a tone updates the roles that follow it. A manually
+##### Palette edits
+
+**Step 2.2.2.** Studio and agents send the engine one edit against a configuration. The
+engine reads all sources from that starting point, validates the complete result and
+returns a new configuration, the changed cells and warnings. Any error cancels the edit.
+Each preview during a drag starts from the same configuration. Studio commits the last
+preview as one undo action. The engine keeps no selection, history or links between cells.
+
+- A cell is a palette path in one mode. Select paths, rows, a range within rows,
+  steps across rows or all numbered colours. Choose light, dark or both. Each mode
+  uses its own values. Black and white require explicit paths.
+- Set a colour or set, shift, multiply or copy one channel in OKLCH or CIELCH.
+  Copying lightness across step 700 keeps each colour's own chroma and hue. Read
+  authored coordinates before HEX, including when changing spaces. A direct HEX edit
+  clears the old coordinates. Fitting to sRGB discards only out-of-gamut points.
+- A curve sets a channel or adds offsets to it at numeric steps. Interpolate linearly
+  between control points, taking the short arc for absolute hue. Leave cells beyond
+  the endpoints untouched. Store the resulting colours, never the control points.
+- Relative edits wrap hue and report where lightness or chroma reached a channel
+  limit. Reject invalid absolute values. If an original point exceeds the target
+  space's coordinate limits, report the cell and stop before losing precision.
+- Duplicate a numbered row with its coordinates or insert a step between neighbours
+  in every numbered row. Both operations cover both modes. Reset selected cells from
+  the release or a supplied earlier configuration. A missing source cancels the reset.
+  Deletion and renaming await dependency checks for semantic references.
+
+**Planned in 2.2.3–2.2.4.** Changing a tone updates the roles that follow it. A manually
 chosen dark binding stays fixed even if it happens to match today's default. Version 1
 stores the resolved references and cannot distinguish those two intentions. Decide how to
 record overrides and read older revisions before changing the project format.

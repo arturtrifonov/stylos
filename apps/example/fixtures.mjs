@@ -1,21 +1,23 @@
 // Fixed, local examples for this build. No live editor, storage or network.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { addHue } from "../../tools/lib/color-changes/model.mjs";
-import { projectColor } from "@stylos/engine";
+import { loadSystemInputs } from "../../tools/lib/engine-inputs.mjs";
 import { copyProject, defaultProject, publishRevision, publishedRevision, saveRevision } from "../../tools/lib/project.mjs";
 import { configurationOf } from "../../tools/lib/revision.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const at = (number) => `2026-12-26T12:0${number}:00.000Z`;
 
-export function editPalette({ colors }) {
-  colors.palette = addHue(colors.palette, "brick", "red");
-  const point = { space: "oklch", lch: [52, 0.1, 180] };
-  colors.coordinates["dark:teal/700"] = point;
-  colors.palette["teal/700"].dark = projectColor(point).hex;
+export function editPalette(configuration) {
+  const { engine } = loadSystemInputs(root);
+  const rows = engine.editPalette(configuration, { kind: "addHue", hue: "brick", from: "red" });
+  const { colors } = engine.editPalette(rows.configuration, {
+    kind: "edit", target: { kind: "paths", paths: ["teal/700"] }, modes: ["dark"],
+    operation: { kind: "color", value: { space: "oklch", lch: [52, 0.1, 180] } },
+  }).configuration;
   colors.roles["surface/bold/danger/default"].dark = "palette/brick/700";
   colors.specialScale["text/special/{hue}"].light = "palette/{hue}/800";
+  configuration.colors = colors;
 }
 
 export async function examples() {

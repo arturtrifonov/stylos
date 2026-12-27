@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **The shared engine can edit a whole palette in one operation.** Adjust selected colours
+  in light or dark mode, apply a curve, duplicate a row or insert a step. Reopening the
+  project restores the resulting colours and original coordinates in revision format 1.
+
 - **The shared engine now checks colour previews before rendering.** OKLCH and CIELCH
   edits keep their original coordinates when a colour falls outside sRGB. The browser
   and offline package use the same conversions, layer compositing and luminance calculations.
