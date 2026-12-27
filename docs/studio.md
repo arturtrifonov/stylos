@@ -55,6 +55,12 @@ the draft against a second resolved snapshot of the same build. Keep changes in 
 even when the two previews look identical. Show the coverage of component contracts alongside
 usage counts. An empty list alone cannot justify deleting a palette step.
 
+During a slider drag, prioritise the selected pair and the visible preview. Coalesce
+intermediate moves so that the latest draft wins. Defer broad diagnostics until a pause
+and compare against the starting snapshot when the drag ends. Publication still checks
+the whole revision. The [engine measurements](../tools/engine/README.md) include a single
+button through layout. Measure input to paint again on the Studio form in step 5.
+
 ## Two kinds of change
 
 A **Stylos release** fixes the contracts, recipes, behaviour, assets and supported settings. Build the Svelte components, CSS, types, Figma component definitions and catalogue from those sources. A change to how Select handles the keyboard belongs in a release.

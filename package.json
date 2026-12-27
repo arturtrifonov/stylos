@@ -40,6 +40,8 @@
     "ui:verify": "node tools/check-ui-release.mjs",
     "project": "node tools/project.mjs",
     "product:check": "node tools/check-product.mjs",
+    "engine:check": "node tools/engine/run.mjs",
+    "engine:bench": "node tools/engine/run.mjs --bench",
     "ui:verify:browser": "node tools/check-ui-release.mjs --serve",
     "ui:verify:results": "node tools/check-ui-release.mjs --check-browser",
     "lint:css": "stylelint \"packages/ui/src/**/*.{css,svelte}\"",
