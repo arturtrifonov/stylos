@@ -18,7 +18,6 @@ export type SingleSelectOptions = {
   labelIds?: string;
   descriptionIds?: string;
   onLabelChange?: (label: string) => void;
-  onDisabledChange?: (disabled: boolean) => void;
   oninput?: (event: Event) => void;
   onchange?: (event: Event) => void;
   placement?: "bottom-start" | "bottom-end" | "top-start" | "top-end";
@@ -83,7 +82,6 @@ export function singleSelectBehavior(root: HTMLElement, options: SingleSelectOpt
     const api = select.connect(machine.service, normalizeProps);
     const contentProps = api.getContentProps();
     const disabled = !!api.getTriggerProps().disabled;
-    options.onDisabledChange?.(disabled);
     if (disabled && api.open) machine.send({ type: "CLOSE", restoreFocus: false });
     motion.update(api.open);
     options.onLabelChange?.(items.find(item => item.value === options.value)?.label ?? "");

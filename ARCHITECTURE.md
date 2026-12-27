@@ -593,7 +593,7 @@ using Button Inner never passes family settings to the child.
 
 | Family | Members in the first settings contract | Options |
 | --- | --- | --- |
-| Input | Input Text, Select, Input Search, Text Area | Corners |
+| Input | Input Text, Select, Input Search, Text Area | Corners and suppression of the normal shadow |
 | Button | Button, Button Icon | Corners and suppression of the normal shadow |
 | Tag | Tag, Tag Interactive | Corners |
 
@@ -601,7 +601,7 @@ Button Inner has its own family. Turning shadows back on restores each
 treatment's normal behaviour, including the absence of elevation on Ghost
 and disabled buttons. Focus remains available.
 
-SystemDefinition v7 carries the membership index, allowed settings and
+SystemDefinition v8 carries the membership index, allowed settings and
 [portable state models](packages/engine/src/families.mts). The registry ID
 identifies a component across display renames. Property and part keys are
 stable within that component. A variant ID encodes the component ID and
@@ -616,11 +616,39 @@ availability, independent of whether the caller supplied content.
 
 The first four models cover Input Text, Select, Button and Button Icon.
 Other entries expose membership only. Family settings already feed CSS and
-Figma variables. Steps 4.2 and 4.3 will move the existing rendering recipes
-onto the common part decisions. Browser focus, forms and events stay on the
+Figma variables. Input Text and Select share field decisions. Button and
+Button Icon follow in step 4.3. Browser focus, forms and events stay on the
 web. Figma owns layout, properties and node creation. Step 4.4 will map the
 stable keys to actual nodes in each project library and verify renames on
 existing instances. The original drawing's node IDs stay outside the model.
+
+**Step 4.2, 2026-12-27.** The [Input look](docs/components/families/input.yaml)
+owns Label, its spacing and the field's dimensions, type, icons, radius step,
+elevation, validation marks, colour roles and exceptions. The registry combines
+this with each member's part order and dependencies before validation.
+The [field compiler](tools/lib/input-contract.mjs) supplies the border width,
+state decisions and visibility conditions to the release, CSS and Svelte
+recipes, Figma sets and contrast checks. Components need no engine at runtime.
+
+Availability, interaction, validation and content are independent. Disabled
+wins over read only, focus, hover and rest, in that order. The first two
+suppress validation without changing the requested result. An editable
+field has four results including off. Each colour channel takes its last
+matching rule. For example, focusing an error changes the border to Primary
+while the Danger mark and Label error remain. Warning also reaches Label.
+Success shows its mark alone. Focus replaces elevation even when Input
+shadows are off. Input Search and Text Area share the family settings now
+and keep their own implementations until step 7.
+
+In the field, leading icon and suffix are optional. A value displaces the
+placeholder. Hiding placeholder text preserves the space. Input Text adds
+an optional trailing icon. Select shows its arrow when editable and adds
+Button Inner only for a filled field with clearing enabled. The open list
+keeps the trigger visually focused. Dropdown remains independent. The web
+adapter handles forms, keyboard, content measurement and list behaviour.
+Figma combines fourteen legal state and validation pairs with five sizes
+and two content states, giving 140 variants per member. Optional content
+and clearing stay instance properties. Density travels through variables.
 
 Revision 3 replaces component corner overrides with `configuration.families`.
 [Migrate](tools/README.md#family-settings) only a working copy. Agreeing pins

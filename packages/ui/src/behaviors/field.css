@@ -44,7 +44,7 @@
   transition: opacity var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
 :is(.stylos-input-search-field, .stylos-text-area-field)::before {
-  box-shadow: var(--_stylos-surface-shadow);
+  box-shadow: var(--stylos-input-shadow, var(--_stylos-surface-shadow));
   opacity: 1;
 }
 :is(.stylos-input-search-field, .stylos-text-area-field)::after {

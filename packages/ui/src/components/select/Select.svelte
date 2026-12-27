@@ -7,7 +7,7 @@
   import ButtonInner from "../button-inner/ButtonInner.svelte";
   import Dropdown from "../dropdown/Dropdown.svelte";
   import type { SelectProps } from "./props.ts";
-  import { inputTextBehavior } from "../../behaviors/input-text.ts";
+  import { inputTextBehavior, observeFieldsets } from "../../behaviors/input-text.ts";
   import { singleSelectBehavior } from "../../behaviors/single-select.ts";
 
   let {
@@ -53,7 +53,8 @@
   const labelTextId = $derived(`${controlId}-label`);
   const suffixId = $derived(`${controlId}-suffix`);
   // Only a field that a person can change has a result of a check, and success needs no words.
-  const outcome = $derived(fieldState === "default" ? validation : "off");
+  const editable = $derived(fieldState === "default");
+  const outcome = $derived(editable ? validation : "off");
   const told = $derived(outcome === "error" || outcome === "warning" ? outcome : "off");
   const showsMessage = $derived(told !== "off" || hasAdditionalText);
   const describedBy = $derived([descriptionIds, showsMessage ? messageId : undefined, hasSuffixText && suffixText ? suffixId : undefined]
@@ -61,7 +62,7 @@
   // A result without an icon has no mark, and takes no place.
   const mark = $derived(({"off":"","error":"error","warning":"warning","success":"check_circle"})[outcome]);
   const fieldName = $derived(hasLabel ? labelText : accessibleName ?? "");
-  const showsClear = $derived(hasClearButton && !!value && fieldState === "default");
+  const showsClear = $derived(hasClearButton && !!value && editable);
   // The behaviour finds the words of the chosen value in the list. Until then they come from outside.
   let resolvedLabel = $state("");
   const displayText = $derived(value ? resolvedLabel || inputText || value : hasPlaceholder ? placeholderText : "");
@@ -76,15 +77,16 @@
 <div
   class="stylos-select"
   data-size={size}
+  {@attach (field) => observeFieldsets(field, (next) => { fieldsetDisabled = next; })}
   data-state={fieldState}
   data-validation={outcome}
   data-is-filled={value !== ""}
   use:singleSelectBehavior={{
     id: controlId, value, accessibleName: hasLabel ? "" : fieldName,
-    disabled: interactionState === "disabled", readOnly: fieldState === "read only", invalid: outcome === "error", required: isRequired,
+    disabled: fieldState === "disabled", readOnly: fieldState === "read only", invalid: outcome === "error", required: isRequired,
     name, form, autocomplete, labelIds: hasLabel ? labelTextId : labelIds, descriptionIds: describedBy,
     onValueChange: (next) => { value = next; }, onLabelChange: (next) => { resolvedLabel = next; },
-    onDisabledChange: (next) => { fieldsetDisabled = next; }, oninput, onchange,
+    oninput, onchange,
   }}
 >
   {#if hasLabel}
@@ -100,7 +102,7 @@
     <span id={messageId} hidden>{additionalText}</span>
   {/if}
   <div class="stylos-select-field" data-surface-layer="1" data-surface-attachment="in-layout"
-    {@attach measure([hasLeadingIcon && !!leadingIcon, hasSuffixText, showsClear, !!mark, fieldState === "default"])}>
+    {@attach measure([hasLeadingIcon && !!leadingIcon, hasSuffixText, showsClear, !!mark, editable])}>
     <button class="stylos-select-trigger" type="button" id={controlId} bind:this={trigger} data-dropdown-trigger
       role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls={`${controlId}-options`}
       aria-label={hasLabel ? undefined : fieldName || undefined}
@@ -116,10 +118,10 @@
       <option value={initialValue}>{initialLabel}</option>
     </select>
     {#if hasLeadingIcon && leadingIcon}<span class="stylos-select-leading" data-position="leading" aria-hidden="true">{@render leadingIcon()}</span>{/if}
-    {#if hasSuffixText || showsClear || mark || fieldState === "default"}
+    {#if hasSuffixText || showsClear || mark || editable}
       <span class="stylos-select-trailing">{#if hasSuffixText}<span class="stylos-select-suffix" id={suffixId}>{suffixText}</span>{/if}{#if showsClear}<ButtonInner
         accessibleName={clearAccessibleName || `Clear ${fieldName}`}
-        onclick={() => { value = ""; trigger.focus({ preventScroll: true }); }}>{#snippet icon()}<Icon name="close" />{/snippet}</ButtonInner>{/if}{#if mark}<span class="stylos-select-validation" aria-hidden="true"><Icon name={mark} /></span>{/if}{#if fieldState === "default"}<Icon name="arrow_drop_down" />{/if}</span>
+        onclick={() => { value = ""; trigger.focus({ preventScroll: true }); }}>{#snippet icon()}<Icon name="close" />{/snippet}</ButtonInner>{/if}{#if mark}<span class="stylos-select-validation" aria-hidden="true"><Icon name={mark} /></span>{/if}{#if editable}<Icon name="arrow_drop_down" />{/if}</span>
     {/if}
   </div>
   <div data-dropdown-positioner hidden>

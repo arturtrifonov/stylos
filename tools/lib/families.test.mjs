@@ -72,7 +72,7 @@ test("the common state model resolves priority, availability and parts on demand
 
 test("only declared family settings are editable and the system setting remains independent", () => {
   for (const families of [null, [], { Missing: {} }, { Select: { corners: "scale" } },
-    { "Button Icon": { shadow: "off" } }, { Input: { shadow: "off" } }, { Button: { padding: 2 } },
+    { "Button Icon": { shadow: "off" } }, { Tag: { shadow: "off" } }, { Button: { padding: 2 } },
     { Button: { corners: null } }, { Tag: { corners: 1 } }, { Badge: { corners: "scale" } }, { Button: null }]) {
     assert.throws(() => engine.resolve({ ...draft, families }), /famil/i);
   }

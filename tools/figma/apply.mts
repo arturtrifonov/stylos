@@ -25,7 +25,7 @@ type Colors = Record<string, string | null | Variant>;
 type End = "start" | "center" | "end";
 type Box = {
   direction?: "row" | "column"; align?: End; across?: End; clip?: boolean; width?: Value; height?: Value;
-  padding?: string; top?: string; bottom?: string; gap?: string; radius?: string; fill?: string; border?: string; shadow?: string;
+  padding?: string; top?: string; bottom?: string; gap?: string; radius?: string; fill?: string; border?: string; borderWidth?: string; shadow?: string;
   /** Whether the border takes a place of its own, and the side that it stands on, if it is only one. */
   takesBorder?: boolean; borderAt?: "top" | "bottom";
 };
@@ -336,7 +336,7 @@ export async function applyLibrary(
         const own = look.borderAt === "top" ? "strokeTopWeight" : "strokeBottomWeight";
         for (const side of ["strokeTopWeight", "strokeRightWeight", "strokeBottomWeight", "strokeLeftWeight"] as const) if (side !== own) set(node, side, 0);
         bind(node, own, "border:width/normal");
-      } else if (color(look.border)) bind(node, "strokeWeight", "border:width/normal");
+      } else if (color(look.border)) bind(node, "strokeWeight", look.borderWidth ?? "border:width/normal");
     }
     if (look.shadow) {
       const name = color(look.shadow);

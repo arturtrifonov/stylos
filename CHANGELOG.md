@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Style Input fields together.** Input Text and Select share their field
+  layout, validation and colours across CSS and Figma. Turn off normal
+  shadows for the Input family while keeping focus visible.
+
 - **Style component families together.** Input, Button and Tag share corner
   choices within each family. Button can also turn off its shadows. Reuse
   Object and Element Round across sizes and densities in CSS and Figma.

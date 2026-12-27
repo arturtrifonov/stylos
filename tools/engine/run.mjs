@@ -5,6 +5,7 @@ import { arch, cpus, platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
 import * as api from "@stylos/engine";
 import { examples } from "../../apps/example/fixtures.mjs";
 import { packageUi } from "../package-ui-branch.mjs";
@@ -48,17 +49,37 @@ async function browser(temp, data) {
     <style id="tokens"></style><style>${styles} .stylos-button { transition: none }</style>
     <body><button class="stylos-button stylos-button-base" data-tone="primary" data-size="medium">Apply</button>
     <div hidden>
-      <div class="stylos-input-search"><div class="stylos-input-search-field"><input></div></div>
-      <div class="stylos-text-area"><div class="stylos-text-area-field"><textarea style="height:200px"></textarea></div></div>
+      <div class="stylos-input-search"><div class="stylos-input-search-field" data-surface-layer="1"><input></div></div>
+      <div class="stylos-text-area"><div class="stylos-text-area-field" data-surface-layer="1"><textarea style="height:200px"></textarea></div></div>
       <span class="stylos-tag-interactive-fill"></span>
-      <div class="stylos-input-text"><div class="stylos-input-text-field"><input></div></div>
-      <div class="stylos-select"><div class="stylos-select-field"><button class="stylos-select-trigger"></button></div></div>
+      <div class="stylos-input-text"><div class="stylos-input-text-field" data-surface-layer="1"><input></div></div>
+      <div class="stylos-select"><div class="stylos-select-field" data-surface-layer="1"><button class="stylos-select-trigger"></button></div></div>
       <div class="stylos-dropdown"><div class="stylos-dropdown-item-default"></div></div>
       <button class="stylos-button-icon"></button><button class="stylos-button-inner"></button><span class="stylos-tag-fill"></span>
     </div>
     <script type="application/json" id="data">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>
     <script>${chunk.code.replaceAll("</script", "<\\/script")}</script></body></html>`);
-  const dom = execFileSync(chrome, ["--headless", "--no-first-run", "--disable-background-networking",
+  return readReport(temp, page);
+}
+
+async function inputForm(temp) {
+  const [{ output }] = await build({
+    configFile: false, logLevel: "silent", plugins: [svelte({ configFile: false })],
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    build: { write: false, lib: {
+      entry: join(root, "tools/engine/input-form.mjs"), formats: ["iife"], name: "InputFormCheck",
+    } },
+  });
+  const page = join(temp, "form.html");
+  const css = output.find(asset => asset.fileName.endsWith(".css")).source;
+  const js = output.find(asset => asset.type === "chunk").code;
+  writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>${css}</style>
+    <body><script>${js.replaceAll("</script", "<\\/script")}</script></body>`);
+  return readReport(temp, page, ["--virtual-time-budget=5000"]);
+}
+
+function readReport(temp, page, flags = []) {
+  const dom = execFileSync(chrome, [...flags, "--headless", "--no-first-run", "--disable-background-networking",
     "--user-data-dir=" + join(temp, "profile"), "--dump-dom", pathToFileURL(page).href],
     { timeout: 300000, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
   const match = dom.match(/<body>RESULT:([^<]+)/);
@@ -117,7 +138,8 @@ async function run(temp) {
   compare(names, offlineNames, "offline/checkpoints");
   console.log("Node, Figma projections and offline package passed. Checking Chrome.");
   compare(names, await browser(temp, { ...data, expected }), "Chrome/checkpoints");
-  console.log(`OK: ${names.length} checkpoints in all three environments, including applied button styles.`);
+  compare("passed", await inputForm(temp), "Chrome/Input form");
+  console.log(`OK: ${names.length} checkpoints in all three environments, including applied button styles and the Input form.`);
 }
 
 const temp = mkdtempSync(join(tmpdir(), "stylos-engine-"));

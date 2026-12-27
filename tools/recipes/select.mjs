@@ -4,7 +4,7 @@
 
 import { camelName, pascalName, typeName } from "../build-ui-types.mjs";
 import { slugPath } from "../lib/registry.mjs";
-import { OPEN, fieldCss, fieldProps, fieldScript, fieldSets, labelMarkup, readField } from "./field.mjs";
+import { fieldCss, fieldProps, fieldScript, fieldSets, labelMarkup, readField } from "./field.mjs";
 import { classOf, header } from "./shared.mjs";
 
 /** The parts after the text that no property names: what empties the field, and the arrow of the list. */
@@ -54,7 +54,7 @@ function svelte(entry) {
   const [lead, words] = [leading, suffix].map((name) => name && camelName(name));
   const [showsLead, showsWords] = [leading, suffix].map((name) => name && camelName(shownBy(name)));
   const kindOf = (name) => (name === suffix ? "suffix" : name);
-  const when = { suffix: showsWords, clear: "showsClear", validation: "mark", arrow: 'fieldState === "default"' };
+  const when = { suffix: showsWords, clear: "showsClear", validation: "mark", arrow: "editable" };
   const written = {
     suffix: `<span class="${className}-suffix" id={suffixId}>{${words}}</span>`,
     clear: `<${Clear}
@@ -74,11 +74,11 @@ function svelte(entry) {
   ${from(look.clear)}
   ${from(look.list)}
   import type { ${typeName(entry.id)} } from "./props.ts";
-  import { inputTextBehavior } from "../../behaviors/input-text.ts";
+  import { inputTextBehavior, observeFieldsets } from "../../behaviors/input-text.ts";
   import { singleSelectBehavior } from "../../behaviors/single-select.ts";
 
   let {
-${fieldProps(entry, { state: `state: interactionState = ${JSON.stringify(entry.api.find(({ name }) => name === "state").default)}`, "options slot": "children" })}
+${fieldProps(entry, { "options slot": "children" })}
   }: ${typeName(entry.id)} = $props();
 
   const instanceId = $props.id();
@@ -86,11 +86,9 @@ ${fieldProps(entry, { state: `state: interactionState = ${JSON.stringify(entry.a
   const initialLabel = untrack(() => inputText || value);
   const controlId = $derived(id ?? \`${slug}-\${instanceId}\`);
   // A form may disable a whole group of fields, and only the browser knows that.
-  let fieldsetDisabled = $state(false);
-  const fieldState = $derived(fieldsetDisabled ? "disabled" : interactionState);
-${fieldScript(entry, parts, "fieldState")}
+${fieldScript(entry, parts)}
   const fieldName = $derived(hasLabel ? labelText : accessibleName ?? "");
-  const showsClear = $derived(hasClearButton && !!value && fieldState === "default");
+  const showsClear = $derived(hasClearButton && !!value && editable);
   // The behaviour finds the words of the chosen value in the list. Until then they come from outside.
   let resolvedLabel = $state("");
   const displayText = $derived(value ? resolvedLabel || inputText || value : hasPlaceholder ? placeholderText : "");
@@ -105,18 +103,19 @@ ${fieldScript(entry, parts, "fieldState")}
 <div
   class="${className}"
   data-size={size}
+  {@attach (field) => observeFieldsets(field, (next) => { fieldsetDisabled = next; })}
   data-state={fieldState}
   data-validation={outcome}
   data-is-filled={value !== ""}
   use:singleSelectBehavior={{
     id: controlId, value, accessibleName: hasLabel ? "" : fieldName,
-    disabled: interactionState === "disabled", readOnly: fieldState === "read only", invalid: outcome === "error", required: isRequired,
+    disabled: fieldState === "disabled", readOnly: fieldState === "read only", invalid: outcome === "error", required: isRequired,
     name, form, autocomplete, labelIds: hasLabel ? labelTextId : labelIds, descriptionIds: describedBy,
     onValueChange: (next) => { value = next; }, onLabelChange: (next) => { resolvedLabel = next; },
-    onDisabledChange: (next) => { fieldsetDisabled = next; }, oninput, onchange,
+    oninput, onchange,
   }}
 >
-${labelMarkup(entry, "fieldState")}
+${labelMarkup(entry)}
   <div class="${className}-field" data-surface-layer="${look.colors.layer}" data-surface-attachment="in-layout"
     {@attach measure([${measured.join(", ")}])}>
     <button class="${className}-trigger" type="button" id={controlId} bind:this={trigger} data-dropdown-trigger
@@ -159,11 +158,11 @@ function sets(entry, tools) {
     value: { name: "input text", text: "Selected option" },
     added: {
       // The button is as large as the mark, and its icon hangs out of its place as the arrow does.
-      clear: { type: "row", name: "clear", width: own("icon secondary place"), shownBy: has.name, onlyIn: { state: OPEN, "is filled": ["true"] }, parts: [
+      clear: { type: "row", name: "clear", width: own("icon secondary place"), shownBy: has.name, onlyIn: parts.onlyIn.clearable, parts: [
         { type: "component", name: look.clear, page: look.clear, set: look.clear, variant: "clear", axes: [], width: own("icon secondary"), height: own("icon secondary"),
           icons: { icon: look.marks.clear }, closed: true },
       ] },
-      arrow: { type: "icon", name: "arrow", icon: look.marks.arrow, size: own("icon"), width: own("icon place"), align: "start", color: "text", onlyIn: { state: OPEN } },
+      arrow: { type: "icon", name: "arrow", icon: look.marks.arrow, size: own("icon"), width: own("icon place"), align: "start", color: "text", onlyIn: parts.onlyIn.editable },
     },
     properties: [{ name: has.name, type: "BOOLEAN", value: has.default }],
     also: { clear: { state: "default" } },

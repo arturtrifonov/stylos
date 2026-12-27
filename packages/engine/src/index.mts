@@ -49,7 +49,7 @@ export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toC
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 7;
+  schemaVersion: 8;
   families: Families;
   corners: CornerContract;
   foundations: Foundations;
@@ -126,7 +126,7 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 7) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 8) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
   fields(input.contrast, ["pairs"], "contrast");
@@ -152,8 +152,8 @@ export function createEngine(input: SystemDefinition) {
   }
   const owners = indexFamilies(definition.families);
   checkCorners(definition.corners, foundations, geometry, owners, definition.families);
-  function component(id: string, input?: ComponentState) {
-    return describeComponent(definition.families, owners, id, input);
+  function component(id: string, input?: ComponentState, system?: ResolvedSystem) {
+    return describeComponent(definition.families, owners, id, input, system?.families);
   }
   const elevations = elevationLayers(foundations.effect);
   const { colors, density, tones: toneNames } = definition;

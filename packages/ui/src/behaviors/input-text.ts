@@ -30,3 +30,22 @@ export function inputTextBehavior(field: HTMLElement) {
     properties.forEach(property => field.style.removeProperty(property));
   } };
 }
+
+// Track the group independently of the control's own disabled attribute.
+// Select mirrors the effective state to its trigger, so reading that attribute
+// back would keep the trigger disabled when the fieldset becomes available.
+export function observeFieldsets(field: HTMLElement, change: (disabled: boolean) => void) {
+  const groups: HTMLFieldSetElement[] = [];
+  for (let group = field.closest("fieldset"); group; group = group.parentElement?.closest("fieldset") ?? null) {
+    groups.push(group);
+  }
+  if (!groups.length) return;
+  const update = () => change(groups.some(group =>
+    group.disabled && !group.querySelector(":scope > legend")?.contains(field)));
+  const observer = new MutationObserver(update);
+  for (const group of groups) {
+    observer.observe(group, { attributes: true, attributeFilter: ["disabled"], childList: true });
+  }
+  update();
+  return () => observer.disconnect();
+}

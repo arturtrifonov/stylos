@@ -16,6 +16,11 @@ The browser reads the production bundle, release JSON and scenario inputs. The o
 generator reads its own release inputs from the packaged files. No running Studio service,
 Figma account or network request is needed.
 
+The check also mounts [a generated Input form](InputForm.svelte) in Chrome.
+It verifies fieldset and read-only behaviour, validation restoration, opening
+and dismissing the list with keyboard events, focus after clearing, submitted
+values and native form reset. The benchmark skips this fixture.
+
 ## What must agree
 
 [The runner](run.mjs) executes [the same edits](scenarios.mjs) independently in Node,
@@ -26,7 +31,8 @@ There are 18 checkpoints.
 - Pin the inherited primary fill, switch Primary to Teal in dark mode only, release the pin.
 - Lower button contrast and reset the binding.
 - Increase spacing, then exercise a different anchor, size progression, density subset and icon scale.
-- Enable Round with Input pinned to the scale and Button shadows off. Try a manual
+- Enable Round with Input pinned to the scale and Button and Input shadows off.
+  Check elevation and focus separately on all four fields. Try a manual
   scale and rounded Input. Increase the anchor with project Round enabled.
 - Rotate the numbered palette, edit a cell, apply a chroma curve, introduce a hue and reopen
   the serialised draft in a fresh engine.

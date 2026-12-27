@@ -14,7 +14,21 @@ interface Model {
   properties: string[];
   axes: Record<string, { values: string[]; initial: string }>;
 }
+interface FieldRow {
+  state: string;
+  validation: string;
+  colors: Record<string, string | null>;
+  label: { state: string; validation: string };
+  sign: string | null;
+  shadow: string | null;
+}
+interface Field {
+  borderWidth: string;
+  rows: Record<string, FieldRow>;
+  onlyIn: Record<string, Record<string, string[]>>;
+}
 interface Family {
+  field?: Field;
   members: Record<string, { name: string; model?: Model }>;
   round?: "object" | "element" | "pill";
   step?: string;
@@ -34,8 +48,27 @@ export function indexFamilies(families: Families) {
     for (const [id, member] of Object.entries(rule.members)) {
       if (!id || owners.has(id) || !member.name) throw new Error(`Invalid or duplicate family member ${id}.`);
       owners.set(id, family);
+    }
+  }
+  for (const rule of Object.values(families)) {
+    for (const [id, member] of Object.entries(rule.members)) {
       const model = member.model;
       if (!model) continue;
+      if (model.axes.validation) {
+        const field = rule.field;
+        if (!field || !field.onlyIn?.editable?.state || model.parts.some(p => p.when !== "always" && !field.onlyIn[p.when])) {
+          throw new Error(`Invalid parts or field rules in ${id}.`);
+        }
+        for (const state of rule.states ?? []) {
+          const editable = field.onlyIn.editable.state.includes(state);
+          for (const validation of editable ? model.axes.validation.values : ["off"]) {
+            const row = field.rows?.[`${state}/${validation}`];
+            if (row?.state !== state || row.validation !== validation || !group(row.colors) || !group(row.label)) {
+              throw new Error(`Missing field decision in ${id} for ${state}/${validation}.`);
+            }
+          }
+        }
+      }
       if (!rule.states?.length || rule.states[0] !== "default" || new Set(rule.states).size !== rule.states.length ||
         model.parts.some(part => !conditions.includes(part.when)) ||
         [model.parts.map(p => p.id), model.properties].some(keys => keys.some(k => !k) || new Set(keys).size !== keys.length) ||
@@ -80,14 +113,17 @@ export interface ComponentState {
   focused?: boolean;
 }
 
+export function fieldShadow(shadow: string | null, setting?: FamilySetting["shadow"]) {
+  return setting === "off" && shadow?.startsWith("elevation/") ? null : shadow;
+}
+
 /** One requested visual combination. No DOM events, node IDs or Cartesian product. */
-export function describeComponent(families: Families, owners: Map<string, string>, id: string, input: ComponentState = {}) {
+export function describeComponent(families: Families, owners: Map<string, string>, id: string, input: ComponentState = {}, settings?: ResolvedFamilies) {
   const family = owners.get(id);
   if (!family) throw new Error(`Unknown component ${id}.`);
-  const { members, states } = families[family];
+  const { members, states, field } = families[family];
   const { name, model } = members[id];
   if (!model || !states) throw new Error(`No state model for ${id}.`);
-  const field = Object.hasOwn(model.axes, "validation");
   const clear = model.parts.some(p => p.when === "clearable");
   const flags = field ? ["filled", ...(clear ? ["clearable"] : [])] : ["focused"];
   fields(input, [], id, ["states", "axes", ...flags]);
@@ -98,7 +134,7 @@ export function describeComponent(families: Families, owners: Map<string, string
     throw new Error(`Invalid state for ${id}.`);
   }
   const state = states.filter(s => active.includes(s)).at(-1) ?? "default";
-  const editable = state !== "disabled" && state !== "read only";
+  const editable = field ? field.onlyIn.editable.state.includes(state) : state !== "disabled";
   const values: Record<string, string> = { state };
   for (const [key, axis] of Object.entries(model.axes)) {
     const value = Object.hasOwn(axes, key) ? axes[key] : axis.initial;
@@ -107,14 +143,16 @@ export function describeComponent(families: Families, owners: Map<string, string
   }
   if (field) values["is filled"] = String(input.filled ?? false);
   // Optional slots remain available even if a particular instance leaves them empty.
-  const available = {
-    always: true, editable, clearable: editable && input.filled && input.clearable,
-    filled: input.filled, empty: !input.filled, validated: field && values.validation !== "off",
-    focused: editable && input.focused,
-  };
-  const parts = model.parts.filter(part => available[part.when]).map(part => part.id);
+  const parts = model.parts.filter(({ when }) => {
+    if (when === "always") return true;
+    if (when === "focused") return editable && input.focused;
+    if (!field || (when === "clearable" && !input.clearable)) return false;
+    return Object.entries(field.onlyIn[when]).every(([axis, choices]) => choices.includes(values[axis]));
+  }).map(part => part.id);
+  const appearance = field && structuredClone(field.rows[`${state}/${values.validation}`]);
+  if (appearance) appearance.shadow = fieldShadow(appearance.shadow, settings?.[family]?.shadow);
   const variant = JSON.stringify([id, Object.keys(values).sort().map(key => [key, values[key]])]);
-  return { family, id, name, variant, axes: values, parts, properties: [...model.properties] };
+  return { family, id, name, variant, axes: values, parts, properties: [...model.properties], ...(appearance && { appearance }) };
 }
 
 // Frozen membership of the old override surface. New siblings (e.g. Text Area)

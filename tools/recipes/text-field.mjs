@@ -54,7 +54,7 @@ function svelte(entry) {
   import ${Label} from "../${slugPath(look.label)}/${Label}.svelte";
   import Icon from "../icon/Icon.svelte";
   import type { ${typeName(entry.id)} } from "./props.ts";
-  import { inputTextBehavior } from "../../behaviors/input-text.ts";
+  import { inputTextBehavior, observeFieldsets } from "../../behaviors/input-text.ts";
 
   let {
 ${fieldProps(entry)}
@@ -63,7 +63,7 @@ ${fieldProps(entry)}
   const instanceId = $props.id();
   const initialValue = untrack(() => value);
   const controlId = $derived(id ?? \`${slug}-\${instanceId}\`);
-${fieldScript(entry, parts, "state")}
+${fieldScript(entry, parts)}
 
   // The measuring starts when a part at the side appears, and a plain field needs none.
   const measure = (parts: boolean[]) => (parts.some(Boolean)
@@ -75,12 +75,13 @@ ${fieldScript(entry, parts, "state")}
   class="${className}"
   data-type={type}
   data-size={size}
-  data-state={state}
+  {@attach (field) => observeFieldsets(field, (next) => { fieldsetDisabled = next; })}
+  data-state={fieldState}
   data-validation={outcome}
   data-is-filled={value !== ""}
   data-has-placeholder={hasPlaceholder}
 >
-${labelMarkup(entry, "state")}
+${labelMarkup(entry)}
   <div class="${className}-field" data-surface-layer="${look.colors.layer}" data-surface-attachment="in-layout"
     {@attach measure([${measured.join(", ")}])}>
     <input
@@ -91,8 +92,8 @@ ${labelMarkup(entry, "state")}
       bind:value
       defaultValue={initialValue}
       placeholder={hasPlaceholder ? placeholderText : undefined}
-      disabled={state === "disabled"}
-      readonly={state === "read only"}
+      disabled={interactionState === "disabled"}
+      readonly={interactionState === "read only"}
       required={isRequired}
       aria-label={hasLabel ? undefined : accessibleName}
       aria-labelledby={hasLabel ? labelTextId : labelIds}

@@ -267,7 +267,8 @@ test("tokens.css has every variable that the made components use", () => {
     const used = [...css.matchAll(/var\((--stylos-[\w-]+)(,?)/g)].map(([, name, comma]) => ({ name, other: Boolean(comma) }));
     assert.ok(used.length);
     // Whoever holds a component may set a variable with its name, and it does without.
-    const offered = ({ name, other }) => other && name.startsWith(`--stylos-${slugPath(entry.id)}-`);
+    const offered = ({ name, other }) => other && (name.startsWith(`--stylos-${slugPath(entry.id)}-`) ||
+      (entry.family === "Input" && name === "--stylos-input-shadow"));
     for (const one of used) assert.ok(known.has(one.name) || offered(one), `${entry.id}: nothing gives ${one.name}`);
   }
 });

@@ -196,7 +196,7 @@ test("a made component draws what it is asked for", async () => {
     const icon = createRawSnippet(() => ({ render: () => "<svg></svg>" }));
     // The drawing of a mark has its own tests, and nothing is measured on a server.
     await load("<script>let { name } = $props();</script><i data-name={name}></i>", "icon");
-    writeFileSync(path.join(out, "measure.mjs"), "export const inputTextBehavior = () => {};\nexport const singleSelectBehavior = () => {};\n");
+    writeFileSync(path.join(out, "measure.mjs"), "export const observeFieldsets = () => {};\nexport const inputTextBehavior = () => {};\nexport const singleSelectBehavior = () => {};\n");
     writeFileSync(path.join(out, "context.mjs"), readFileSync(path.join(out, "made/dropdown/context.ts"), "utf8"));
 
     const buttons = await made("Button");
@@ -205,7 +205,8 @@ test("a made component draws what it is asked for", async () => {
     await made("Button Inner");
 
     const parts = { Label: "label", Icon: "icon", "input-text": "measure" };
-    const error = plain(await made("Input Text", parts), { validation: "error", hasTrailingIcon: true, trailingIcon: icon });
+    const typed = await made("Input Text", parts);
+    const error = plain(typed, { validation: "error", hasTrailingIcon: true, trailingIcon: icon });
     assert.match(error, /aria-invalid="true".*<i data-name="error">.*<svg>/s, "the mark and the icon are drawn");
     const bare = structuredClone(field);
     delete bare.look.marks.error;
@@ -222,6 +223,20 @@ test("a made component draws what it is asked for", async () => {
     assert.deepEqual(plain(both, {}).match(/data-size="[^"]*"/g), ['data-size="large"', 'data-size="large"'], "an option takes the size of its list");
 
     const selects = await made("Select", { ...parts, ButtonInner: "button-inner", Dropdown: "dropdown", "single-select": "measure" });
+    for (const component of [typed, selects]) {
+      for (const state of ["default", "read only", "disabled"]) for (const value of ["", "one"]) {
+        for (const validation of ["off", "error", "warning", "success"]) for (const hasClearButton of [true, false]) {
+          const html = plain(component, { state, value, validation, ...(component === selects && { hasClearButton }) });
+          const editable = state === "default";
+          const expected = editable ? validation : "off";
+          assert.ok(html.includes(`data-validation="${expected}"`));
+          assert.equal(html.includes('aria-invalid="true"'), expected === "error");
+          assert.equal(html.includes('data-name="arrow_drop_down"'), component === selects && editable);
+          assert.equal(html.includes('data-name="close"'), component === selects && editable && !!value && hasClearButton);
+          assert.equal(/data-name="(error|warning|check_circle)"/.test(html), expected !== "off");
+        }
+      }
+    }
     assert.match(plain(selects, { value: "one", hasClearButton: true, validation: "warning" }),
       /<i data-name="close">.*<i data-name="warning">.*<i data-name="arrow_drop_down">/s, "the button, the mark and the arrow, in this order");
   } finally {

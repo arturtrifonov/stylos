@@ -29,9 +29,9 @@ shows the seven spacing positions and three icon scales. Step 2 ends with the
 choices through revisions, previews, CSS and Figma. Checks cover all thirteen rows,
 manual radii, nested lists and keyboard focus.
 
-[Step 4.1](#component-families) introduces family settings, stable keys and
-on-demand state models. Next is step 4.2. Move the Input Text and Select
-recipes onto those shared decisions.
+[Steps 4.1 and 4.2](#component-families) introduce family settings, stable keys
+and shared field decisions for Input Text and Select. Next is step 4.3.
+Generate Button Icon alongside Button and verify their shared treatments.
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -68,7 +68,7 @@ choices each family exposes. The release owns component-specific decisions.
 | Step | Outcome and acceptance |
 | --- | --- |
 | 4.1 Model | Compile membership and stable IDs. Resolve one state and its available parts on demand. Check family inheritance, shadow suppression, migration conflicts and reusable Round bindings across sizes and densities. |
-| 4.2 Input | Share state priority, visibility and adornment decisions across the Input Text and Select recipes. Verify disabled, read-only, empty, filled and invalid fields in both outputs. Preserve keyboard and form behaviour. |
+| 4.2 Input | Compile one field look for Input Text and Select. Check all 140 variants of each, mark and Label decisions, optional parts, contrast and focus with shadows off. Preserve keyboard and form behaviour. Input Search and Text Area inherit family settings until their step 7 migration. |
 | 4.3 Button | Generate Button Icon alongside Button. Share treatments and focus rules while keeping its square target, centred icon, accessible name and tooltip. Check the existing API and both libraries. |
 | 4.4 Figma identity | Persist stable key to node mappings per project library. Preview removals. Rename in a test file without replacing instances or losing overrides. Apply again with zero changes. |
 

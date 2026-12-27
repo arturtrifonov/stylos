@@ -61,6 +61,8 @@
 .stylos-select:has(> .stylos-select-field > .stylos-select-trigger[aria-readonly="true"]) {
   --_stylos-select-fill-color: var(--stylos-color-background-secondary);
   --_stylos-select-border-color: var(--stylos-color-border-secondary);
+  --_stylos-select-mark-color: transparent;
+  --_stylos-select-mark-fill-color: transparent;
 }
 
 .stylos-select:has(> .stylos-select-field > .stylos-select-trigger:disabled) {
@@ -69,6 +71,8 @@
   --_stylos-select-text-color: var(--stylos-color-text-disabled);
   --_stylos-select-placeholder-color: var(--stylos-color-text-disabled);
   --_stylos-select-text-secondary-color: var(--stylos-color-text-disabled);
+  --_stylos-select-mark-color: transparent;
+  --_stylos-select-mark-fill-color: transparent;
 }
 
 .stylos-select > .stylos-label {
@@ -98,7 +102,7 @@
 }
 
 .stylos-select-field::before {
-  box-shadow: var(--_stylos-surface-shadow);
+  box-shadow: var(--stylos-input-shadow, var(--_stylos-surface-shadow));
   opacity: 1;
 }
 

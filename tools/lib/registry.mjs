@@ -240,9 +240,31 @@ function toEntry(root, file) {
  */
 export function loadRegistry(root) {
   const dir = path.join(root, "docs/components/registry");
-  return walk(dir)
-    .map((file) => toEntry(root, file))
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)) || a.file.localeCompare(b.file));
+  const entries = walk(dir).map(file => toEntry(root, file));
+  let common;
+  for (const entry of entries) {
+    const look = entry.look;
+    if (!look || typeof look !== "object") continue;
+    const field = ["text field", "select"].includes(look.made_as);
+    if (!field && !Object.hasOwn(look, "shared")) continue;
+    if (!field || entry.family !== "Input" || look.shared !== "Input") {
+      throw new Error(`${entry.file}: expected an Input field with shared: "Input"`);
+    }
+    const filename = path.join(root, "docs/components/families/input.yaml");
+    common ??= plain(parse(readFileSync(filename, "utf8"), { filename })).look;
+    const { shared, marks, ...local } = look;
+    const select = local.made_as === "select";
+    const allowed = ["made_as", "parts", ...(select ? ["clear", "list"] : [])];
+    if (Object.keys(local).some(key => !allowed.includes(key)) ||
+        (marks !== undefined && (!select || !marks || typeof marks !== "object" || Array.isArray(marks) ||
+          Object.keys(marks).some(key => !["arrow", "clear"].includes(key)))) ||
+        ["made_as", "parts", "clear", "list"].some(key => Object.hasOwn(common, key)) ||
+        ["arrow", "clear"].some(key => Object.hasOwn(common.marks, key))) {
+      throw new Error(`${entry.file}: Input owns shared measurements, validation marks and colours`);
+    }
+    entry.look = { ...structuredClone(common), ...local, marks: { ...common.marks, ...marks } };
+  }
+  return entries.sort((a, b) => String(a.id).localeCompare(String(b.id)) || a.file.localeCompare(b.file));
 }
 
 /** Registry booleans may be quoted; consumers must receive actual booleans. */
