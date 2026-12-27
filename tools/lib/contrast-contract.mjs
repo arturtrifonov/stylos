@@ -37,7 +37,8 @@ function componentPairs(entry, base, parent) {
     const fill = color("fill") ?? parent?.surface ?? null;
     function add(part, ink, surface, use, row) {
       if (!ink) return;
-      const metrics = row ? { textRow: look[row], weight: base.measure("font", row === "text_secondary" ? "weight/base" : "weight/emphasis") } : {};
+      const weight = row === "text_secondary" ? "weight/base" : "weight/emphasis";
+      const metrics = row ? { textRow: look[row], weight: base.measure("font", weight), weightRef: `font/${weight}` } : {};
       pairs.push({ component, at: parent ? { parent: parent.id, ...at } : at, part, ink, surface, use: at.state === "disabled" ? "info" : use, ...metrics });
     }
     for (const part of ["text", "placeholder", "text_secondary", "marker"]) {

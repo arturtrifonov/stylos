@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Trace project values and compare drafts.** Inspect the source of a colour, shadow or
+  size, find known consumers and see when a binding changes without changing the displayed
+  value. Diagnostics link to the affected use and report partial component coverage.
+
 - **CSS, Figma and previews share one resolved project.** Inspect values without building
   either library, or generate the stylesheet in memory. Both libraries use the same
   colour bindings, geometry and ordered shadow layers.

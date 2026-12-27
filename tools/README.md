@@ -96,6 +96,10 @@ Resolve each draft once with `inputs.engine.resolve(configuration)`. The three c
 [`resolvePrepared(inputs, configuration)`](lib/setting.mjs) also provides the existing `css` and
 `contrastResults` properties on demand. The installed offline generator requires no Figma recipes.
 
+For [queries and diagnostics](../packages/engine/README.md#queries-and-diagnostics), pass
+the result to `inputs.engine.queries(system)`. The reader also accepts resolved revisions
+from the same build. Its comparison uses both snapshots directly and never requests CSS.
+
 ## `build-colors-data.mjs` and `review-color-changes.mjs`
 
 `build-colors-data.mjs` projects the canonical palette, semantic bindings and
