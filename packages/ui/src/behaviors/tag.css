@@ -14,7 +14,7 @@
   padding-block: var(--stylos-dimension-gap-g-0_000);
   padding-inline: var(--_stylos-tag-padding);
   gap: var(--_stylos-tag-gap);
-  border-radius: var(--stylos-radius-small);
+  border-radius: var(--stylos-tag-radius, var(--stylos-radius-small));
   font-family: var(--stylos-font-family-normal);
   font-weight: var(--stylos-font-weight-emphasis);
   font-size: var(--_stylos-tag-font-size);

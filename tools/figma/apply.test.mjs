@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 import { fileURLToPath } from "node:url";
 
+import { loadSystemInputs } from "../lib/engine-inputs.mjs";
+import { defaultProject } from "../lib/project.mjs";
 import { renderLibrary } from "../lib/figma-library.mjs";
 import { loadRegistry } from "../lib/registry.mjs";
 import { applySetting, settingWith } from "../lib/setting.mjs";
@@ -340,6 +342,28 @@ test("another setting changes the numbers and the colours of the chosen tones, a
   assert.deepEqual((await applyLibrary(figma, other)).changes, []);
   // Numbers that no step takes any more are left for a person to delete.
   assert.ok(unknown.length && unknown.every((name) => name.startsWith("scale:px ")), unknown.join(", "));
+});
+
+test("switching Round on and off reuses focus variables and preserves separate field bindings", async () => {
+  const figma = fakeFigma();
+  await applyLibrary(figma, library);
+  const { engine } = loadSystemInputs(root);
+  const draft = defaultProject(root).draft.configuration;
+  const ids = async () => (await figma.variables.getLocalVariablesAsync()).map(v => v.id);
+  const before = await ids();
+  for (const round of [true, false]) {
+    const system = engine.resolve({ ...draft, corners: { scale: 1, round, overrides: { "Input Text": "scale" } } });
+    const data = renderLibrary(root, entries, system, ICONS);
+    const { made, changes, unknown } = await applyLibrary(figma, data);
+    assert.deepEqual([made, unknown], [[], []]);
+    assert.ok(changes.length);
+    assert.deepEqual(await ids(), before);
+    for (const [name, key] of [["Select", "select"], ["Input Text", "input"]]) {
+      const field = setOf(figma, name).children[0].children.find(node => node.name === "field");
+      assert.equal((await boundTo(figma, field)).topLeftRadius, `component:${key}/radius`);
+    }
+    assert.deepEqual((await applyLibrary(figma, data)).changes, []);
+  }
 });
 
 test("a density that the product gave up stays with its numbers and is listed, and it is put right when it comes back", async () => {

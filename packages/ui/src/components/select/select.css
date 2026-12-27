@@ -15,7 +15,7 @@
   --_stylos-select-text-secondary: var(--stylos-object-text-800);
   --_stylos-select-label-gap: var(--stylos-gap-label-and-field);
   --_stylos-select-label-padding: var(--stylos-space-100);
-  --_stylos-select-radius: var(--stylos-radius-medium);
+  --_stylos-select-radius: var(--stylos-select-radius, var(--stylos-radius-medium));
   --_stylos-select-overhang: max(2px, round(calc(var(--_stylos-select-icon) / 10), 1px));
   --_stylos-select-icon-place: calc(var(--_stylos-select-icon) - var(--_stylos-select-overhang));
   --_stylos-select-overhang-secondary: max(2px, round(calc(var(--_stylos-select-icon-secondary) / 10), 1px));

@@ -21,6 +21,9 @@ export function figmaCheck(root) {
       const focus = system.semantics.focus[mode];
       check(mode + "/focus", `${focus.value}@${focus.alpha}`, color.variables["focus/primary"].values[i]);
     }
+    for (const [key, token] of Object.entries(system.foundations.radius)) {
+      check("radius/" + key, token.value, collections.radius.variables[key]?.values[0]);
+    }
     check("densities", [...system.setting.densities].sort(), [...density.modes].sort());
     check("sizes", [...system.geometry.sizes].sort(), [...size.modes].sort());
     check("default density", "regular", density.modes[0]);

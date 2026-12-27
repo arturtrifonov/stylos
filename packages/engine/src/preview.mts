@@ -7,5 +7,5 @@ export function previewOf(system: ResolvedSystem) {
     mode, Object.fromEntries(geometry.sizes.map((size, index) =>
       [size, geometry.byDensity[mode].rows["object/height"][index]])),
   ]));
-  return { heights, geometry, palette: colors.palette, semantics, foundations, effects };
+  return { heights, corners: system.corners, geometry, palette: colors.palette, semantics, foundations, effects };
 }

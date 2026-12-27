@@ -25,6 +25,8 @@ function* drafts(engine, revisions) {
   yield ["spacing", { ...base, scale: { ...base.scale, spacing: 1 } }, base];
   yield ["geometry", { ...base, scale: { anchor: 48, difference: 0.16, spacing: -3, iconScale: 110 },
     density: { available: ["regular", "spacious"] } }, base];
+  yield ["corners", { ...base, corners: { scale: 1, round: true, overrides: { "Input Text": "scale" } } }, base];
+  yield ["manual-corners", { ...base, corners: { scale: [0, 0, 3.5, 6, 10], overrides: { Select: "round" } } }, base];
   const all = engine.editPalette(base, {
     kind: "edit", modes: ["light", "dark"], target: { kind: "all" },
     operation: { kind: "shift", channel: "hue", space: "oklch", value: 7 },
@@ -75,6 +77,13 @@ export function checkExamples(name, { system, pair, comparison }) {
     expect("height", rows["object/height"][2], 40);
     expect("padding", components["button/padding"].values[2], name === "spacing" ? 24 : 20);
     expect("table", components["table/padding"].values, Array(5).fill(name === "spacing" ? 12 : 10));
+  }
+  if (name === "corners" || name === "manual-corners") {
+    const manual = name === "manual-corners";
+    expect("button outline", system.corners.components.button.focus.value, manual ? 5.5 : 1000);
+    expect("item outline", system.corners.components["dropdown item"].focus.value, 0);
+    expect("radii", ["button", "input", "select", "dropdown", "dropdown item", "button inner"]
+      .map(id => components[id + "/radius"].values[2]), manual ? [3.5, 3.5, 1000, 3.5, 0, 1000] : [1000, 1, 1000, 1, 1, 1000]);
   }
   if (name === "revision-2" || name === "revision-3") {
     expect("height", rows["object/height"][2], 34);

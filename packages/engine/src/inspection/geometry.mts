@@ -5,6 +5,18 @@ import type { Graph } from "./graph.mts";
 
 export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryDefinition) {
   const { setting, geometry } = system;
+  graph.add("corners/round", "setting", system.corners.round);
+  for (const [component, { choice, step, value, focus }] of Object.entries(system.corners.components)) {
+    const id = `corners/${component}`;
+    const sources = [`radius/${step}`];
+    if (choice) {
+      graph.add(`${id}/choice`, "setting", choice, [], { component });
+      sources.push(`${id}/choice`);
+      if (choice === "inherit") sources.push("corners/round");
+    }
+    graph.add(id, "component", value, sources, { component, binding: step });
+    if (focus) graph.add(`${id}/focus`, "effect", focus.value, [id, `border/${focus.border}`], { component });
+  }
   graph.add("scale/anchor", "setting", setting.anchor);
   graph.add("scale/difference", "setting", setting.difference);
   graph.add("scale/spacing", "setting", setting.spacing ?? 0);
@@ -44,6 +56,7 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
         for (const property of Object.keys(bindings)) {
           const { target, values } = data.components[`${component}/${property}`];
           const source = target.startsWith("space/") ? `${density}/${target}`
+            : property === "radius" && system.corners.components[component] ? `corners/${component}`
             : target.startsWith("radius/") ? target : rowId(target);
           graph.add(part(property), "component", values[i], [source], { component });
         }

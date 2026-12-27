@@ -20,12 +20,13 @@ Figma account or network request is needed.
 
 [The runner](run.mjs) executes [the same edits](scenarios.mjs) independently in Node,
 the installed generator and Chrome. Each edit declares its starting configuration.
-There are 15 checkpoints.
+There are 17 checkpoints.
 
 - Open the three [example revisions](../../apps/example/README.md).
 - Pin the inherited primary fill, switch Primary to Teal in dark mode only, release the pin.
 - Lower button contrast and reset the binding.
 - Increase spacing, then exercise a different anchor, size progression, density subset and icon scale.
+- Enable Round with a pinned Input Text, then try a manual row with a 3.5 px Medium and a round Select.
 - Rotate the numbered palette, edit a cell, apply a chroma curve, introduce a hue and reopen
   the serialised draft in a fresh engine.
 
@@ -38,8 +39,8 @@ CSS and check outcomes agreed. The comparator never changes a value in the engin
 
 [Independent expectations](scenarios.mjs) include medium heights of 40 and 34 px,
 unchanged table padding across sizes, a binding-only change and the 10.19 to 2.80
-contrast drop. Chrome applies the generated token sheet and the built Button CSS,
-then checks the resulting height, padding and background in both themes. Node checks
+contrast drop. Chrome applies the generated token sheet and built component CSS. It checks
+Button height, padding and background plus eight component radii in both themes. Node checks
 [Figma library data](figma.mjs) including palette and semantic variables, opacity,
 component references, size and density links and elevation layers. This check ends
 before the plugin writes a Figma file.

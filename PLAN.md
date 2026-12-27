@@ -25,8 +25,12 @@ The [local revision flow](tools/README.md#local-project-revisions) covers step 1
 shows the seven spacing positions and three icon scales. Step 2 ends with the
 [three-environment checks and editing measurements](tools/engine/README.md).
 
-Next is step 3. Take corner radii through the project setting, the shared calculation,
-CSS and Figma. Use Button, Select, Dropdown and its items to check nested corners and focus rings.
+[Step 3](ARCHITECTURE.md#corner-radii) carries a project radius scale and Round
+choices through revisions, previews, CSS and Figma. Checks cover all thirteen rows,
+manual radii, independent field choices, nested lists and keyboard focus.
+
+Next is step 4. Use Select and Button Icon to separate shared component decisions
+from web behaviour and Figma layout, with stable references across updates.
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -47,7 +51,7 @@ In step 5, make the account's project list the Studio home page. Show Stylos alo
 | --- | --- | --- |
 | 1. Project revisions | Separate the Stylos release from the project revision. Specify the full input, project identity and format versions for the lock file and plugin. | Save and reload the default project, a second size and density profile, and a palette with both an edited step and a new hue. The preview, package build and Figma data agree. An unsupported format fails before changing the project. |
 | 2. Shared calculations | Separate file access and output generation from the engine. Keep palette calculations and role resolution available to every Stylos consumer. | The editor, server-side code and offline product build can run the same calculations on the same inputs. The default look is unchanged. |
-| 3. Corner radii | Take the first new setting through both libraries, from the project scale to the roles on Button, Select, Dropdown and its items. | Nested corners and focus rings follow the scale, circles stay round and the component API stays the same. |
+| 3. Corner radii | Take the first new setting through both libraries, from the project scale to the roles on Button, Select, Dropdown and its items. | Nested components retain their own steps, focus follows the resolved shape, circles stay round and the component API stays the same. |
 | 4. Component families | Use Select and Button Icon to separate shared decisions from web behaviour and Figma layout. Introduce stable IDs and a mapping to the project's Figma nodes. | One change to a shared decision reaches both outputs. A rename preserves existing instances in a test file and a repeat run makes no changes. |
 | 5. First Studio project | Implement the [colour editor](docs/studio.md#colour-editing) with the Colors layout, Huetone controls, live contrast and semantic role editing. Expose separate AA and AAA controls in project settings. Connect colour and geometry to one Studio draft, history and publication flow. | Moving a slider updates contrast and the live form immediately. One undo reverses the drag. Colour and geometry changes save together. Import reports unsupported themes and preserves the original. Failed publication keeps the previous revision available. |
 | 6. First connected product | Connect the catalogue, CLI, project Figma plugin and agent queries. Share examples with the workshop. | A real product and a separate Figma library go through two publications and a return to the earlier revision. An agent builds the form with the installed API. A version mismatch is visible. |

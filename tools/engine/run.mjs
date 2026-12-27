@@ -40,12 +40,19 @@ async function browser(temp, data) {
       entry: join(root, "tools/engine/browser.mjs"), formats: ["iife"], name: "EngineCheck",
     } },
   });
-  const button = readFileSync(join(root, "packages/ui/dist/css/button.css"), "utf8");
+  const styles = ["button", "button-icon", "button-inner", "tag", "input-text", "select", "dropdown", "dropdown-item-default"]
+    .map(name => readFileSync(join(root, "packages/ui/dist/css", name + ".css"), "utf8")).join("\n");
   const page = join(temp, "check.html");
   writeFileSync(page, `<!doctype html><html data-theme="dark"><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-    <style id="tokens"></style><style>${button} .stylos-button { transition: none }</style>
+    <style id="tokens"></style><style>${styles} .stylos-button { transition: none }</style>
     <body><button class="stylos-button stylos-button-base" data-tone="primary" data-size="medium">Apply</button>
+    <div hidden>
+      <div class="stylos-input-text"><div class="stylos-input-text-field"><input></div></div>
+      <div class="stylos-select"><div class="stylos-select-field"><button class="stylos-select-trigger"></button></div></div>
+      <div class="stylos-dropdown"><div class="stylos-dropdown-item-default"></div></div>
+      <button class="stylos-button-icon"></button><button class="stylos-button-inner"></button><span class="stylos-tag-fill"></span>
+    </div>
     <script type="application/json" id="data">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>
     <script>${chunk.code.replaceAll("</script", "<\\/script")}</script></body></html>`);
   const dom = execFileSync(chrome, ["--headless", "--no-first-run", "--disable-background-networking",

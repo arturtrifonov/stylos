@@ -1,3 +1,7 @@
+import { checkCorners, resolveCorners, withCorners } from "./corners.mts";
+import type { CornerSetting, CornerContract } from "./corners.mts";
+export { cornerScales } from "./corners.mts";
+export type { CornerSetting, CornerContract };
 import { elevationLayers, resolveEffects } from "./foundations.mts";
 import { queriesFor } from "./inspection/index.mts";
 import type { QueryOptions } from "./inspection/index.mts";
@@ -42,7 +46,8 @@ export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toC
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 5;
+  schemaVersion: 6;
+  corners: CornerContract;
   foundations: Foundations;
   styles: Styles;
   surfaceMotion: SurfaceMotion | null;
@@ -58,6 +63,7 @@ export interface SystemDefinition {
 
 export interface ProjectConfiguration {
   scale: GeometrySetting;
+  corners?: CornerSetting;
   density: { available: string[] };
   colors: ProjectColors;
 }
@@ -67,6 +73,7 @@ export interface ResolvedSystem {
   effects: ReturnType<typeof resolveEffects>;
   surfaceMotion: SurfaceMotion | null;
   geometry: ResolvedGeometry;
+  corners: ReturnType<typeof resolveCorners>["corners"];
   system: SystemDefinition["system"];
   setting: ProjectConfiguration["scale"] & { densities: string[]; tones: ProjectColors["tones"] };
   semantics: ReturnType<typeof resolveSemantics>;
@@ -113,7 +120,7 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 5) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 6) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
   fields(input.contrast, ["pairs"], "contrast");
@@ -137,6 +144,7 @@ export function createEngine(input: SystemDefinition) {
   if (!foundations?.font || !foundations.radius || !foundations.border || !foundations.effect || !styles?.["focus/base"]) {
     throw new Error("Missing foundation or effect data.");
   }
+  checkCorners(definition.corners, foundations, geometry);
   const elevations = elevationLayers(foundations.effect);
   const { colors, density, tones: toneNames } = definition;
   const { rules } = definition;
@@ -148,7 +156,7 @@ export function createEngine(input: SystemDefinition) {
   }
 
   function validate(configuration: ProjectConfiguration) {
-    fields(configuration, ["scale", "density", "colors"], "configuration");
+    fields(configuration, ["scale", "density", "colors"], "configuration", ["corners"]);
     fields(configuration.scale, ["anchor", "difference"], "scale", ["spacing", "iconScale"]);
     fields(configuration.density, ["available"], "density");
     fields(configuration.colors, ["palette", "coordinates", "tones", "roles", "specialScale", "focus", "opacity"], "colors");
@@ -161,7 +169,7 @@ export function createEngine(input: SystemDefinition) {
     const requested = configuration.density.available;
     const errors = settingErrors(definition, palette, { ...configuration.scale, densities: requested, tones });
     if (errors.length) throw new Error(errors.map(({ reason }) => reason).join("\n"));
-    return { outside, semantics: resolveSemantics(definition, configuration.colors) };
+    return { outside, ...resolveCorners(definition.corners, foundations, configuration.corners), semantics: resolveSemantics(definition, configuration.colors) };
   }
 
   function editPalette(configuration: ProjectConfiguration, edit: PaletteEdit): PaletteEditResult {
@@ -182,14 +190,14 @@ export function createEngine(input: SystemDefinition) {
   }
 
   function resolve(configuration: ProjectConfiguration): ResolvedSystem {
-    const { semantics } = validate(configuration);
+    const { semantics, corners, radius } = validate(configuration);
     const { tones, ...projectColors } = configuration.colors;
     const requested = configuration.density.available;
     const densities = density.available.filter(name => requested.includes(name));
     return structuredClone({
-      system: definition.system, foundations, surfaceMotion,
+      system: definition.system, foundations: { ...foundations, radius }, corners, surfaceMotion,
       effects: resolveEffects(styles, elevations, semantics),
-      geometry: resolveGeometry(definition.geometry, configuration.scale, densities),
+      geometry: resolveGeometry(withCorners(geometry, radius, corners), configuration.scale, densities),
       setting: {
         ...configuration.scale,
         densities,

@@ -75,6 +75,14 @@ Serves: PRN-06.
 
 Border *colour* roles live in the semantic `color` collection, not here — see [color.md](color.md).
 
+## Corner selection
+
+### FND-EFFECTS-06 — Choose a radius by component role
+
+**SHOULD.** Start with Extra Small for a Primitive, Small for an Element, Medium for an Object, Large for a Widget and Extra Large for a Layout. Keep the chosen step across sizes, densities and placements. Record exceptions in the component contract.
+
+Why: a popup can contain controls of several sizes and a control can appear in different containers. A consistent corner gives each one the same shape wherever it appears.
+
 ## Focus
 
 The Figma effect style `focus/base` is available as `--stylos-focus-base`.

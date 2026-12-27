@@ -174,15 +174,12 @@ ${list ? `
 }
 
 /** One set. The option keeps its place for the icon and the mark only where they are shown. */
-function sets(entry, { own, measure, description }) {
+function sets(entry, { own, ring, description }) {
+  if (!ring) throw new Error(`${entry.file}: missing focus ring geometry`);
   const { look } = entry;
   const { icon, label, line, shownBy } = read(entry);
   const of = (property) => entry.api.find((item) => item.name === property);
   const [sizes, chosen] = [valuesOf(entry, "size"), valuesOf(entry, "is selected")];
-  // The ring is drawn around a box that is smaller than the option by the width of the ring.
-  const [width, corner] = [measure("border", FOCUS.width), measure("radius", look.radius.replace("radius/", ""))];
-  const round = measure.nameOf("radius", corner - width);
-  if (!round) throw new Error(`${entry.file}: no radius is ${corner - width}, which the focus ring needs inside ${look.radius}`);
   return [{
     page: entry.id,
     name: entry.id,
@@ -211,8 +208,8 @@ function sets(entry, { own, measure, description }) {
         { type: "text", name: line, property: line, shownBy: shownBy(line), size: own("text secondary"), weight: "font:weight/base", width: "fill", cut: true, color: "text_secondary" },
       ] },
       { type: "icon", name: "check", icon: look.marks.true, size: own("icon"), width: own("icon place"), align: "start", color: "text", onlyIn: { "is selected": ["true"] } },
-      { type: "ring", name: "focus", shownBy: "is focused", offset: -width, width: `border:${FOCUS.width}`, color: `color:${FOCUS.color}`,
-        radius: `radius:${round}`, onlyIn: { state: states.filter((state) => state !== "disabled") } },
+      { type: "ring", name: "focus", shownBy: "is focused", ...ring, width: `border:${FOCUS.width}`, color: `color:${FOCUS.color}`,
+        onlyIn: { state: states.filter((state) => state !== "disabled") } },
     ],
   }];
 }

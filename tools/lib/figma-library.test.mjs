@@ -119,7 +119,7 @@ test("at today's setting a medium component has the sizes of the record", () => 
     "label gap": 4, "label padding": 2, radius: 6,
   });
   // Alone it is as high as any object. A field gives it the size of a small icon.
-  assert.deepEqual(sizes("button inner"), { height: 40 });
+  assert.deepEqual(sizes("button inner"), { height: 40, radius: 1000 });
   assert.deepEqual(sizes("dropdown item"), {
     padding: 8, "padding block": 6, gap: 6, "line gap": 3, icon: 26, "icon place": 23, text: 18, "text inset": 4, "text secondary": 14, radius: 4,
   });
@@ -347,10 +347,10 @@ test("an option and a list have the parts and the properties of their contracts"
 
 test("a look that cannot be drawn is refused", () => {
   assert.throws(() => renderLibrary(root, change(button, (look) => { look.height = "40px"; })), /look\.height points to "40px"/);
-  assert.throws(() => renderLibrary(root, change(button, (look) => { look.radius = "radius/extra large"; })), /no radius is 12, which the focus ring needs/);
+  assert.throws(() => renderLibrary(root, change(button, (look) => { look.radius = "radius/extra large"; })), /look\.radius disagrees with the corner contract/);
   assert.throws(() => renderLibrary(root, change(label, (_, entry) => { delete entry.look; })), /input-text\.yaml: look\.label is "Label", which has no look of its own/);
   assert.throws(() => renderLibrary(root, change(inner, (_, entry) => { delete entry.look; })), /select\.yaml: look\.clear is "Button Inner", which has no look of its own/);
   assert.throws(() => renderLibrary(root, change(option, (_, entry) => { delete entry.look; })), /dropdown\.yaml: look\.option is "Dropdown Item Default", which has no look of its own/);
   assert.throws(() => renderLibrary(root, change(option, (look) => { look.radius = "radius/medium"; look.colors.text = "text/loud"; })), /takes the colour "text\/loud"/);
-  assert.throws(() => renderLibrary(root, change(option, (look) => { look.radius = "radius/round"; })), /no radius is \d+, which the focus ring needs inside radius\/round/);
+  assert.throws(() => renderLibrary(root, change(option, (look) => { look.radius = "radius/round"; })), /look\.radius disagrees with the corner contract/);
 });

@@ -51,6 +51,18 @@ function compare(before, next) {
   }
   const simple = ({ scale, density }) => ({ ...scale, densities: density.available });
   const result = changes(simple(before.configuration), simple(next.configuration));
+  const oldCorners = before.configuration.corners ?? {};
+  const newCorners = next.configuration.corners ?? {};
+  for (const [key, fallback] of [["scale", 6], ["round", false]]) {
+    const was = oldCorners[key] ?? fallback;
+    const now = newCorners[key] ?? fallback;
+    if (!isDeepStrictEqual(was, now)) result.push(`corners.${key}: ${was} → ${now}`);
+  }
+  for (const id of Object.keys({ ...oldCorners.overrides, ...newCorners.overrides })) {
+    const was = oldCorners.overrides?.[id] ?? "inherit";
+    const now = newCorners.overrides?.[id] ?? "inherit";
+    if (was !== now) result.push(`${id} corners: ${was} → ${now}`);
+  }
   for (const [part, data] of Object.entries(next.configuration.colors)) {
     const prior = before.configuration.colors[part] ?? {};
     const keys = new Set([...Object.keys(prior), ...Object.keys(data)]);

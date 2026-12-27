@@ -19,6 +19,14 @@ function checkButton(name, { css, system }) {
     const { components } = system.geometry.byDensity.regular;
     const height = apply(css);
     const style = getComputedStyle(button);
+    for (const [component, selector] of Object.entries({
+      button: ".stylos-button", input: ".stylos-input-text-field > input", select: ".stylos-select-trigger",
+      dropdown: ".stylos-dropdown", "dropdown item": ".stylos-dropdown-item-default",
+      "button icon": ".stylos-button-icon", "button inner": ".stylos-button-inner", tag: ".stylos-tag-fill",
+    })) {
+      compare(components[component + "/radius"].values[2] + "px",
+        getComputedStyle(document.querySelector(selector)).borderTopLeftRadius, name + "/" + component + "/radius");
+    }
     compare(components["button/height"].values[2], height, name + "/height");
     compare(components["button/padding"].values[2] + "px", style.paddingLeft, name + "/padding");
     compare(alpha === 1 ? `rgb(${rgb})` : `rgba(${rgb}, ${alpha})`, style.backgroundColor, name + "/" + mode + "/fill");

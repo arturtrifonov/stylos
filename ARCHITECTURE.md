@@ -450,7 +450,7 @@ Reading or publishing a saved revision still requires the pinned build.
 
 **Step 2.2.4.** The [release builder](tools/lib/contrast-contract.mjs) compiles semantic
 pairs and component uses from the same looks, exceptions and size rows used for rendering.
-SystemDefinition version 5 carries pairs with text row references. Contrast uses
+The release definition carries pairs with text row references. Contrast uses
 the resolved font size for each chosen density and size. This replaces the
 precomputed font table from version 3. The portable revision stays at version 2.
 
@@ -532,6 +532,45 @@ menus in the preview. Neither setting adds an instance property.
 The build identity still pins a revision. Loading history leaves old records
 unchanged. Size windows and the proposed shared edge for Select and its
 dropdown remain [playground studies](tools/experiments/README.md).
+
+#### Corner radii
+
+**Step 3, 2026-12-27.** SystemDefinition version 6 carries the
+[corner contract](tools/lib/geometry-contract.mjs). Project revision format 2
+gains an optional `configuration.corners`. A draft can omit it to keep Medium
+at 6 px, the release row 2 / 4 / 6 / 8 / 10 and Round off. The pinned build
+still identifies the exact rules. The component API and plugin format stay unchanged.
+
+The [engine](packages/engine/src/corners.mts) resolves one row for the project.
+Choose an integer Medium from 0 through 12 or supply all five radii in XS to XL
+order. Manual values are finite, nonnegative and nondecreasing. Ties are useful.
+Rows 0, 1 and 2 give every step the same value. Zero and Round remain separate
+tokens at 0 and 1000 px even when other values coincide.
+
+Use [FND-EFFECTS-06](docs/foundations/effects.md#fnd-effects-06--choose-a-radius-by-component-role)
+for the starting step. The component contract has the final say. Dropdown
+takes Medium and its items take Small. Neither follows the field that opens the
+list. No step depends on a parent's radius, children, padding or border.
+
+| Contract | Effect of the project Round default |
+| --- | --- |
+| Scale only | Dropdown and Dropdown Item Default keep their steps. |
+| Choice | Button, Button Icon, Input Text, Select and Tag inherit the switch. An explicit `scale` or `round` survives toggling. `inherit` restores the link. |
+| Always round | Button Inner and Badge keep Round at every setting. |
+
+Only the Choice group accepts project overrides. Store intent by component ID.
+Select shares Input measurements but has a separate radius binding. The package
+uses the normal token as its CSS fallback and the project sheet supplies Round
+where selected. Figma gets the same bindings. Button Icon, Tag and Badge have
+variables and web styles but still await generated component sets.
+
+Keyboard focus follows the resolved shape. Keep native CSS outlines. For a
+Figma outline, the engine adds the offset to the Button radius and subtracts
+the stroke width from the item radius, clamping at zero. With today's values
+a square Button has a 2 px outline radius and a 1 px item has a 0 px outline
+radius. Round stays Round. Derived focus variables keep their identity through
+a switch and never pick a scale step by matching its numeric value. Fields
+retain the existing focus halo.
 
 ### 2.2 Components
 
