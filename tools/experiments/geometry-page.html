@@ -29,7 +29,19 @@ nav button[aria-pressed=true]{color:white;background:var(--ink)}
 aside,article,section{border:1px solid var(--line);background:white;border-radius:15px;padding:21px;min-width:0}
 aside{display:grid;gap:18px}
 aside h2{font-size:16px}
-aside label{font-size:14px;font-weight:550}
+aside label,#proportions label{font-size:14px;font-weight:550}
+#proportions:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 30px;margin:18px 0}
+#proportions input{margin-top:8px}
+#proportions output{white-space:nowrap}
+#demo.comparison{container-type:inline-size;gap:16px}
+.comparison>div+div{border-top:1px solid var(--line);padding-top:16px}
+.samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end}
+.sample{display:grid;justify-items:start;gap:8px}
+.sample small{font-size:13px}
+.samples .preview{max-width:100%}
+.samples .preview.field{max-width:230px}
+@container (max-width:570px){.samples{display:flex;flex-wrap:wrap;gap:16px 22px}.samples .preview.field{width:fit-content}}
+@media(max-width:540px){#proportions:not([hidden]){grid-template-columns:1fr}}
 label>span,.pair{display:flex;justify-content:space-between;align-items:baseline;gap:7px}
 output{color:var(--blue)}
 input[type=range]{width:100%;margin:12px 0 0;display:block}
@@ -104,7 +116,6 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 <label>Размеры в библиотеке<select id="window"><option value="0:5">XS · S · M · L · XL</option><option value="0:3">XS · S · M</option><option value="1:4">S · M · L</option><option value="2:5">M · L · XL</option><option value="2:3">Только M</option></select></label>
 <hr>
 <label><span>Просторность <output id="spacingVal"></output></span><input id="spacing" type="range" min="-1" max="1" value="0"><span class="pair"><span>Плотнее</span><span>Свободнее</span></span></label>
-<label>Иконки · эксперимент<select id="icons"><option value="">Текущая привязка</option><option value="0.5">50% от контейнера</option><option value="0.55">55% от контейнера</option><option value="0.6">60% от контейнера</option></select></label>
 <hr>
 <div><label>Плотность для просмотра</label><div class="seg" id="mode" role="group" aria-label="Плотность"></div></div>
 <div class="hint">Плотность меняет размеры и отступы вместе. Просторность сдвигает только расстояния, сразу для всех плотностей.</div>
@@ -113,6 +124,10 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 <article>
 <div class="line"><h2 id="heading"></h2><div id="size" class="seg" role="group" aria-label="Размер для просмотра"></div></div>
 <p id="intro"></p>
+<div id="proportions" hidden>
+<label><span>Основная иконка <output id="mainVal" for="main"></output></span><input id="main" type="range"></label>
+<label><span>Малая иконка <output id="smallVal" for="small"></output></span><input id="small" type="range"></label>
+</div>
 <div id="demo" class="demo"></div>
 <div aria-live="polite" class="formula" id="formula"></div>
 </article>
@@ -130,7 +145,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 </main>
 <script type="module">
 /* MATRIX */
-const {resolveMatrix,shifts,levels,iconRatios}=Geometry
+const {resolveMatrix,shifts,levels,iconControls}=Geometry
 const icons = /* ICONS */
 const release = /* RELEASE */
 const $ = id => document.getElementById(id)
@@ -140,6 +155,12 @@ const tabs = ["Размеры","Пространство","Иконки","Вло
 const sections = ["heights","spacing","icons","nesting","output"]
 const start = () => ({tab:1,difference:0.2,mode:"regular",size:"medium"})
 let state = start()
+function resetIcons(){
+  for(const [role,{min,max,initial}] of Object.entries(iconControls)){
+    Object.assign($(role),{min,max,value:initial})
+  }
+}
+resetIcons()
 function followSection(){
   const requested=location.hash==="#gaps"?1:sections.indexOf(location.hash.slice(1))
   state.tab=requested<0?1:requested
@@ -165,12 +186,14 @@ function group(id, field, items){
   items.forEach(([value],i)=>node.children[i].setAttribute("aria-pressed",state[field]===value))
 }
 function render(){
-  const anchor=Number($("anchor").value), spacing=Number($("spacing").value), iconRatio=Number($("icons").value)||null
+  const anchor=Number($("anchor").value), spacing=Number($("spacing").value)
+  const proportions={main:Number($("main").value),small:Number($("small").value)}
+  $("proportions").hidden=state.tab!==2
   const {difference,mode,tab}=state
   const sizes=release.sizes.slice(...$("window").value.split(":").map(Number))
   if (!sizes.includes(state.size)) state.size="medium"
   const size=state.size
-  const data=resolveMatrix(release,{anchor,difference,spacing,iconRatio,sizes})
+  const data=resolveMatrix(release,{anchor,difference,spacing,icons:proportions,sizes})
   const m=data[mode][size]
   const at=release.sizes.indexOf(size)-2+release.shifts[mode]
   const input=release.settings[anchor+"/"+difference]
@@ -215,7 +238,7 @@ function render(){
       "Элемент занимает 64% высоты объекта, примитив 45%, точка 25%. Каждый уровень округляется по допустимым чётным значениям. Размер текста выбирается из шкалы шрифта. Доли взяты из текущего контракта Stylos."],false)
     table("Размерные уровни",[...baseRows,["Текст поля","object/text/1000"],["Текст кнопки","object/text/1100"]],"База и шаг влияют на высоты. Просторность и выбор иконок их не меняют.")
   } else if(tab===1){
-    const variants=shifts.map(n=>resolveMatrix(release,{anchor,difference,spacing:n,sizes})[mode][size])
+    const variants=shifts.map(n=>resolveMatrix(release,{anchor,difference,spacing:n,icons:proportions,sizes})[mode][size])
     const guide=m["space/800"]
     const col=`<div style="background:white;border:1px solid var(--line);border-radius:5px">${["S","L"].map((n,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;border-top:${i}px solid var(--line)"><div style="padding:${i?10:4}px ${guide}px;border-right:1px solid var(--line)">${n}</div><div style="padding:${i?10:4}px ${guide}px">Код</div></div>`).join("")}</div>`
     const pair=`<div class="row" style="gap:${lengthOf("gap/components")}">${button("А","highlight")}${button("Б","highlight")}</div>`
@@ -236,23 +259,32 @@ function render(){
     summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><table><thead><tr><th>Ступень</th><th>−1</th><th>База</th><th>+1</th></tr></thead><tbody>'+scaleRows.map(([name,i])=>'<tr><th>'+name+'</th>'+shifts.map(n=>'<td class="'+(n===spacing?"active":"")+'">'+(input.spaces[Math.max(0,i+release.shifts[mode]+n)]??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table><p>Знак «—» означает, что шкала закончилась. Такие ссылки требуют проверки при сборке.</p>'
     $("detail").append(summary)
   } else if(tab===2){
-    const ratios=[null,...iconRatios]
-    const compare=ratios.map(iconRatio=>resolveMatrix(release,{anchor,difference,spacing,sizes,iconRatio})[mode][size])
-    const title=r=>r===null?"Сейчас":Math.round(r*100)+"%"
-    const mark=(name,n)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="${icons[name].viewBox}"><path fill="currentColor" d="${icons[name].paths[0].d}"/></svg>`
-    const samples=compare.map((r,i)=>{
-      const x=r["object/icon"], y=r["element/icon"], z=r["primitive/icon"]
-      const control=`<div class="preview" style="--h:${H}px;--x:${W}px;--fs:${r["object/text/1100"]}px;padding-inline-start:${W-r["icon/overhang"]}px;gap:${lengthOf("gap/icon and text")}">${mark("add",x)}Ещё</div>`
-      const chip=`<div class="preview light" style="--h:${lengthOf("element/height")};--x:${lengthOf("object/padding/800")};--fs:${lengthOf("element/text")};gap:${lengthOf("gap/icon and text")}">${mark("edit",y)}Тег</div>`
-      const badge=z?`<div class="preview" style="--h:${lengthOf("primitive/height")};--x:${lengthOf("example/400")};--fs:0">${mark("check",z)}</div>`:""
-      return label(title(ratios[i])+(ratios[i]===iconRatio?" · выбрано":""),'<div class="row">'+control+chip+badge+'</div>',[x,y,z??"—"].join(" / ")+" px")
-    }).join("")
-    chapter("Иконка внутри контейнера","В каждом примере меняется только привязка иконки. Порядок слева направо — объект, элемент, примитив.",samples,
-      "Объект "+H+" px · иконка "+I+" px · место у края "+(I-m["icon/overhang"])+" px",
-      ["Сейчас основная иконка объекта берёт размер элемента, а иконка элемента — размер примитива. Для иконки внутри примитива общий контракт пока не задаёт размер.",
-      "В эксперименте берём долю от базового размера непосредственного контейнера. Выбираем ближайшую чётную ступень. При равном расстоянии выигрывает большая. Вложенный счётчик сохраняет размер примитива.",
-      "Сравни миниатюры в XS Compact. Малый знак может потерять детали. В этих примерах минимальный размер иконки намеренно не задан. Оптическая компенсация у края кнопки учитывает свободное место внутри рисунка."])
-    table("Размеры иконок",[["Объект · "+H,"object/icon"],["Элемент · "+m["element/height"],"element/icon"],["Примитив · "+m["primitive/height"],"primitive/icon"],["Высота строки","row/height"]],"В последней строке виден эффект на меню, где иконка задаёт высоту содержимого.",ratios,iconRatio,title,(c,key)=>compare[ratios.indexOf(c)][key]??"—")
+    const current=resolveMatrix(release,{anchor,difference,spacing,sizes,icons:null})[mode][size]
+    const S=m["object/icon secondary"]
+    for(const [role,px] of [["main",I],["small",S]]){
+      const text=proportions[role]+"% · "+px+" px"
+      $(role+"Val").textContent=text
+      $(role).setAttribute("aria-valuetext",text)
+    }
+    const mark=(name,n)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="${icons[name].viewBox}">${icons[name].paths.map(path=>`<path fill="currentColor" d="${path.d}"/>`).join("")}</svg>`
+    function sample(title,r){
+      const main=r["object/icon"],small=r["object/icon secondary"],tag=r["element/icon"]
+      const gap=lengthOf("gap/icon and text")
+      const control=`<div class="preview" style="--h:${H}px;--x:${W}px;--fs:${r["object/text/1100"]}px;padding-inline-start:${W-r["icon/overhang"]}px;gap:${gap}">${mark("add",main)}Ещё</div>`
+      const clear=`<div class="preview field" style="--h:${H}px;--x:${X}px;--fs:${r["object/text/1000"]}px;--icon:${small}px;--space:${gap}">Анна${mark("close",small)}</div>`
+      const chip=`<div class="preview light" style="--h:${lengthOf("element/height")};--x:${lengthOf("object/padding/800")};--fs:${lengthOf("element/text")};gap:${gap}">${mark("edit",tag)}Тег</div>`
+      const cell=(content,name,n)=>`<div class="sample">${content}<small>${name} · ${n} px</small></div>`
+      return `<div><div class="label">${title}</div><div class="samples">${cell(control,"Кнопка",main)}${cell(clear,"Очистка",small)}${cell(chip,"Тег",tag)}</div></div>`
+    }
+    chapter("Пропорции иконок","Обе доли считаются от объекта "+code(size)+" в выбранной плотности. Малая иконка общая для поля и тега.",
+      sample("Текущая шкала",current)+sample("Проект",m),
+      `Объект ${H} px × ${proportions.main}% → ${I} px · ${H} px × ${proportions.small}% → ${S} px`,
+      ["Сначала выбираем размер объекта с учётом шага и плотности. Каждую долю округляем до ближайшей допустимой чётной ступени. При равном расстоянии выбираем большую.",
+      "В проекте основная иконка меняется независимо от элемента. Малая задаёт размер служебных значков и иконок в элементах. Сам примитив остаётся размером "+px("primitive/height")+".",
+      "В текущей шкале основная иконка совпадает с элементом, малая — с примитивом. Для сравнения обе строки используют одинаковые отступы проекта."],false)
+    $("demo").classList.add("comparison")
+    table("Размеры по ступеням",[["Объект","object/height"],["Основная иконка","object/icon"],["Элемент","element/height"],["Малая иконка","object/icon secondary"],["Примитив","primitive/height"],["Строка меню","row/height"]],
+      `Высота строки меню определяется основной иконкой и двумя отступами по ${px("row/block")}. При текущей привязке она равна ${current["row/height"]} px, в проекте — ${px("row/height")}.`)
   } else if(tab===3){
     const old=input.legacy[at], actual=release.border+old.side+old.item
     const eq=`<div class="calc">Рамка <b>${release.border} px</b></div><div class="calc">Поле панели <b>${px("panel/inside")}</b></div><div class="calc">Поле строки <b>${px("row/inline")}</b></div><hr style="margin-top:12px"><div class="calc">Начало текста <b>${X} px</b></div>`
@@ -268,15 +300,15 @@ function render(){
     chapter("Что попадает в библиотеку","Размеры выбираются до генерации. В итоговой матрице сохраняются исходные имена и позиции.",
       label("Размеры",`<div class="row">${sizes.map(s=>'<strong>'+code(s)+'</strong>').join("")}</div>`,sizes.length+" из 5")+
       label("Плотности","Compact · Regular · Spacious","По умолчанию Regular"),
-      "Button / "+code(size)+" / "+mode+" → высота "+H+" px · боковые поля "+W+" px",
+      "Button / "+code(size)+" / "+mode+" → высота "+H+" px · боковые поля "+W+" px · иконка "+I+" px",
       ["В этом эксперименте можно оставить последовательное окно размеров с M. Отбрасывание крайних столбцов не меняет ни одной сохранённой величины. Правило сохранения M пока служит удобным способом выбрать значение по умолчанию.",
-      "В проект предлагается сохранять база, шаг, сдвиг пространства и список доступных размеров и плотностей. Контракт компонента указывает роль. Библиотека получает только выбранные размеры и плотности, без вариантов padding или gap.",
+      "Проект задаёт базу, шаг, доли обеих иконок, сдвиг пространства и доступные размеры и плотности. Контракт компонента указывает роль. Библиотека получает только выбранные размеры и плотности, без вариантов padding или gap.",
       "Это проверка данных для генерации. Она не изменяет опубликованные библиотеки, текущую схему ревизий, список свойств реальных компонентов или файл Figma."])
     table("Высота объекта в выпуске",release.densities.map(d=>[d,d]),"Посмотри, как сохраняются ступени при смене набора размеров.",sizes,size,code,(c,d)=>data[d][c]["object/height"])
   }
 }
-for(const id of ["anchor","window","spacing","icons"]) $(id).oninput=render
-$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("window").value="0:5";$("spacing").value=0;$("icons").value="";render()}
+for(const id of ["anchor","window","spacing","main","small"]) $(id).oninput=render
+$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("window").value="0:5";$("spacing").value=0;resetIcons();render()}
 followSection()
 </script>
 </html>

@@ -1,34 +1,32 @@
 # Icon proportions
 
-[Geometry playground](README.md) · `#icons`
+[Geometry playground](README.md) · `#icons` · [Decision](../../ARCHITECTURE.md#icon-proportions)
 
-Compare the current release with three candidate ratios. The release binds a main
-object icon to the element size and an element icon to the primitive size. The
-experiment also tries an icon inside a primitive. Its example uses a check mark.
-A numeric counter still follows the primitive level.
+Change the two sliders independently. The top row uses the current release
+proportions. The bottom row uses the project settings. Both use the same
+size, density and spacing. The table shows the project across all kept sizes.
 
-For each candidate, multiply the resolved base size of the immediate container
-by one ratio. Pick the nearest allowed positive even size, preferring the larger
-value on a tie. Use the base size before laying out content to avoid a cycle.
-The object icon uses the object base size even inside a content-sized menu row.
+1. Resolve the Object size for the selected position, including density.
+2. Multiply it once by each percentage. Pick the nearest allowed positive
+   even size for each result. A tie goes to the larger size.
+3. Use Main for a primary Object icon. Use Small for both a secondary Object
+   icon and an Element icon. The examples show Add in Button, Clear in Input
+   and Edit in Tag. The Icon component is itself a Primitive.
 
-| Medium Regular, base 40 px | Container | Current | 50% | 55% | 60% |
+| Base 40 px, step 20% | Object | Main 55% | Element | Small 45% | Primitive |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Object | 40 | 26 | 20 | 22 | 24 |
-| Element | 26 | 18 | 14 | 14 | 16 |
-| Primitive | 18 | — | 10 | 10 | 10 |
+| Compact XS | 20 | 12 | 12 | 10 | 10 |
+| Regular M | 40 | 22 | 26 | 18 | 18 |
+| Spacious XL | 64 | 36 | 40 | 28 | 28 |
 
-At the edge of a button the existing optical correction subtracts the greater
-of 2 px and one tenth of the icon rounded to whole pixels from its footprint.
-The 22 px box occupies 20 px there. The drawing keeps its full box.
+At Regular M, moving Small to 40% gives a 16 px clear mark and a 16 px Tag
+icon. The Primitive stays at 18 px and the main icon at 22 px. The example
+uses the registered Stylos drawings. The slider ranges of 50–65% and 40–50%
+are for exploration. At Compact XS, 40% can produce an 8 px mark.
 
-The [one-line menu row](nesting.md) currently takes its content height from
-the icon. At Medium Regular with 6 px above and below, changing the icon from
-26 to 22 px reduces the row from 38 to 34 px. Compare this with centring a
-22 px drawing in the existing 26 px slot before changing the default.
-
-Compare the smallest and largest contexts before choosing a default. In Compact
-XS at base 40 and step 20%, 55% gives 12, 6 and 6 px. The smallest icons need
-visual review. The examples use the registered Stylos marks. No minimum or
-new default has been adopted. Secondary marks and interactive hit areas still
-need their own checks before changing a production contract.
+The release uses 64% for Main and 45% for both Small bindings. Its 26 px
+main icon makes a [one-line menu row](nesting.md) 38 px tall at Regular M.
+At 55%, the 22 px icon reduces that row to 34 px with the same 6 px padding.
+At the edge of a button the optical correction reduces the 22 px footprint
+to 20 px while keeping the drawing at 22 px. Neither proportion defines the
+interactive hit area. Check legibility and menu geometry before adoption.

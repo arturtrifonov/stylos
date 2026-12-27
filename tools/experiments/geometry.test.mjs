@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { geometryLab, projectVariables } from "./geometry.mjs";
 import { spaceAt, spaceScale } from "@stylos/engine";
-import { bindings, iconRatios, levels, resolveMatrix, shifts } from "./matrix.mjs";
+import { bindings, iconControls, levels, resolveMatrix, shifts } from "./matrix.mjs";
 
 const { resolve, release } = geometryLab();
 const standard = { anchor: 40, difference: 0.2 };
@@ -15,10 +15,13 @@ test("one offset moves all distances, preserving sizes and direct bindings", () 
     assert.deepEqual([bindings.table.padding, bindings.select.padding, bindings.button.padding, bindings.button.gap,
       bindings.actions.gap, bindings.panel.gap].map(key => row[key]), expected);
     assert.equal(row["object/height"], 40);
-    assert.equal(row["object/icon"], 26);
+    assert.equal(row["object/icon"], 22);
   }
   for (const bad of [{ padding: 1 }, { gap: 1 }, { spacing: 2 }, { spacing: 0.5 }, { spacing: "1" },
-    { itemBlock: 800 }, { button: {} }, { iconRatio: 55 }, { proportions: { controlText: 0.55 } },
+    { itemBlock: 800 }, { button: {} }, { iconRatio: 0.55 },
+    { icons: { main: 55 } }, { icons: { main: 55, small: 45, primitive: 35 } },
+    { icons: { main: 66, small: 45 } }, { icons: { main: 55, small: 38 } },
+    { icons: { main: "55", small: 45 } }, { icons: { main: 55, small: 45.5 } }, { proportions: { controlText: 0.55 } },
     { sizes: ["small", "large"] }, { sizes: ["medium", "extra large"] },
     { densities: ["compact"] }, { densities: ["regular", "regular"] }]) {
     assert.throws(() => resolve({ ...standard, ...bad }));
@@ -42,8 +45,8 @@ test("3,240 contexts preserve spacing order, common alignment and container dime
   let checked = 0;
   for (const scale of scales) {
     const normal = resolve(scale);
-    for (const spacing of shifts) for (const iconRatio of [null, ...iconRatios]) {
-      const matrix = resolve({ ...scale, spacing, iconRatio });
+    for (const spacing of shifts) for (const icons of [null, undefined, { main: 50, small: 40 }, { main: 65, small: 50 }]) {
+      const matrix = resolve({ ...scale, spacing, icons });
       for (const mode of release.densities) for (const [index, size] of release.sizes.entries()) {
         const row = matrix[mode][size];
         for (const [key, value] of Object.entries(row)) {
@@ -84,15 +87,47 @@ test("a repeated run follows project spacing without changing its size pattern",
   }
 });
 
-test("compare current icon bindings to one ratio applied to each actual container", () => {
-  for (const [iconRatio, expected] of [[null,[26,18,undefined]], [0.50,[20,14,10]], [0.55,[22,14,10]], [0.60,[24,16,10]]]) {
-    const row = resolve({ ...standard, iconRatio }).regular.medium;
-    assert.deepEqual(["object", "element", "primitive"].map(k => row[k + "/icon"]), expected);
+test("main and small icons resolve independently from the object, without a nested primitive icon", () => {
+  for (const [icons, expected] of [[null, [26,18]], [undefined, [22,18]], [{ main: 60, small: 45 }, [24,18]],
+    [{ main: 55, small: 40 }, [22,16]], [{ main: 55, small: 50 }, [22,20]]]) {
+    const row = resolve({ ...standard, icons }).regular.medium;
+    assert.deepEqual([row[bindings.button.icon], row[bindings.tag.icon]], expected);
+    assert.equal(row[bindings.input.icon_secondary], expected[1]);
+    assert.equal(row[bindings.select.icon_secondary], expected[1]);
+    assert.equal(row["element/height"], 26);
     assert.equal(row["primitive/height"], 18);
+    assert.ok(!("primitive/icon" in row));
+    assert.equal(row["row/height"], expected[0] + 12);
   }
-  const small = resolve({ ...standard, iconRatio: 0.55 }).compact["extra small"];
-  assert.equal(small["primitive/icon"], 6);
-  assert.equal(small["element/icon"], 6);
+  const xs = resolve(standard).compact["extra small"];
+  assert.deepEqual([xs["object/height"], xs["object/icon"], xs["element/height"], xs["element/icon"]], [20,12,12,10]);
+});
+
+test("both icon controls round from the resolved object across every scale, size and density", () => {
+  let checked = 0;
+  for (const scale of scales) {
+    for (let main = iconControls.main.min; main <= iconControls.main.max; main++) {
+      for (let small = iconControls.small.min; small <= iconControls.small.max; small++) {
+        const matrix = resolve({ ...scale, icons: { main, small } });
+        for (const mode of release.densities) for (const size of release.sizes) {
+          const row = matrix[mode][size];
+          const object = row["object/height"];
+          // The current slider range stays in the uninterrupted even part of the ladder.
+          assert.equal(row["object/icon"], 2 * Math.round(object * main / 200));
+          assert.equal(row["element/icon"], 2 * Math.round(object * small / 200));
+          assert.equal(row["element/icon"], row["object/icon secondary"]);
+          assert.ok(row["element/icon"] < row["element/height"]);
+          assert.ok(row["object/icon"] < object);
+          if (main === 55 && small === 45) {
+            assert.ok(row["element/icon"] >= 10);
+            assert.ok(row["element/icon"] < row["object/icon"]);
+          }
+          checked++;
+        }
+      }
+    }
+  }
+  assert.equal(checked, 47520);
 });
 
 test("measure the existing discrepancy before deriving a shared guide", () => {
@@ -138,7 +173,7 @@ function variables(css, selector) {
 
 test("CSS and Figma variable data carry only the selected size and density modes", () => {
   for (const scale of scales) for (const densities of subsets) {
-    const choices = { ...scale, densities, sizes: ["small", "medium", "large"], spacing: -1, iconRatio: 0.55 };
+    const choices = { ...scale, densities, sizes: ["small", "medium", "large"], spacing: -1, icons: { main: 55, small: 40 } };
     const data = resolve(choices);
     const { collections, css } = projectVariables(data, choices);
     const { scale: numbers, density, size, component } = collections;

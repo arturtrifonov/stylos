@@ -4,33 +4,43 @@ import { spaceAt } from "../../packages/engine/src/spacing.mts";
 
 export const shifts = [-1, 0, 1];
 export const levels = ["object/height", "element/height", "primitive/height", "dot/height"];
-export const iconRatios = [0.50, 0.55, 0.60];
+// Percentages in the playground. The range is for exploration only.
+export const iconControls = {
+  main: { min: 50, max: 65, initial: 55 },
+  small: { min: 40, max: 50, initial: 45 },
+};
+export const defaultIcons = { main: iconControls.main.initial, small: iconControls.small.initial };
 
 export const bindings = {
   button: { height: "object/height", padding: "object/padding/1600", gap: "gap/icon and text", text: "object/text/1100", icon: "object/icon" },
-  input: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
-  select: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
+  input: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon", icon_secondary: "object/icon secondary" },
+  select: { height: "object/height", padding: "object/padding/1000", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon", icon_secondary: "object/icon secondary" },
   table: { padding: "space/800" },
   tag: { height: "element/height", padding: "object/padding/800", text: "element/text", icon: "element/icon" },
-  badge: { height: "primitive/height", padding: "example/400" },
+  badge: { height: "primitive/height" },
   panel: { padding: "panel/inside", gap: "object/padding/300" },
   item: { padding: "row/inline", block: "gap/icon and text", gap: "gap/icon and text", text: "object/text/1000", icon: "object/icon" },
   actions: { gap: "gap/components" },
 };
 
-function iconSize(allowed, extent, ratio) {
-  const target = Number((extent * ratio).toFixed(6));
+function iconSize(allowed, object, percent) {
+  const target = object * percent / 100;
   return allowed.reduce((best, n) => Math.abs(n - target) <= Math.abs(best - target) ? n : best);
 }
 
 export function resolveMatrix(release, choices) {
-  const keys = ["anchor", "difference", "densities", "sizes", "spacing", "iconRatio"];
+  const keys = ["anchor", "difference", "densities", "sizes", "spacing", "icons"];
   if (!choices || typeof choices !== "object" || Array.isArray(choices)) throw new Error("Missing geometry settings");
   for (const key of Object.keys(choices)) if (!keys.includes(key)) throw new Error(`Unknown geometry option: ${key}`);
-  const { anchor, difference, densities = release.densities, sizes = release.sizes, spacing = 0, iconRatio = null } = choices;
+  const { anchor, difference, densities = release.densities, sizes = release.sizes, spacing = 0, icons = defaultIcons } = choices;
   if (!release.anchors.includes(anchor) || !release.differences.includes(difference)) throw new Error("Unsupported scale");
   if (!shifts.includes(spacing)) throw new Error("Unsupported spacing shift");
-  if (iconRatio !== null && !iconRatios.includes(iconRatio)) throw new Error("Unsupported icon proportion");
+  // Null preserves the release rows for the side-by-side comparison.
+  if (icons !== null && (typeof icons !== "object" || Array.isArray(icons) || Object.keys(icons).length !== 2 ||
+    Object.entries(iconControls).some(([key, { min, max }]) =>
+      !Number.isInteger(icons[key]) || icons[key] < min || icons[key] > max))) {
+    throw new Error("Unsupported icon proportions");
+  }
   if (!Array.isArray(densities) || !densities.includes("regular") || new Set(densities).size !== densities.length ||
       densities.some(d => !release.densities.includes(d))) throw new Error("Invalid densities");
   const first = Array.isArray(sizes) ? release.sizes.indexOf(sizes[0]) : -1;
@@ -53,10 +63,12 @@ export function resolveMatrix(release, choices) {
         if (!Number.isFinite(value)) throw new Error("Missing spacing step for " + role);
         values[role] = value;
       }
-      if (iconRatio !== null) {
-        for (const level of ["object", "element", "primitive"]) {
-          values[level + "/icon"] = iconSize(release.even, values[level + "/height"], iconRatio);
-        }
+      if (icons !== null) {
+        const object = values["object/height"];
+        values["object/icon"] = iconSize(release.even, object, icons.main);
+        const small = iconSize(release.even, object, icons.small);
+        values["object/icon secondary"] = small;
+        values["element/icon"] = small;
       }
       // A compound control has one content guide, measured from its outer edge.
       const icon = values["object/icon"];

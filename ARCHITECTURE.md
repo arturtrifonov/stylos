@@ -409,9 +409,31 @@ edge after rounding. Keep optical corrections and distributed space separate.
 
 The [engine](packages/engine/src/spacing.mts) fits the release scale and looks
 up shifted positions. The current generators use the neutral project offset.
-[The playground](tools/experiments/README.md) exercises the proposed controls
-and compares container-relative icon ratios with current level bindings. Icon
-ratios and minimums remain open. No new project fields ship with this experiment.
+[The playground](tools/experiments/README.md) exercises these controls without
+adding fields to published projects.
+
+#### Icon proportions
+
+**Decision of 2026-12-27 for step 2.3.** A project has two independent icon
+proportions. Both use the resolved Object base size for the chosen size and
+density. Multiply that size by each proportion and round each result once to
+the nearest allowed positive even size, choosing the larger value on a tie.
+
+| Role | Starting proportion | Size at Object 40 px | Bindings |
+| --- | ---: | ---: | --- |
+| Main | 55% | 22 px | Primary icon in an Object, including Button and Select |
+| Small | 45% | 18 px | Secondary icon in an Object, such as clear, and icons in Elements such as Tag |
+
+Icon itself is a Primitive. There is no general icon slot inside a Primitive.
+The Small role and the Primitive base size have independent definitions even
+when both resolve to 18 px. A change to Element or Primitive proportions must
+leave both icon roles intact. Spacing and optical corrections apply separately.
+A component selects a role. Instances inherit the result without a ratio axis.
+
+The [playground comparison](tools/experiments/icons.md) starts at 55% and 45%.
+The release still uses 64% and 45%. Check legibility at the smallest sizes and
+the effect on content-sized menu rows before migrating existing projects.
+Slider ranges are exploratory. They set no new release limits.
 
 ### 2.2 Components
 

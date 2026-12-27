@@ -117,7 +117,7 @@ Storybook remains the development workshop. Studio and the workshop use the same
 | --- | --- |
 | Colors | Palettes, semantic roles, bindings and themes. Check actual foreground and background pairs across states. |
 | Typography | Families, weights, type scale, line height and case. Check font availability, text metrics and wrapping. |
-| Scale | Base object size, steps between sizes, level proportions and available sizes. Compare icon proportions at the smallest sizes. |
+| Scale | Base object size, steps between sizes, level proportions and available sizes. Adjust [Main and Small icon proportions](../ARCHITECTURE.md#icon-proportions) against the same Object size. Check the smallest sizes. |
 | Density | Available density modes and how they move related sizes together. |
 | Spacing | One [shared shift](../tools/experiments/spacing.md) for padding and gaps on both axes. Preserve column alignment and check nested parts at the size limits. |
 | Geometry | Corner radii and their relationships across containers, nested parts and focus rings. Preserve circles and pills. |

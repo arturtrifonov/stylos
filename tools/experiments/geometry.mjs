@@ -23,7 +23,7 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
       const rows = sizeRows(base, system, { ladder, anchor, shift });
       SIZES.forEach((size, i) => {
         const step = i - SIZES.indexOf("medium") + shift;
-        const names = [...levels, "object/icon", "element/icon", ...system.size.text.keys()];
+        const names = [...levels, "object/icon", "object/icon secondary", "element/icon", ...system.size.text.keys()];
         dimensions[step] = Object.fromEntries(names.map(name => [name, rows.get(name)[i]]));
         legacy[step] = { side: rows.get("object/padding/300")[i], item: rows.get("object/padding/700")[i] };
       });
@@ -32,12 +32,10 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
     settings[anchor + "/" + difference] = { dimensions, legacy, spaces };
   }
   const runs = Object.fromEntries([...system.size.space].map(([key, run]) => [key, runOf(system.spaces, run)]));
-  // Direct step references bypass the size axis. A proposed Badge run is a
-  // demonstration of a release binding, never a project override.
+  // Direct step references bypass the size axis.
   for (const properties of system.component.values()) {
     for (const target of properties.values()) if (target.startsWith("space/")) runs[target] = Number(target.slice(6));
   }
-  runs["example/400"] = runOf(system.spaces, 400);
   const release = {
     runs, optical: OVERHANG, even: steps(base, system).filter(n => n > 0 && n % 2 === 0),
     sizes: SIZES, densities: [...system.densities.keys()], shifts: Object.fromEntries(system.densities),

@@ -12,9 +12,8 @@ The project chooses the reference height of Medium in Regular from 32 through
    Use the nearest allowed positive even value with a minimum object height
    of 20 px. Prefer the larger value on a tie. Resolve from the bottom up,
    advancing to the next value when two object steps would collide.
-3. Derive each smaller level from the resolved object. The main icon uses the
-   element height. A secondary icon uses the primitive height. Round each share
-   to the nearest allowed even value. Text takes the nearest supported font size
+3. Derive each smaller level from the resolved object. Resolve the [two icon roles](icons.md)
+   from the same object size. Round each share to the nearest allowed even value. Text takes the nearest supported font size
    with the release minimum. One row of text does not force the next row up.
 
 | Role | Share of object | Medium at 40 px |
@@ -23,12 +22,14 @@ The project chooses the reference height of Medium in Regular from 32 through
 | Element, such as a tag | 64% | 26 |
 | Primitive, such as a badge | 45% | 18 |
 | Dot | 25% | 10 |
+| Main icon, project starting value | 55% | 22 |
+| Small icon, project starting value | 45% | 18 |
 | Button text | 50% | 20 |
 | Field text | 45% | 18 |
 | Supporting text | 35% | 14 |
 
-The [release record](../../tokens/_density.yaml) supplies these coefficients.
-The experiment keeps them together. Independent sliders can break nesting even
+The [release record](../../tokens/_density.yaml) supplies the level and text coefficients.
+The playground lets the project set both icon proportions. Independent sliders can break nesting even
 when the unrounded ratios appear ordered. At 62 px, 56% for an icon gives 34 px
 and 55% for text gives 36 px. A future alternative profile must pass the full
 matrix after rounding. Tag and Badge illustrate level assignments. Their

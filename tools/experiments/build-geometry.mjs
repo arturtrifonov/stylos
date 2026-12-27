@@ -7,7 +7,7 @@ import { geometryLab } from "./geometry.mjs";
 const source = name => readFileSync(new URL(name, import.meta.url), "utf8");
 const { release } = geometryLab();
 const font = await openFont(readManifest(fileURLToPath(new URL("../../", import.meta.url))));
-const icons = Object.fromEntries(["add", "edit", "check"].map(name => [name, drawIcon(font, name)]));
+const icons = Object.fromEntries(["add", "edit", "close"].map(name => [name, drawIcon(font, name)]));
 const [{ output: [bundle] }] = await build({
   configFile: false, logLevel: "silent",
   build: { write: false, lib: {
