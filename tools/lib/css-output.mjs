@@ -11,10 +11,14 @@ export function renderProjectCss(system, metadata) {
 export function projectStyles(system, metadata) {
   const { css, manifest, errors } = emitCss(system, metadata);
   if (errors.length) throw new Error(errors.join("\n"));
-  const rounded = Object.values(system.corners.components)
-    .filter(({ choice, step }) => choice && step === "round")
-    .map(({ id }) => `  ${property(id, "radius")}: var(${property("radius", "round")});`);
-  const shapes = rounded.length ? `\n:root {\n${rounded.join("\n")}\n}\n` : "";
+  // Rebind where the size changes. A var() on :root alone would freeze the Medium value.
+  const aliases = Object.entries(system.families).flatMap(([family, choice]) => {
+    const lines = [];
+    if (choice.radius) lines.push(`  ${property(family, "radius")}: var(${property(choice.radius)});`);
+    if (choice.shadow === "off") lines.push(`  ${property(family, "shadow")}: none;`);
+    return lines;
+  });
+  const shapes = aliases.length ? `\n:root, [data-density], [data-size] {\n${aliases.join("\n")}\n}\n` : "";
   return { css: `${css}${shapes}\n${renderSizes(system.geometry, system.setting)}`, manifest };
 }
 

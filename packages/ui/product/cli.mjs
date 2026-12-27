@@ -58,10 +58,14 @@ function compare(before, next) {
     const now = newCorners[key] ?? fallback;
     if (!isDeepStrictEqual(was, now)) result.push(`corners.${key}: ${was} → ${now}`);
   }
-  for (const id of Object.keys({ ...oldCorners.overrides, ...newCorners.overrides })) {
-    const was = oldCorners.overrides?.[id] ?? "inherit";
-    const now = newCorners.overrides?.[id] ?? "inherit";
-    if (was !== now) result.push(`${id} corners: ${was} → ${now}`);
+  const left = before.configuration.families ?? {};
+  const right = next.configuration.families ?? {};
+  for (const id of Object.keys({ ...left, ...right })) {
+    for (const key of ["corners", "shadow"]) {
+      const was = left[id]?.[key] ?? "inherit";
+      const now = right[id]?.[key] ?? "inherit";
+      if (was !== now) result.push(`${id} ${key}: ${was} → ${now}`);
+    }
   }
   for (const [part, data] of Object.entries(next.configuration.colors)) {
     const prior = before.configuration.colors[part] ?? {};

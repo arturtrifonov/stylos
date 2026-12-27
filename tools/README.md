@@ -38,7 +38,7 @@ npm run components:generate -- --revision apps/example/stylos.lock.json --out bu
 Only `--out` can accompany `--revision`. The [example](../apps/example/README.md) exercises
 the installed package. The [project model](lib/project.mjs) handles history and
 [the revision reader](lib/revision.mjs) checks the portable document. Its
-`resolveConfiguration` result supplies preview styles. Revision version 2 keeps the
+`resolveConfiguration` result supplies preview styles. Revisions from version 2 onward keep the
 [binding choices](../ARCHITECTURE.md#semantic-colours-and-modes) in each mode.
 
 For a version 1 draft from the same Stylos release, run `npm run project -- migrate <directory>`.
@@ -64,19 +64,38 @@ stored in the revision. See the [interactive comparison](experiments/README.md).
 
 ### Corner radii
 
-Edit `configuration.corners` in the project draft and use the same save and
-publish commands as above. The default Medium is 6 px and Round is off.
+In `draft.json` set `configuration.corners.scale` to an integer Medium from
+0 to 12, or supply five finite nonnegative radii in nondecreasing XS to XL
+order. Equal values are allowed. The default Medium is 6 px.
+`configuration.corners.round` defaults to false.
 
-| Field | Choice |
-| --- | --- |
-| `scale` | Set Medium to an integer from 0 to 12 or provide five radii in pixels from XS through XL. Values may repeat and must be finite, nonnegative and nondecreasing. |
-| `round` | Set `true` to prefer Round on controls that offer a choice. |
-| `overrides` | Map Button, Button Icon, Input Text, Select or Tag to `inherit`, `scale` or `round`. Omission means `inherit`. |
+### Family settings
 
-For a round Select beside an ordinary input, leave Round off and set
-`configuration.corners.overrides.Select` to `"round"`. The menu and its items
-keep Medium and Small. Changing the project default later leaves the explicit
-choice in place. See the [corner contract](../ARCHITECTURE.md#corner-radii).
+Revision 3 stores the following optional choices in `configuration.families`.
+The only editable levels are the project and the family.
+
+| Family ID | Corners | Shadow |
+| --- | --- | --- |
+| `Input` | `inherit`, `scale` or `round` | — |
+| `Button` | `inherit`, `scale` or `round` | `inherit` or `off` |
+| `Tag` | `inherit`, `scale` or `round` | — |
+
+For rounded fields, set `configuration.families.Input.corners` to `"round"`.
+Input Text, Select, Input Search and Text Area follow the same Object size.
+Dropdown and its items keep their normal steps. Choose `"scale"` to keep a
+family on its ordinary step even if project Round is enabled. Omission and
+`"inherit"` follow the project. Set `configuration.families.Button.shadow`
+to `"off"` to remove normal shadows from both button types.
+
+Run `npm run project -- migrate .local/acme` on an older draft from the same
+release. Matching version 2 component choices become a single family choice.
+If Input Text and Select differ, the command lists the conflict and leaves
+the files unchanged. To choose Round for both, rerun with
+`npm run project -- migrate .local/acme Input=round`. Include `Button=scale`
+on the same command if Button and Button Icon also disagree and you want
+their normal step. Only supply decisions for conflicting families. Inspect
+the draft before saving. Restoring and upgrading a draft preserves old
+revisions and the publication pointer.
 
 ### Contrast policy
 

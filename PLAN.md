@@ -27,10 +27,11 @@ shows the seven spacing positions and three icon scales. Step 2 ends with the
 
 [Step 3](ARCHITECTURE.md#corner-radii) carries a project radius scale and Round
 choices through revisions, previews, CSS and Figma. Checks cover all thirteen rows,
-manual radii, independent field choices, nested lists and keyboard focus.
+manual radii, nested lists and keyboard focus.
 
-Next is step 4. Use Select and Button Icon to separate shared component decisions
-from web behaviour and Figma layout, with stable references across updates.
+[Step 4.1](#component-families) introduces family settings, stable keys and
+on-demand state models. Next is step 4.2. Move the Input Text and Select
+recipes onto those shared decisions.
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -57,6 +58,19 @@ In step 5, make the account's project list the Studio home page. Show Stylos alo
 | 6. First connected product | Connect the catalogue, CLI, project Figma plugin and agent queries. Share examples with the workshop. | A real product and a separate Figma library go through two publications and a return to the earlier revision. An agent builds the form with the installed API. A version mismatch is visible. |
 | 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
 | 8. Retire old paths | Replace the manual imports, duplicate editors, older plugins and preview templates as their replacements become usable. | Each path has a tested migration, a way back and no active consumers before it is retired. |
+
+### Component families
+
+Follow the [family contract](ARCHITECTURE.md#component-families). Each component
+has one family, including singletons. Projects customize the system and the
+choices each family exposes. The release owns component-specific decisions.
+
+| Step | Outcome and acceptance |
+| --- | --- |
+| 4.1 Model | Compile membership and stable IDs. Resolve one state and its available parts on demand. Check family inheritance, shadow suppression, migration conflicts and reusable Round bindings across sizes and densities. |
+| 4.2 Input | Share state priority, visibility and adornment decisions across the Input Text and Select recipes. Verify disabled, read-only, empty, filled and invalid fields in both outputs. Preserve keyboard and form behaviour. |
+| 4.3 Button | Generate Button Icon alongside Button. Share treatments and focus rules while keeping its square target, centred icon, accessible name and tooltip. Check the existing API and both libraries. |
+| 4.4 Figma identity | Persist stable key to node mappings per project library. Preview removals. Rename in a test file without replacing instances or losing overrides. Apply again with zero changes. |
 
 ### Shared calculations
 

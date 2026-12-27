@@ -73,7 +73,7 @@ function css(entry) {
     `border-radius: ${use("radius")}`,
     `background-color: ${useColor("fill", "now")}`,
     `color: ${useColor("text", "now")}`,
-    "box-shadow: var(--_stylos-surface-shadow)",
+    "box-shadow: var(--stylos-button-shadow, var(--_stylos-surface-shadow))",
     "font-family: var(--stylos-font-family-normal)",
     "font-weight: var(--stylos-font-weight-emphasis)",
     `font-size: ${use("text")}`,
@@ -186,7 +186,7 @@ ${attributes.map((line) => `  ${line}`).join("\n")}
 const title = (text) => text.replaceAll(/(^| )\w/g, (letter) => letter.toUpperCase());
 
 /** A set for every variant, and one tree of parts for all of a set. */
-function sets(entry, { own, ring, description }) {
+function sets(entry, { own, ring, shadow, description }) {
   if (!ring) throw new Error(`${entry.file}: missing focus ring geometry`);
   const { look } = entry;
   const { states } = MADE_AS.button;
@@ -206,7 +206,7 @@ function sets(entry, { own, ring, description }) {
     const ref = (place) => colorAt(look, place, { variant, tone, state });
     return [`${tone}/${state}`, {
       ...Object.fromEntries(PLACES.map((place) => [place, ref(place) && `color:${ref(place)}`])),
-      shadow: layer && state !== "disabled" ? `elevation/${layer}` : null,
+      shadow: shadow !== "off" && layer && state !== "disabled" ? `elevation/${layer}` : null,
     }];
   })));
 

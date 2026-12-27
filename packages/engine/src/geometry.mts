@@ -15,7 +15,8 @@ export interface GeometrySetting {
   iconScale?: number;
 }
 
-type Row = ({ kind: "height" | "text"; share: number } | { kind: "space"; steps: number[] }) & { about: string };
+type Row = ({ kind: "height" | "text"; share: number }
+  | { kind: "space"; steps: number[] } | { kind: "radius"; from: string; offset: number }) & { about: string };
 type Numbers = Record<string, number>;
 type Rows = Record<string, number[]>;
 export interface GeometryDefinition {
@@ -50,7 +51,7 @@ function climb(targets: number[], allowed: number[], minimum: number) {
 
 function share(def: GeometryDefinition, name: string) {
   const row = def.rows[name];
-  if (!row || row.kind === "space" || !Number.isFinite(row.share) || row.share <= 0 || row.share > 1) {
+  if (!row || !("share" in row) || !Number.isFinite(row.share) || row.share <= 0 || row.share > 1) {
     throw new Error(`Invalid proportion for ${name}.`);
   }
   return row.share;
@@ -105,6 +106,7 @@ export function densityRows(def: GeometryDefinition, ladder: ReturnType<typeof g
   }
   const rows: Rows = {};
   for (const [name, row] of Object.entries(def.rows)) {
+    if (row.kind === "radius") continue;
     if (row.kind === "space") {
       rows[name] = row.steps.map(step => spaces[step]);
     } else {
@@ -116,6 +118,13 @@ export function densityRows(def: GeometryDefinition, ladder: ReturnType<typeof g
     if (rows[name].length !== def.sizes.length || !rows[name].every(Number.isFinite)) {
       throw new Error(`Invalid geometry row ${name}.`);
     }
+  }
+
+  // Base heights are already snapped to the release ladder. Never round a second time.
+  for (const [name, row] of Object.entries(def.rows)) {
+    if (row.kind !== "radius") continue;
+    if (def.rows[row.from]?.kind !== "height") throw new Error(`Missing height for ${name}.`);
+    rows[name] = rows[row.from].map(height => Math.max(0, height / 2 + row.offset));
   }
 
   const components: Record<string, { target: string; values: number[] }> = {};

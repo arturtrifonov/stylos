@@ -57,10 +57,13 @@ development server takes the new styles at once.
 - **The build does not go to the network.** It reads `stylos.lock.json`, so it works when the
   service is off, and a colleague who takes the product from git gets the same look.
 - **Full revisions pin the exact build.** The CLI checks the format, project ID, release,
-  build and settings before replacing the lock. Version 2 stores mode-specific tone
-  choices, inherited steps, pinned colours, opacity and focus settings. Version 1 full
-  revisions still require their matching build. Older numeric format 1 locks with
+  build and settings before replacing the lock. Version 3 adds [family choices](../../tools/README.md#family-settings)
+  to version 2's mode-specific tones, inherited steps, pinned colours, opacity and focus.
+  Earlier full revisions still require their matching build. Older numeric format 1 locks with
   compact settings use Slate for Base when it is omitted.
+- **Reusable corners.** Use `--stylos-object-round` or `--stylos-element-round`
+  for half the base height at the current size and density. Use
+  `--stylos-input-radius` to follow the project's field styling.
 - **Without a project** leave the plugin out. `@stylos/ui/tokens.css` is then the look of
   Stylos itself.
 - **`tokens.json` and the independent CSS stay the ones of Stylos.** The plugin replaces only

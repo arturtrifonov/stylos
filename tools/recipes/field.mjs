@@ -86,7 +86,7 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
   const overhang = (icon) => `max(${OVERHANG.least}px, round(calc(${use(icon)} / ${OVERHANG.part}), 1px))`;
 
   rule(`.${className}`, [
-    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${controlSize(className, size, look[size])}`),
+    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${controlSize(`stylos-${entry.family.toLowerCase()}`, size, look[size])}`),
     look.icon && `${own("overhang")}: ${overhang("icon")}`,
     look.icon && `${own("icon place")}: calc(${use("icon")} - ${use("overhang")})`,
     look.clear && `${own("overhang secondary")}: ${overhang("icon_secondary")}`,

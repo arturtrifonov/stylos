@@ -1,7 +1,7 @@
 # Unified frontend contract from the three authored Button Icon sets.
 id: "Button Icon"
 name: "Button Icon"
-family: "Button Icon"
+family: "Button"
 level: "object"
 role: "trigger"
 html: "<button type=\"button\">"

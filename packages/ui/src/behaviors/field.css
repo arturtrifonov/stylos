@@ -39,7 +39,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--stylos-radius-medium);
+  border-radius: var(--stylos-input-radius, var(--stylos-radius-medium));
   pointer-events: none;
   transition: opacity var(--stylos-motion-duration-micro) var(--stylos-motion-easing-linear);
 }
@@ -68,7 +68,7 @@
   padding-inline-start: calc(var(--_stylos-input-padding) - var(--stylos-border-width-normal) + var(--_stylos-input-leading-reserve, 0rem));
   padding-inline-end: calc(var(--_stylos-input-padding) - var(--stylos-border-width-normal) + var(--_stylos-input-trailing-reserve, 0rem));
   border: var(--stylos-border-width-normal) solid var(--_stylos-input-border, var(--stylos-color-border-default));
-  border-radius: var(--stylos-radius-medium);
+  border-radius: var(--stylos-input-radius, var(--stylos-radius-medium));
   appearance: none;
   background-color: var(--stylos-color-background-base);
   color: var(--stylos-color-text-base);
@@ -261,4 +261,9 @@
   --_stylos-input-icon-size: var(--stylos-dimension-size-s-4_000);
   --_stylos-input-validation-size: var(--stylos-dimension-size-s-2_500);
   --_stylos-input-optical: var(--stylos-dimension-gap-g-0_375);
+}
+
+/* Text Area grows by lines. Its base and Input Search follow the same Object row. */
+:is(.stylos-input-search, .stylos-text-area)[data-size] {
+  --_stylos-input-height: var(--stylos-object-height);
 }

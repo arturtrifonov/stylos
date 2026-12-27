@@ -7,6 +7,7 @@
  * sheet states its own treatments and never relies on Button's.
  */
 .stylos-button-icon {
+  --_stylos-button-icon-height: var(--stylos-object-height);
   --_stylos-button-icon-surface: var(--_stylos-button-icon-default);
   --stylos-icon-footprint: var(--_stylos-button-icon-glyph);
   position: relative;
@@ -22,10 +23,10 @@
   padding: var(--stylos-dimension-gap-g-0_000);
   margin: var(--stylos-dimension-gap-g-0_000);
   border: 0;
-  border-radius: var(--stylos-button-icon-radius, var(--stylos-radius-medium));
+  border-radius: var(--stylos-button-radius, var(--stylos-radius-medium));
   background-color: var(--_stylos-button-icon-surface);
   color: var(--_stylos-button-icon-foreground);
-  box-shadow: var(--_stylos-surface-shadow);
+  box-shadow: var(--stylos-button-shadow, var(--_stylos-surface-shadow));
   vertical-align: middle;
   cursor: pointer;
   appearance: none;
@@ -71,27 +72,22 @@
 }
 
 .stylos-button-icon[data-size="extra small"] {
-  --_stylos-button-icon-height: var(--stylos-dimension-size-s-3_000);
   --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-2_000);
 }
 
 .stylos-button-icon[data-size="small"] {
-  --_stylos-button-icon-height: var(--stylos-dimension-size-s-4_000);
   --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-2_500);
 }
 
 .stylos-button-icon[data-size="medium"] {
-  --_stylos-button-icon-height: var(--stylos-dimension-size-s-5_000);
   --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-3_000);
 }
 
 .stylos-button-icon[data-size="large"] {
-  --_stylos-button-icon-height: var(--stylos-dimension-size-s-6_000);
   --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-3_500);
 }
 
 .stylos-button-icon[data-size="extra large"] {
-  --_stylos-button-icon-height: var(--stylos-dimension-size-s-7_000);
   --_stylos-button-icon-glyph: var(--stylos-dimension-size-s-4_000);
 }
 

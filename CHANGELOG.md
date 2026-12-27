@@ -4,8 +4,13 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Style component families together.** Input, Button and Tag share corner
+  choices within each family. Button can also turn off its shadows. Reuse
+  Object and Element Round across sizes and densities in CSS and Figma.
+  Revision 3 reports conflicting older corner choices during draft migration.
+
 - **Adjust project corners in CSS and Figma.** Choose one of thirteen radius
-  scales or set all five steps. Eligible controls can inherit Round or keep
+  scales or set all five steps. Eligible families can inherit Round or keep
   their own choice. Keyboard focus follows the resulting shape.
 
 - **Check project results across environments.** The same editing scenarios now run

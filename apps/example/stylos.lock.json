@@ -1,6 +1,6 @@
 {
   "format": "stylos-project-revision",
-  "version": 2,
+  "version": 3,
   "projectId": "example",
   "revision": 1,
   "parentRevision": null,
@@ -8,7 +8,7 @@
   "message": "Start with Stylos",
   "system": {
     "version": "0.4.0",
-    "build": "df3cde19fdf190ec08eea448b8e393954e80f8336d06c336deee1d13fba0dd51"
+    "build": "3ebfca1c7640945c9a4b32940ea2ee63d789316357c1c62886fc1835c8d22b23"
   },
   "configuration": {
     "scale": {
