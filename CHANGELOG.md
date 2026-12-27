@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Adjust project corners in CSS and Figma.** Choose one of thirteen radius
+  scales or set all five steps. Eligible controls can inherit Round or keep
+  their own choice. Keyboard focus follows the resulting shape.
+
 - **Check project results across environments.** The same editing scenarios now run
   in Chrome, Node.js and the installed offline package. A separate benchmark measures
   editing and inspection with the standard project and two larger synthetic systems.

@@ -2,7 +2,7 @@
 // sent as JSON. CSS names and provenance travel separately to the CSS adapter.
 import { defaultTones, semanticContract } from "./semantic-contract.mjs";
 import { foundationsOf, stylesOf, cssMetadata } from "./foundation-inputs.mjs";
-import { loadGeometry } from "./geometry-contract.mjs";
+import { loadGeometry, loadCorners } from "./geometry-contract.mjs";
 import { loadContrast } from "./contrast-contract.mjs";
 import { createEngine } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
@@ -59,7 +59,7 @@ export function loadSystemInputs(root, system) {
   const contrast = loadContrast(root, inputs.collections);
   const geometry = loadGeometry(root, inputs.collections);
   const definition = {
-    schemaVersion: 5, system: system ?? systemOf(root), ...choices, contrast, geometry,
+    schemaVersion: 6, corners: loadCorners(geometry), system: system ?? systemOf(root), ...choices, contrast, geometry,
     foundations: foundationsOf(inputs.collections), styles: stylesOf(inputs.effectStyles), surfaceMotion: inputs.surfaceMotion,
   };
   return { definition, engine: createEngine(definition), cssMetadata: cssMetadata(inputs) };

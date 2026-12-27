@@ -11,7 +11,11 @@ export function renderProjectCss(system, metadata) {
 export function projectStyles(system, metadata) {
   const { css, manifest, errors } = emitCss(system, metadata);
   if (errors.length) throw new Error(errors.join("\n"));
-  return { css: `${css}\n${renderSizes(system.geometry, system.setting)}`, manifest };
+  const rounded = Object.values(system.corners.components)
+    .filter(({ choice, step }) => choice && step === "round")
+    .map(({ id }) => `  ${property(id, "radius")}: var(${property("radius", "round")});`);
+  const shapes = rounded.length ? `\n:root {\n${rounded.join("\n")}\n}\n` : "";
+  return { css: `${css}${shapes}\n${renderSizes(system.geometry, system.setting)}`, manifest };
 }
 
 export function cssShadows(elevations) {

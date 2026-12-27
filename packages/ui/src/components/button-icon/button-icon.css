@@ -22,7 +22,7 @@
   padding: var(--stylos-dimension-gap-g-0_000);
   margin: var(--stylos-dimension-gap-g-0_000);
   border: 0;
-  border-radius: var(--stylos-radius-medium);
+  border-radius: var(--stylos-button-icon-radius, var(--stylos-radius-medium));
   background-color: var(--_stylos-button-icon-surface);
   color: var(--_stylos-button-icon-foreground);
   box-shadow: var(--_stylos-surface-shadow);

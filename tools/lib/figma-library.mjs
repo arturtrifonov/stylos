@@ -110,9 +110,29 @@ export function prepareFigma(root, entries, icons = {}) {
 /** Release recipes and icon drawings are separate from the resolved project. */
 export function renderFigma(system, { made, icons = {} }) {
   const { setting, foundations, effects } = system;
-  const measure = (collection, name) => foundations[collection][name].value;
-  measure.nameOf = (collection, value) => Object.entries(foundations[collection])
-    .find(([, token]) => token.value === value)?.[0];
+  const radius = plainCollection(foundations, "radius", () => SCOPES.radius);
+  const corners = new Map();
+  for (const [binding, { id, base, step, focus }] of Object.entries(system.corners.components)) {
+    const corner = { binding, base };
+    if (focus) {
+      const key = `focus/${binding}`;
+      // Keep the variable when Round is toggled so existing files retain its ID.
+      radius.variables[key] = { values: [step === "round" ? "radius:round" : focus.value], scopes: [] };
+      corner.ring = { offset: focus.offset, radius: `radius:${key}` };
+    }
+    corners.set(id, corner);
+  }
+  const parts = entry => {
+    const corner = corners.get(entry.id);
+    if (corner && entry.look.radius && entry.look.radius !== `radius/${corner.base}`) {
+      throw new Error(`${entry.file}: look.radius disagrees with the corner contract for ${entry.id}`);
+    }
+    const family = (entry.family ?? entry.id).toLowerCase();
+    return {
+      own: name => `component:${name === "radius" && corner ? corner.binding : family}/${name}`,
+      ring: corner?.ring,
+    };
+  };
 
   const { color, ...palettes } = colorCollections(system);
   const { component, size, density, scale } = sizeLevels(system.geometry);
@@ -121,11 +141,11 @@ export function renderFigma(system, { made, icons = {} }) {
     // The plugin draws a library of its own release or of an earlier one.
     release: system.system.version,
     settings: { ...setting, tones: Object.fromEntries(Object.entries(setting.tones).map(([name, value]) => [name, toneLabel(value)])) },
-    font: measure("font", "family/normal"),
+    font: foundations.font["family/normal"].value,
     // In the order in which a designer sees them.
     collections: {
       color, component, size, density,
-      radius: plainCollection(foundations, "radius", () => SCOPES.radius),
+      radius,
       border: plainCollection(foundations, "border", () => SCOPES.border),
       font: plainCollection(foundations, "font", (name) => SCOPES[`font/${name.split("/")[0]}`], (name) => `font/${name.split("/")[0]}` in SCOPES),
       ...palettes, scale,
@@ -133,8 +153,7 @@ export function renderFigma(system, { made, icons = {} }) {
     shadows: shadows(effects),
     icons,
     sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
-      own: (name) => `component:${(entry.family ?? entry.id).toLowerCase()}/${name}`,
-      measure,
+      ...parts(entry),
       ...connect(entry, made),
       description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
     })),

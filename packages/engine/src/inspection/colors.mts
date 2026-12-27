@@ -55,6 +55,7 @@ export function addColors(graph: Graph, system: ResolvedSystem) {
 }
 
 export function addFoundations(graph: Graph, system: ResolvedSystem) {
+  graph.add("corners/scale", "setting", system.corners.scale);
   for (const [group, tokens] of Object.entries(system.foundations)) {
     for (const [name, token] of Object.entries(tokens)) {
       const id = `${group}/${name}`;
@@ -63,6 +64,8 @@ export function addFoundations(graph: Graph, system: ResolvedSystem) {
           const ref = `${mode}/${token.ref}`;
           graph.add(`${mode}/${id}`, "foundation", graph.nodes.get(ref)?.value ?? null, [ref]);
         }
+      } else if (group === "radius" && name !== "zero" && name !== "round") {
+        graph.add(id, "foundation", token.value, ["corners/scale"]);
       } else graph.add(id, "foundation", structuredClone(token.value ?? null), token.ref ? [token.ref] : []);
     }
   }

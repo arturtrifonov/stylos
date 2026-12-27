@@ -62,6 +62,22 @@ To generate a compact example directly, use
 For a negative shift, keep the equals sign. With `--revision`, use the values
 stored in the revision. See the [interactive comparison](experiments/README.md).
 
+### Corner radii
+
+Edit `configuration.corners` in the project draft and use the same save and
+publish commands as above. The default Medium is 6 px and Round is off.
+
+| Field | Choice |
+| --- | --- |
+| `scale` | Set Medium to an integer from 0 to 12 or provide five radii in pixels from XS through XL. Values may repeat and must be finite, nonnegative and nondecreasing. |
+| `round` | Set `true` to prefer Round on controls that offer a choice. |
+| `overrides` | Map Button, Button Icon, Input Text, Select or Tag to `inherit`, `scale` or `round`. Omission means `inherit`. |
+
+For a round Select beside an ordinary input, leave Round off and set
+`configuration.corners.overrides.Select` to `"round"`. The menu and its items
+keep Medium and Small. Changing the project default later leaves the explicit
+choice in place. See the [corner contract](../ARCHITECTURE.md#corner-radii).
+
 ### Contrast policy
 
 ```bash

@@ -6,7 +6,7 @@ import { FOCUS, MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
 import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
-import { checkProperties, classOf, colorVar, cssName, dataName, header, ownNames, propOf, rowVar, sheet } from "./shared.mjs";
+import { checkProperties, classOf, controlSize, colorVar, cssName, dataName, header, ownNames, propOf, rowVar, sheet } from "./shared.mjs";
 
 const { places: PLACES } = MADE_AS.button;
 /** The attribute that each property sets. */
@@ -52,7 +52,7 @@ function css(entry) {
 
   const { rule, note, text } = sheet(entry, ["surface"], ["Icon"]);
   rule(`.${className}`, [
-    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${rowVar(look[size])}`),
+    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${controlSize(className, size, look[size])}`),
     icons.length && `${own("overhang")}: max(${OVERHANG.least}px, round(calc(${use("icon")} / ${OVERHANG.part}), 1px))`,
     icons.length && `--stylos-icon-footprint: ${use("icon")}`,
     ...PLACES.filter((place) => place !== "border" || bordered.length).map((place) => `${ownColor(place, "now")}: ${useColor(place, rest)}`),
@@ -186,17 +186,13 @@ ${attributes.map((line) => `  ${line}`).join("\n")}
 const title = (text) => text.replaceAll(/(^| )\w/g, (letter) => letter.toUpperCase());
 
 /** A set for every variant, and one tree of parts for all of a set. */
-function sets(entry, { own, measure, description }) {
+function sets(entry, { own, ring, description }) {
+  if (!ring) throw new Error(`${entry.file}: missing focus ring geometry`);
   const { look } = entry;
   const { states } = MADE_AS.button;
   const of = (name) => entry.api.find((item) => item.name === name);
   const axes = { tone: valuesOf(entry, "tone"), size: valuesOf(entry, "size"), state: states };
   const icons = new Map(iconsOf(entry).map((icon) => [icon.name, icon]));
-
-  // The ring stands away from the button, so its corner is rounder by that distance.
-  const [offset, corner] = [measure("border", FOCUS.offset), measure("radius", look.radius.replace("radius/", ""))];
-  const round = measure.nameOf("radius", corner + offset);
-  if (!round) throw new Error(`${entry.file}: no radius is ${corner + offset}, which the focus ring needs around ${look.radius}`);
 
   const parts = look.parts.map((name) => {
     const icon = icons.get(name);
@@ -234,7 +230,7 @@ function sets(entry, { own, measure, description }) {
     colors: colors(variant),
     frame: { align: "center", height: own("height"), padding: own("padding"), gap: own("gap"), radius: own("radius"), fill: "fill", border: "border", shadow: "shadow" },
     parts: [...parts, {
-      type: "ring", name: "focus", shownBy: "is focused", offset, radius: `radius:${round}`,
+      type: "ring", name: "focus", shownBy: "is focused", ...ring,
       color: `color:${FOCUS.color}`, width: `border:${FOCUS.width}`, onlyIn: { state: states.filter((state) => state !== "disabled") },
     }],
   }));

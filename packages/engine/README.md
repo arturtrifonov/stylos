@@ -144,9 +144,20 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
   existing and fixed failures and identifies cases still needing context. Removing a use
   or losing the backdrop does not count as a fix.
 
+## Corner radii
+
+The optional [draft setting](../../tools/README.md#corner-radii) chooses an index
+in `cornerScales` or a manual row. `definition.corners` lists eligible component
+IDs and their rules. Read the resulting tokens from `system.foundations.radius`
+and the actual choices, focus geometry and bindings from `system.corners`.
+Trace `corners/button/focus` to see the radius and border sources. A component
+pinned to the scale has no dependency on `corners/round`. Inspecting
+`corners/button/choice` distinguishes an explicit choice from inheritance even
+when they currently render alike.
+
 ## Scale and density
 
-SystemDefinition v5 supplies portable geometry rules. The optional draft fields
+SystemDefinition v6 supplies portable geometry rules. The optional draft fields
 `scale.spacing` (integer −3 through +3) and `scale.iconScale` (90, 100 or 110)
 use the same choices as the compact settings. Omission retains the original
 spacing and icon bindings. Explicit 100% opts into 55% and 45% of Object size.

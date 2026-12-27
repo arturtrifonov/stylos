@@ -7,7 +7,7 @@ import { MADE_AS, colorAt, iconsOf, valuesOf } from "../lib/look.mjs";
 import { OVERHANG } from "../lib/size-levels.mjs";
 import { slugPath } from "../lib/registry.mjs";
 import { LOOK_SIZES } from "../lib/version.mjs";
-import { checkProperties, classOf, colorRules, ownNames, propOf, rowVar, sheet } from "./shared.mjs";
+import { checkProperties, classOf, controlSize, colorRules, ownNames, propOf, sheet } from "./shared.mjs";
 
 const { places, states } = MADE_AS["text field"];
 /** The states in which a person can change the value. Only there does the check of it say something. */
@@ -86,7 +86,7 @@ export function fieldCss(entry, { leading, suffix }, { control, shut, focus = ":
   const overhang = (icon) => `max(${OVERHANG.least}px, round(calc(${use(icon)} / ${OVERHANG.part}), 1px))`;
 
   rule(`.${className}`, [
-    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${rowVar(look[size])}`),
+    ...Object.keys(LOOK_SIZES).filter((size) => look[size]).map((size) => `${own(size)}: ${controlSize(className, size, look[size])}`),
     look.icon && `${own("overhang")}: ${overhang("icon")}`,
     look.icon && `${own("icon place")}: calc(${use("icon")} - ${use("overhang")})`,
     look.clear && `${own("overhang secondary")}: ${overhang("icon_secondary")}`,

@@ -8,7 +8,7 @@
   --_stylos-button-gap: var(--stylos-gap-icon-and-text);
   --_stylos-button-icon: var(--stylos-object-icon);
   --_stylos-button-text: var(--stylos-object-text-1100);
-  --_stylos-button-radius: var(--stylos-radius-medium);
+  --_stylos-button-radius: var(--stylos-button-radius, var(--stylos-radius-medium));
   --_stylos-button-overhang: max(2px, round(calc(var(--_stylos-button-icon) / 10), 1px));
   --stylos-icon-footprint: var(--_stylos-button-icon);
   --_stylos-button-fill-color-now: var(--_stylos-button-fill-color-default);
