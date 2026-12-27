@@ -1,9 +1,10 @@
 // Local Studio project model. Only the selected revision leaves the workspace.
 // Operations return new records so a failed validation or publication cannot
 // advance the old one. The server can later persist these as separate documents.
+import { compareContrast, contrastReport, defaultContrastPolicy, validateContrastPolicy } from "../../packages/engine/src/index.mts";
 import { loadSystemInputs } from "./engine-inputs.mjs";
 import { generateRevision } from "./generator.mjs";
-import { configurationOf, resolveRevision, REVISION_FORMAT, REVISION_VERSION, supportedRevision } from "./revision.mjs";
+import { configurationOf, resolveConfiguration, resolveRevision, REVISION_FORMAT, REVISION_VERSION, supportedRevision } from "./revision.mjs";
 import { TODAY } from "./setting.mjs";
 import { systemOf } from "./system.mjs";
 
@@ -24,6 +25,7 @@ function create(id, name, description, source, at) {
   }
   return {
     id, name, description, createdAt: at, updatedAt: at,
+    contrast: { ...defaultContrastPolicy },
     latestRevision: null, publishedRevision: null, revisions: [],
     draft: draftOf(id, source, null),
   };
@@ -57,7 +59,9 @@ export function openProject(project) {
     }
   }
   if (publishedRevision !== null) revisionOf(project, publishedRevision);
-  return { ...project, revisions: immutable(revisions) };
+  const { contrast = defaultContrastPolicy } = project;
+  validateContrastPolicy(contrast);
+  return { ...project, contrast: { ...contrast }, revisions: immutable(revisions) };
 }
 
 export function publishedRevision(project) {
@@ -105,8 +109,49 @@ export function saveRevision(root, project, message = "", at = now()) {
   };
 }
 
+/** Policy belongs to the project. Changing it never rewrites a lock or a draft. */
+export function setContrastPolicy(project, contrast, at = now()) {
+  validateContrastPolicy(contrast);
+  return { ...project, updatedAt: at, contrast: { ...contrast } };
+}
+
+export function analyzeProject(root, project, number, baseline) {
+  const { draft, publishedRevision: published } = project;
+  let results;
+  if (number === undefined) {
+    if (draft.projectId !== project.id || draft.baseRevision !== project.latestRevision) throw new Error("Invalid or stale draft.");
+    const system = systemOf(root);
+    if (draft.system.version !== system.version || draft.system.build !== system.build) throw new Error("Draft requires a different Stylos build.");
+    results = resolveConfiguration(root, draft.configuration).contrastResults;
+  } else {
+    results = resolveRevision(root, revisionOf(project, number)).contrastResults;
+  }
+  const report = contrastReport(results, project.contrast);
+  if (baseline === undefined && published !== null && revisionOf(project, published).system.build === systemOf(root).build) {
+    baseline = published;
+  }
+  if (baseline === undefined) return { ...report, baseline: null };
+  const previous = resolveRevision(root, revisionOf(project, baseline)).contrastResults;
+  return { ...report, baseline, changes: compareContrast(previous, results) };
+}
+
+function describe(notices) {
+  const [{ id, ratio, checks }] = notices;
+  const levels = checks.map(c => `${c.level.toUpperCase()} needs ${c.minimum} (${c.source})`).join(", ");
+  return `${notices.length} contrast findings. First affected use is ${id} at ${Math.floor(ratio * 100) / 100} (${levels}).`;
+}
+
+export function contrastWarnings(report) {
+  const warnings = report.notices.filter(n => n.action === "warn");
+  return warnings.length ? describe(warnings) : null;
+}
+
 export async function publishRevision(root, project, number = project.latestRevision, at = now()) {
   const record = revisionOf(project, number);
-  const output = await generateRevision(root, record);
+  const output = await generateRevision(root, record, { policy: project.contrast });
+  const blockers = output.contrast.notices.filter(n => n.action === "block");
+  if (blockers.length) {
+    throw new Error(`Publication blocked by ${describe(blockers)} Run npm run project -- analyze <directory> ${number} for details.`);
+  }
   return { project: { ...project, publishedRevision: number, updatedAt: at }, output };
 }

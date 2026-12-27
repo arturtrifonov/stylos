@@ -279,8 +279,7 @@ It keeps canonical token maps, CSS naming and the other renderer inputs separate
 and preserves individual colour bindings. Compact settings and full revisions use this path.
 The installed package carries the engine as JavaScript alongside its offline generator.
 
-The [remaining steps](PLAN.md#shared-calculations) move contrast checks and
-size calculations into the result. Today the adapters still calculate derived values, and
+The [remaining steps](PLAN.md#shared-calculations) move size calculations into the result. Today the adapters still calculate derived values, and
 the Figma generator still reads its component contracts and calculates size levels separately.
 
 #### Colour calculations
@@ -365,6 +364,34 @@ reconstructs the defaults from the saved tones and assumes inheritance where pat
 Other paths stay fixed, including changes within the same hue. The report lists both sets.
 Upgrade only the draft, validate it against the target build and save a new revision.
 Reading or publishing a saved revision still requires the pinned build.
+
+##### Contrast and diagnostics
+
+**Step 2.2.4.** The [release builder](tools/lib/contrast-contract.mjs) compiles semantic
+pairs and component uses from the same looks, exceptions and size rows used for rendering.
+SystemDefinition version 3 carries the pairs and text metrics as data. Step 2.3 will supply
+metrics directly from the shared size calculations. The portable revision stays at version 2.
+
+The [engine](packages/engine/src/colors/contrast.mts) resolves both sides in one mode.
+Composite the surface over any known backdrop and the foreground over that result.
+If the surface is still translucent, report missing context. A transparent option inside
+a known list can use its panel colour. The same standalone option may need a backdrop.
+
+Each result traces the roles, bindings, palette references, opacity, mode and affected
+component states. Group sizes by the applicable text threshold. Compare the raw ratio
+before rounding. Link each check to its [accessibility source](docs/foundations/accessibility.md).
+Text uses [AA](https://www.w3.org/TR/WCAG22/#contrast-minimum) and
+[AAA](https://www.w3.org/TR/WCAG22/#contrast-enhanced). Meaningful icons and focus rings
+use [non-text AA](https://www.w3.org/TR/WCAG22/#non-text-contrast). Boundaries and halos
+that may supplement another cue can prompt review. Disabled controls are informational.
+
+The [project](tools/lib/project.mjs) independently sets AA and AAA to `off`, `warn` or
+`block`. Defaults are `warn` and `off`. Evaluate both levels wherever applicable, then
+emit one notice per use with the strongest enabled action. Only a definite failure can
+block publication. Apply the current policy to the whole selected revision, including
+existing failures. Saving, previewing and comparing remain available. Neither the policy
+nor the diagnostics enter the lock, CSS or Figma data. Passing these checks alone cannot
+establish WCAG conformance.
 
 ### 2.2 Components
 

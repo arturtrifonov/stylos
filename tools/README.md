@@ -48,6 +48,25 @@ from an inherited choice. Review the report and pin any exceptions before saving
 from a saved version 1 revision, restore it into the draft first. Existing history and
 published files stay on their original builds.
 
+### Contrast policy
+
+```bash
+npm run project -- contrast .local/acme block warn
+npm run --silent project -- analyze .local/acme
+npm run --silent project -- analyze .local/acme 2 1
+```
+
+The two arguments set AA and AAA in that order. Each accepts `off`, `warn` or `block`.
+New projects and projects with no saved policy start with `warn off`. Use `off block`
+to require AAA text contrast alone. Use `block block` to cover AA checks for non-text
+uses as well. Settings live in `project.json` and can change between publications.
+
+Analyze prints JSON for the draft or the specified revision. The optional second number
+selects a comparison revision. By default compare against the publication from the same
+build, if available. The report retains all readings, including silent levels. Publish
+checks the entire saved revision before writing files. Warnings appear on stderr. A
+blocking failure keeps the last publication and the saved revision available.
+
 ## Preparing a release for repeated calculations
 
 `loadSystemInputs(root)` in [engine-inputs.mjs](lib/engine-inputs.mjs) reads the release and
@@ -431,22 +450,19 @@ it, which needs neither the contracts nor the icon font.
 | --- | --- |
 | `choicesOf(root)` | what may be chosen: the heights, the differences, the densities and the hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
 | `checkSetting(root, setting, colors)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
-| `generate(root, setting, { before, colors })` | everything that follows: the styles, the heights of the five sizes in each density, remarks, and the library for Figma |
+| `generate(root, setting, { before, colors, policy })` | styles, heights by size and density, a contrast report, compact remarks and the Figma library |
 
 - **`colors` is the draft that Colors downloads**, for a product whose palette a person changed
   there. `choicesOf` does not take it yet and offers only the hues of Stylos.
 - **A setting needs every value.** The one of today does not fill a gap, because then a new
   release of Stylos could change a product that chose nothing new. Only the command line fills
   what its options leave out.
-- **A remark is about the text of a filled button with a contrast below 4.5.** It names the
-  theme, the state and the contrast, and it stops nothing. It looks only at the tones whose
-  hue differs from the one before: that of the last revision, given as `before`, or that of
-  Stylos. Success, warning and danger of Stylos have 3.1 to 3.4 in the light theme, and
-  without this limit every product would get these three remarks.
-- **It does not look at the outline and ghost buttons.** When such a button is pressed, its
-  text has less than 4.5 in the light theme for success, warning and danger with every hue, and
-  in the dark theme for every tone with red, orange, amber, yellow, cyan and indigo. That
-  includes hues of today.
+- **The contrast report covers the whole setting.** It includes outline and ghost buttons,
+  unchanged colours and unresolved uses. Pass a [policy](#contrast-policy) to select notices.
+  The project applies the publication decision. The generator always returns the preview.
+- **Compact remarks** show the worst changed AA text failure per filled button tone and
+  mode. The comparison uses the previous tone choices in `before` or the Stylos defaults.
+  For a comparison of complete palettes and role overrides use `project -- analyze`.
 
 ### The library in Figma
 

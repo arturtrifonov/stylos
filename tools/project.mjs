@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { copyProject, defaultProject, migrateDraft, openProject, publishRevision, publishedRevision, restoreRevision, saveRevision } from "./lib/project.mjs";
+import { analyzeProject, contrastWarnings, setContrastPolicy, copyProject, defaultProject, migrateDraft, openProject, publishRevision, publishedRevision, restoreRevision, saveRevision } from "./lib/project.mjs";
 import { resolveRevision } from "./lib/revision.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -14,6 +14,8 @@ npm run project -- copy <directory> <source-directory> <id> <name>
 npm run project -- migrate <directory>
 npm run project -- save <directory> [message]
 npm run project -- restore <directory> <revision>
+npm run project -- contrast <directory> <aa> <aaa>  (off, warn or block)
+npm run project -- analyze <directory> [revision] [baseline]
 npm run project -- publish <directory> [revision]`;
 const json = (value) => JSON.stringify(value, null, 2) + "\n";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -49,7 +51,7 @@ function publishFiles(directory, record, output) {
   return target;
 }
 
-export async function runProject([command, directory, ...args]) {
+export async function runProject([command, directory, ...args], notify = () => {}) {
   if (!directory) throw new Error(usage);
   const state = path.join(directory, "project.json");
   const draftFile = path.join(directory, "draft.json");
@@ -81,10 +83,22 @@ export async function runProject([command, directory, ...args]) {
     store(restoreRevision(load(directory), Number(args[0])));
     return draftFile;
   }
+  if (command === "contrast" && args.length === 2) {
+    const [aa, aaa] = args;
+    store(setContrastPolicy(load(directory), { aa, aaa }));
+    return `Contrast policy saved. AA ${aa}, AAA ${aaa}.`;
+  }
+  if (command === "analyze" && args.length <= 2) {
+    const project = load(directory);
+    if (!args.length) project.draft = read(draftFile);
+    return JSON.stringify(analyzeProject(root, project, ...args.map(Number)));
+  }
   if (command === "publish" && args.length <= 1) {
     const { project, output } = await publishRevision(root, load(directory), args.length ? Number(args[0]) : undefined);
     const target = publishFiles(directory, publishedRevision(project), output);
     store(project);
+    const warning = contrastWarnings(output.contrast);
+    if (warning) notify(`Warning. ${warning} Run npm run project -- analyze "${directory}" ${project.publishedRevision} for details.`);
     return target;
   }
   throw new Error(usage);
@@ -92,7 +106,7 @@ export async function runProject([command, directory, ...args]) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    console.log(await runProject(process.argv.slice(2)));
+    console.log(await runProject(process.argv.slice(2), console.warn));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

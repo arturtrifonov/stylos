@@ -75,3 +75,21 @@ each edit. A tone is either one shared hue or a pair with `light` and `dark` val
 focus. Each resolved colour carries its palette path, value, alpha and binding source.
 `migrateV1` returns the upgraded configuration and lists of assumed inherited and fixed
 bindings. File identity and build checks belong to the [revision reader](../../tools/lib/revision.mjs).
+
+## Contrast
+
+`engine.analyze(configuration, policy, backdrop)` returns results, the applied policy,
+notices and a publication decision in `blocked`. Policy defaults to AA warnings and
+silent AAA. Supply optional `light` and `dark` backdrops when the surroundings are known.
+Each applicable check carries a minimum, status and source. Inspect both levels.
+
+- `contrastPair(system, mode, pair)` takes foreground, background, use and optional backdrop.
+  Choose a HEX, a layer, a palette reference or a semantic role. A null background exposes
+  the backdrop. Uses are `text`, `largeText`, `nonText`, `conditional` and `info`.
+- `paletteContrast` varies the foreground or background across palette paths.
+  `nearestContrastStep` searches the same row for the requested level, preserving opacity.
+  It returns null without a usable alternative. Neither operation changes the project.
+- `contrastReport(results, policy)` reapplies settings without resolving the system again.
+  `compareContrast(before, after)` compares result arrays by use and level. It reports new,
+  existing and fixed failures and identifies cases still needing context. Removing a use
+  or losing the backdrop does not count as a fix.
