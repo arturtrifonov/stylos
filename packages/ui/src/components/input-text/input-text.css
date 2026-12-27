@@ -13,7 +13,7 @@
   --_stylos-input-text-text-secondary: var(--stylos-object-text-800);
   --_stylos-input-text-label-gap: var(--stylos-gap-label-and-field);
   --_stylos-input-text-label-padding: var(--stylos-space-100);
-  --_stylos-input-text-radius: var(--stylos-input-text-radius, var(--stylos-radius-medium));
+  --_stylos-input-text-radius: var(--stylos-input-radius, var(--stylos-radius-medium));
   --_stylos-input-text-overhang: max(2px, round(calc(var(--_stylos-input-text-icon) / 10), 1px));
   --_stylos-input-text-icon-place: calc(var(--_stylos-input-text-icon) - var(--_stylos-input-text-overhang));
   --_stylos-input-text-fill-color: var(--stylos-color-background-base);

@@ -220,12 +220,13 @@ test("while a person works, a new revision renews the styles and tells Vite", as
 test("the installed package reproduces full revisions offline and rejects a different project, format or build", async (t) => {
   const { run, read, file, build } = product(t);
   const { revisions } = structuredClone(await examples());
-  revisions[1].configuration.corners = { scale: 2, round: true, overrides: { Select: "scale" } };
+  revisions[1].configuration.corners = { scale: 2, round: true };
+  revisions[1].configuration.families = { Input: { corners: "scale" } };
   for (const record of revisions) {
     answer = record;
     const result = await run(record.revision === 1 ? ["init", address] : ["pull"]);
     assert.equal(result.code, 0, result.wrong);
-    if (record.revision === 2) assert.match(result.out, /Select corners: inherit → scale/);
+    if (record.revision === 2) assert.match(result.out, /Input corners: inherit → scale/);
     if (record.revision === 3) assert.match(result.out, /corners.round: true → false/);
     if (record.revision === 3) assert.match(result.out, /palette: .* changed/);
     assert.deepEqual(read("stylos.lock.json"), record);

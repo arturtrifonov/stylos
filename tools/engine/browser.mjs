@@ -20,6 +20,8 @@ function checkButton(name, { css, system }) {
     const height = apply(css);
     const style = getComputedStyle(button);
     for (const [component, selector] of Object.entries({
+      "input search": ".stylos-input-search-field > input", "text area": ".stylos-text-area-field > textarea",
+      "tag interactive": ".stylos-tag-interactive-fill",
       button: ".stylos-button", input: ".stylos-input-text-field > input", select: ".stylos-select-trigger",
       dropdown: ".stylos-dropdown", "dropdown item": ".stylos-dropdown-item-default",
       "button icon": ".stylos-button-icon", "button inner": ".stylos-button-inner", tag: ".stylos-tag-fill",
@@ -27,10 +29,33 @@ function checkButton(name, { css, system }) {
       compare(components[component + "/radius"].values[2] + "px",
         getComputedStyle(document.querySelector(selector)).borderTopLeftRadius, name + "/" + component + "/radius");
     }
+    if (name === "corners") compare("none", style.boxShadow, name + "/shadow");
     compare(components["button/height"].values[2], height, name + "/height");
     compare(components["button/padding"].values[2] + "px", style.paddingLeft, name + "/padding");
     compare(alpha === 1 ? `rgb(${rgb})` : `rgba(${rgb}, ${alpha})`, style.backgroundColor, name + "/" + mode + "/fill");
   }
+}
+
+function checkRound({ system }) {
+  // A size nested under density must not inherit the root's already resolved radius.
+  const input = document.querySelector(".stylos-text-area");
+  const area = input.querySelector("textarea");
+  for (const [density, data] of Object.entries(system.geometry.byDensity)) {
+    input.parentElement.dataset.density = density;
+    system.geometry.sizes.forEach((size, i) => {
+      input.dataset.size = size;
+      button.dataset.size = size;
+      button.dataset.density = density;
+      const expected = data.rows["object/height"][i] / 2 + "px";
+      for (const element of [area, button]) {
+        compare(expected, getComputedStyle(element).borderTopLeftRadius, density + "/" + size + "/round");
+      }
+    });
+  }
+  delete input.parentElement.dataset.density;
+  delete input.dataset.size;
+  delete button.dataset.density;
+  button.dataset.size = "medium";
 }
 
 function run({ definition, cssMetadata, revisions, expected }) {
@@ -41,6 +66,7 @@ function run({ definition, cssMetadata, revisions, expected }) {
     checkExamples(name, output);
     compare(expected[name], output, "Chrome/" + name);
     checkButton(name, output);
+    if (name === "family-round") checkRound(output);
     names.push(name);
   });
   compare(Object.keys(expected), names, "Chrome/checkpoints");

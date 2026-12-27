@@ -25,8 +25,10 @@ function* drafts(engine, revisions) {
   yield ["spacing", { ...base, scale: { ...base.scale, spacing: 1 } }, base];
   yield ["geometry", { ...base, scale: { anchor: 48, difference: 0.16, spacing: -3, iconScale: 110 },
     density: { available: ["regular", "spacious"] } }, base];
-  yield ["corners", { ...base, corners: { scale: 1, round: true, overrides: { "Input Text": "scale" } } }, base];
-  yield ["manual-corners", { ...base, corners: { scale: [0, 0, 3.5, 6, 10], overrides: { Select: "round" } } }, base];
+  yield ["corners", { ...base, corners: { scale: 1, round: true },
+    families: { Input: { corners: "scale" }, Button: { shadow: "off" } } }, base];
+  yield ["manual-corners", { ...base, corners: { scale: [0, 0, 3.5, 6, 10] }, families: { Input: { corners: "round" } } }, base];
+  yield ["family-round", { ...base, scale: { ...base.scale, anchor: 48 }, corners: { round: true } }, base];
   const all = engine.editPalette(base, {
     kind: "edit", modes: ["light", "dark"], target: { kind: "all" },
     operation: { kind: "shift", channel: "hue", space: "oklch", value: 7 },
@@ -54,6 +56,7 @@ export function scenarios(runtime, revisions, visit) {
     const system = engine.resolve(draft);
     const query = engine.queries(system, { policy });
     const output = {
+      select: engine.component("Select", { states: ["hover", "disabled"], filled: true, clearable: true }),
       system, css: css(system), preview: api.previewOf(system),
       pair: api.contrastPair(system, "dark", activePair),
       report: engine.analyze(draft, policy),
@@ -80,10 +83,17 @@ export function checkExamples(name, { system, pair, comparison }) {
   }
   if (name === "corners" || name === "manual-corners") {
     const manual = name === "manual-corners";
-    expect("button outline", system.corners.components.button.focus.value, manual ? 5.5 : 1000);
+    const focus = system.corners.components.button.focus.value;
+    expect("button outline", manual ? focus : rows[focus][2], manual ? 5.5 : 22);
     expect("item outline", system.corners.components["dropdown item"].focus.value, 0);
     expect("radii", ["button", "input", "select", "dropdown", "dropdown item", "button inner"]
-      .map(id => components[id + "/radius"].values[2]), manual ? [3.5, 3.5, 1000, 3.5, 0, 1000] : [1000, 1, 1000, 1, 1, 1000]);
+      .map(id => components[id + "/radius"].values[2]), manual ? [3.5, 20, 20, 3.5, 0, 1000] : [20, 1, 1, 1, 1, 1000]);
+  }
+  if (name === "family-round") {
+    expect("object/round", rows["object/round"][2], 24);
+    for (const id of ["input", "select", "input search", "text area", "button", "button icon"]) {
+      expect(id, components[id + "/radius"].values[2], 24);
+    }
   }
   if (name === "revision-2" || name === "revision-3") {
     expect("height", rows["object/height"][2], 34);

@@ -32,7 +32,7 @@ export function sizeLevels({ sizes, byDensity, rows, bindings }) {
   }
   for (const [name, targets] of links) {
     const { kind, about } = rows[name];
-    const more = { scopes: SIZE_SCOPES[kind], code: code(name), about };
+    const more = { scopes: kind === "radius" && rows[name].offset ? [] : SIZE_SCOPES[kind], code: code(name), about };
     if (kind === "space") {
       size[name] = { values: targets.map(target => `density:${target}`), ...more };
       continue;

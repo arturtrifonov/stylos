@@ -157,19 +157,23 @@ test("the sizes of a look are the properties of the component, and are written o
     icon: "object/icon", text: "object/text/1100", radius: "radius/medium",
   });
   assert.equal(held.get("label").get("text secondary"), "object/text/800");
-  assert.equal(held.get("input").get("label padding"), "space/100", "every input field shares the properties of its family");
+  assert.equal(held.get("input").get("label padding"), "space/100", "Input Text and Select share this measurement group");
   assert.deepEqual(Object.fromEntries(held.get("dropdown")), {
     padding: "object/padding/300", "padding end": "object/padding/1000", "band padding": "object/padding/1000",
     "band gap": "gap/components", "back padding": "object/padding/700", radius: "radius/medium",
   });
-  assert.equal(held.get("dropdown item").get("padding"), "object/padding/700", "every kind of option shares them too");
+  assert.equal(held.get("dropdown item").get("padding"), "object/padding/700", "the option keeps its published binding");
   assert.deepEqual([...loadDensity(root).system.component.keys()], ["table"]);
 
   const entry = (id, family, look) => ({ id, family, look });
   assert.throws(() => loadDensity(root, [entry("Table", "Table", { padding: "space/800" })]),
     /system\.component\.table is already in the contract of Table/);
-  assert.throws(() => loadDensity(root, [entry("One", "Pair", { gap: "space/100" }), entry("Two", "Pair", { gap: "space/200" })]),
-    /Two: look\.gap is space\/200, and another Pair has space\/100/);
+  const pair = loadDensity(root, [entry("One", "Pair", { gap: "space/100" }), entry("Two", "Pair", { gap: "space/200" })]);
+  assert.equal(pair.system.component.get("one").get("gap"), "space/100");
+  assert.equal(pair.system.component.get("two").get("gap"), "space/200");
+  assert.throws(() => loadDensity(root, [
+    entry("Input Text", "Input", { gap: "space/100" }), entry("Select", "Input", { gap: "space/200" }),
+  ]), /Select: look\.gap is space\/200, and another contract in input has space\/100/);
 });
 
 test("without variants the colours are one group, and an exception may take a colour away", () => {

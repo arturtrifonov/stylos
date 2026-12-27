@@ -11,7 +11,7 @@ import { resolveRevision } from "./lib/revision.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const usage = `npm run project -- init <directory>
 npm run project -- copy <directory> <source-directory> <id> <name>
-npm run project -- migrate <directory>
+npm run project -- migrate <directory> [Family=inherit|scale|round ...]
 npm run project -- save <directory> [message]
 npm run project -- restore <directory> <revision>
 npm run project -- contrast <directory> <aa> <aaa>  (off, warn or block)
@@ -69,10 +69,17 @@ export async function runProject([command, directory, ...args], notify = () => {
     store(project);
     return draftFile;
   }
-  if (command === "migrate" && !args.length) {
-    const { draft, report } = migrateDraft(root, { ...load(directory), draft: read(draftFile) });
+  if (command === "migrate") {
+    const choices = {};
+    for (const arg of args) {
+      const match = /^(Button|Input)=(inherit|scale|round)$/.exec(arg);
+      if (!match || Object.hasOwn(choices, match[1])) throw new Error(usage);
+      choices[match[1]] = match[2];
+    }
+    const { draft, report } = migrateDraft(root, { ...load(directory), draft: read(draftFile) }, choices);
     update(draftFile, draft);
-    return `Migrated the draft only. Version 1 cannot distinguish matching overrides from defaults. Review before saving.\n${json(report)}`;
+    const warning = report.assumedInherited ? " Version 1 cannot distinguish matching overrides from defaults." : "";
+    return `Migrated the draft only.${warning} Review before saving.\n${json(report)}`;
   }
   if (command === "save" && args.length <= 1) {
     const project = saveRevision(root, { ...load(directory), draft: read(draftFile) }, args[0]);

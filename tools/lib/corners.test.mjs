@@ -13,7 +13,7 @@ const inputs = loadSystemInputs(root);
 const { engine, definition } = inputs;
 const draft = defaultProject(root).draft.configuration;
 const prepared = prepareFigma(root, loadRegistry(root));
-const resolve = (corners, scale = {}) => resolvePrepared(inputs, { ...draft, corners, scale: { ...draft.scale, ...scale } });
+const resolve = (corners, scale = {}, families) => resolvePrepared(inputs, { ...draft, corners, families, scale: { ...draft.scale, ...scale } });
 const names = ["extra small", "small", "medium", "large", "extra large"];
 const radii = system => names.map(name => system.foundations.radius[name].value);
 
@@ -52,32 +52,38 @@ test("each Medium pixel selects one row across every density and size, including
   assert.equal(resolve().css, resolve({ scale: 6, round: false }).css);
 });
 
-test("Round inherits only where offered. Saving, reopening and toggling preserve explicit choices", async () => {
+test("Round and shadow choices belong to families and survive saving and reopening", async () => {
   const project = defaultProject(root);
-  const corners = { scale: [0, 0, 3.5, 5, 21], round: true, overrides: {
-    "Input Text": "scale", Select: "round", Button: "inherit", Tag: "scale",
-  } };
-  project.draft.configuration.corners = corners;
+  const corners = { scale: [0, 0, 3.5, 5, 21], round: true };
+  const families = { Input: { corners: "scale" }, Button: { corners: "inherit", shadow: "off" }, Tag: { corners: "round" } };
+  Object.assign(project.draft.configuration, { corners, families });
   const saved = saveRevision(root, project);
   const { output, project: published } = await publishRevision(root, saved);
   const restored = restoreRevision(published, 1).draft.configuration;
+  assert.deepEqual(restored.families, families);
   assert.deepEqual(restored.corners, corners);
   const { css, library: { sets, collections } } = output;
-  assert.match(css, /--stylos-select-radius: var\(--stylos-radius-round\)/);
-  assert.doesNotMatch(css, /--stylos-(input-text|tag|dropdown)-radius:/);
+  assert.match(css, /--stylos-button-radius: var\(--stylos-object-round\)/);
+  assert.match(css, /--stylos-input-radius: var\(--stylos-radius-medium\)/);
+  assert.doesNotMatch(css, /--stylos-(select|dropdown)-radius:/);
+  assert.match(css, /--stylos-button-shadow: none/);
   const field = name => sets.find(s => s.name === name).parts.find(p => p.name === "field");
   assert.equal(field("Select").radius, "component:select/radius");
   assert.equal(field("Input Text").radius, "component:input/radius");
-  assert.deepEqual(collections.component.variables["select/radius"].values, ["radius:round"]);
-  assert.deepEqual(collections.component.variables["input/radius"].values, ["radius:medium"]);
-  const ring = sets.find(s => s.page === "Button").parts.at(-1);
-  assert.deepEqual(collections.radius.variables[ring.radius.slice(7)].values, ["radius:round"]);
-  const values = () => Object.fromEntries(Object.values(engine.resolve(restored).corners.components).map(c => [c.id, c.value]));
-  const on = { Button: 1000, "Button Inner": 1000, Badge: 1000, "Button Icon": 1000, Tag: 0,
-    "Input Text": 3.5, Select: 1000, Dropdown: 3.5, "Dropdown Item Default": 0 };
+  for (const key of ["select", "input", "text area", "input search"]) {
+    assert.deepEqual(collections.component.variables[key + "/radius"].values, ["radius:medium"]);
+  }
+  const button = sets.find(s => s.page === "Button");
+  assert.ok(Object.values(button.colors).every(c => c.shadow === null));
+  const ring = button.parts.at(-1);
+  assert.deepEqual(collections.radius.variables[ring.radius.slice(7)].values, ["size:button/round focus"]);
+  const values = () => Object.fromEntries(Object.entries(engine.resolve(restored).geometry.byDensity.regular.components)
+    .filter(([key]) => key.endsWith("/radius")).map(([key, c]) => [key.split("/")[0], c.values[2]]));
+  const on = { button: 20, "button inner": 1000, badge: 1000, "button icon": 20, tag: 1000, "tag interactive": 1000,
+    input: 3.5, "input search": 3.5, "text area": 3.5, select: 3.5, dropdown: 3.5, "dropdown item": 0 };
   assert.deepEqual(values(), on);
   restored.corners.round = false;
-  assert.deepEqual(values(), { ...on, Button: 3.5, "Button Icon": 3.5 });
+  assert.deepEqual(values(), { ...on, button: 3.5, "button icon": 3.5 });
   assert.equal(published.revisions[0].configuration.corners.round, true);
   assert.equal(resolve({ scale: [0, 0, 0, 0, 0] }).foundations.radius.round.value, 1000);
   assert.equal(resolve({ scale: [2, 2, 2, 2, 2] }).foundations.radius.zero.value, 0);
@@ -85,8 +91,8 @@ test("Round inherits only where offered. Saving, reopening and toggling preserve
 
 test("a pinned scale changes dependencies even at an identical radius", () => {
   const query = engine.queries(resolve());
-  const pinned = resolve({ overrides: { Button: "scale" } });
-  assert.ok(query.compare(pinned).changes.some(c => c.id === "corners/button/choice"));
+  const pinned = resolve({}, {}, { Button: { corners: "scale" } });
+  assert.ok(query.compare(pinned).changes.some(c => c.id === "families/Button/corners"));
   const sources = system => engine.queries(system).trace("corners/button/focus").nodes.map(n => n.id);
   assert.ok(sources(resolve()).includes("corners/round"));
   assert.ok(!sources(pinned).includes("corners/round"));

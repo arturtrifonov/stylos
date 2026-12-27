@@ -1,13 +1,13 @@
 // The portable input shared by the publishing tools and the installed package.
-// Version 2 preserves binding intent. Generation still requires the exact pinned build.
+// Version 3 stores project settings by family. Generation still requires the exact pinned build.
 import { loadSystemInputs } from "./engine-inputs.mjs";
 import { resolvePrepared } from "./setting.mjs";
 import { systemOf } from "./system.mjs";
 
 export { configurationOf } from "./setting.mjs";
 export const REVISION_FORMAT = "stylos-project-revision";
-export const REVISION_VERSION = 2;
-export const supportedRevision = version => version === 1 || version === REVISION_VERSION;
+export const REVISION_VERSION = 3;
+export const supportedRevision = version => version === 1 || version === 2 || version === REVISION_VERSION;
 
 const group = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 function fields(value, names, at) {
@@ -38,8 +38,10 @@ export function resolveRevision(root, record) {
     throw new Error(`${projectId} revision ${revision} requires Stylos ${system.version} build ${system.build}. Install the matching build or publish a compatible revision.`);
   }
   const inputs = loadSystemInputs(root, installed);
-  const migrated = record.version === 1 ? inputs.engine.migrateV1(record.configuration) : null;
-  const result = resolvePrepared(inputs, migrated?.configuration ?? record.configuration);
-  if (migrated) result.migration = { assumedInherited: migrated.assumedInherited, fixed: migrated.fixed };
+  const migrated = record.version === 1 ? inputs.engine.migrateV1(record.configuration)
+    : record.version === 2 ? inputs.engine.migrateV2(record.configuration) : null;
+  const { configuration, ...report } = migrated ?? record;
+  const result = resolvePrepared(inputs, configuration);
+  if (migrated) result.migration = report;
   return result;
 }

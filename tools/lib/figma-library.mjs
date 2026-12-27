@@ -11,6 +11,7 @@ import { connect } from "../recipes/shared.mjs";
 import { INNER, lookErrors, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
 import { TODAY, applySetting, toneLabel } from "./setting.mjs";
+import { measurementGroup } from "./version.mjs";
 import { sizeLevels, SIZE_SCOPES } from "./size-levels.mjs";
 
 export const NOTE = "Made by Stylos from the contract. A change made here by hand is lost when the library is made again.";
@@ -111,13 +112,17 @@ export function prepareFigma(root, entries, icons = {}) {
 export function renderFigma(system, { made, icons = {} }) {
   const { setting, foundations, effects } = system;
   const radius = plainCollection(foundations, "radius", () => SCOPES.radius);
+  const { component, size, density, scale } = sizeLevels(system.geometry);
   const corners = new Map();
-  for (const [binding, { id, base, step, focus }] of Object.entries(system.corners.components)) {
+  for (const [binding, { id, family, base, focus }] of Object.entries(system.corners.components)) {
     const corner = { binding, base };
+    if (system.families[family]?.radius) {
+      component.variables[`${binding}/radius`].code = code(family, "radius");
+    }
     if (focus) {
       const key = `focus/${binding}`;
       // Keep the variable when Round is toggled so existing files retain its ID.
-      radius.variables[key] = { values: [step === "round" ? "radius:round" : focus.value], scopes: [] };
+      radius.variables[key] = { values: [typeof focus.value === "string" ? `size:${focus.value}` : focus.value], scopes: [] };
       corner.ring = { offset: focus.offset, radius: `radius:${key}` };
     }
     corners.set(id, corner);
@@ -127,15 +132,15 @@ export function renderFigma(system, { made, icons = {} }) {
     if (corner && entry.look.radius && entry.look.radius !== `radius/${corner.base}`) {
       throw new Error(`${entry.file}: look.radius disagrees with the corner contract for ${entry.id}`);
     }
-    const family = (entry.family ?? entry.id).toLowerCase();
+    const group = measurementGroup(entry.id);
     return {
-      own: name => `component:${name === "radius" && corner ? corner.binding : family}/${name}`,
+      own: name => `component:${name === "radius" && corner ? corner.binding : group}/${name}`,
       ring: corner?.ring,
+      shadow: system.families[entry.family ?? entry.id]?.shadow,
     };
   };
 
   const { color, ...palettes } = colorCollections(system);
-  const { component, size, density, scale } = sizeLevels(system.geometry);
   return {
     format: "stylos-figma-library", version: 1,
     // The plugin draws a library of its own release or of an earlier one.

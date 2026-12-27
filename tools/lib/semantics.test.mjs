@@ -38,7 +38,7 @@ test("inherited, tone-relative and equal fixed choices remain distinct after sav
   const fixed = bind(start, normal, "palette/indigo/700");
   project.draft.configuration = bind(fixed, hover, "tone/600", both);
   const saved = openProject(json(saveRevision(root, project)));
-  assert.equal(saved.revisions[0].version, 2);
+  assert.equal(saved.revisions[0].version, 3);
   const changed = tone(saved.revisions[0].configuration, "primary", "teal", both);
   const { roles } = changed.semantics;
   assert.equal(roles[normal].light.ref, "palette/teal/700");
@@ -149,7 +149,7 @@ test("version 1 migration keeps the appearance, reports ambiguous bindings and p
   const saved = saveRevision(root, { ...restored, draft });
   assert.equal(saved.publishedRevision, 1);
   assert.equal(saved.revisions[0].version, 1);
-  assert.equal(saved.revisions[1].version, 2);
+  assert.equal(saved.revisions[1].version, 3);
   assert.ok(resolveRevision(root, saved.revisions[1]).css === preview.css);
   assert.throws(() => engine.migrateV1(configuration));
 });

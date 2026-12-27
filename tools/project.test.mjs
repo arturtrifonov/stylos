@@ -44,3 +44,26 @@ test("local commands reopen the saved project, publish only saved inputs and ver
   await assert.rejects(runProject(["save", dir]), /stale/);
   assert.equal(read(dir, "project.json").latestRevision, 2);
 });
+
+test("an ambiguous version 2 migration is atomic and only an explicit family choice resolves it", async t => {
+  const temp = mkdtempSync(path.join(tmpdir(), "stylos-migrate-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const dir = path.join(temp, "project");
+  const file = await runProject(["init", dir]);
+  const draft = JSON.parse(readFileSync(file, "utf8"));
+  draft.configuration.corners = { scale: 2, overrides: { "Input Text": "scale", Select: "round" } };
+  draft.system.build = "a".repeat(64);
+  writeFileSync(file, JSON.stringify(draft));
+  const history = path.join(dir, "project.json");
+  const original = readFileSync(history, "utf8");
+  await assert.rejects(runProject(["migrate", dir]), /Input Text=scale, Select=round/);
+  await assert.rejects(runProject(["migrate", dir, "Input=round", "Button=scale"]), /resolutions/);
+  assert.equal(readFileSync(file, "utf8"), JSON.stringify(draft));
+  await runProject(["migrate", dir, "Input=round"]);
+  assert.equal(readFileSync(history, "utf8"), original);
+  const updated = JSON.parse(readFileSync(file, "utf8"));
+  assert.deepEqual(updated.configuration.families, { Input: { corners: "round" } });
+  assert.deepEqual(updated.configuration.corners, { scale: 2 });
+  await runProject(["save", dir]);
+  assert.equal(JSON.parse(readFileSync(history, "utf8")).revisions[0].version, 3);
+});

@@ -6,15 +6,15 @@ import type { Graph } from "./graph.mts";
 export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryDefinition) {
   const { setting, geometry } = system;
   graph.add("corners/round", "setting", system.corners.round);
-  for (const [component, { choice, step, value, focus }] of Object.entries(system.corners.components)) {
+  for (const [family, { corners, shadow }] of Object.entries(system.families)) {
+    if (corners) graph.add(`families/${family}/corners`, "setting", corners, corners === "inherit" ? ["corners/round"] : []);
+    if (shadow) graph.add(`families/${family}/shadow`, "setting", shadow);
+  }
+  for (const [component, { family, target, value, focus }] of Object.entries(system.corners.components)) {
     const id = `corners/${component}`;
-    const sources = [`radius/${step}`];
-    if (choice) {
-      graph.add(`${id}/choice`, "setting", choice, [], { component });
-      sources.push(`${id}/choice`);
-      if (choice === "inherit") sources.push("corners/round");
-    }
-    graph.add(id, "component", value, sources, { component, binding: step });
+    const sources = system.families[family]?.corners ? [`families/${family}/corners`] : [];
+    if (typeof value === "number") sources.push(target);
+    graph.add(id, "component", value, sources, { component, binding: target });
     if (focus) graph.add(`${id}/focus`, "effect", focus.value, [id, `border/${focus.border}`], { component });
   }
   graph.add("scale/anchor", "setting", setting.anchor);
@@ -27,7 +27,7 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
   }
   geometry.scale.forEach((value, i) => graph.add(`spacing/${i}`, "geometry", value, ["scale/anchor"]));
   for (const [name, row] of Object.entries(geometry.rows)) {
-    if (row.kind !== "space") graph.add(`share/${name}`, "geometry", row.share,
+    if ("share" in row) graph.add(`share/${name}`, "geometry", row.share,
       iconRows.some(icon => icon === name) ? ["scale/iconScale"] : []);
   }
 
@@ -47,7 +47,7 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
       const step = geometry.ladder[ladderStart(def, shift) + i];
       graph.add(base, "geometry", step.object, [`ladder/${step.step}`, densityId]);
       for (const [name, row] of Object.entries(geometry.rows)) {
-        const sources = row.kind === "space" ? [`${density}/space/${row.steps[i]}`] : [base, `share/${name}`];
+        const sources = row.kind === "radius" ? [rowId(row.from)] : row.kind === "space" ? [`${density}/space/${row.steps[i]}`] : [base, `share/${name}`];
         graph.add(rowId(name), "geometry", data.rows[name][i], sources);
         if (data.places[name]) graph.add(`${cell}/place/${name}`, "geometry", data.places[name][i], [rowId(name)]);
       }
@@ -55,10 +55,16 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
         const part = (name: string) => `${cell}/component/${component}/${name}`;
         for (const property of Object.keys(bindings)) {
           const { target, values } = data.components[`${component}/${property}`];
-          const source = target.startsWith("space/") ? `${density}/${target}`
-            : property === "radius" && system.corners.components[component] ? `corners/${component}`
-            : target.startsWith("radius/") ? target : rowId(target);
-          graph.add(part(property), "component", values[i], [source], { component });
+          const corner = property === "radius" && system.corners.components[component];
+          const sources = [target.startsWith("space/") ? `${density}/${target}`
+            : target.startsWith("radius/") ? (corner ? `corners/${component}` : target) : rowId(target)];
+          if (corner) {
+            if (!target.startsWith("radius/")) sources.push(`corners/${component}`);
+            const focus = corner.focus?.value;
+            if (typeof focus === "string") graph.add(part("focus"), "effect", data.rows[focus][i],
+              [part("radius"), `corners/${component}/focus`, rowId(focus)], { component });
+          }
+          graph.add(part(property), "component", values[i], sources, { component });
         }
         if (bindings["line gap"]) {
           graph.add(part("text inset"), "component", data.insets[bindings.text][i],

@@ -34,7 +34,14 @@ const sizesIn = (css) => css.slice(css.lastIndexOf("/* GENERATED"));
 
 test("today's setting gives today's tokens", () => {
   const { css, manifest } = buildCss({ collections: loadCanonical(root), naming: readNaming(root), effectStyles: loadEffectStyles(root), surfaceMotion: loadSurfaceMotionProfile(root) });
-  assert.equal(today.css, `${css}\n${sizesIn(today.css)}`);
+  assert.equal(today.css, `${css}
+:root, [data-density], [data-size] {
+  --stylos-button-radius: var(--stylos-radius-medium);
+  --stylos-input-radius: var(--stylos-radius-medium);
+  --stylos-tag-radius: var(--stylos-radius-small);
+}
+
+${sizesIn(today.css)}`);
   assert.deepEqual(today.setting, TODAY);
   assert.deepEqual(projectStyles(today, loadSystemInputs(root).cssMetadata).manifest, manifest);
 });

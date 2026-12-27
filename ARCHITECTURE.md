@@ -234,12 +234,12 @@ Stylos has its own draft and revision history. A new project takes a copy of the
 configuration and system build. Restore writes a draft based on the latest save. Publication
 moves its pointer after generating the lock, CSS, Figma data and checksums.
 
-The portable document has format `stylos-project-revision`, version 2. Its identity is
+The portable document has format `stylos-project-revision`, version 3. Its identity is
 `(projectId, revision)`. The package and publisher check the exact release and
 [build fingerprint](tools/lib/system.mjs) before generation. Each revision holds both
 palette modes, optional source coordinates, tone choices, [semantic binding rules](#semantic-colours-and-modes),
-opacity, focus, special scale, size scale and densities. The installed package also reads
-version 1 revisions and the earlier numeric format 1 for products with compact settings.
+opacity, focus, special scale, size scale, densities, corners and [family choices](#component-families).
+The installed package also reads compatible version 1 and 2 revisions and the earlier numeric format 1 for products with compact settings.
 
 The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` version 1.
 For a project publication it records project ID, revision and build after a second comparison
@@ -292,8 +292,7 @@ the original spacing targets, including steps that happen to have the same value
 
 **Implemented in step 2.4.** Resolve one draft once. The result can cross a JSON
 boundary before any output is requested. SystemDefinition version 5 adds
-typography, radii, borders, dimensions, motion and effect definitions. Project
-revisions stay at version 2. Changing a release definition still changes its build ID.
+typography, radii, borders, dimensions, motion and effect definitions. This step kept project revisions at version 2. Changing a release definition still changes its build ID.
 
 The [engine](packages/engine/src/foundations.mts) composes elevation layers in order
 and resolves the focus halo from the chosen colours. For elevation 2 both libraries
@@ -452,7 +451,7 @@ Reading or publishing a saved revision still requires the pinned build.
 pairs and component uses from the same looks, exceptions and size rows used for rendering.
 The release definition carries pairs with text row references. Contrast uses
 the resolved font size for each chosen density and size. This replaces the
-precomputed font table from version 3. The portable revision stays at version 2.
+precomputed font table from version 3. This step kept the portable revision at version 2.
 
 The [engine](packages/engine/src/colors/contrast.mts) resolves both sides in one mode.
 Composite the surface over any known backdrop and the foreground over that result.
@@ -535,9 +534,8 @@ dropdown remain [playground studies](tools/experiments/README.md).
 
 #### Corner radii
 
-**Step 3, 2026-12-27.** SystemDefinition version 6 carries the
-[corner contract](tools/lib/geometry-contract.mjs). Project revision format 2
-gains an optional `configuration.corners`. A draft can omit it to keep Medium
+**Step 3, amended in 4.1 on 2026-12-27.** The
+[corner contract](tools/lib/geometry-contract.mjs) uses optional `configuration.corners`. A draft can omit it to keep Medium
 at 6 px, the release row 2 / 4 / 6 / 8 / 10 and Round off. The pinned build
 still identifies the exact rules. The component API and plugin format stay unchanged.
 
@@ -555,22 +553,80 @@ list. No step depends on a parent's radius, children, padding or border.
 | Contract | Effect of the project Round default |
 | --- | --- |
 | Scale only | Dropdown and Dropdown Item Default keep their steps. |
-| Choice | Button, Button Icon, Input Text, Select and Tag inherit the switch. An explicit `scale` or `round` survives toggling. `inherit` restores the link. |
-| Always round | Button Inner and Badge keep Round at every setting. |
+| Family choice | Button, Input and Tag inherit the switch. An explicit `scale` or `round` survives toggling. `inherit` restores the link. |
+| Always round | Button Inner and Badge keep the intrinsic Round token at every setting. |
 
-Only the Choice group accepts project overrides. Store intent by component ID.
-Select shares Input measurements but has a separate radius binding. The package
-uses the normal token as its CSS fallback and the project sheet supplies Round
-where selected. Figma gets the same bindings. Button Icon, Tag and Badge have
-variables and web styles but still await generated component sets.
+Round for Button and Input uses half the resolved single-line Object height.
+Derive it **after** the height snaps to the size ladder. At Medium the default
+Compact, Regular and Spacious heights are 32, 40 and 48 px, giving radii of
+16, 20 and 24 px. A Regular Medium Text Area stretched to 200 px still takes
+20 px. Its content height never enters the formula. Tag keeps its existing
+fixed bands and uses the intrinsic pill token for Round.
 
-Keyboard focus follows the resolved shape. Keep native CSS outlines. For a
-Figma outline, the engine adds the offset to the Button radius and subtracts
-the stroke width from the item radius, clamping at zero. With today's values
-a square Button has a 2 px outline radius and a 1 px item has a 0 px outline
-radius. Round stays Round. Derived focus variables keep their identity through
-a switch and never pick a scale step by matching its numeric value. Fields
-retain the existing focus halo.
+Both adapters expose `object/round` and `element/round` independently of the
+current family choices. A custom component can follow the base geometry or
+bind to `input/radius` to follow the Input family. Figma switches precomputed
+values through size and density modes. Arbitrary frame resizing cannot change
+those values. CSS rebinds the family variables in each size and density scope.
+
+Keep native keyboard outlines. For a Figma outline the engine adds the offset
+to the Button radius and subtracts the stroke width from the item radius,
+clamping at zero. A rounded 40 px Button has a 22 px outline radius. The
+plugin keeps the same focus variables through switches. Fields retain the
+existing focus halo.
+
+#### Component families
+
+**Step 4.1, 2026-12-27.** A project can brand the system at two levels.
+System settings establish the defaults. A family can change only the choices
+its release contract offers. Component anatomy, behaviour and restrictions
+belong to Stylos. A project has no third level of per-component overrides.
+Instance properties continue to express local content, state and intent.
+
+The [release compiler](tools/lib/family-contract.mjs) assigns each registry
+ID to exactly one nonempty family. A missing `family` means a singleton
+keyed by the component ID. A second member can join it without changing
+the first ID. Families have no parents. A family sets styling policy.
+[Measurement groups](tools/lib/version.mjs) can remain separate, as for
+Button and Button Icon, or share rows, as for Input Text and Select. A composition edge such as Select
+using Button Inner never passes family settings to the child.
+
+| Family | Members in the first settings contract | Options |
+| --- | --- | --- |
+| Input | Input Text, Select, Input Search, Text Area | Corners |
+| Button | Button, Button Icon | Corners and suppression of the normal shadow |
+| Tag | Tag, Tag Interactive | Corners |
+
+Button Inner has its own family. Turning shadows back on restores each
+treatment's normal behaviour, including the absence of elevation on Ghost
+and disabled buttons. Focus remains available.
+
+SystemDefinition v7 carries the membership index, allowed settings and
+[portable state models](packages/engine/src/families.mts). The registry ID
+identifies a component across display renames. Property and part keys are
+stable within that component. A variant ID encodes the component ID and
+sorted pairs of axis IDs and resolved value IDs. Instance switches and
+display names never enter the key. Treat a change of key as a migration.
+
+Resolve one requested combination on demand. State priority comes from
+the family. A disabled or read-only field suppresses validation, the arrow
+and clearing. Clearing also needs a filled value and the switch enabled.
+Disabled buttons suppress the focus part. Optional content slots describe
+availability, independent of whether the caller supplied content.
+
+The first four models cover Input Text, Select, Button and Button Icon.
+Other entries expose membership only. Family settings already feed CSS and
+Figma variables. Steps 4.2 and 4.3 will move the existing rendering recipes
+onto the common part decisions. Browser focus, forms and events stay on the
+web. Figma owns layout, properties and node creation. Step 4.4 will map the
+stable keys to actual nodes in each project library and verify renames on
+existing instances. The original drawing's node IDs stay outside the model.
+
+Revision 3 replaces component corner overrides with `configuration.families`.
+[Migrate](tools/README.md#family-settings) only a working copy. Agreeing pins
+move together. A pin and inheritance have different intent even if they look
+identical. On conflict require an explicit choice for that family before
+writing the draft. Existing publications stay on their original builds.
 
 ### 2.2 Components
 

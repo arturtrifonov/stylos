@@ -144,20 +144,36 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
   existing and fixed failures and identifies cases still needing context. Removing a use
   or losing the backdrop does not count as a fix.
 
+## Component families
+
+SystemDefinition v7 stores every registry ID in exactly one family, including
+singletons. Inspect `definition.families` for member names, declared settings
+and model coverage. Call `engine.component(id, input)` for Input Text, Select,
+Button or Button Icon. Other members report missing model coverage.
+
+The optional input supplies active `states` and an `axes` object keyed by
+contract properties. Fields accept `filled`, Select also accepts `clearable`
+and buttons accept `focused`. The result gives a stable variant key, resolved
+axes, available parts and property keys. Optional slots still need content.
+For example a disabled Select ignores hover, suppresses validation and omits
+both interactive adornments. Inspect `system.families` for resolved styling.
+See [draft settings and migration](../../tools/README.md#family-settings).
+
 ## Corner radii
 
 The optional [draft setting](../../tools/README.md#corner-radii) chooses an index
-in `cornerScales` or a manual row. `definition.corners` lists eligible component
-IDs and their rules. Read the resulting tokens from `system.foundations.radius`
-and the actual choices, focus geometry and bindings from `system.corners`.
-Trace `corners/button/focus` to see the radius and border sources. A component
-pinned to the scale has no dependency on `corners/round`. Inspecting
-`corners/button/choice` distinguishes an explicit choice from inheritance even
-when they currently render alike.
+in `cornerScales` or a manual row. Read the resulting fixed tokens from
+`system.foundations.radius`. In `system.corners.components` a numeric value
+is constant. A string identifies a row in `geometry.byDensity[mode].rows`.
+Trace `regular/medium/component/button/radius` to see the family choice and
+the actual size sources. A family pinned to the scale has no dependency on
+`corners/round`. Inspect `families/Button/corners` for explicit intent.
+Custom components can use `object/round` or `element/round` regardless of
+the current family setting.
 
 ## Scale and density
 
-SystemDefinition v6 supplies portable geometry rules. The optional draft fields
+The release definition supplies portable geometry rules. The optional draft fields
 `scale.spacing` (integer −3 through +3) and `scale.iconScale` (90, 100 or 110)
 use the same choices as the compact settings. Omission retains the original
 spacing and icon bindings. Explicit 100% opts into 55% and 45% of Object size.

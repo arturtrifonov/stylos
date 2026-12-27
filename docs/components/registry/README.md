@@ -25,7 +25,7 @@ Files are read and written by the restricted YAML subset in [`tools/lib/yaml.mjs
 | --- | --- |
 | `id` | canonical contract identifier — matches a single Figma representation or explicitly maps several visual treatments |
 | `name` | display name, currently always equal to `id` |
-| `family` | flat grouping label, e.g. `"Checkbox"`. Not a component and not a slash group — see *Families* |
+| `family` | stable family ID, e.g. `"Checkbox"`. Omission uses the component ID. See *Families* |
 | `level` | `primitive` \| `element` \| `object` \| `widget` \| `layout` |
 | `role` | `content` \| `trigger` \| `input` \| `toolbar` \| `output` \| `container` |
 | `html` | the semantic structure it stands for, or `"no semantic html"` — see below |
@@ -129,7 +129,12 @@ These are two different questions and both are worth answering. The Airtable-der
 
 #### Families
 
-`family` is a label, not a node. Three components carry `family: "Checkbox"`; no `Checkbox` component exists in Figma or here, and inventing one would create an entity with no properties, variants or instances. No slash group either — `Checkbox / Input` violates the [Figma component-organization convention](../../../figma/naming.md#component-organization), because `Input` cannot stand alone as an instance name.
+Each registry ID has exactly one [family](../../../ARCHITECTURE.md#component-families).
+Use the same stable family ID for siblings. Omitting it creates a one-member
+family with the component ID as its key. To add a sibling later, name that
+same family on the new entry. Checkbox Input, Checkbox Label and Checkbox
+Text belong to Checkbox. The family needs no empty registry entry or Figma
+node. Keep the existing [Figma naming convention](../../../figma/naming.md#component-organization).
 
 **"Variant of" and "sub-component" are not recorded, because they are derived.** A family member that other members name in their `uses` is the family's base — `Checkbox Input`. One that no sibling uses is a sibling form — `Checkbox Label`, `Checkbox Text`. The relations are not mutually exclusive and no field should pretend they are.
 

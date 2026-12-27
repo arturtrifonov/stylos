@@ -352,7 +352,7 @@ test("switching Round on and off reuses focus variables and preserves separate f
   const ids = async () => (await figma.variables.getLocalVariablesAsync()).map(v => v.id);
   const before = await ids();
   for (const round of [true, false]) {
-    const system = engine.resolve({ ...draft, corners: { scale: 1, round, overrides: { "Input Text": "scale" } } });
+    const system = engine.resolve({ ...draft, corners: { scale: 1, round }, families: { Input: { corners: "scale" } } });
     const data = renderLibrary(root, entries, system, ICONS);
     const { made, changes, unknown } = await applyLibrary(figma, data);
     assert.deepEqual([made, unknown], [[], []]);

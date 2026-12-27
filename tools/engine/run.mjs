@@ -40,7 +40,7 @@ async function browser(temp, data) {
       entry: join(root, "tools/engine/browser.mjs"), formats: ["iife"], name: "EngineCheck",
     } },
   });
-  const styles = ["button", "button-icon", "button-inner", "tag", "input-text", "select", "dropdown", "dropdown-item-default"]
+  const styles = ["button", "button-icon", "button-inner", "tag", "tag-interactive", "input-text", "input-search", "text-area", "select", "dropdown", "dropdown-item-default"]
     .map(name => readFileSync(join(root, "packages/ui/dist/css", name + ".css"), "utf8")).join("\n");
   const page = join(temp, "check.html");
   writeFileSync(page, `<!doctype html><html data-theme="dark"><meta charset="utf-8">
@@ -48,6 +48,9 @@ async function browser(temp, data) {
     <style id="tokens"></style><style>${styles} .stylos-button { transition: none }</style>
     <body><button class="stylos-button stylos-button-base" data-tone="primary" data-size="medium">Apply</button>
     <div hidden>
+      <div class="stylos-input-search"><div class="stylos-input-search-field"><input></div></div>
+      <div class="stylos-text-area"><div class="stylos-text-area-field"><textarea style="height:200px"></textarea></div></div>
+      <span class="stylos-tag-interactive-fill"></span>
       <div class="stylos-input-text"><div class="stylos-input-text-field"><input></div></div>
       <div class="stylos-select"><div class="stylos-select-field"><button class="stylos-select-trigger"></button></div></div>
       <div class="stylos-dropdown"><div class="stylos-dropdown-item-default"></div></div>

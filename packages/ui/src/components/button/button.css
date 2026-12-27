@@ -31,7 +31,7 @@
   border-radius: var(--_stylos-button-radius);
   background-color: var(--_stylos-button-fill-color-now);
   color: var(--_stylos-button-text-color-now);
-  box-shadow: var(--_stylos-surface-shadow);
+  box-shadow: var(--stylos-button-shadow, var(--_stylos-surface-shadow));
   font-family: var(--stylos-font-family-normal);
   font-weight: var(--stylos-font-weight-emphasis);
   font-size: var(--_stylos-button-text);

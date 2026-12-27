@@ -144,7 +144,7 @@ export const sizeName = (key) => key.replaceAll("_", " ");
 
 /**
  * The record. A component keeps its level 4 in its contract, so the contracts that have a
- * look are read with it. A family shares one group, as every input field does.
+ * look are read with it. Measurement groups are independent of project family settings.
  */
 export function loadDensity(root, contracts = []) {
   const file = path.join(root, DENSITY_FILE);
@@ -190,18 +190,25 @@ export function loadDensity(root, contracts = []) {
   };
 }
 
+// Retain the shared measurement names already published in the library.
+// Joining a styling family does not force two components to share every row.
+const existingGroups = new Map([
+  ["Input Text", "input"], ["Select", "input"], ["Dropdown Item Default", "dropdown item"],
+]);
+export const measurementGroup = id => existingGroups.get(id) ?? id.toLowerCase();
+
 /** Level 4 from the contracts, before what the record still holds. */
 function withLooks(written, contracts) {
   const component = new Map();
-  for (const { id, family, look } of contracts) {
+  for (const { id, look } of contracts) {
     if (!look) continue;
-    const name = (family ?? id).toLowerCase();
+    const name = measurementGroup(id);
     if (written.has(name)) throw new Error(`${DENSITY_FILE}: system.component.${name} is already in the contract of ${id}.`);
     const properties = component.get(name) ?? component.set(name, new Map()).get(name);
     for (const key of Object.keys(LOOK_SIZES).filter((size) => look[size] !== undefined)) {
       const property = sizeName(key);
       if (properties.has(property) && properties.get(property) !== look[key]) {
-        throw new Error(`${id}: look.${key} is ${look[key]}, and another ${family} has ${properties.get(property)}.`);
+        throw new Error(`${id}: look.${key} is ${look[key]}, and another contract in ${name} has ${properties.get(property)}.`);
       }
       properties.set(property, look[key]);
     }

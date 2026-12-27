@@ -80,14 +80,17 @@ export function restoreRevision(project, number, at = now()) {
 }
 
 /** An explicit upgrade changes only the working copy. Old publications stay pinned. */
-export function migrateDraft(root, project) {
+export function migrateDraft(root, project, choices = {}) {
   const { draft } = project;
   if (draft.projectId !== project.id || draft.baseRevision !== project.latestRevision) throw new Error("Invalid or stale draft.");
   const { engine, definition } = loadSystemInputs(root);
   if (draft.system.version !== definition.system.version || !/^[0-9a-f]{64}$/.test(draft.system.build)) {
-    throw new Error("Migration requires a version 1 draft from the same Stylos release.");
+    throw new Error("Migration requires a draft from the same Stylos release.");
   }
-  const { configuration, ...report } = engine.migrateV1(draft.configuration);
+  const legacy = draft.configuration;
+  const first = !Object.hasOwn(legacy.colors, "opacity");
+  if (first && Object.keys(choices).length) throw new Error("Version 1 has no family choices.");
+  const { configuration, ...report } = first ? engine.migrateV1(legacy) : engine.migrateV2(legacy, choices);
   return { draft: { ...draft, configuration, system: definition.system }, report };
 }
 
