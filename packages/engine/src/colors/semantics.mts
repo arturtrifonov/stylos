@@ -127,5 +127,13 @@ export function resolveSemantics(definition: SystemDefinition, colors: ProjectCo
     return { ref, binding, tone: binding.startsWith("palette/") ? null : "primary", recorded,
       value: recorded ? rules.focus.values[mode] : value, alpha: alphaOf(colors, "focus/primary", mode, rules.focus.alpha) };
   });
-  return { roles: resolved, specialScale: templates, focus: halo };
+  // Place generated roles after the last authored role in their area.
+  const areas = new Map<string, [string, Pair<ResolvedColor>][]>();
+  for (const entry of Object.entries(resolved)) {
+    const area = entry[0].split("/")[0];
+    if (!areas.has(area)) areas.set(area, []);
+    areas.get(area)!.push(entry);
+  }
+  const ordered = Object.fromEntries([...areas.values()].flat());
+  return { roles: ordered, specialScale: templates, focus: halo };
 }

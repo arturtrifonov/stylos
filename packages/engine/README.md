@@ -14,9 +14,13 @@ function preview(definition: SystemDefinition, draft: ProjectConfiguration) {
 ```
 
 Create one engine per release build and reuse it across drafts. The [Node loader](../../tools/lib/engine-inputs.mjs)
-prepares the definition from the release. Only `inputs.definition` needs to cross a JSON boundary.
-In Node, `resolvePrepared(inputs, configuration)` also runs the current style generators using the
-already loaded source data. The revision reader checks compatibility before handing over a saved configuration.
+prepares the definition from the release. Only `inputs.definition` needs to cross a JSON boundary
+for calculation. The revision reader checks compatibility before handing over a saved configuration.
+
+Call `previewOf(system)` on the resolved result to inspect heights, geometry, colours, foundations
+and effects. The [output adapters](../../ARCHITECTURE.md#output-adapters) work independently.
+The CSS adapter also accepts JSON metadata for naming and provenance. The Figma adapter takes
+release recipes and icons. Neither format is part of the project configuration.
 
 The engine checks structure, allowed choices, palette completeness, coordinate ranges,
 agreement with HEX previews and per-mode references. It returns an independent result with the system identity,
@@ -96,7 +100,7 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
 
 ## Scale and density
 
-SystemDefinition v4 supplies portable geometry rules. The optional draft fields
+SystemDefinition v5 supplies portable geometry rules. The optional draft fields
 `scale.spacing` (integer −3 through +3) and `scale.iconScale` (90, 100 or 110)
 use the same choices as the compact settings. Omission retains the original
 spacing and icon bindings. Explicit 100% opts into 55% and 45% of Object size.

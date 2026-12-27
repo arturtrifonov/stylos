@@ -70,7 +70,7 @@ test("the saved palette, original coordinates and semantic exceptions reach the 
   assert.deepEqual(record.configuration, config);
   const { library, css } = await generateRevision(root, record);
   assert.equal(preview.css, css);
-  assert.ok(css.endsWith(renderSizes(library.collections, library.settings)));
+  assert.ok(css.endsWith(renderSizes(preview.geometry, library.settings)));
   const variables = library.collections.color.variables;
   assert.equal(variables["border/primary"].values[0], "palette.light:mono/black");
   assert.equal(library.settings.tones.primary, "teal");
@@ -119,7 +119,7 @@ test("save, reopen, publish and restore a revision with a project spacing and ic
   assert.equal(output.library.settings.iconScale, 110);
   assert.equal(output.library.settings.spacing, -3);
   assert.equal(output.css, product.css);
-  assert.ok(output.css.endsWith(renderSizes(output.library.collections, output.library.settings)));
+  assert.ok(output.css.endsWith(renderSizes(product.geometry, output.library.settings)));
   const restored = restoreRevision(project, 1);
   assert.equal(resolveConfiguration(root, restored.draft.configuration).css, original.css);
   assert.deepEqual(publishedRevision(restored), saved);

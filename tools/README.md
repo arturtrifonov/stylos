@@ -84,10 +84,17 @@ blocking failure keeps the last publication and the saved revision available.
 ## Preparing a release for repeated calculations
 
 `loadSystemInputs(root)` in [engine-inputs.mjs](lib/engine-inputs.mjs) reads the release and
-prepares the portable definition plus the data used by the current renderers.
-Pass the inputs to `resolvePrepared(inputs, configuration)` in [setting.mjs](lib/setting.mjs)
-for each draft. For an isolated editor use only [the engine](../packages/engine/README.md)
-and the JSON definition. Reload the inputs when changing the system build.
+prepares the portable definition, its engine and CSS metadata. Reload these inputs when the build changes.
+Resolve each draft once with `inputs.engine.resolve(configuration)`. The three consumers can run in any order.
+
+- [`previewOf(system)`](../packages/engine/src/preview.mts) gives values and the height matrix directly.
+- [`renderProjectCss(system, inputs.cssMetadata)`](lib/css-output.mjs) returns a stylesheet in memory.
+  A browser only needs the resolved data and metadata as JSON.
+- [`prepareFigma(root, entries, icons)`](lib/figma-library.mjs) validates the release recipes.
+  Reuse its result with `renderFigma(system, prepared)` for each draft.
+
+[`resolvePrepared(inputs, configuration)`](lib/setting.mjs) also provides the existing `css` and
+`contrastResults` properties on demand. The installed offline generator requires no Figma recipes.
 
 ## `build-colors-data.mjs` and `review-color-changes.mjs`
 
@@ -281,7 +288,7 @@ Figma names each file after its **mode**, not its collection, so a full refresh 
 
 **A withdrawal is named, not noticed.** An import that removes a token from a collection already in `tokens/` refuses, lists what disappeared, and prints the `--withdraw <collection/token>` flags to re-run with — one per token, and a `--withdraw` for a token that is *not* disappearing fails too, because a stale acknowledgement would cover the next real one. Each withdrawal is recorded in `tokens/_history.yaml` beside the import that carried it. This lives here rather than in the CSS build because this is where a token actually disappears: `tokens/*.yaml` is committed and is the record, while the CSS is a build result with no baseline to compare a run against (SPEC 0007 §6).
 
-`build-css.mjs` projects the canonical set onto CSS custom properties in `packages/ui/dist/tokens.css`, with `tokens.json` recording which canonical token each name came from. Built to SPEC 0007. Neither file is committed. It reads `tokens/*.yaml` and nothing else, and it refuses to run at all on a set that fails `tokens:check`.
+`build-css.mjs` projects the canonical set onto CSS custom properties in `packages/ui/dist/tokens.css`, with `tokens.json` recording which canonical token each name came from. Built to SPEC 0007. Neither file is committed. The release loader checks `tokens/*.yaml` and combines them with the geometry contract. The default project supplies both files in one pass.
 
 Two things in it are authored rather than read: the font fallback stacks and the shadow composition. Shadow styles are not exported from Figma; the build composes the six stacks from the parameters in `effect`, following the [shadow scale](../docs/foundations/effects.md#the-shadow-scale). Figma collection and export conventions are documented in [figma/foundations.md](../figma/foundations.md). One claim is checked rather than authored — a role with a `special` segment names the hue group it must land in, so `text/special/violet` bound to indigo fails the build naming both (FND-COLOR-08); a disabled special surface is the exception and drops its hue. Every other role is named for what it paints and may be bound to any step, so there is nothing about it to check.
 

@@ -14,9 +14,11 @@ import { loadEffectStyles } from "./effect-styles.mjs";
 import { renderLibrary } from "./figma-library.mjs";
 import { loadRegistry, slugPath } from "./registry.mjs";
 import { TODAY, TONES, applySetting, checkSetting, huesOf, settingWith, toneSteps } from "./setting.mjs";
+import { projectStyles } from "./css-output.mjs";
+import { loadSystemInputs } from "./engine-inputs.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
-import { loadCanonical, resolve } from "./tokens.mjs";
+import { loadCanonical } from "./tokens.mjs";
 import { allSettings, loadDensity } from "./version.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -25,15 +27,16 @@ const snapshot = buildColorsSnapshot(root);
 const today = applySetting(root, TODAY);
 /** The product that chose these hues. */
 const withTones = (tones, colors) => applySetting(root, settingWith({ tones }), colors);
-const colorOf = ({ collections }, role, mode) => resolve(collections, "color", role, mode);
+const colorOf = ({ semantics }, role, mode) => semantics.roles[role][mode];
 
 /** The part of tokens.css with the sizes, which comes after the tokens. */
 const sizesIn = (css) => css.slice(css.lastIndexOf("/* GENERATED"));
 
 test("today's setting gives today's tokens", () => {
-  const { css } = buildCss({ collections: loadCanonical(root), naming: readNaming(root), effectStyles: loadEffectStyles(root), surfaceMotion: loadSurfaceMotionProfile(root) });
+  const { css, manifest } = buildCss({ collections: loadCanonical(root), naming: readNaming(root), effectStyles: loadEffectStyles(root), surfaceMotion: loadSurfaceMotionProfile(root) });
   assert.equal(today.css, `${css}\n${sizesIn(today.css)}`);
   assert.deepEqual(today.setting, TODAY);
+  assert.deepEqual(projectStyles(today, loadSystemInputs(root).cssMetadata).manifest, manifest);
 });
 
 /** What moves and what stays when a product has other hues for its tones. */
@@ -74,16 +77,17 @@ test("a product with a red main colour can have another red for danger", () => {
   }
 });
 
-const halo = ({ effectStyles }) => effectStyles.get("focus/base").layers.find(({ color }) => !color.ref).color;
+const halo = ({ effects }) => effects.styles["focus/base"].layers.find(({ color }) => !color.ref).color.values;
+const haloColors = product => Object.entries(halo(product)).map(([mode, { value }]) => [mode, value]);
 
 test("the halo of a focused field follows the main colour in both themes, as strong as it was", () => {
   const { palette } = snapshot;
-  const [was, is] = [halo(today), halo(withTones({ primary: "teal" }))];
-  assert.deepEqual([...is.values], [["light", palette["teal/900"].light], ["dark", palette["teal/800"].dark]]);
-  assert.deepEqual(is.alpha, was.alpha);
-  const recorded = [...halo({ effectStyles: loadEffectStyles(root) }).values];
-  assert.deepEqual([...was.values], recorded);
-  assert.deepEqual([...halo(withTones({ danger: "rose" })).values], recorded);
+  const product = withTones({ primary: "teal" });
+  assert.deepEqual(haloColors(product), [["light", palette["teal/900"].light], ["dark", palette["teal/800"].dark]]);
+  for (const mode of ["light", "dark"]) assert.equal(halo(product)[mode].alpha, halo(today)[mode].alpha);
+  const recorded = [...loadEffectStyles(root).get("focus/base").layers.find(({ color }) => !color.ref).color.values];
+  assert.deepEqual(haloColors(today), recorded);
+  assert.deepEqual(haloColors(withTones({ danger: "rose" })), recorded);
 });
 
 /** Holds the text on the surfaces of these tones to the contrast that the hues of today have. */
@@ -149,12 +153,12 @@ test("a hue that was added to the palette in Colors is a hue like the others", (
   assert.equal(colorOf(product, "surface/bold/danger/default", "light").value, palette["brick/600"].light);
   assert.equal(colorOf(product, "surface/bold/danger/hover", "dark").value, palette["brick/800"].dark);
   assert.match(product.css, /--stylos-color-surface-bold-danger-default: var\(--stylos-palette-light-brick-600\)/);
-  assert.deepEqual([...halo(product).values], [["light", palette["brick/900"].light], ["dark", palette["brick/800"].dark]]);
+  assert.deepEqual(haloColors(product), [["light", palette["brick/900"].light], ["dark", palette["brick/800"].dark]]);
   // What a person chose for one role in Colors is stronger than the choice for the tone.
   assert.equal(colorOf(product, "border/danger", "light").value, snapshot.palette["pink/700"].light);
   assert.equal(colorOf(product, "border/danger", "dark").value, palette["brick/800"].dark);
   // It has roles of its own, and in Figma it is in the palette of both themes.
-  assert.ok(product.collections.find(({ name }) => name === "color").tokens.has("text/special/brick"));
+  assert.ok(product.semantics.roles["text/special/brick"]);
   const { collections } = renderLibrary(root, entries, product);
   assert.equal(Object.values(collections).filter(({ variables }) => "brick/600" in variables).length, 2);
   assert.throws(() => withTones({ danger: "brick" }), /danger is "brick"\. A product may choose slate/);
@@ -216,9 +220,10 @@ function computed(css, attributes) {
 test("a row has the same size in CSS and in Figma, in every setting, density and size", () => {
   let compared = 0;
   for (const { anchor, difference } of allSettings(loadDensity(root, entries))) {
-    const library = renderLibrary(root, entries, applySetting(root, settingWith({ anchor, difference })));
+    const product = applySetting(root, settingWith({ anchor, difference }));
+    const library = renderLibrary(root, entries, product);
     const { size, density, scale } = library.collections;
-    const css = renderSizes(library.collections, library.settings);
+    const css = sizesIn(product.css);
     density.modes.forEach((oneDensity, d) => size.modes.forEach((oneSize, s) => {
       const made = computed(css, { "data-density": oneDensity, "data-size": oneSize });
       for (const [name, { values, code }] of Object.entries(size.variables)) {
@@ -236,7 +241,8 @@ test("the styles of a product have the sizes of its Figma library, although they
   for (const choices of [{}, { anchor: 34, difference: 0.16, densities: ["spacious", "regular"] }]) {
     const product = applySetting(root, settingWith(choices));
     const { collections, settings } = renderLibrary(root, entries, product);
-    assert.equal(sizesIn(product.css), renderSizes(collections, settings));
+    assert.equal(sizesIn(product.css), renderSizes(product.geometry, settings));
+    assert.deepEqual(collections.density.modes, ["regular", ...settings.densities.filter(name => name !== "regular")]);
   }
 });
 

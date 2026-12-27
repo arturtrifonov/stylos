@@ -1,9 +1,6 @@
-// The sizes of a product as plain data: what a component names, the rows of a size, the steps
-// of a density and the numbers. The styles (size-css.mjs) and the Figma library
-// (figma-library.mjs) are made from the same data, so a size is the same in both.
-
-import { property } from "../build-css.mjs";
-import { ALWAYS } from "./version.mjs";
+// Figma variable collections and their optional CSS code syntax.
+import { property } from "./css-values.mjs";
+import { sizeLayout } from "./size-layout.mjs";
 
 /** Which fields in Figma offer a size. */
 export const SIZE_SCOPES = { height: ["WIDTH_HEIGHT"], text: ["FONT_SIZE", "LINE_HEIGHT"], space: ["GAP"], radius: ["CORNER_RADIUS"] };
@@ -14,9 +11,7 @@ const code = (name) => `var(${property(name)})`;
 
 /** The four levels of sizes (tokens/_density.yaml), each pointing only to the one before it. */
 export function sizeLevels({ sizes, byDensity, rows, bindings }) {
-  const sizeModes = ["medium", ...sizes.filter(name => name !== "medium")];
-  // Figma gives the first mode to every new frame.
-  const densities = [ALWAYS, ...Object.keys(byDensity).filter(name => name !== ALWAYS)];
+  const { densities, sizeModes, links } = sizeLayout({ sizes, byDensity, rows });
   const at = densities.map(name => byDensity[name]);
   const numbers = new Set();
   const number = (value) => {
@@ -35,16 +30,11 @@ export function sizeLevels({ sizes, byDensity, rows, bindings }) {
   for (const step of Object.keys(at[0].spaces)) {
     density[`space/${step}`] = { values: at.map(({ spaces }) => number(spaces[step])), scopes: SIZE_SCOPES.space };
   }
-  // Rows of one group stand together: object, then element, and so on. Figma keeps the
-  // order in which variables are made and gives no way to change it.
-  const names = Object.keys(rows);
-  const groups = [...new Set(names.map((name) => name.split("/")[0]))];
-  for (const name of groups.flatMap((group) => names.filter((row) => row.split("/")[0] === group))) {
+  for (const [name, targets] of links) {
     const { kind, about } = rows[name];
     const more = { scopes: SIZE_SCOPES[kind], code: code(name), about };
     if (kind === "space") {
-      const run = rows[name].steps;
-      size[name] = { values: sizeModes.map((one) => `density:space/${run[sizes.indexOf(one)]}`), ...more };
+      size[name] = { values: targets.map(target => `density:${target}`), ...more };
       continue;
     }
     const values = at.map(({ rows }) => rows[name]);

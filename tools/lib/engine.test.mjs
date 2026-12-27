@@ -6,9 +6,12 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
 import { build } from "vite";
-import { createEngine } from "@stylos/engine";
+import { createEngine, previewOf } from "@stylos/engine";
 import { examples } from "../../apps/example/fixtures.mjs";
 import { buildGenerator } from "../build-ui-generator.mjs";
+import { renderProjectCss } from "./css-output.mjs";
+import { prepareFigma, renderFigma } from "./figma-library.mjs";
+import { loadRegistry } from "./registry.mjs";
 import { loadSystemInputs } from "./engine-inputs.mjs";
 import { resolvePrepared } from "./setting.mjs";
 import { resolveRevision } from "./revision.mjs";
@@ -69,6 +72,7 @@ test("the engine can use a JSON definition in an isolated browser bundle without
   for (const { configuration } of revisions) {
     const result = inputs.engine.resolve(configuration);
     assert.deepEqual(engine.resolve(roundTrip(configuration)), result);
+    assert.deepEqual(roundTrip(api.previewOf(result)), previewOf(result));
     assert.deepEqual(roundTrip(result), result);
     assert.deepEqual(result.system, inputs.definition.system);
     assert.deepEqual({ ...result.colors, tones: result.setting.tones }, configuration.colors);
@@ -76,15 +80,16 @@ test("the engine can use a JSON definition in an isolated browser bundle without
 });
 
 test("one prepared release reproduces independent builds in any project order", () => {
-  const before = structuredClone(inputs.collections);
+  const before = structuredClone(inputs.definition);
   for (const record of [...revisions, revisions[0]]) {
     const product = resolvePrepared(inputs, record.configuration);
     const fresh = resolveRevision(root, record);
     assert.deepEqual(product.setting, fresh.setting);
-    product.collections.find(c => c.name === "font").tokens.clear();
     assert.ok(product.css === fresh.css, `CSS changed for revision ${record.revision}`);
+    product.foundations.font = {};
+    product.effects.styles = {};
   }
-  assert.deepEqual(inputs.collections, before);
+  assert.deepEqual(inputs.definition, before);
 });
 
 test("the installed JavaScript generator can reuse loaded inputs after the source files disappear", async (t) => {
@@ -198,4 +203,67 @@ test("choosing densities preserves their geometry and contrast uses the same tex
     const px = geometry.byDensity[mode].rows[pair.textRow][geometry.sizes.indexOf(size)];
     assert.equal(pair.use, px >= 24 || (pair.weight >= 700 && px * 3 >= 56) ? "largeText" : "text");
   }
+});
+
+test("a browser can render project CSS from JSON without Figma, the registry or Node", async () => {
+  const [{ output: [chunk] }] = await build({
+    configFile: false, logLevel: "silent",
+    build: {
+      write: false, minify: false,
+      lib: { entry: fileURLToPath(new URL("./css-output.mjs", import.meta.url)), formats: ["iife"], name: "StylosCss" },
+    },
+  });
+  assert.deepEqual(chunk.imports, []);
+  for (const id of chunk.moduleIds) assert.doesNotMatch(id, /figma|registry|size-levels|node:|browser-external/);
+  const api = runInNewContext(chunk.code + "\nStylosCss");
+  for (const { configuration } of revisions) {
+    const system = roundTrip(inputs.engine.resolve(configuration));
+    const css = api.renderProjectCss(system, roundTrip(inputs.cssMetadata));
+    assert.ok(css === resolvePrepared(inputs, configuration).css);
+  }
+});
+
+test("preview and Figma consume a resolved draft without requesting CSS or reopening the release", () => {
+  const prepared = prepareFigma(root, loadRegistry(root));
+  for (const { configuration } of revisions) {
+    const product = resolvePrepared({
+      engine: inputs.engine,
+      get cssMetadata() { throw new Error("CSS was requested"); },
+    }, configuration);
+    const preview = previewOf(product);
+    const library = renderFigma(product, prepared);
+    const { color, font, radius, border } = library.collections;
+    assert.equal(preview.heights.regular.medium, product.setting.anchor);
+    assert.equal(font.variables["family/normal"].values[0], preview.foundations.font["family/normal"].value);
+    assert.equal(radius.variables.medium.values[0], preview.foundations.radius.medium.value);
+    assert.equal(border.variables["width/normal"].values[0], preview.foundations.border["width/normal"].value);
+    for (const [path, pair] of Object.entries(preview.semantics.roles)) {
+      for (const [i, mode] of color.modes.entries()) {
+        const { alpha, value, ref } = pair[mode];
+        const shown = color.variables[path].values[i];
+        if (alpha !== 1) assert.equal(shown, `${value}@${alpha}`);
+        else {
+          const [target, step] = shown.split(":");
+          assert.equal(target, `palette.${mode}`);
+          assert.equal("palette/" + step, ref);
+          assert.equal(library.collections[target].variables[step].values[0], value);
+        }
+      }
+    }
+  }
+});
+
+test("the adapters follow resolved layer order and measurements even when source tokens differ", () => {
+  const system = roundTrip(inputs.engine.resolve(revisions[0].configuration));
+  const layers = system.effects.elevations.find(({ level }) => level === 2).layers;
+  assert.deepEqual(layers.map(layer => layer.color.ref), ["color/shadow/base", "color/shadow/base", "color/shadow/primary"]);
+  layers[1].blur = 31;
+  const css = renderProjectCss(system, inputs.cssMetadata);
+  const library = renderFigma(system, prepareFigma(root, []));
+  assert.match(css, /--stylos-shadow-elevation-2:[^;]*31px/);
+  assert.equal(library.shadows["elevation/2"][1].blur, 31);
+  assert.equal(previewOf(system).effects.elevations[1].layers[1].blur, 31);
+  const definition = roundTrip(inputs.definition);
+  delete definition.foundations.effect["shadow/spread/level-2"];
+  assert.throws(() => createEngine(definition), /no matching shadow\/spread/);
 });

@@ -1,3 +1,7 @@
+import { elevationLayers, resolveEffects } from "./foundations.mts";
+import type { Foundations, Styles, SurfaceMotion } from "./foundations.mts";
+export type { Foundations, Styles, SurfaceMotion };
+export { previewOf } from "./preview.mts";
 import { analyzeContrast, contrastReport } from "./colors/diagnostics.mts";
 import type { ContrastContract, ContrastPolicy } from "./colors/diagnostics.mts";
 import type { ContrastInput } from "./colors/contrast.mts";
@@ -34,7 +38,10 @@ export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toC
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 4;
+  schemaVersion: 5;
+  foundations: Foundations;
+  styles: Styles;
+  surfaceMotion: SurfaceMotion | null;
   geometry: GeometryDefinition;
   contrast: ContrastContract;
   rules: SemanticRules;
@@ -52,6 +59,9 @@ export interface ProjectConfiguration {
 }
 
 export interface ResolvedSystem {
+  foundations: Foundations;
+  effects: ReturnType<typeof resolveEffects>;
+  surfaceMotion: SurfaceMotion | null;
   geometry: ResolvedGeometry;
   system: SystemDefinition["system"];
   setting: ProjectConfiguration["scale"] & { densities: string[]; tones: ProjectColors["tones"] };
@@ -99,7 +109,7 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 4) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 5) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
   fields(input.contrast, ["pairs"], "contrast");
@@ -119,6 +129,11 @@ export function createEngine(input: SystemDefinition) {
     if (pair.textRow && geometry.rows[pair.textRow]?.kind !== "text") throw new Error(`Unknown contrast text row ${pair.textRow}.`);
   }
   const definition = structuredClone(input);
+  const { foundations, styles, surfaceMotion } = definition;
+  if (!foundations?.font || !foundations.radius || !foundations.border || !foundations.effect || !styles?.["focus/base"]) {
+    throw new Error("Missing foundation or effect data.");
+  }
+  const elevations = elevationLayers(foundations.effect);
   const { colors, density, tones: toneNames } = definition;
   const { rules } = definition;
   fields(rules, ["defaults", "roles", "opacity", "baseTemplates", "focus"], "rules");
@@ -168,7 +183,8 @@ export function createEngine(input: SystemDefinition) {
     const requested = configuration.density.available;
     const densities = density.available.filter(name => requested.includes(name));
     return structuredClone({
-      system: definition.system,
+      system: definition.system, foundations, surfaceMotion,
+      effects: resolveEffects(styles, elevations, semantics),
       geometry: resolveGeometry(definition.geometry, configuration.scale, densities),
       setting: {
         ...configuration.scale,

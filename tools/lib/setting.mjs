@@ -2,9 +2,7 @@
 import { analyzeContrast, defaultBindings, huesOf, settingErrors } from "../../packages/engine/src/index.mts";
 import { loadChoices, loadSystemInputs, TODAY, TONES } from "./engine-inputs.mjs";
 import { createDraft, importAssignments, importChanges } from "./color-changes/model.mjs";
-import { renderResolvedColors } from "./color-draft.mjs";
-import { renderSizes } from "./size-css.mjs";
-import { sizeLevels } from "./size-levels.mjs";
+import { renderProjectCss } from "./css-output.mjs";
 
 export { toneSteps } from "./semantic-contract.mjs";
 export { TODAY, TONES, huesOf };
@@ -33,7 +31,7 @@ export function configurationOf(root, settings, edits) {
   return expandSetting(loadChoices(root).choices, settings, edits);
 }
 
-function expandSetting(choices, input, edits) {
+export function expandSetting(choices, input, edits) {
   const snapshot = choices.colors;
   const settings = compact(input);
   const palette = edits ? importChanges(snapshot, edits) : createDraft(snapshot);
@@ -61,11 +59,9 @@ export function applySetting(root, asked, edits) {
 /** CSS and Figma consume the same resolved references and per-mode opacity. */
 export function resolvePrepared(inputs, configuration) {
   const system = inputs.engine.resolve(configuration);
-  const { setting, colors, semantics } = system;
-  const { collections, effectStyles, css } = renderResolvedColors(inputs, colors.palette, semantics);
-  const levels = sizeLevels(system.geometry);
-  const sizes = renderSizes(levels, setting);
-  return { setting, geometry: system.geometry, levels, collections, effectStyles, css: `${css}\n${sizes}`, semantics,
+  return {
+    ...system,
+    get css() { return renderProjectCss(system, inputs.cssMetadata); },
     get contrastResults() { return analyzeContrast(system, inputs.definition.contrast); },
   };
 }

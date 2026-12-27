@@ -1,6 +1,7 @@
 // The filesystem boundary for project settings. The portable definition can be
-// sent as JSON. Canonical collections and CSS naming stay with the Node adapter.
+// sent as JSON. CSS names and provenance travel separately to the CSS adapter.
 import { defaultTones, semanticContract } from "./semantic-contract.mjs";
+import { foundationsOf, stylesOf, cssMetadata } from "./foundation-inputs.mjs";
 import { loadGeometry } from "./geometry-contract.mjs";
 import { loadContrast } from "./contrast-contract.mjs";
 import { createEngine } from "../../packages/engine/src/index.mts";
@@ -21,41 +22,45 @@ export const TODAY = {
 
 export const TONES = Object.keys(TODAY.tones);
 
-export function loadChoices(root) {
+export function loadChoices(root, snapshot = buildColorsSnapshot(root), effectStyles = loadEffectStyles(root)) {
   const density = loadDensity(root);
   const choices = {
     scale: { anchors: density.anchor.candidates, differences: density.difference.candidates },
     density: { available: [...density.system.densities.keys()], required: ALWAYS },
-    colors: buildColorsSnapshot(root),
+    colors: snapshot,
     tones: [...TONES],
   };
-  const effectStyles = loadEffectStyles(root);
   choices.rules = semanticContract(choices.colors, effectStyles);
   return { choices, density, effectStyles };
 }
 
-export function loadColorInputs(root, snapshot, effectStyles = loadEffectStyles(root)) {
+export function loadColorInputs(root) {
   const check = runCheck({ root });
   if (!check.ok) throw new Error(check.errors.join("\n"));
   return {
-    snapshot: snapshot ?? buildColorsSnapshot(root),
+    snapshot: buildColorsSnapshot(root),
     collections: loadCanonical(root, [], { derived: false }),
     specialScale: loadSpecialScale(root),
     naming: readNaming(root),
-    effectStyles,
+    effectStyles: loadEffectStyles(root),
     surfaceMotion: loadSurfaceMotionProfile(root),
   };
 }
 
 /** Prepare once per release build. No project data is retained here. */
-export function loadSystemInputs(root, system = systemOf(root)) {
-  const { choices, density, effectStyles } = loadChoices(root);
-  const inputs = loadColorInputs(root, choices.colors, effectStyles);
+export function loadSystemInputs(root, system) {
+  const inputs = loadColorInputs(root);
+  const { choices } = loadChoices(root, inputs.snapshot, inputs.effectStyles);
+  for (const { name, modes } of inputs.collections) {
+    if (name !== "palette" && name !== "color" && modes.length !== 1) {
+      throw new Error(`Expected a single release mode for ${name}, got ${modes.join(", ")}.`);
+    }
+  }
   const contrast = loadContrast(root, inputs.collections);
   const geometry = loadGeometry(root, inputs.collections);
-  const definition = { schemaVersion: 4, system, ...choices, contrast, geometry };
-  return {
-    definition, engine: createEngine(definition), density,
-    ...inputs,
+  const definition = {
+    schemaVersion: 5, system: system ?? systemOf(root), ...choices, contrast, geometry,
+    foundations: foundationsOf(inputs.collections), styles: stylesOf(inputs.effectStyles), surfaceMotion: inputs.surfaceMotion,
   };
+  return { definition, engine: createEngine(definition), cssMetadata: cssMetadata(inputs) };
 }

@@ -5,7 +5,7 @@
 // `choicesOf` says what may be chosen, `checkSetting` says what is wrong with a setting, and
 // `generate` gives everything that follows from it.
 
-import { contrastReport, iconScales, spacingShifts, inMode, measureContrast, projectColor } from "../../packages/engine/src/index.mts";
+import { previewOf, contrastReport, iconScales, spacingShifts, inMode, measureContrast, projectColor } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { MODES } from "./color-changes/model.mjs";
 import { renderLibrary } from "./figma-library.mjs";
@@ -14,7 +14,7 @@ import { colorAt } from "./look.mjs";
 import { resolveRevision } from "./revision.mjs";
 import { loadRegistry } from "./registry.mjs";
 import { TODAY, TONES, applySetting, checkSetting, huesOf, toneSteps } from "./setting.mjs";
-import { ALWAYS, SIZES, loadDensity } from "./version.mjs";
+import { ALWAYS, loadDensity } from "./version.mjs";
 
 export { checkSetting };
 
@@ -55,15 +55,6 @@ async function readIcons(root, entries) {
   const font = await openFont(manifest);
   const names = new Set([manifest.registered[0], ...entries.flatMap(({ look }) => Object.values(look?.marks ?? {}))]);
   return Object.fromEntries([...names].map((name) => [name, drawIcon(font, name).paths[0].d]));
-}
-
-/** The height of an object in each density and size, read from the variables that the styles are made of. */
-function heightsOf({ settings: { densities }, collections: { size, density, scale } }) {
-  const heights = size.variables["object/height"].values;
-  return Object.fromEntries(densities.map((mode) => [mode, Object.fromEntries(SIZES.map((name) => {
-    const step = density.variables[heights[size.modes.indexOf(name)].replace("density:", "")];
-    return [name, scale.variables[step.values[density.modes.indexOf(mode)].replace("scale:", "")].values[0]];
-  }))]));
 }
 
 /** The contrast of two colours, from 1 to 21 (WCAG 2.2). */
@@ -123,7 +114,7 @@ async function renderProduct(root, product, before, policy) {
   return {
     settings: product.setting,
     css: product.css,
-    heights: heightsOf(library),
+    heights: previewOf(product).heights,
     contrast,
     remarks: remarksOf(contrast, product.setting, before ?? TODAY, buildColorsSnapshot(root)),
     library,
