@@ -18,7 +18,7 @@ Release notes are [`CHANGELOG.md`](CHANGELOG.md) and nowhere else. A release is 
 
 ## Next
 
-The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The [engine](ARCHITECTURE.md#shared-calculations) handles inputs, palette edits, semantics, modes and [contrast](ARCHITECTURE.md#contrast-and-diagnostics). Next, move scale and density into the engine in [step 2.3](#shared-calculations).
+The [local revision flow](tools/README.md#local-project-revisions) covers step 1. The [engine](ARCHITECTURE.md#shared-calculations) handles inputs, palette edits, semantics, modes and [contrast](ARCHITECTURE.md#contrast-and-diagnostics). [Step 2.3](#shared-calculations) now supplies sizes, component rows, spacing and icon proportions to both libraries and contrast checks. The [playground](tools/experiments/README.md) shows the seven spacing positions and three icon scales. Next is step 2.4, output adapters.
 
 ## Transition to Stylos Studio
 
@@ -49,7 +49,7 @@ Take step 2 through small pull requests into `stylos-from-contract`. Keep the [t
 | --- | --- | --- |
 | 2.1 Inputs and boundaries | Create the private TypeScript package, define the release input, project configuration and initial result, and isolate file loading. | A JSON definition works without Node or a DOM. One prepared release handles all three configurations in any order. The existing outputs retain their values and references. |
 | 2.2 Colours | Move OKLCH and CIELCH projection, palette operations, role and special scale resolution, transparency and contrast to the engine. | Original coordinates survive gamut mapping. A bulk tone edit and a single-mode override survive reopening. The same foreground and background give the same ratio in every caller. |
-| 2.3 Scale and density | Move size ladders, spacing, proportions and component rows into the shared result. | All supported settings retain their values. Size calculations need no CSS names or Figma scopes. |
+| 2.3 Scale and density | Move [base sizes and one spacing scale](ARCHITECTURE.md#base-sizes-and-spacing), proportions and component rows into the shared result. Support integer spacing shifts −3 through +3 and one icon scale of 90%, 100% or 110% applied to Object and Element shares of 55% and 45%. Use resolved text sizes for contrast. | Omitted settings preserve existing values and references. All seven shifts resolve through the largest density and size. A single shift moves padding and gaps. Direct steps keep mixed-size columns aligned. Both icon levels scale once. Button Inner fills a parent-supplied slot. Base sizes stay fixed. Size calculations need no CSS names or Figma scopes. |
 | 2.4 Output adapters | Generate CSS and Figma data from the same result. Read preview values directly from it. | Neither generator recomputes shared decisions. The default CSS matches the package and the corresponding Figma variables agree for each mode and density. |
 | 2.5 Queries and diagnostics | Index references in both directions. Expose diagnostics, differences between results and the affected roles and components. | An editor or agent can trace a role to its source, find affected consumers and compare two revisions without rendering either library. |
 | 2.6 Cross-environment checks | Exercise the engine in a browser, the server runtime and the installed offline package. | The three examples yield identical values, references and diagnostics in all environments. Measure an editing pass before deciding whether to cache partial results. |

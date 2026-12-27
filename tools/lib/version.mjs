@@ -13,12 +13,13 @@
 // one size and the icon of another. On the ladder these two move apart, so the tables
 // here give a role one value per size.
 //
-// No size is built from it yet. tools/version-report.mjs, tokens:check, the reader of
-// looks and the tests use it, and nothing here writes a file.
+// This adapter supplies the generators, the size report and release checks.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { densityRows, geometryLadder, fittedSpaces, withIconScale, nearest, round } from "../../packages/engine/src/geometry.mts";
+import { spaceAt, spaceScale } from "../../packages/engine/src/spacing.mts";
 import { parse } from "./yaml.mjs";
 import { resolve } from "./tokens.mjs";
 
@@ -441,23 +442,11 @@ export function readReference(base, contracts) {
 // ---------------------------------------------------------------------------
 // The tables
 
-/** The nearest value; of two equally near ones, the larger. */
-const nearest = (target, values) =>
-  values.reduce((best, value) => (Math.abs(value - target) <= Math.abs(best - target) ? value : best));
-
 function above(value, values) {
   const step = values.find((candidate) => candidate > value);
   if (step === undefined) throw new Error(`no step above ${value}`);
   return step;
 }
-
-/** The nearest steps in rising order. Where two would be equal, the larger size moves up. */
-const climb = (targets, values, lowest) => targets.reduce((steps, target) => {
-  const step = Math.max(lowest, nearest(target, values));
-  return [...steps, steps.length && step <= steps.at(-1) ? above(steps.at(-1), values) : step];
-}, []);
-
-const round = (value) => Number(value.toFixed(6));
 
 /** Every value a gap may take, in rising order. A size takes the even ones. */
 export const steps = (base, system) => [...new Set([
@@ -471,56 +460,49 @@ export function lineHeight(base, kind, size) {
   return lines.get(kind) ?? lines.get("text");
 }
 
-/**
- * The ladder at one setting: every step that some size takes in some density, from the
- * lowest up. The middle size of regular is the anchor, and each step away from it adds
- * or takes off the same difference.
- */
-export function buildLadder(base, { anchor, difference, system }) {
-  const even = steps(base, system).filter((value) => value > 0 && value % 2 === 0);
-  const shifts = [...system.densities.values()];
-  const lowest = Math.min(...shifts) - MEDIUM;
-  const count = SIZES.length + Math.max(...shifts) - Math.min(...shifts);
-
-  const targets = Array.from({ length: count }, (_, n) => round(anchor * (1 + (lowest + n) * difference)));
-  const objects = climb(targets, even, system.min_object);
-  const texts = climb(objects.map((height) => height * system.text), base.fonts.map(({ value }) => value), system.min_text);
-  return objects.map((object, n) => ({
-    step: n + 1, target: targets[n], object, icon: nearest(round(object * system.element), even), text: texts[n],
+/** Convert release maps and token references into portable geometry rules. */
+export function geometryDefinition(base, system) {
+  const rows = {}, radii = {};
+  for (const kind of ["height", "space", "text"]) {
+    for (const [name, value] of system.size[kind]) {
+      const rule = kind === "space" ? { steps: runOf(system.spaces, value) } : { share: value };
+      rows[name] = { kind, ...rule, about: system.about.get(name) };
+    }
+  }
+  const components = Object.fromEntries([...system.component].map(([id, properties]) => {
+    for (const target of properties.values()) {
+      if (target.startsWith("radius/")) radii[target.slice(7)] = base.measure("radius", target.slice(7));
+    }
+    return [id, Object.fromEntries(properties)];
   }));
+  return {
+    sizes: [...SIZES], shifts: Object.fromEntries(system.densities),
+    even: steps(base, system).filter(n => n > 0 && n % 2 === 0), fonts: base.fonts.map(({ value }) => value),
+    minObject: system.min_object, minText: system.min_text,
+    space: spacingDefinition(system),
+    icons: { object: 0.55, element: 0.45 }, rows, components, radii,
+  };
 }
 
-/**
- * The values that are nearest to the targets taken together, while each one is larger
- * than the one before it. Only the lowest value may repeat, where there is nothing below
- * it to take. Of two equally near values, the larger, as everywhere here.
- */
-function spread(targets, values) {
-  // For each value, the best way to reach it with the targets seen so far.
-  let ways = values.map(() => ({ cost: 0, path: [] }));
-  const better = (a, b) => (!a || b.cost < a.cost ? b : a);
-  targets.forEach((target, n) => {
-    ways = values.map((value, i) => {
-      const before = n ? ways.filter((way, k) => way && (k < i || (k === 0 && i === 0))).reduce(better, null) : ways[i];
-      const tie = value > target ? 1e-6 : 0;
-      return before && { cost: before.cost + Math.abs(value - target) - tie, path: [...before.path, value] };
-    });
-  });
-  return ways.filter(Boolean).reduce(better, null)?.path ?? [];
+export function buildLadder(base, { system, ...setting }) {
+  const def = geometryDefinition(base, system);
+  // The report can vary the two reference proportions to exercise its checks.
+  def.rows["object/icon"].share = system.element;
+  def.rows["object/text/1100"].share = system.text;
+  return geometryLadder(withIconScale(def, setting.iconScale), setting);
 }
 
-/**
- * Level 2: every space step at one anchor and density. A step grows with the anchor, and
- * a density moves it to its neighbour. The lowest step has none below and keeps its value,
- * and the highest takes the next allowed value.
- */
-export function spacesOf({ line, spaces, spacesAt }, { anchor, shift = 0 }) {
-  const values = spread([...spaces.values()].map((value) => round((value * anchor) / spacesAt)), line);
-  const last = line.indexOf(values.at(-1));
-  return new Map([...spaces.keys()].map((name, i) => {
-    const past = i + shift - (values.length - 1);
-    return [name, past > 0 ? line[last + past] : values[Math.max(0, i + shift)]];
-  }));
+/** Level 2. A project moves every spacing reference by the same amount. */
+export function spacesOf(system, { anchor, shift = 0, spacing = 0 }) {
+  const def = spacingDefinition(system);
+  const scale = spacing ? fittedSpaces(def, anchor) : spaceScale(def, anchor);
+  return new Map(def.names.map((name, i) => [name, spaceAt(scale, i, shift, spacing)]));
+}
+
+// Fit the original positions first. Extra distances serve only positive project shifts.
+function spacingDefinition({ spacesAt, spaces, line }) {
+  return { reference: spacesAt, names: [...spaces.keys()], steps: [...spaces.values()],
+    allowed: [...line], extension: [48, 52, 56] };
 }
 
 /** The steps that a row of spaces gives to the five sizes. One step stands for medium, and the others are its neighbours. */
@@ -530,34 +512,18 @@ export function runOf(spaces, step) {
   return SIZES.map((_, i) => names[names.indexOf(step) - MEDIUM + i]);
 }
 
-/**
- * Level 3 in one density: every row, with a value for each size. A height takes the
- * nearest even step, a text the nearest size that `font` has, and a space its own step.
- */
-export function sizeRows(base, system, { ladder, anchor, shift }) {
-  const even = steps(base, system).filter((value) => value > 0 && value % 2 === 0);
-  const fonts = base.fonts.map(({ value }) => value);
-  const own = stepsOf(ladder, system, shift);
-  const { height, text, space } = system.size;
-  const spaces = spacesOf(system, { anchor, shift });
-  return new Map([
-    ...[...height].map(([name, part]) => [name, own.map(({ object }) => nearest(round(object * part), even))]),
-    ...[...text].map(([name, part]) => [name, own.map(({ object }) => Math.max(system.min_text, nearest(round(object * part), fonts)))]),
-    ...[...space].map(([name, step]) => [name, runOf(system.spaces, step).map((value) => spaces.get(value))]),
-  ]);
+// Keep the report's Map API while sharing the calculations with the generator.
+function resolvedRows(base, system, { ladder, anchor, shift, spacing, iconScale }) {
+  const def = geometryDefinition(base, system);
+  return densityRows(withIconScale(def, iconScale), ladder, fittedSpaces(def.space, anchor), shift, spacing);
 }
 
-/** Level 4 in one density: every property with what it points to and its value for each size. */
-export function componentRows(base, system, { ladder, anchor, shift }) {
-  const rows = sizeRows(base, system, { ladder, anchor, shift });
-  const spaces = spacesOf(system, { anchor, shift });
-  const valuesOf = (target) => {
-    const [, group, name] = /^(space|radius)\/(.+)$/.exec(target) ?? [];
-    if (!group) return rows.get(target);
-    return SIZES.map(() => (group === "space" ? spaces.get(Number(name)) : base.measure("radius", name)));
-  };
-  return new Map([...system.component].flatMap(([id, properties]) =>
-    [...properties].map(([property, target]) => [`${id}/${property}`, { target, values: valuesOf(target) }])));
+export function sizeRows(base, system, setting) {
+  return new Map(Object.entries(resolvedRows(base, system, setting).rows));
+}
+
+export function componentRows(base, system, setting) {
+  return new Map(Object.entries(resolvedRows(base, system, setting).components));
 }
 
 /** The space on each side of a part that sits in the middle of a larger one. */

@@ -84,13 +84,13 @@ export function writeProduct({ css, library }, out) {
   writeFileSync(path.join(out, FIGMA_LIBRARY), `${JSON.stringify(library, null, 1)}\n`);
 }
 
-const READ = { anchor: Number, difference: Number, densities: (text) => text.split(",").map((name) => name.trim()) };
+const READ = { anchor: Number, difference: Number, spacing: Number, "icon-scale": Number, densities: (text) => text.split(",").map((name) => name.trim()) };
 
 /** The setting that the options of the command line ask for. What they leave out is as it is today. */
 export function settingOf(options) {
   const given = Object.entries(options);
   return settingWith({
-    ...Object.fromEntries(given.filter(([name]) => name in READ).map(([name, text]) => [name, READ[name](text)])),
+    ...Object.fromEntries(given.filter(([name]) => name in READ).map(([name, text]) => [name === "icon-scale" ? "iconScale" : name, text.trim() ? READ[name](text) : null])),
     tones: Object.fromEntries(given.filter(([name]) => TONES.includes(name))),
   });
 }

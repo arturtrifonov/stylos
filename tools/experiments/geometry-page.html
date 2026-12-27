@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stylos · Матрицы размеров</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17243a;--sub:#576579;--blue:#4844d9;--tint:#efefff;--line:#dce1ea;--guide:#02857a;--paper:#fff;--faint:#f6f7fb;font:15px/1.48 system-ui,sans-serif;color:var(--ink);background:var(--faint);font-variant-numeric:tabular-nums}
+body,h1,h2,p{margin:0}
+main,header>div{max-width:1220px;margin:auto;padding:0 32px}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,.row,nav,.title{display:flex;align-items:center;gap:12px}
+header>div{height:64px;font-weight:600}
+header svg{width:26px;height:26px}
+header span{font-size:14px;color:var(--sub);font-weight:450}
+header span:last-child{margin-left:auto}
+main{padding-block:26px 56px}
+.title{justify-content:space-between}
+h1{font-size:clamp(23px,3vw,32px);font-weight:650;letter-spacing:-.04em}
+h2{font-size:18px;letter-spacing:-.02em;font-weight:620}
+button,input,select{font:inherit;color:inherit;accent-color:var(--blue)}
+button,select{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+button:hover,select:hover{border-color:var(--blue)}
+:focus-visible{outline:3px solid #9395f9;outline-offset:3px}
+nav{flex-wrap:wrap;margin:16px 0 20px;gap:6px}
+nav button{background:transparent;color:var(--sub);font-weight:550;border-color:transparent;padding:9px 14px}
+nav button[aria-pressed=true]{color:white;background:var(--ink)}
+.layout{display:grid;grid-template-columns:282px minmax(0,1fr);gap:20px;align-items:start}
+aside,article,section{border:1px solid var(--line);background:white;border-radius:15px;padding:21px;min-width:0}
+aside{display:grid;gap:18px}
+aside h2{font-size:16px}
+aside label{font-size:14px;font-weight:550}
+#table,.scroll{overflow-x:auto}
+#table th:first-child,.scroll th:first-child{position:sticky;left:0;background:white;z-index:1}
+#ticks{display:flex;justify-content:space-between;margin-top:3px}
+#ticks button{padding:1px 0;min-width:18px;border:0;color:var(--sub);font-size:12px}
+#ticks button[aria-pressed=true]{color:var(--blue);font-weight:700}
+.extended{text-decoration:underline dotted;text-underline-offset:3px}
+#demo.comparison{container-type:inline-size;gap:16px}
+.comparison>div+div{border-top:1px solid var(--line);padding-top:16px}
+.samples{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:14px;align-items:end;overflow-x:auto}
+.sample .trailing,.inner{display:inline-flex;align-items:center;flex:none}
+.sample .trailing{gap:var(--space)}
+.inner{width:var(--slot);height:var(--slot)}
+.sample .field .inner svg{width:100%;height:100%}
+.samples .preview.field>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.samples .preview.field{min-width:min(100%,calc(2 * var(--x) + 2 * var(--space) + var(--icon) + var(--slot) + 1.2em))}
+.sample{display:grid;justify-items:start;gap:8px;flex-shrink:0}
+.sample small{font-size:13px}
+.samples .preview{max-width:100%}
+.samples .preview.field{max-width:290px}
+@container (max-width:570px){.samples{display:flex;flex-wrap:wrap;gap:16px 22px}.samples .preview.field{width:fit-content}}
+.samples.large{display:flex;flex-wrap:wrap;gap:16px 22px;justify-content:space-between}
+label>span,.pair{display:flex;justify-content:space-between;align-items:baseline;gap:7px}
+output{color:var(--blue)}
+input[type=range]{width:100%;margin:12px 0 0;display:block}
+small{font-size:12px;color:var(--sub);font-weight:450}
+.pair{font-size:12px;color:var(--sub);margin-top:5px;font-weight:450}
+hr{margin:0;border:0;border-top:1px solid var(--line)}
+select{width:100%;margin-top:6px;font-weight:450}
+.seg{display:flex;gap:3px;margin-top:8px;padding:3px;border-radius:9px;background:var(--faint)}
+.seg button{flex:1;background:transparent;color:var(--sub);border:1px solid transparent;padding:6px 4px;line-height:1.35;font-size:13px;border-radius:6px}
+.seg button[aria-pressed=true]{background:white;border-color:var(--line);color:var(--blue);font-weight:600;box-shadow:0 1px 3px #1624480e}
+.seg button:hover{border-color:var(--blue)}
+.stack{display:grid;gap:16px;min-width:0}
+article p,section p{font-size:14px;color:var(--sub);max-width:80ch;margin-top:7px}
+.label{font-size:11px;letter-spacing:.1em;color:var(--sub);font-weight:650;text-transform:uppercase}
+.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.line .seg{margin:0;min-width:164px}
+.line .seg button{min-width:34px}
+.demo{background:var(--faint);border-radius:10px;padding:22px;margin-top:16px;display:grid;gap:22px;align-items:center}
+.demo.split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.demo>div{min-width:0}
+.demo .label{margin-bottom:10px}
+.row{flex-wrap:wrap}
+.preview{display:flex;align-items:center;justify-content:center;height:var(--h);padding-inline:var(--x);font-size:var(--fs);font-weight:500;line-height:1;white-space:nowrap;position:relative;background:#5752f1;color:#f8fafc;border-radius:6px;width:fit-content}
+.preview.field,.preview.light{background:white;color:var(--ink);box-shadow:inset 0 0 0 1px #a3b3c4}
+.preview.field{justify-content:space-between;width:100%;min-width:0;gap:var(--space)}
+.field svg{width:var(--icon);height:var(--icon);flex-shrink:0}
+.highlight:before,.highlight:after{content:"";position:absolute;inset-block:0;width:var(--x);background:#d7fcff47;pointer-events:none}
+.highlight:before{left:0;border-right:1px dashed currentColor}
+.highlight:after{right:0;border-left:1px dashed currentColor}
+.field.highlight:before,.field.highlight:after{background:#00867a19;color:var(--guide)}
+.level{display:grid;grid-template-columns:95px minmax(0,1fr) 54px;align-items:center;gap:8px;font-size:13px}
+.level+.level{margin-top:9px}
+.bar{background:var(--blue);opacity:.85;border-radius:4px;min-width:16px}
+.caption{margin:8px 0 0;font-size:13px;color:var(--sub)}
+.compound{position:relative;min-width:0}
+.compound:after{content:"";position:absolute;left:var(--edge);top:-5px;bottom:-5px;border-left:1px dashed var(--guide);pointer-events:none}
+.panel{display:grid;gap:var(--g);margin-top:6px;padding:var(--panel);background:white;border:var(--stroke) solid #a3b3c4;border-radius:6px}
+.option{background:var(--tint);padding:var(--block) var(--side);border-radius:4px}
+.option+.option{background:var(--faint)}
+.option span{display:flex;align-items:center;height:var(--icon);line-height:1;font-size:var(--fs)}
+.calc{font-size:14px;margin-top:10px}
+.calc b{color:var(--guide);font-weight:600}
+.formula{padding:10px 14px;color:#294a69;background:#eef5fb;font-size:14px;line-height:1.55;border-radius:8px;margin-top:14px;overflow-wrap:anywhere}
+table{width:100%;border-spacing:0;font-size:14px;margin-top:12px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #ebedf4}
+th{font-weight:520;text-align:left}
+thead th{font-size:12px;color:var(--sub);font-weight:550}
+thead th:not(:first-child){text-align:right}
+tr:last-child td,tr:last-child th{border-bottom:0}
+td.active,th.active{color:var(--blue);background:var(--tint);font-weight:620}
+td{min-width:46px}
+aside .hint{font-size:13px;color:var(--sub)}
+.note{margin-top:13px;font-size:13px;color:var(--sub)}
+summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .preview svg{flex:none}
+.doc p{font-size:14px;max-width:85ch}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.out .seg{pointer-events:none}
+@media(min-width:1000px){aside{position:sticky;top:10px}}
+@media(max-width:980px){.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr;gap:14px 22px}aside h2,aside .hint,aside hr{grid-column:1/-1}}
+@media(max-width:690px){main,header>div{padding-inline:14px}main{padding-top:16px}header span:last-child{display:none}.demo.split,.out{grid-template-columns:1fr}.demo{padding:14px}article,section,aside{padding:15px}th,td{font-size:12px;padding:7px 4px;min-width:0}nav{gap:2px;margin:12px 0}nav button{padding:7px 8px;font-size:13px}.line .seg{flex:1}aside{gap:14px}th{max-width:130px}select{font-size:13px;padding:8px}aside label{font-size:13px}.pair{font-size:11px}aside label>span{flex-wrap:wrap}.level{grid-template-columns:79px 1fr 43px}}
+@media(max-width:465px){aside{grid-template-columns:1fr}header>div{height:48px}.title button{padding:6px 8px}h1{font-size:21px}.seg button{font-size:14px}.line .seg{flex:0 1 100%}td,th{padding:7px 3px}.demo{padding:10px}thead th:first-child{max-width:86px}}
+</style>
+<header><div><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#514cf0"/><path d="M7 9h14M7 14h10M7 19h6" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>Stylos <span>/ &nbsp; Геометрия</span><span>Этап 2.3 · Эксперимент</span></div></header>
+<main>
+<div class="title"><h1>Матрицы размеров</h1><button id="reset">Сбросить</button></div>
+<nav id="chapters" aria-label="Разделы"></nav>
+<div class="layout">
+<aside>
+<h2>Настройки проекта</h2>
+<label><span>Базовый размер <output id="baseVal"></output></span><input id="anchor" type="range" min="32" max="48" step="2" value="40"><span class="pair"><span>32 px</span><span>48 px</span></span></label>
+<div><label>Шаг размера</label><div class="seg" id="difference" role="group" aria-label="Шаг размера"></div></div>
+<label>Размеры в библиотеке<select id="window"><option value="0:5">XS · S · M · L · XL</option><option value="0:3">XS · S · M</option><option value="1:4">S · M · L</option><option value="2:5">M · L · XL</option><option value="2:3">Только M</option></select></label>
+<hr>
+<div><label><span>Просторность <output id="spacingVal"></output></span><input id="spacing" type="range" value="0"></label>
+<div id="ticks" role="group" aria-label="Шаг просторности"></div>
+</div>
+<div><label>Масштаб иконок</label><div class="seg" id="iconScale" role="group" aria-label="Масштаб иконок"></div></div>
+<hr>
+<div><label>Плотность для просмотра</label><div class="seg" id="mode" role="group" aria-label="Плотность"></div></div>
+<div class="hint">Плотность меняет размеры и отступы вместе. Просторность сдвигает только расстояния, сразу для всех плотностей.</div>
+</aside>
+<div class="stack">
+<article>
+<div class="line"><h2 id="heading"></h2><div id="size" class="seg" role="group" aria-label="Размер для просмотра"></div></div>
+<p id="intro"></p>
+<div id="demo" class="demo"></div>
+<div aria-live="polite" class="formula" id="formula"></div>
+</article>
+<section>
+<div class="line"><h2 id="tableTitle"></h2><small id="context"></small></div>
+<div id="table"></div>
+<div class="note" id="note"></div>
+</section>
+<section>
+<h2>Как считается</h2>
+<div id="detail"></div>
+</section>
+</div>
+</div>
+</main>
+<script type="module">
+/* MATRIX */
+const {resolveMatrix,shifts,levels,iconScales,bindings}=Geometry
+const icons = /* ICONS */
+const release = /* RELEASE */
+const iconShares=Object.fromEntries(Object.entries(release.geometry.icons).map(([role,ratio])=>[role,Math.round(ratio*100)]))
+const $ = id => document.getElementById(id)
+const codes = ["XS","S","M","L","XL"]
+const code = size => codes[release.sizes.indexOf(size)]
+const tabs = ["Размеры","Пространство","Иконки","Вложенность","Выпуск"]
+const sections = ["heights","spacing","icons","nesting","output"]
+const start = () => ({tab:1,difference:0.2,iconScale:100,mode:"regular",size:"medium"})
+let state = start()
+const signed = n => n>0?"+"+n:n<0?"−"+Math.abs(n):"0"
+Object.assign($("spacing"),{min:shifts[0],max:shifts.at(-1)})
+for(const n of shifts){
+  const button=document.createElement("button")
+  button.textContent=signed(n)
+  button.onclick=()=>{$("spacing").value=n;render()}
+  $("ticks").append(button)
+}
+function followSection(){
+  const requested=location.hash==="#gaps"?1:sections.indexOf(location.hash.slice(1))
+  state.tab=requested<0?1:requested
+  render()
+}
+window.addEventListener("hashchange",followSection)
+const stepName = n => n===0?"База":signed(n)+(Math.abs(n)===1?" шаг":" шага")
+function group(id, field, items){
+  const node = $(id)
+  if(node.dataset.options!==JSON.stringify(items)){
+    node.dataset.options=JSON.stringify(items)
+    node.replaceChildren(...items.map(([value,label])=>{
+      const b=document.createElement("button")
+      b.textContent=label
+      b.onclick=()=>{
+        state[field]=value
+        if(field==="tab") location.hash=sections[value]
+        render()
+      }
+      return b
+    }))
+  }
+  items.forEach(([value],i)=>node.children[i].setAttribute("aria-pressed",state[field]===value))
+}
+function render(){
+  const anchor=Number($("anchor").value), spacing=Number($("spacing").value)
+  const {difference,mode,tab,iconScale}=state
+  group("iconScale","iconScale",iconScales.map(n=>[n,n+"%"]))
+  shifts.forEach((n,i)=>$("ticks").children[i].setAttribute("aria-pressed",n===spacing))
+  const sizes=release.sizes.slice(...$("window").value.split(":").map(Number))
+  if (!sizes.includes(state.size)) state.size="medium"
+  const size=state.size
+  const data=resolveMatrix(release,{anchor,difference,spacing,iconScale,sizes})
+  const m=data[mode][size]
+  const at=release.sizes.indexOf(size)-2+release.shifts[mode]
+  const input=release.settings[anchor+"/"+difference]
+  $("baseVal").textContent=anchor+" px"
+  $("spacingVal").textContent=stepName(spacing)
+  $("spacing").setAttribute("aria-valuetext",stepName(spacing))
+  group("chapters","tab",tabs.map((name,i)=>[i,name]))
+  group("difference","difference",release.differences.map(x=>[x,Math.round(x*100)+" %"]))
+  group("mode","mode",release.densities.map(x=>[x,x[0].toUpperCase()+x.slice(1)]))
+  group("size","size",sizes.map(x=>[x,code(x)]))
+  const px=(key)=>m[key]+" px"
+  const lengthOf=key=>m[key]+"px"
+  const H=m["object/height"], X=m["object/padding/1000"], W=m["object/padding/1600"], I=m["object/icon"]
+  const label=(title,body,note="")=>`<div><div class="label">${title}</div>${body}<div class="caption">${note}</div></div>`
+  const field=(highlight=false)=>`<div class="preview field ${highlight?"highlight":""}" style="--h:${H}px;--fs:${m["object/text/1000"]}px;--x:${X}px;--icon:${I}px;--space:${lengthOf("gap/icon and text")}">Автор<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div>`
+  const button=(name,kind="")=>`<div class="preview ${kind}" style="--h:${H}px;--fs:${m["object/text/1100"]}px;--x:${W}px">${name}</div>`
+  const list=(items)=>`<div class="panel" style="--g:${m["object/padding/300"]}px;--panel:${m["panel/inside"]}px;--stroke:${release.border}px;--block:${m["row/block"]}px;--side:${m["row/inline"]}px;--fs:${m["object/text/1000"]}px;--icon:${I}px">${items.map(s=>'<div class="option"><span>'+s+'</span></div>').join("")}</div>`
+  const baseRows=[["Объект","object/height"],["Элемент","element/height"],["Примитив","primitive/height"],["Точка","dot/height"]]
+  const groupRows=[["Поля кнопки","object/padding/1600"],["Поля Select","object/padding/1000"],["Поля ячейки","space/800"],["Иконка и текст","gap/icon and text"],["Между кнопками","gap/components"],["Между строками","object/padding/300"]]
+  const table=(title,rows,note,columns=sizes,selected=size,head=code,read=(c,k)=>data[mode][c][k])=>{
+    $("tableTitle").textContent=title
+    $("context").textContent=mode+" · "+code(size)+" · px"
+    const cell=(c,str,tag="td")=>`<${tag} class="${c===selected?"active":""}">${str}</${tag}>`
+    $("table").innerHTML='<table><thead><tr><th>Роль</th>'+columns.map(c=>cell(c,head(c),"th")).join("")+'</tr></thead><tbody>'+rows.map(([name,key])=>'<tr><th scope="row">'+name+'</th>'+columns.map(c=>cell(c,read(c,key))).join("")+'</tr>').join("")+'</tbody></table>'
+    $("note").textContent=note
+  }
+  const chapter=(title,intro,demo,formula,details,split=true)=>{
+    $("heading").textContent=title
+    $("intro").textContent=intro
+    $("demo").className=split?"demo split":"demo"
+    $("demo").innerHTML=demo
+    $("formula").textContent=formula
+    $("detail").innerHTML=details.map(text=>"<p>"+text+"</p>").join("")
+  }
+  if(tab===0){
+    const names=["Объект","Элемент","Примитив","Точка"]
+    const view=levels.map((k,i)=>`<div class="level"><span>${names[i]}</span><div class="bar" style="width:${100*m[k]/H}%;height:${m[k]}px;opacity:${1-i*.17}"></div><strong>${px(k)}</strong></div>`).join("")
+    chapter("Базовые размеры","Размер указывает позицию. Плотность сдвигает её для всех уровней.",view,
+      "Ступень "+(at+4)+" из 7. Цель "+Number((anchor*(1+at*difference)).toFixed(2))+" px → объект "+H+" px.",
+      ["База — высота объекта M в Regular. XS, S, M, L, XL смещают позицию на −2, −1, 0, +1 и +2. Compact добавляет −1, Spacious добавляет +1.",
+      "Цель равна базе, умноженной на (1 + позиция × шаг). Все семь высот рассчитываются от меньшей к большей. Минимум объекта 20 px. При совпадении округлённых высот следующая ступень поднимается выше.",
+      "Элемент занимает 64% высоты объекта, примитив 45%, точка 25%. Каждый уровень округляется по допустимым чётным значениям. Размер текста выбирается из шкалы шрифта. Доли взяты из текущего контракта Stylos."],false)
+    table("Размерные уровни",[...baseRows,["Текст поля","object/text/1000"],["Текст кнопки","object/text/1100"]],"База и шаг влияют на высоты. Просторность и выбор иконок их не меняют.")
+  } else if(tab===1){
+    const variants=new Map(shifts.map(n=>[n,resolveMatrix(release,{anchor,difference,spacing:n,iconScale,sizes})[mode][size]]))
+    const guide=m["space/800"]
+    const col=`<div style="background:white;border:1px solid var(--line);border-radius:5px">${["S","L"].map((n,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;border-top:${i}px solid var(--line)"><div style="padding:${i?10:4}px ${guide}px;border-right:1px solid var(--line)">${n}</div><div style="padding:${i?10:4}px ${guide}px">Код</div></div>`).join("")}</div>`
+    const pair=`<div class="row" style="gap:${lengthOf("gap/components")}">${button("Да","highlight")}${button("Нет","highlight")}</div>`
+    chapter("Одна шкала пространства","Просторность двигает поля и интервалы на одну и ту же ступень. Размеры самих объектов сохраняются.",
+      label("Кнопки",pair,"Поля "+W+" px · интервал "+px("gap/components"))+
+      label("Поле",field(true),"По "+X+" px с каждой стороны")+
+      label("Строки разного размера",col,"Сетка колонок · по "+guide+" px")+
+      label("Список",list(["Автор","Гость"]),"Внутри строки "+px("row/block")+" · между строками "+px("object/padding/300")),
+      "Поля ячейки / Select / кнопки · "+[guide,X,W].join(" / ")+" px",
+      ["Контракт выбирает позиции на одной шкале. У кнопки центральная ступень 1600, у поля 1000. Эти числа обозначают адреса. Компоненту доступны все подходящие ступени.",
+      "К позиции добавляются смещения размера, плотности и просторности. Прямая ссылка ячейки на 800 пропускает смещение размера. Для нерегулярного ряда можно указать пять ступеней, в том числе повторяющиеся.",
+      "Строки S и L в таблице показывают только выравнивание колонок. Их вертикальные поля условны. Высота кнопки фиксирована, а высота строки списка складывается из содержимого и отступов."])
+    const count=release.steps.length+release.shifts[mode]+shifts.at(-1)
+    const ladder=input.spaces.slice(0,count).map((n,i)=>i===release.steps.indexOf(1000)+at+spacing?"["+n+"]":String(n)).join(" · ")
+    $("detail").insertAdjacentHTML("beforeend",'<p><strong>Шкала в пикселях. В скобках — текущая позиция поля.</strong></p><p>'+ladder+'</p>')
+    const value=n=>n>release.releaseSpaceMax?`<span class="extended" title="Дополнительная ступень плейграунда">${n}</span>`:n
+    const heading=n=>n===0?"База":signed(n)
+    table("Один сдвиг для всех расстояний",groupRows,"Выделен сдвиг проекта. Минимальный отступ — 1 px. Пунктиром отмечены дополнительные ступени выше "+release.releaseSpaceMax+" px.",shifts,spacing,heading,(n,key)=>value(variants.get(n)[key]))
+    const summary=document.createElement("details")
+    const row=(name,read,tag)=>'<tr><th>'+name+'</th>'+shifts.map(n=>`<${tag} class="${n===spacing?"active":""}">${read(n)}</${tag}>`).join("")+'</tr>'
+    summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><div class="scroll"><table><thead>'+row("Ступень",heading,"th")+'</thead><tbody>'+release.steps.map((name,i)=>row(name,n=>value(input.spaces[Math.max(0,i+release.shifts[mode]+n)]),"td")).join("")+'</tbody></table></div>'
+    $("detail").append(summary)
+  } else if(tab===2){
+    const current=resolveMatrix(release,{anchor,difference,spacing,sizes,iconScale:null})[mode][size]
+    const elementIcon=m["element/icon"]
+    const mark=(name,n)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="${icons[name].viewBox}">${icons[name].paths.map(path=>`<path fill="currentColor" d="${path.d}"/>`).join("")}</svg>`
+    const inner=(slot)=>`<span class="inner">${mark("close",slot)}</span>`
+    function sample(title,r){
+      const main=r[bindings.button.icon],arrow=r[bindings.select.icon],slot=r[bindings.select.icon_secondary],tag=r[bindings.tag.icon]
+      const gap=lengthOf("gap/icon and text")
+      const control=`<div class="preview" style="--h:${H}px;--x:${W}px;--fs:${r["object/text/1100"]}px;padding-inline-start:${W-r["icon/overhang"]}px;gap:${gap}">${mark("add",main)}Ещё</div>`
+      const select=`<div class="preview field" style="--h:${H}px;--x:${X}px;--fs:${r["object/text/1000"]}px;--slot:${slot}px;--icon:${arrow}px;--space:${gap}"><span>Анна</span><span class="trailing">${inner(slot)}${mark("arrow_drop_down",arrow)}</span></div>`
+      const chip=`<div class="preview light" style="--h:${lengthOf("element/height")};--x:${lengthOf("object/padding/800")};--fs:${lengthOf("element/text")};gap:${gap}">${mark("edit",tag)}Тег</div>`
+      const cell=(content,note)=>`<div class="sample">${content}<small>${note}</small></div>`
+      return `<div><div class="label">${title}</div><div class="samples ${H>=54?"large":""}">${cell(control,"Кнопка · "+main+" px")}${cell(select,"Очистка "+slot+" · стрелка "+arrow+" px")}${cell(chip,"Тег · "+tag+" px")}</div></div>`
+    }
+    chapter("Один масштаб иконок","У кнопки и тега основные иконки разных уровней. В Select видны оба размера — крестик очистки и стрелка.",
+      sample("Текущая шкала",current)+sample("Проект · "+iconScale+"%",m),
+      `В объекте ${H} px × ${iconShares.object}% × ${iconScale}% → ${I} px · В элементе ${H} px × ${iconShares.element}% × ${iconScale}% → ${elementIcon} px`,
+      ["Сначала выбираем размер объекта с учётом шага и плотности. Умножаем долю каждого уровня на масштаб иконок. Округляем только результат до ближайшей допустимой чётной ступени. При равном расстоянии выбираем большую.",
+      "Основная иконка в кнопке и стрелка Select используют уровень объекта. Иконка в теге берёт уровень элемента. Вложенных иконок у примитивов здесь нет.",
+      "У Button Inner нет собственной размерной шкалы. Select выделяет под очистку "+px("object/icon secondary")+" по уровню элемента. Кнопка с крестиком занимает ровно это место. Другой родитель может передать другой размер.",
+      "Верхняя строка использует пропорции библиотеки. В обеих строках одинаковые отступы проекта."],false)
+    $("demo").classList.add("comparison")
+    table("Размеры по ступеням",[["Объект","object/height"],["Иконка объекта","object/icon"],["Элемент","element/height"],["Иконка элемента","element/icon"],["Очистка Select","object/icon secondary"],["Примитив","primitive/height"],["Строка меню","row/height"]],
+      `Высота строки меню определяется иконкой объекта и двумя отступами по ${px("row/block")}. При текущей привязке она равна ${current["row/height"]} px, в проекте — ${px("row/height")}.`)
+  } else if(tab===3){
+    const old=input.legacy[at], actual=release.border+old.side+old.item
+    const eq=`<div class="calc">Рамка <b>${release.border} px</b></div><div class="calc">Поле панели <b>${px("panel/inside")}</b></div><div class="calc">Поле строки <b>${px("row/inline")}</b></div><hr style="margin-top:12px"><div class="calc">Начало текста <b>${X} px</b></div>`
+    chapter("Общая направляющая","Пунктир проходит через начало текста поля и строк меню без ведущих иконок.",
+      `<div class="compound" style="--edge:${X}px">${field()}${list(["Автор","Гость"])}</div>`+label("От края панели",eq),
+      release.border+" + "+m["panel/inside"]+" + "+m["row/inline"]+" = "+X+" px · отступ поля "+X+" px",
+      ["Ступень отступа поля определяет общую направляющую. Край панели берётся со ступени 300 вместе с рамкой. Остаток до направляющей получает строка. Эти три части не округляются независимо.",
+      "Вертикальное поле строки начинается со ступени 500 и движется вместе со всей шкалой пространства. Высота одной строки равна высоте иконки плюс два вертикальных поля. Отступ по вертикали не должен превышать боковой отступ строки.",
+      "В текущей библиотеке без проектных сдвигов на этой позиции рамка и два независимых поля дают "+actual+" px при отступе Select "+dataForDefault()+" px. Новая привязка требует согласованного изменения CSS и Figma."])
+    function dataForDefault(){return resolveMatrix(release,{anchor,difference})[mode][size]["object/padding/1000"]}
+    table("Вложенная геометрия",[["Направляющая","object/padding/1000"],["Панель с рамкой","panel/edge"],["Строка · сбоку","row/inline"],["Строка · сверху и снизу","row/block"],["Высота строки","row/height"]],"Расчёт для однострочного пункта. Оптический вынос иконки считается отдельно.")
+  } else {
+    chapter("Что попадает в библиотеку","Размеры выбираются до генерации. В итоговой матрице сохраняются исходные имена и позиции.",
+      label("Размеры",`<div class="row">${sizes.map(s=>'<strong>'+code(s)+'</strong>').join("")}</div>`,sizes.length+" из 5")+
+      label("Плотности","Compact · Regular · Spacious","По умолчанию Regular"),
+      "Button / "+code(size)+" / "+mode+" → высота "+H+" px · боковые поля "+W+" px · иконка "+I+" px",
+      ["В этом эксперименте можно оставить последовательное окно размеров с M. Отбрасывание крайних столбцов не меняет ни одной сохранённой величины. Правило сохранения M пока служит удобным способом выбрать значение по умолчанию.",
+      "Проект задаёт базу, шаг, общий масштаб иконок, сдвиг пространства и доступные размеры и плотности. Контракт компонента указывает роль. Библиотека получает только выбранные размеры и плотности, без вариантов padding или gap.",
+      "Это проверка данных для генерации. Она не изменяет опубликованные библиотеки, текущую схему ревизий, список свойств реальных компонентов или файл Figma."])
+    table("Высота объекта в выпуске",release.densities.map(d=>[d,d]),"Посмотри, как сохраняются ступени при смене набора размеров.",sizes,size,code,(c,d)=>data[d][c]["object/height"])
+  }
+}
+for(const id of ["anchor","window","spacing"]) $(id).oninput=render
+$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("window").value="0:5";$("spacing").value=0;render()}
+followSection()
+</script>
+</html>

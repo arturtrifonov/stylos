@@ -4,6 +4,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Projects can adjust spacing and icon scale.** Seven spacing positions move padding
+  and gaps together. One icon scale applies to both Object and Element icons at 90%,
+  100% or 110%. Projects that omit the new settings keep their existing sizes.
+  CSS, Figma and contrast checks now use the same geometry.
+
 - **Projects can set separate AA and AAA contrast rules.** Silence notifications, warn or
   block publication at each level. Compare a draft with a saved revision, trace affected
   colours and component states, and see which checks still need a background.

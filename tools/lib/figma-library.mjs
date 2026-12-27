@@ -14,9 +14,8 @@ import { connect } from "../recipes/shared.mjs";
 import { INNER, lookErrors, readVocabulary } from "./look.mjs";
 import { composeFigmaDescription } from "./registry.mjs";
 import { TODAY, applySetting, toneLabel } from "./setting.mjs";
-import { SIZE_SCOPES, sizeLevels } from "./size-levels.mjs";
+import { SIZE_SCOPES } from "./size-levels.mjs";
 import { resolve } from "./tokens.mjs";
-import { loadDensity, readBase } from "./version.mjs";
 
 export const NOTE = "Made by Stylos from the contract. A change made here by hand is lost when the library is made again.";
 
@@ -108,20 +107,18 @@ function inOrder(made) {
  * drawings by name: the outline of a 960 square, as lib/icon-preset.mjs draws it. An icon
  * slot starts with the first one, and the others are the marks that a look names.
  */
-export function renderLibrary(root, entries, { setting, collections, effectStyles } = applySetting(root, TODAY), icons = {}) {
+export function renderLibrary(root, entries, { setting, collections, effectStyles, levels } = applySetting(root, TODAY), icons = {}) {
   const vocabulary = readVocabulary(root);
   const made = entries.filter(({ look }) => look);
   const errors = made.flatMap((entry) => lookErrors(entry, vocabulary));
   if (errors.length) throw new Error(errors.join("\n"));
 
-  const base = readBase(collections);
-  const { system } = loadDensity(root, entries);
   const measure = (collection, name) => collections.find((item) => item.name === collection).tokens.get(name).values.get("default");
   measure.nameOf = (collection, value) => [...collections.find((item) => item.name === collection).tokens]
     .find(([, { values }]) => values.get("default") === value)?.[0];
 
   const { color, ...palettes } = colorCollections(collections, effectStyles);
-  const { component, size, density, scale } = sizeLevels(base, system, setting);
+  const { component, size, density, scale } = levels;
   return {
     format: "stylos-figma-library", version: 1,
     // The plugin draws a library of its own release or of an earlier one.

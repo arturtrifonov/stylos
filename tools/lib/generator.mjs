@@ -5,7 +5,7 @@
 // `choicesOf` says what may be chosen, `checkSetting` says what is wrong with a setting, and
 // `generate` gives everything that follows from it.
 
-import { contrastReport, inMode, measureContrast, projectColor } from "../../packages/engine/src/index.mts";
+import { contrastReport, iconScales, spacingShifts, inMode, measureContrast, projectColor } from "../../packages/engine/src/index.mts";
 import { buildColorsSnapshot } from "../build-colors-data.mjs";
 import { MODES } from "./color-changes/model.mjs";
 import { renderLibrary } from "./figma-library.mjs";
@@ -36,6 +36,7 @@ export function choicesOf(root) {
   const button = filledButton(loadRegistry(root));
   return {
     anchor: anchor.candidates, difference: difference.candidates,
+    spacing: [...spacingShifts], iconScale: [...iconScales],
     densities: [...system.densities.keys()], always: ALWAYS, hues,
     tones: Object.fromEntries(TONES.map((tone) => {
       const roles = toneSteps(snapshot, tone);

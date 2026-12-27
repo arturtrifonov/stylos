@@ -13,6 +13,12 @@ import { fields, group } from "./fields.mts";
 import { MODES, huesOf, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
+import { iconScales, spacingShifts, resolveGeometry } from "./geometry.mts";
+import type { GeometryDefinition, GeometrySetting, ResolvedGeometry } from "./geometry.mts";
+export { iconScales, spacingShifts, resolveGeometry };
+export type { GeometryDefinition, GeometrySetting, ResolvedGeometry };
+export { spaceAt, spaceScale } from "./spacing.mts";
+export type { SpaceDefinition } from "./spacing.mts";
 export type { LegacyConfiguration } from "./colors/migrate.mts";
 export type { SemanticEdit } from "./colors/edit-semantics.mts";
 export type { ResolvedColor, SemanticRules } from "./colors/semantics.mts";
@@ -28,7 +34,8 @@ export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toC
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 3;
+  schemaVersion: 4;
+  geometry: GeometryDefinition;
   contrast: ContrastContract;
   rules: SemanticRules;
   system: { version: string; build: string };
@@ -39,12 +46,13 @@ export interface SystemDefinition {
 }
 
 export interface ProjectConfiguration {
-  scale: { anchor: number; difference: number };
+  scale: GeometrySetting;
   density: { available: string[] };
   colors: ProjectColors;
 }
 
 export interface ResolvedSystem {
+  geometry: ResolvedGeometry;
   system: SystemDefinition["system"];
   setting: ProjectConfiguration["scale"] & { densities: string[]; tones: ProjectColors["tones"] };
   semantics: ReturnType<typeof resolveSemantics>;
@@ -68,6 +76,8 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
   if (!group(setting)) return [{ at: "", reason: `A setting is a group of values, and not ${JSON.stringify(setting)}` }];
   oneOf("anchor", setting.anchor, scale.anchors);
   oneOf("difference", setting.difference, scale.differences);
+  if (Object.hasOwn(setting, "spacing")) oneOf("spacing", setting.spacing, spacingShifts);
+  if (Object.hasOwn(setting, "iconScale")) oneOf("iconScale", setting.iconScale, iconScales);
   const { densities, tones } = setting;
   const { available, required } = density;
   if (!Array.isArray(densities) || new Set(densities).size < densities.length || !densities.every(name => available.includes(name))) {
@@ -84,16 +94,30 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
     }
     known(tones, toneNames, "tones.");
   } else wrong("tones", `tones is ${JSON.stringify(tones)}. It has to name a hue for ${toneNames.join(", ")}`);
-  known(setting, ["anchor", "difference", "densities", "tones"]);
+  known(setting, ["anchor", "difference", "spacing", "iconScale", "densities", "tones"]);
   return errors;
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 3) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 4) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
-  fields(input.contrast, ["pairs", "textSizes"], "contrast");
-  if (!Array.isArray(input.contrast.pairs) || !group(input.contrast.textSizes)) throw new Error("Missing contrast data.");
+  fields(input.contrast, ["pairs"], "contrast");
+  if (!Array.isArray(input.contrast.pairs)) throw new Error("Missing contrast data.");
+  if (!input.geometry?.sizes?.includes("medium") || !input.density.available.every(name =>
+    Number.isInteger(input.geometry.shifts?.[name])) || input.geometry.shifts[input.density.required] !== 0) {
+    throw new Error("Missing geometry data.");
+  }
+  const { geometry } = input;
+  if (geometry.space?.names?.length !== geometry.space?.steps?.length ||
+    !geometry.space?.names?.length || !geometry.even?.length || !geometry.fonts?.length ||
+    geometry.rows?.["object/height"]?.kind !== "height" || geometry.rows["object/height"].share !== 1 ||
+    ![geometry.icons?.object, geometry.icons?.element].every(n => Number.isFinite(n) && n > 0 && n <= 1)) {
+    throw new Error("Invalid geometry definition.");
+  }
+  for (const pair of input.contrast.pairs) {
+    if (pair.textRow && geometry.rows[pair.textRow]?.kind !== "text") throw new Error(`Unknown contrast text row ${pair.textRow}.`);
+  }
   const definition = structuredClone(input);
   const { colors, density, tones: toneNames } = definition;
   const { rules } = definition;
@@ -106,7 +130,7 @@ export function createEngine(input: SystemDefinition) {
 
   function validate(configuration: ProjectConfiguration) {
     fields(configuration, ["scale", "density", "colors"], "configuration");
-    fields(configuration.scale, ["anchor", "difference"], "scale");
+    fields(configuration.scale, ["anchor", "difference"], "scale", ["spacing", "iconScale"]);
     fields(configuration.density, ["available"], "density");
     fields(configuration.colors, ["palette", "coordinates", "tones", "roles", "specialScale", "focus", "opacity"], "colors");
     const { palette, coordinates, tones } = configuration.colors;
@@ -142,11 +166,13 @@ export function createEngine(input: SystemDefinition) {
     const { semantics } = validate(configuration);
     const { tones, ...projectColors } = configuration.colors;
     const requested = configuration.density.available;
+    const densities = density.available.filter(name => requested.includes(name));
     return structuredClone({
       system: definition.system,
+      geometry: resolveGeometry(definition.geometry, configuration.scale, densities),
       setting: {
         ...configuration.scale,
-        densities: density.available.filter(name => requested.includes(name)),
+        densities,
         tones: Object.fromEntries(toneNames.map(name => [name, tones[name]])),
       },
       colors: projectColors, semantics,

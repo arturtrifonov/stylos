@@ -29,6 +29,9 @@ function checkColorMath(api) {
 }
 
 function checkPaletteEdits(engine) {
+  const draft = roundTrip(revisions[0].configuration);
+  draft.scale = { anchor: 48, difference: 0.16, spacing: 3, iconScale: 110 };
+  assert.deepEqual(roundTrip(engine.resolve(draft).geometry), inputs.engine.resolve(draft).geometry);
   const command = {
     kind: "edit", modes: ["light", "dark"], target: { kind: "rows", hues: ["indigo", "teal"] },
     operation: { kind: "curve", channel: "chroma", space: "oklch", operation: "shift", points: [[500, 0], [800, 0.2]] },
@@ -121,8 +124,16 @@ test("definition, draft and result have separate ownership and density order fol
 });
 
 test("invalid inputs fail inside the engine before any renderer is needed", () => {
-  assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 4 }), /Unsupported/);
+  assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 3 }), /Unsupported/);
+  const malformed = roundTrip(inputs.definition);
+  malformed.geometry.icons.object = null;
+  assert.throws(() => createEngine(malformed), /geometry definition/);
   for (const [edit, reason] of [
+    [c => { c.scale.spacing = -4; }, /spacing is -4/],
+    [c => { c.scale.spacing = 0.5; }, /spacing is 0.5/],
+    [c => { c.scale.iconScale = 95; }, /iconScale is 95/],
+    [c => { c.scale.iconScale = null; }, /iconScale is null/],
+    [c => { c.scale.icons = {}; }, /Unknown scale.icons/],
     [c => { c.scale.anchor = 33; }, /anchor is 33/],
     [c => { c.density.available = ["compact"]; }, /no regular/],
     [c => { c.colors.roles["border/primary"].dark = "palette/missing/700"; }, /needs a palette step/],
@@ -134,5 +145,57 @@ test("invalid inputs fail inside the engine before any renderer is needed", () =
     const draft = structuredClone(revisions[2].configuration);
     edit(draft);
     assert.throws(() => inputs.engine.resolve(draft), reason);
+  }
+});
+
+test("geometry carries the release rows, direct distances and component targets without renderer names", () => {
+  const draft = roundTrip(revisions[0].configuration);
+  const old = inputs.engine.resolve(draft);
+  assert.equal(old.geometry.byDensity.regular.rows["object/icon"][2], 26);
+  assert.deepEqual(inputs.engine.resolve({ ...draft, scale: { ...draft.scale, spacing: 0 } }).geometry, old.geometry);
+  assert.ok(!("textSizes" in inputs.definition.contrast));
+  assert.doesNotMatch(JSON.stringify(old.geometry), /--stylos-|WIDTH_HEIGHT|FONT_SIZE/);
+  const initial = roundTrip(old.geometry);
+  for (const [spacing, padding, table] of [[-3,10,6], [0,20,10], [3,32,20]]) {
+    for (const [iconScale, icon, clear] of [[90,20,16], [100,22,18], [110,24,20]]) {
+      const { geometry } = inputs.engine.resolve({ ...draft, scale: { ...draft.scale, spacing, iconScale } });
+      const { components, rows, places, insets } = geometry.byDensity.regular;
+      assert.deepEqual(components["table/padding"], { target: "space/800", values: Array(5).fill(table) });
+      assert.equal(components["button/padding"].values[2], padding);
+      assert.equal(components["button/icon"].values[2], icon);
+      assert.equal(components["input/icon secondary"].values[2], clear);
+      assert.equal(rows["element/icon"][2], clear);
+      assert.equal(rows["primitive/height"][2], 18);
+      assert.equal(places["object/icon"][2], icon - 2);
+      assert.equal(insets["object/text/1000"][2], (icon - 18) / 2);
+      assert.equal(geometry.ladder[3].object, 40);
+      assert.equal(geometry.ladder[3].icon, icon);
+      assert.equal(geometry.rows["object/icon"].share, 55 * iconScale / 10000);
+      assert.equal(components["button/radius"].values[2], inputs.definition.geometry.radii.medium);
+      assert.deepEqual(rows["object/text/1000"], old.geometry.byDensity.regular.rows["object/text/1000"]);
+    }
+  }
+  assert.deepEqual(old.geometry, initial);
+  old.geometry.rows["object/height"].share = 0;
+  old.geometry.byDensity.regular.rows["object/height"][0] = 0;
+  assert.deepEqual(inputs.engine.resolve(draft).geometry, initial);
+});
+
+test("choosing densities preserves their geometry and contrast uses the same text rows", () => {
+  const configuration = roundTrip(revisions[0].configuration);
+  configuration.scale = { anchor: 48, difference: 0.2, spacing: 3, iconScale: 110 };
+  const full = inputs.engine.resolve(configuration).geometry;
+  configuration.density.available = ["spacious", "regular"];
+  const { geometry } = inputs.engine.resolve(configuration);
+  assert.deepEqual(Object.keys(geometry.byDensity), ["regular", "spacious"]);
+  assert.deepEqual(geometry.byDensity.spacious, full.byDensity.spacious);
+  assert.equal(geometry.byDensity.spacious.spaces[2800], 56);
+  assert.equal(geometry.byDensity.spacious.components["button/padding"].values[4], 52);
+  const text = inputs.engine.analyze(configuration).results.filter(pair => pair.textRow);
+  assert.ok(text.length);
+  for (const pair of text) for (const cell of pair.sizes) {
+    const [mode, size] = cell.split("/");
+    const px = geometry.byDensity[mode].rows[pair.textRow][geometry.sizes.indexOf(size)];
+    assert.equal(pair.use, px >= 24 || (pair.weight >= 700 && px * 3 >= 56) ? "largeText" : "text");
   }
 });

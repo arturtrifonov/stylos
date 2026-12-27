@@ -39,7 +39,10 @@ export function buildGenerator(root, out = path.join(root, OUT_DIR)) {
   // Replace the registry reader with its data. Products need neither YAML contracts nor font tools.
   const { definition } = loadSystemInputs(root);
   const compiled = `export const loadContrast = () => (${JSON.stringify(definition.contrast)});\n`;
-  const modules = withImports(root, ENTRY, new Map([["tools/lib/contrast-contract.mjs", compiled]]));
+  const geometry = `export const loadGeometry = () => (${JSON.stringify(definition.geometry)});\n`;
+  const modules = withImports(root, ENTRY, new Map([
+    ["tools/lib/contrast-contract.mjs", compiled], ["tools/lib/geometry-contract.mjs", geometry],
+  ]));
   rmSync(out, { recursive: true, force: true });
   const files = [];
   for (const [file, text] of modules) {
