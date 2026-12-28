@@ -10,7 +10,7 @@ files a stylesheet cannot compute.
 
 | | |
 | --- | --- |
-| `logo.svg` | the wordmark, drawn in `currentColor` so it takes `--brand` and turns over with the theme |
+| `logo.svg` | [Stylos mark and outlined wordmark](https://www.figma.com/design/4JezMbVXQuxzN01tyTUHBT/?node-id=7-19403) shared by Studio and the site. The full logo inherits `currentColor`. Use `logo.svg#stylos-mark` for the square mark. |
 | `column.png` | the capital on the home page, 510×510 — **optional**; when it is absent the page is built without it and says nothing about it |
 | `fonts/` | the two families `tokens/font.yaml` names, self-hosted |
 

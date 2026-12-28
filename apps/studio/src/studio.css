@@ -31,7 +31,7 @@ a { color: inherit; text-decoration: none }
 .end { justify-content: flex-end }
 .spacer { flex: 1 }
 .top, .sub { padding: 0 var(--pad); border-bottom: 1px solid var(--line); min-height: 72px; gap: 20px }
-.brand { display: block; width: 96px; height: 30px; flex: none; background: var(--accent); mask: url('../../../assets/logo.svg') center / contain no-repeat }
+.brand { display: block; width: 113px; height: 31px; flex: none; background: var(--accent); mask: url('../../../assets/logo.svg') center / contain no-repeat }
 .divider { width: 1px; height: 22px; background: var(--line) }
 .meta, .status { color: var(--sub); font-size: 13px }
 .plain { border-radius: 6px; min-height: 36px; padding: 0 10px; gap: 6px; font-weight: 550; font-size: 14px }
