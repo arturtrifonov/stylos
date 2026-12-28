@@ -120,6 +120,65 @@ For example, a disabled Select hides its arrow in both libraries. The web implem
 
 The [Figma plugin](../apps/figma-plugin/README.md) keeps stable component and variant keys beside the local IDs in each generated file. The first update of an older file previews which objects will be linked. Later renames reuse those IDs. A conflicting identity stops the update. Objects omitted by the next revision stay available to existing users and appear separately in the preview.
 
+## First Studio project
+
+**Planned in [step 5](../PLAN.md#first-studio-project), agreed 28 December 2026.**
+Start with the built-in Stylos project. Use a copy such as Acme to check
+independence. Studio itself adopts a published Stylos revision in step 6.
+
+### Application and storage
+
+- Build the editor with Svelte 5 and `@stylos/ui`, using a stable set of styles
+  for the editor. Resolve interactive edits in the browser with the engine
+  for the selected build. Network latency must stay out of pointer feedback.
+- One Node.js process owns project access and validates incoming changes.
+  Reuse the project operations used by the local commands. Store project
+  metadata, policy, draft, revisions and publication records in SQLite.
+  Keep verified output files on disk by project and revision. The local
+  commands remain usable for offline work.
+- Check both the base revision and the draft version when writing. Serialize
+  autosaves for the active project and acknowledge only the version sent.
+  Surface pending, saved, failed and conflicting writes. Keep local edits
+  available for comparison if a second tab saved first.
+- Generate into a separate directory and verify the outputs and checksums
+  before exposing them. Update the publication record and current pointer
+  together in a transaction. A failed build, failed commit or competing
+  publication must leave the last successful publication usable.
+
+### Editing and preview
+
+Keep the project, build, draft status and revision actions available across
+tools. Use one undo history for palette, semantic, geometry and family edits.
+During a drag, resolve each candidate against the starting snapshot. Commit
+the final value once on release. Cancelling restores the starting value.
+Changing projects isolates the editing sessions.
+
+Keep the preview mounted in an iframe. Use real examples shared with the
+workshop. Start with a form containing Input Text, Select, Dropdown and Button,
+a toolbar and a size and state matrix. The example, its field values, preview
+theme, density and comparison target are session state. Changing which modes
+the product offers or editing a binding in one mode changes the draft.
+Review a saved revision and the draft with the same example inputs.
+
+Compare repeated validation and full stylesheet replacement with updating
+changed properties. Check the real form from input to paint, including an
+open list. Keep the last valid preview visible and mark it stale when a
+calculation fails. Keep full diagnostics off the drag path.
+
+### Workspace design under review
+
+The [service screens](https://www.figma.com/design/4JezMbVXQuxzN01tyTUHBT/?node-id=0-1)
+show the Team example, theme and density switches, a contrast inspector,
+publication review and recovery. Try a shared project header and two layouts.
+Keep the example beside compact settings. Let the palette and its curves use
+the full width when necessary. Returning must preserve the same example,
+field values and active selection. Test both layouts before fixing navigation.
+
+Distinguish autosaving the draft, explicitly saving an immutable revision
+and publishing a selected saved revision. The review should identify the
+published baseline, the candidate and any remaining draft edits. A restore
+creates editable work. It cannot change a consumer's current revision.
+
 ## The workspace
 
 Every project opens the same workspace. Its header shows the project's name, Stylos release, revision and draft status.

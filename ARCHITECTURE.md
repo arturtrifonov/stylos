@@ -245,6 +245,19 @@ The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` ver
 For a project publication it records project ID, revision and build after a second comparison
 finds no outstanding changes. A linked file rejects data from a different project.
 
+#### Studio workspace boundary
+
+**Step 5 design, 2026-12-28.** Today the [project model](tools/lib/project.mjs)
+and local commands cover a single writer. The [workspace and storage design](docs/studio.md#first-studio-project)
+describes the planned Svelte 5 editor and Node.js service. The [delivery plan](PLAN.md#first-studio-project)
+separates that work from the connected product in step 6.
+
+Keep the revision format independent of the store. A server-side draft version
+protects concurrent autosaves even when two tabs share the same base revision.
+It never enters the portable revision. A project has one draft across all
+editors. The preview has its own presentation state and isolated styles.
+Only a verified publication can change the revision offered to consumers.
+
 #### Shared calculations
 
 **Agreed 2026-12-27.** The private TypeScript workspace [`@stylos/engine`](packages/engine/README.md)

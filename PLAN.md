@@ -31,7 +31,7 @@ manual radii, nested lists and keyboard focus.
 
 [Steps 4.1–4.4](#component-families) cover family settings, shared decisions
 for Input and Button and stable identities in each generated Figma library.
-Next is step 5, the first Studio project.
+Next is [step 5, the first Studio project](#first-studio-project). Review the workspace with the existing service designs before implementing 5.1.
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -58,6 +58,26 @@ In step 5, make the account's project list the Studio home page. Show Stylos alo
 | 6. First connected product | Connect the catalogue, CLI, project Figma plugin and agent queries. Share examples with the workshop. | A real product and a separate Figma library go through two publications and a return to the earlier revision. An agent builds the form with the installed API. A version mismatch is visible. |
 | 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
 | 8. Retire old paths | Replace the manual imports, duplicate editors, older plugins and preview templates as their replacements become usable. | Each path has a tested migration, a way back and no active consumers before it is retired. |
+
+### First Studio project
+
+Use [Stylos as the first working project](docs/studio.md#first-studio-project) and an
+independent copy to exercise the workspace. Test the design at 1360 and 1024 px.
+Keep the same Team example while editing its primary colour, size and corners.
+Check the full-width palette, the return to the example and the distinction
+between a saved draft, a saved revision and a publication.
+
+| Step | Scope | Acceptance |
+| --- | --- | --- |
+| 5.1 Workspace | Svelte 5 shell and project list, Node.js service, SQLite, draft autosave, shared undo and redo. | Open Stylos, copy a publication and reopen both independently. A competing tab cannot overwrite a newer draft. Retain unsaved work on a failed write. |
+| 5.2 Live preview | Isolated real components, a form, a toolbar and a state matrix. Profile validation and CSS updates before connecting sliders. | Measure input to paint on the form against the [existing baseline](tools/engine/README.md#repeatability-and-provisional-targets). Check parity with generated styles. Keep the example and its data when changing tools, modes or comparison. |
+| 5.3 Geometry | Base size and step, icon scale, available densities, spacing, corners and family choices. | Test the size extremes, nested controls, Round and family exceptions. A whole drag is one undo. Changing preview density leaves the draft clean. |
+| 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
+| 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
+
+Connecting a second application and checking published updates across real
+Figma files remain in step 6. The wider catalogue and remaining foundation
+controls follow their contracts.
 
 ### Component families
 
