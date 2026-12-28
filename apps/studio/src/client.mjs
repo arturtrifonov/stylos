@@ -3,7 +3,7 @@ import { renderProjectCss } from "../../../tools/lib/css-output.mjs";
 import { equal, session } from "./session.mjs";
 
 export async function request(path, method = "GET", data) {
-  const response = await fetch("/api/" + path, { method, signal: AbortSignal.timeout(15000),
+  const response = await fetch("./api/" + path, { method, signal: AbortSignal.timeout(15000),
     ...(data && { headers: { "Content-Type": "application/json", "X-Studio-Write": "1" }, body: JSON.stringify(data) }) });
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.message), { status: response.status, current: result.current });

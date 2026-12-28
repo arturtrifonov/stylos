@@ -34,15 +34,16 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
     if (req.headers.host !== host || url.origin !== origin || !req.url.startsWith("/") || req.url.startsWith("//")) {
       throw new RequestError(403, "Use the configured Studio address.");
     }
+    if (!url.pathname.startsWith("/app/")) throw new RequestError(404, "Not found.");
     prune(sessions);
     prune(pending);
     const session = read(req, SESSION);
-    if (get && url.pathname === "/signed-out") {
+    if (get && url.pathname === "/app/signed-out") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end('<!doctype html><title>Stylos Studio</title><p>Signed out of Studio.</p><a href="/">Sign in</a>');
+      res.end('<!doctype html><title>Stylos Studio</title><p>Signed out of Studio.</p><a href="/app/">Sign in</a>');
       return true;
     }
-    if (get && url.pathname === "/auth/login") {
+    if (get && url.pathname === "/app/auth/login") {
       pending.delete(read(req, LOGIN));
       if (pending.size >= 100) throw new RequestError(429, "Too many pending sign-ins.");
       let flow;
@@ -53,7 +54,7 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
       pending.set(id, { ...flow, expires: now() + 600000 });
       return redirect(flow.url, [cookie(LOGIN, id, 600)]);
     }
-    if (get && url.pathname === "/auth/callback") {
+    if (get && url.pathname === "/app/auth/callback") {
       const key = read(req, LOGIN);
       const flow = pending.get(key);
       pending.delete(key);
@@ -66,17 +67,17 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
       if (sessions.size >= 1000) throw new RequestError(429, "Too many active sessions.");
       const id = token();
       sessions.set(id, { expires: now() + 8 * 3600000 });
-      return redirect("/", [cookie(LOGIN, "", 0), cookie(SESSION, id, 28800)]);
+      return redirect("/app/", [cookie(LOGIN, "", 0), cookie(SESSION, id, 28800)]);
     }
     if (!sessions.has(session)) {
-      if (get && ["/", "/index.html"].includes(url.pathname)) return redirect("/auth/login");
+      if (get && ["/app/", "/app/index.html"].includes(url.pathname)) return redirect("/app/auth/login");
       throw new RequestError(401, "Session expired. Sign in again in a new tab and retry.");
     }
     // A cross-origin form cannot supply this header. Never grant CORS here.
     if (!get && (req.headers.origin !== origin || req.headers["x-studio-write"] !== "1")) {
       throw new RequestError(403, "Save from the Studio page.");
     }
-    if (req.method === "POST" && url.pathname === "/auth/logout") {
+    if (req.method === "POST" && url.pathname === "/app/auth/logout") {
       sessions.delete(session);
       res.writeHead(204, { "Set-Cookie": cookie(SESSION, "", 0) }).end();
       return true;

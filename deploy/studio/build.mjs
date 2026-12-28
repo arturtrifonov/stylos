@@ -14,7 +14,7 @@ const { definition, cssMetadata } = loadSystemInputs(root);
 const seed = await initialPublication();
 writeFileSync(join(out, "release.json"), JSON.stringify({ definition, cssMetadata, seed }));
 cpSync(join(root, "apps/studio/dist"), join(out, "dist"), { recursive: true });
-for (const name of ["Dockerfile", "compose.yaml", "site.caddy", "connect-pocket-id.py", "manage.sh", ".dockerignore"]) {
+for (const name of ["Dockerfile", "compose.yaml", "site.caddy", "check-routes.sh", "connect-pocket-id.py", "manage.sh", ".dockerignore"]) {
   cpSync(join(here, name), join(out, name));
 }
 await build({

@@ -32,7 +32,7 @@ jobs:
       - run: node deploy/studio/build.mjs
       - run: npm run product:check
       - run: npm run engine:check
-      - run: npm run workshop:build
+      - run: npm run site:package
       - run: npm run ui:verify
 
   # The built @stylos/ui as a package root on the `ui-package` branch, which

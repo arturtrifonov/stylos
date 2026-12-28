@@ -1,12 +1,28 @@
-# Private Studio host
+# Stylos site and private Studio
 
-The target is `https://app.stylos.arturtrifonov.com` on the owner's Hetzner host.
+The target is `https://stylos.arturtrifonov.com/app/` on the owner's Hetzner host.
 A single Node 24 container serves the editor, preview and API through the shared
 Caddy network. It publishes no host port. The documentation site and Colors
 have separate deployments. The [local editor](../../apps/studio/README.md)
 continues to use loopback without a sign-in.
 
-## Build and upload
+## Public site
+
+Run `npm run site:package` from the repository root. This builds the site with
+Storybook and an Open Studio link. Only the generated site enters the public
+image. Deploy each public build to its own directory, independently of Studio.
+
+```sh
+release="site-$(git rev-parse --short HEAD)"
+tar -czf - --transform='s,^build,public,' build -C deploy/site Caddyfile Dockerfile compose.yaml manage.sh | ssh deploy@at-hetzner \
+  "set -eu; umask 077; mkdir -p stylos-public/releases; cd stylos-public; mkdir releases/$release; tar -xzf - -C releases/$release; bash releases/$release/manage.sh deploy $release"
+```
+
+To roll back the public site, run `bash releases/NAME/manage.sh rollback NAME`
+from `~/stylos-public` with a previously built release. Never upload
+untrusted scripts or user HTML. Both services share the same browser origin.
+
+## Studio build and upload
 
 Use Node 24 and run `npm ci`, then `npm run studio:package` at the repository root.
 This also installs the pinned host dependencies in this directory. The package
@@ -44,19 +60,33 @@ Sessions are in memory. A restart requires sign-in again. If a save reports
 expiry, sign in in another tab, then retry in the original tab. The server
 requires its exact origin and the Studio header on writes.
 
-Point the DNS A record for `app.stylos` within `arturtrifonov.com` at the
-Hetzner host. Install the route once, validate and reload Caddy:
+When migrating the original standalone Studio host, run the provisioning
+helper once before deploying the new package. It moves only the known client
+to `/app/auth/callback` and preserves its owner restriction and secret. Keep
+the previous configuration private for rollback. Old root-only server images
+require their original routing and Pocket ID settings.
+
+## Shared Caddy route and DNS
+
+Run the check below after both containers are healthy. It uses a temporary
+internal certificate in a separate proxy on the same network. Install the
+shared route once, validate and reload Caddy at cutover.
 
 ```sh
-install -m 644 "releases/$release/site.caddy" /srv/caddy/sites/stylos-studio.caddy
+bash "releases/$release/check-routes.sh"
+install -m 644 "releases/$release/site.caddy" /srv/caddy/sites/stylos.caddy
 docker exec caddy-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile &&
   docker exec caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
-Confirm HTTPS, the redirect to Pocket ID, a 401 for anonymous `/api/projects`
+Move only the `stylos` record in `arturtrifonov.com` to the Hetzner IPv4
+address. Remove conflicting Netlify IPv4 and IPv6 destinations for that name.
+Leave the Netlify site available until caches expire. Keep DNS hosting and
+other records unchanged. After DNS propagation and certificate issuance, check
+the original public URLs, the redirect from `/app/` to Pocket ID, a 401 for anonymous `/app/api/projects`
 and a successful owner login. Create a test project, save an edit, reopen it
-and check the same value after a second deployment. Only `/health` (204) and
-the sign-in and signed-out flow are public. The initial publication stays private.
+and check the same value after a second deployment. The container's `/health`
+is internal. The initial publication stays private.
 
 ## Updates, backup and recovery
 

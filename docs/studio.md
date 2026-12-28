@@ -154,7 +154,10 @@ The full form, remaining settings and revision actions follow in 5.2–5.5.
   together in a transaction. A failed build, failed commit or competing
   publication must leave the last successful publication usable.
 
-[Step 5.1.1](../deploy/studio/README.md) adds an owner-only hosted workspace.
+[Step 5.1.1](../deploy/studio/README.md) shares one domain. Documentation and
+Storybook stay public. Open Studio at `/app/` and sign in with Pocket ID.
+The editor and `/app/api/` share an owner session. Static pages never receive
+the Studio database or server credentials.
 The browser still resolves edits locally. The server validates and saves the
 draft. Keep the account, storage and backups separate from Colors. Local and
 hosted projects are independent. Changing the host package cannot silently

@@ -83,6 +83,7 @@ npm run dev               # local site at http://127.0.0.1:4173/, rebuilds and r
 npm run studio            # local Studio at http://127.0.0.1:5174/
 npm run studio:package    # standalone owner-only host package in .local/studio-host/
 npm run build:publish     # the same, plus Storybook
+npm run site:package      # public site with Storybook and a link to /app/
 npm run registry:view     # → build/registry.html alone, while editing YAML
 npm run components:view   # → build/components/ alone, one page per component
 ```
@@ -91,7 +92,8 @@ npm run components:view   # → build/components/ alone, one page per component
 registry view and every component page, and copies `assets/` in beside them.
 `npm run build:publish` is the tree the site is published from — it builds the
 workshop first and copies it in;
-the deploy itself is a manual upload. The last two are the same renderers on
+the [shared host](deploy/studio/README.md) uses `npm run site:package` for the
+public site and deploys Studio independently. The last two are the same renderers on
 their own, for the loop where a rebuild of 101 pages is not worth waiting
 for — they do not copy the fonts, so a page built that way falls back to the
 system stack.

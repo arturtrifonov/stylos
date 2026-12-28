@@ -13,7 +13,7 @@ export async function connect(env) {
       const verifier = oidc.randomPKCECodeVerifier();
       const state = oidc.randomState(), nonce = oidc.randomNonce();
       const url = oidc.buildAuthorizationUrl(config, {
-        redirect_uri: origin + "/auth/callback", scope: "openid", state, nonce,
+        redirect_uri: origin + "/app/auth/callback", scope: "openid", state, nonce,
         code_challenge_method: "S256", code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
       });
       return { url: url.href, state, nonce, verifier };

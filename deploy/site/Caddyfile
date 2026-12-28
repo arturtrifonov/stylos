@@ -1,0 +1,12 @@
+{
+    admin off
+    persist_config off
+}
+
+:8080 {
+    root * /srv
+    header Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'self'"
+    # Preserve Netlify's extensionless document URLs and real directories.
+    try_files {path} {path}.html
+    file_server
+}

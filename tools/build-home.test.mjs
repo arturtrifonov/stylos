@@ -106,6 +106,11 @@ test("the header links what the tree holds and nothing more", () => {
   assert.doesNotMatch(without, /figma\.com/);
 });
 
+test("the Studio link belongs only to the shared host", () => {
+  assert.match(home({ site: { ...site, studio: true } }), /href="\/app\/">Open Studio/);
+  assert.doesNotMatch(home({ site }), /href="\/app\//);
+});
+
 test("the version pill is derived, and Pre-alpha is the fallback", () => {
   assert.match(home({ site }), /<span class="flag">v0\.1\.0<\/span>/);
   assert.match(home(), /<span class="flag">Pre-alpha<\/span>/);

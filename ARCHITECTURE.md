@@ -270,14 +270,23 @@ It never enters the portable revision. A project has one draft across all
 editors. The preview has its own presentation state and isolated styles.
 Only a verified publication can change the revision offered to consumers.
 
-#### Private Studio host
+#### Public site and private Studio
 
-The local command stays on loopback. The [host package](deploy/studio/README.md)
-serves the same editor and project operations behind Caddy on a dedicated HTTPS
-origin. Authenticate the owner with a separate Pocket ID client and check
-the subject on the server. Protect the editor, example frame, API and writes.
-The host cannot start in anonymous mode. Keep the existing documentation site
-and Colors independent.
+The [shared host](deploy/studio/README.md) serves one HTTPS origin,
+`stylos.arturtrifonov.com`. Caddy redirects `/app` to `/app/` and passes
+the entire subtree to Studio, including `/app/api/`, the preview, assets and
+`/app/auth/callback`. The Node service authenticates the owner with Pocket ID,
+checks the subject and protects every project request. The local command
+continues to serve the editor at the root on loopback.
+
+Other paths go to a separate static container with the public home page,
+documentation, workshop and Colors snapshot. Strip cookies and authorization
+headers before forwarding to that container. Deploy and roll back the two
+packages independently. The public image has no Studio storage or credentials.
+Both applications share browser origin and storage, so restrict public scripts
+to trusted build output, including Storybook. A path alone provides no access
+control. Future public revision downloads under `/projects/` must expose only
+explicitly published output. This step exposes no project files.
 
 Build the application, engine inputs and verified initial publication together.
 Keep deployment dependencies outside the engine fingerprint. Store SQLite and
@@ -897,7 +906,7 @@ inheritance follows the actual DOM; portaled surfaces need a themed container.
 
 Stated explicitly so it is never assumed.
 
-- **A deployed documentation surface.** *Amended 2026-09-06:* the site itself now exists — `npm run build` renders a real front page, the registry view and the component pages as one publishable tree, and `npm run build:publish` folds the built Storybook workshop into it at `build/storybook/` (SPEC 0011). What still does not exist is the deployed instance: uploading the tree to `stylos.arturtrifonov.com` is the owner's manual act, on no cadence, and nothing here knows whether the published copy is current. Normative documentation is still Markdown in git; the site is a derived view of it.
+- **Automatic documentation deployment.** The site is a derived view of the Markdown in git. The owner chooses when to deploy it. `npm run site:package` builds the [shared host](deploy/studio/README.md) version with Storybook and a link to Studio. `npm run build:publish` keeps the standalone static version (SPEC 0011).
 - **Per-component contracts.** The standard, the schema, the validator and the page generator exist; most entries still carry the inventory record only. How many is derived — `documented` in the registry view — rather than restated here.
 
 ---

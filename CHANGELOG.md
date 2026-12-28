@@ -4,8 +4,8 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
-- **Run Studio privately on the owner's server.** Package the editor and API
-  together, sign in with Pocket ID and check saved projects before updates.
+- **Open Studio at `/app/` on the Stylos site.** Keep documentation and
+  Storybook public, sign in with Pocket ID and check saved projects before updates.
 
 - **Start Studio locally with `npm run studio`.** Copy the published Stylos
   project, edit base size and corners, undo across tools and reopen saved drafts.

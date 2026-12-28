@@ -72,9 +72,9 @@
 
   async function signOut() {
     try {
-      const result = await fetch("/auth/logout", { method: "POST", headers: { "X-Studio-Write": "1" } });
+      const result = await fetch("./auth/logout", { method: "POST", headers: { "X-Studio-Write": "1" } });
       if (!result.ok && result.status !== 401) throw new Error();
-      location.replace("/signed-out");
+      location.replace("./signed-out");
     } catch {
       error = "Could not sign out. Retry when the server is available.";
     }

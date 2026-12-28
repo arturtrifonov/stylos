@@ -20,7 +20,7 @@ test("the private server requires a verified owner for reads and a same-origin s
   let subject = "other";
   const provider = {
     start: () => ({ state: "expected", url: "https://id.example.com/login" }),
-    finish: () => subject,
+    finish(url) { assert.equal(url.pathname, "/app/auth/callback"); return subject; },
   };
   assert.throws(() => ownerAccess({ origin, provider }), /owner/);
   assert.throws(() => ownerAccess({ origin: "http://example.com", subject, provider }), /HTTPS/);
@@ -40,40 +40,43 @@ test("the private server requires a verified owner for reads and a same-origin s
     });
   }
   async function login() {
-    const start = await send("/auth/login");
+    const start = await send("/app/auth/login");
     assert.equal(start.location, "https://id.example.com/login");
     return start.cookies[0].split(";")[0];
   }
-  const callback = "/auth/callback?state=expected";
+  const callback = "/app/auth/callback?state=expected";
   try {
     assert.equal((await send("/health")).status, 204);
-    assert.equal((await send("/")).location, "/auth/login");
-    for (const path of ["/api/system", "/api/projects", "/preview.html", "/assets/site.js"]) {
+    for (const path of ["/", "/api/projects", "/auth/login", "/app/../api/projects", "/apple/"]) {
+      assert.equal((await send(path)).status, 404);
+    }
+    assert.equal((await send("/app/")).location, "/app/auth/login");
+    for (const path of ["/app/api/system", "/app/api/projects", "/app/preview.html", "/app/assets/site.js"]) {
       assert.equal((await send(path)).status, 401);
     }
-    assert.equal((await send("/api/projects", "", headers, "POST")).status, 401);
+    assert.equal((await send("/app/api/projects", "", headers, "POST")).status, 401);
     assert.equal((await send(callback, await login())).status, 403);
     subject = "owner";
     const failed = await login();
-    assert.equal((await send("/auth/callback?state=wrong", failed)).status, 400);
+    assert.equal((await send("/app/auth/callback?state=wrong", failed)).status, 400);
     assert.equal((await send(callback, failed)).status, 400);
     const valid = await login();
     const result = await send(callback, valid);
-    assert.equal(result.location, "/");
+    assert.equal(result.location, "/app/");
     assert.equal((await send(callback, valid)).status, 400);
     assert.match(result.cookies[1], /HttpOnly; Secure; SameSite=Lax/);
     const session = result.cookies[1].split(";")[0];
-    assert.equal((await send("/api/projects", session)).status, 200);
-    assert.equal((await send("/api/projects", session, { host: "wrong.example.com" })).status, 403);
+    assert.equal((await send("/app/api/projects", session)).status, 200);
+    assert.equal((await send("/app/api/projects", session, { host: "wrong.example.com" })).status, 403);
     for (const override of [{ origin: "https://other.example.com" }, { "x-studio-write": "" }, { origin: "" }]) {
-      assert.equal((await send("/api/projects", session, { ...headers, ...override }, "POST")).status, 403);
+      assert.equal((await send("/app/api/projects", session, { ...headers, ...override }, "POST")).status, 403);
     }
-    assert.equal((await send("/api/projects", session, headers, "POST")).status, 201);
-    assert.equal((await send("/auth/logout", session, headers, "POST")).status, 204);
-    assert.equal((await send("/api/projects", session)).status, 401);
+    assert.equal((await send("/app/api/projects", session, headers, "POST")).status, 201);
+    assert.equal((await send("/app/auth/logout", session, headers, "POST")).status, 204);
+    assert.equal((await send("/app/api/projects", session)).status, 401);
     const next = await send(callback, await login());
     clock += 8 * 3600000;
-    assert.equal((await send("/api/projects", next.cookies[1].split(";")[0])).status, 401);
+    assert.equal((await send("/app/api/projects", next.cookies[1].split(";")[0])).status, 401);
   } finally { server.close(); }
 });
 

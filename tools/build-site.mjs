@@ -113,7 +113,7 @@ write(
     generated,
     column: hasColumn(root),
     plan: readPlan(root),
-    site,
+    site: { ...site, studio: process.argv.includes("--studio") },
     guidelines: guidelines.totals,
   })
 );

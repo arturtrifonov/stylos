@@ -13,10 +13,10 @@ import urllib.request
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--owner', required=True, help='Existing Pocket ID username')
-parser.add_argument('--origin', default='https://app.stylos.arturtrifonov.com')
 args = parser.parse_args()
-if args.origin != 'https://app.stylos.arturtrifonov.com':
-    raise SystemExit('Review the callback and deployment configuration before changing origin')
+origin = 'https://stylos.arturtrifonov.com'
+launch = origin + '/app/'
+callback = launch + 'auth/callback'
 
 def env(path):
     result = {}
@@ -78,16 +78,32 @@ if clients:
         raise SystemExit('An existing Studio client has no matching server credentials; refusing to rotate it')
     client = api('GET', 'oidc/clients/' + client['id'])
     secret = previous['OIDC_CLIENT_SECRET']
+    if (client.get('isPublic') or not client.get('pkceEnabled') or not client.get('isGroupRestricted')
+            or {g['id'] for g in client.get('allowedUserGroups') or []} != {group_id}):
+        raise SystemExit('Existing Studio client has unexpected access settings')
+    if client.get('callbackURLs') != [callback] or client.get('launchURL') != launch:
+        # Migrate only the known single-owner deployment. Preserve the client ID,
+        # credentials, access restrictions, token lifetimes and other preferences.
+        old = 'https://app.stylos.arturtrifonov.com'
+        if (previous.get('STUDIO_ORIGIN') != old or client.get('callbackURLs') != [old + '/auth/callback']
+                or client.get('launchURL') != old):
+            raise SystemExit('Unexpected Studio URLs. Check the existing client before changing them.')
+        fields = ('name', 'description', 'requiresReauthentication', 'clientType', 'logoutCallbackURLs',
+                  'backchannelLogoutURL', 'isPublic', 'pkceEnabled', 'requiresPushedAuthorizationRequests',
+                  'skipConsent', 'isGroupRestricted', 'accessTokenDurationMinutes', 'refreshTokenDurationMinutes')
+        settings = {k: client[k] for k in fields if k in client}
+        api('PUT', 'oidc/clients/' + client['id'], dict(settings, callbackURLs=[callback], launchURL=launch))
+        client = api('GET', 'oidc/clients/' + client['id'])
 else:
     if previous:
         raise SystemExit('Existing Studio configuration has no matching client')
-    client = api('POST', 'oidc/clients', {'name': 'Stylos Studio', 'callbackURLs': [args.origin + '/auth/callback'],
-        'logoutCallbackURLs': [], 'launchURL': args.origin, 'isPublic': False, 'isGroupRestricted': True, 'pkceEnabled': True})
+    client = api('POST', 'oidc/clients', {'name': 'Stylos Studio', 'callbackURLs': [callback],
+        'logoutCallbackURLs': [], 'launchURL': launch, 'isPublic': False, 'isGroupRestricted': True, 'pkceEnabled': True})
     secret = client.get('clientSecret') or client.get('createdSecret', {}).get('secret')
     if not secret:
         raise SystemExit('The new client did not return credentials; do not deploy until this is resolved')
 
-values = {'STUDIO_ORIGIN': args.origin, 'OIDC_ISSUER': 'https://id.arturtrifonov.com', 'OIDC_CLIENT_ID': client['id'],
+values = {'STUDIO_ORIGIN': origin, 'OIDC_ISSUER': 'https://id.arturtrifonov.com', 'OIDC_CLIENT_ID': client['id'],
           'OIDC_CLIENT_SECRET': secret, 'STUDIO_SUBJECT': owner}
 if any('\n' in value or '\r' in value or '$' in value for value in values.values()):
     raise SystemExit('Unexpected characters in server configuration')
@@ -99,7 +115,7 @@ with os.fdopen(fd, 'w') as stream:
     os.fsync(stream.fileno())
 os.chmod(temporary, 0o600)
 temporary.replace(output)
-if client.get('callbackURLs') != [args.origin + '/auth/callback'] or client.get('isPublic') or not client.get('pkceEnabled'):
+if client.get('callbackURLs') != [callback] or client.get('launchURL') != launch or client.get('isPublic') or not client.get('pkceEnabled'):
     raise SystemExit('Unexpected existing client configuration; credentials saved, but deployment stopped')
 restriction = 'oidc/clients/' + client['id']
 existing = api('GET', restriction)
@@ -111,4 +127,4 @@ if assigned != {group_id}:
 verified = api('GET', 'oidc/clients/' + client['id'])
 if not verified.get('isGroupRestricted') or {group['id'] for group in verified.get('allowedUserGroups', [])} != {group_id}:
     raise SystemExit('Pocket ID did not confirm the owner-only restriction')
-print(json.dumps({ 'owner': args.owner, 'group': 'stylos-studio-editors', 'callback': args.origin + '/auth/callback', 'credentials': 'saved on server, mode 0600'}))
+print(json.dumps({'owner': args.owner, 'group': 'stylos-studio-editors', 'callback': callback, 'credentials': 'saved on server, mode 0600'}))

@@ -43,7 +43,9 @@ export function studioServer(store, authorize) {
       } else if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(host) || (origin && origin !== "http://" + host)) {
         throw new RequestError(403, "Use the local Studio address.");
       }
-      const path = new URL(req.url, "http://" + host).pathname;
+      // Keep the entire callback URL until the provider has verified it.
+      const pathname = new URL(req.url, "http://" + host).pathname;
+      const path = authorize ? pathname.slice("/app".length) : pathname;
       const match = /^\/api\/projects\/([a-z0-9-]+)(\/draft)?$/.exec(path);
       if (req.method === "GET") {
         if (path === "/api/system") return json({ definition: store.definition, cssMetadata: store.cssMetadata, hosted: !!authorize });
