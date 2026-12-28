@@ -26,6 +26,13 @@ The engine checks structure, allowed choices, palette completeness, coordinate r
 agreement with HEX previews and per-mode references. It returns an independent result with the system identity,
 settings in release order, saved colour choices, resolved semantic colours and geometry.
 
+Use `scale.sizes` to select public sizes by release name. Any selection
+must include `medium`. Omit the field for all sizes. Index each resolved row by
+`system.geometry.sizes.indexOf(size)`. Medium can have a different index in
+each project. The ladder retains every release position. The optional
+`scale.spacing` applies −3 through +3 steps of 5% to each distance after
+density selection, rounded to whole pixels with a minimum of 1 px.
+
 [Colour calculations](../../ARCHITECTURE.md#colour-calculations) work without a release definition.
 `rgbFromHex` and `hexFromRgb` use encoded sRGB channels from 0 to 1. `toCoordinate` returns
 OKLCH or CIELCH. `projectColor` preserves the input alongside the display RGB, HEX, opacity
@@ -63,7 +70,8 @@ return plain data and report coverage.
 | `dark/color/surface/bold/primary/default` | Resolved HEX and alpha, selected binding and sources |
 | `light/template/text/special/{hue}` | Shared binding for generated special text roles |
 | `dark/effect/elevation/2` | Ordered layers with semantic colour and measurement dependencies |
-| `scale/spacing`, `regular/space/800` | Project spacing shift and one named distance |
+| `scale/sizes` | Enabled sizes in release order |
+| `scale/spacing`, `regular/space/800` | Project spacing adjustment and one named distance |
 | `regular/medium/component/button/padding` | A component property at one density and size |
 | `regular/medium/row/object/padding/1600` | The row selecting a spacing step for this size |
 | `contrast/` followed by a contrast result ID | Measurement, applicable sizes and checks for a use |

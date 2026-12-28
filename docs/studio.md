@@ -95,7 +95,7 @@ Changing a radius edits the draft. Publishing that change reuses the package. Sw
 
 Identify a revision by the pair `projectId` and `revision`. The project owns its sequence of revision numbers. The schema version tells a reader how to interpret the document. The release and build identify the contracts and calculations to use. Two projects can both have revision 12 and a single release can serve many revisions.
 
-Save every supported design choice, including unchanged defaults. The project configuration contains `colors`, `scale`, `density` and optional [`corners` and `families`](../tools/README.md#family-settings). The scale records the anchor and step difference. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
+Save every supported design choice, including unchanged defaults. The project configuration contains `colors`, `scale`, `density` and optional [`corners` and `families`](../tools/README.md#family-settings). Scale records the anchor, step difference, available sizes, spacing and icon scale. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
 
 Restoring an older revision copies its inputs into a draft. Saving it appends to the current history. For example, restoring revision 7 after revision 12 creates revision 13 on save, with 12 as its predecessor. Upgrading Stylos also starts in a draft. Preview the changes against the old build before saving. Neither operation moves the publication by itself.
 
@@ -120,6 +120,65 @@ For example, a disabled Select hides its arrow in both libraries. The web implem
 
 The [Figma plugin](../apps/figma-plugin/README.md) keeps stable component and variant keys beside the local IDs in each generated file. The first update of an older file previews which objects will be linked. Later renames reuse those IDs. A conflicting identity stops the update. Objects omitted by the next revision stay available to existing users and appear separately in the preview.
 
+## First Studio project
+
+**Planned in [step 5](../PLAN.md#first-studio-project), agreed 28 December 2026.**
+Start with the built-in Stylos project. Use a copy such as Acme to check
+independence. Studio itself adopts a published Stylos revision in step 6.
+
+### Application and storage
+
+- Build the editor with Svelte 5 and `@stylos/ui`, using a stable set of styles
+  for the editor. Resolve interactive edits in the browser with the engine
+  for the selected build. Network latency must stay out of pointer feedback.
+- One Node.js process owns project access and validates incoming changes.
+  Reuse the project operations used by the local commands. Store project
+  metadata, policy, draft, revisions and publication records in SQLite.
+  Keep verified output files on disk by project and revision. The local
+  commands remain usable for offline work.
+- Check both the base revision and the draft version when writing. Serialize
+  autosaves for the active project and acknowledge only the version sent.
+  Surface pending, saved, failed and conflicting writes. Keep local edits
+  available for comparison if a second tab saved first.
+- Generate into a separate directory and verify the outputs and checksums
+  before exposing them. Update the publication record and current pointer
+  together in a transaction. A failed build, failed commit or competing
+  publication must leave the last successful publication usable.
+
+### Editing and preview
+
+Keep the project, build, draft status and revision actions available across
+tools. Use one undo history for palette, semantic, geometry and family edits.
+During a drag, resolve each candidate against the starting snapshot. Commit
+the final value once on release. Cancelling restores the starting value.
+Changing projects isolates the editing sessions.
+
+Keep the preview mounted in an iframe. Use real examples shared with the
+workshop. Start with a form containing Input Text, Select, Dropdown and Button,
+a toolbar and a size and state matrix. The example, its field values, preview
+theme, density and comparison target are session state. Changing which modes
+the product offers or editing a binding in one mode changes the draft.
+Review a saved revision and the draft with the same example inputs.
+
+Compare repeated validation and full stylesheet replacement with updating
+changed properties. Check the real form from input to paint, including an
+open list. Keep the last valid preview visible and mark it stale when a
+calculation fails. Keep full diagnostics off the drag path.
+
+### Workspace design under review
+
+The [service screens](https://www.figma.com/design/4JezMbVXQuxzN01tyTUHBT/?node-id=0-1)
+show the Team example, theme and density switches, a contrast inspector,
+publication review and recovery. Try a shared project header and two layouts.
+Keep the example beside compact settings. Let the palette and its curves use
+the full width when necessary. Returning must preserve the same example,
+field values and active selection. Test both layouts before fixing navigation.
+
+Distinguish autosaving the draft, explicitly saving an immutable revision
+and publishing a selected saved revision. The review should identify the
+published baseline, the candidate and any remaining draft edits. A restore
+creates editable work. It cannot change a consumer's current revision.
+
 ## The workspace
 
 Every project opens the same workspace. Its header shows the project's name, Stylos release, revision and draft status.
@@ -143,9 +202,9 @@ Storybook remains the development workshop. Studio and the workshop use the same
 | --- | --- |
 | Colors | Palettes, semantic roles, bindings and themes. Check actual foreground and background pairs across states. |
 | Typography | Families, weights, type scale, line height and case. Check font availability, text metrics and wrapping. |
-| Scale | Base object size, steps between sizes, level proportions and available sizes. Choose 90%, 100% or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). Check the smallest sizes. |
-| Density | Available density modes and how they move related sizes together. |
-| Spacing | One [shared shift](../tools/experiments/spacing.md) from −3 to +3 for padding and gaps on both axes. Preserve column alignment and check nested parts at the size limits. |
+| Scale | Set base size and step. Toggle XS, S, L and XL independently. M stays enabled. Keep the original measurements of retained sizes. Choose 90%, 100% or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). |
+| Density | Choose available modes. Show the Medium comparison table only here. Clicking a row and switching the preview mode change the same local selection. |
+| Spacing | One [shared adjustment](../tools/experiments/spacing.md) from −3 to +3 in 5% steps for padding and gaps on both axes. Show the resolved pixels for available sizes. Preserve column alignment and check nested parts at the size limits. |
 | Corners | Choose [Medium from 0 to 12 px or edit all five steps](../ARCHITECTURE.md#corner-radii). Show which families inherit Round and which have a fixed choice. Check keyboard focus and the list opened from a field. |
 | Borders | Stroke widths and contrast across surfaces and states. |
 | Elevation | Surface and shadow profiles in each theme. |

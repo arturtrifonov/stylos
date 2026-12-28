@@ -92,14 +92,25 @@ test("geometry follows the selected row or direct distance, even if a reachable 
   assert.ok(ids(query.trace("regular/medium/component/input/icon secondary")).includes("scale/iconScale"));
   assert.ok(!ids(query.trace("regular/medium/row/primitive/height")).includes("scale/iconScale"));
   const shifted = engine.queries(scaled({ spacing: 1 }));
-  assert.equal(shifted.inspect(button).node.value, 24);
-  for (const size of base.geometry.sizes) assert.equal(shifted.inspect(`regular/${size}/component/table/padding`).node.value, 12);
+  assert.equal(shifted.inspect(button).node.value, 21);
+  assert.deepEqual(shifted.inspect("regular/space/1600").node.sources, query.inspect("regular/space/1600").node.sources);
+  for (const size of base.geometry.sizes) assert.equal(shifted.inspect(`regular/${size}/component/table/padding`).node.value, 11);
   const small = "compact/extra small/component/input/label padding";
   assert.ok(ids(query.dependents("scale/spacing")).includes(small));
   const { changes, diagnostics } = query.compare(scaled({ spacing: -1 }));
   assert.ok(!changes.some(change => change.id === small));
   assert.ok(changes.some(change => change.id === button));
   assert.deepEqual(diagnostics, []);
+});
+
+test("size selection keeps the original ladder and spacing sources", () => {
+  const reduced = engine.queries(scaled({ sizes: ["medium", "extra large"] }));
+  assert.deepEqual(reduced.inspect("scale/sizes").node.value, ["medium", "extra large"]);
+  for (const id of ["regular/medium/object", "compact/extra large/component/button/padding"]) {
+    assert.deepEqual(ids(reduced.trace(id)), ids(query.trace(id)));
+    assert.deepEqual(reduced.inspect(id).node, query.inspect(id).node);
+  }
+  assert.throws(() => reduced.inspect("regular/small/object"), /Unknown inspection/);
 });
 
 test("diagnostics separate evidence from AA and AAA actions and keep the path back to a problem", () => {

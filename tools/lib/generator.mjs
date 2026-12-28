@@ -14,7 +14,7 @@ import { colorAt } from "./look.mjs";
 import { resolveRevision } from "./revision.mjs";
 import { loadRegistry } from "./registry.mjs";
 import { TODAY, TONES, applySetting, checkSetting, huesOf, toneSteps } from "./setting.mjs";
-import { ALWAYS, loadDensity } from "./version.mjs";
+import { ALWAYS, SIZES, loadDensity } from "./version.mjs";
 
 export { checkSetting };
 
@@ -37,6 +37,7 @@ export function choicesOf(root) {
   return {
     anchor: anchor.candidates, difference: difference.candidates,
     spacing: [...spacingShifts], iconScale: [...iconScales],
+    sizes: [...SIZES], requiredSize: "medium",
     densities: [...system.densities.keys()], always: ALWAYS, hues,
     tones: Object.fromEntries(TONES.map((tone) => {
       const roles = toneSteps(snapshot, tone);
@@ -87,7 +88,7 @@ function remarksOf(report, setting, before, snapshot) {
 }
 
 /**
- * Everything that follows from a setting: the styles, the heights of the five
+ * Everything that follows from a setting: the styles, the heights of the selected
  * sizes in each density, remarks, and the library for Figma. `before` is the setting that a
  * person started from, the last published one. Without one it is that of Stylos. `colors` is
  * the draft that Colors downloads. A setting that a product may not have stops it.

@@ -499,7 +499,7 @@ export function buildLadder(base, { system, ...setting }) {
   return geometryLadder(withIconScale(def, setting.iconScale), setting);
 }
 
-/** Level 2. A project moves every spacing reference by the same amount. */
+/** Level 2. Density selects a distance, then project spacing scales its value. */
 export function spacesOf(system, { anchor, shift = 0, spacing = 0 }) {
   const def = spacingDefinition(system);
   const scale = spacing ? fittedSpaces(def, anchor) : spaceScale(def, anchor);

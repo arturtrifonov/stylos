@@ -4,6 +4,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Fine-tune spacing and choose project sizes.** Each step from −3 to +3
+  adjusts padding and gaps by 5% of their original distance. Select any
+  sizes including Medium. CSS and Figma keep the measurements of retained
+  sizes. Existing publications stay pinned to their original build.
+
 - **Keep Figma instances linked through renames.** The plugin previews links
   for older files, stops on identity conflicts and lists retired objects.
   Rebuild the plugin and regenerate `figma-library.json` in format 2.

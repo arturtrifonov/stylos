@@ -245,6 +245,19 @@ The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` ver
 For a project publication it records project ID, revision and build after a second comparison
 finds no outstanding changes. A linked file rejects data from a different project.
 
+#### Studio workspace boundary
+
+**Step 5 design, 2026-12-28.** Today the [project model](tools/lib/project.mjs)
+and local commands cover a single writer. The [workspace and storage design](docs/studio.md#first-studio-project)
+describes the planned Svelte 5 editor and Node.js service. The [delivery plan](PLAN.md#first-studio-project)
+separates that work from the connected product in step 6.
+
+Keep the revision format independent of the store. A server-side draft version
+protects concurrent autosaves even when two tabs share the same base revision.
+It never enters the portable revision. A project has one draft across all
+editors. The preview has its own presentation state and isolated styles.
+Only a verified publication can change the revision offered to consumers.
+
 #### Shared calculations
 
 **Agreed 2026-12-27.** The private TypeScript workspace [`@stylos/engine`](packages/engine/README.md)
@@ -283,7 +296,7 @@ The installed package carries the engine as JavaScript alongside its offline gen
 combines release sizes, available distances, fonts, radii and component bindings
 in the release definition. The installed package includes that JSON.
 The [engine](packages/engine/src/geometry.mts) resolves the full ladder before
-selecting the requested densities. Each density carries numeric rows, named
+selecting the requested densities and sizes. Each density carries numeric rows, named
 spacing steps, component targets and values, icon footprints and text insets.
 The [shared size layout](tools/lib/size-layout.mjs) orders the modes and retains
 the original spacing targets, including steps that happen to have the same value.
@@ -488,14 +501,29 @@ This keeps mixed-size table rows aligned. No extra padding tiers or spacing
 variant axes belong on an instance. Resolve nested alignments from a common
 edge after rounding. Keep optical corrections and distributed space separate.
 
-The [engine](packages/engine/src/spacing.mts) fits the release scale and
-looks up shifted positions. Project revision v2 accepts optional
-`configuration.scale.spacing` as one of −3, −2, −1, 0, +1, +2, +3.
-Omission means zero. The minimum stays at 1 px. The engine appends 48, 52
-and 56 px after fitting the original distances through 44 px. This lets
-the highest step move by +1 density and +3 spacing even at a 48 px base.
-A missing distance fails resolution. At Regular M with a 40 px base, the
-seven positions give Button sides of 10, 12, 16, 20, 24, 28 and 32 px.
+**Amended 2026-12-28 after the Studio preview.** The
+[engine](packages/engine/src/spacing.mts) fits the release scale to the
+anchor. Size and density select the source distance. Apply
+`configuration.scale.spacing` to that distance in steps of 5%, from −3 to
++3 (85% to 115%). Zero and omission preserve the source. Round once to the
+nearest pixel, ties up, with a 1 px minimum. Always start from the fitted
+distance. Adjacent settings can coincide for small gaps. The source reference
+stays fixed. At Regular M with a 40 px base, Button sides run from 17 through
+23 px in single pixels. A missing source fails resolution.
+
+The optional `configuration.scale.sizes` selects distinct release names.
+Medium is required and remains the default. Omission exposes all five.
+Compute the full ladder, then use the original indices of the selected
+sizes in release order for both measurements and spacing references.
+S, M and L keep their dimensions even when Compact S uses the height of
+Regular XS. A project may also expose just M or leave gaps in the selection.
+
+Preview, contrast checks, inspection, CSS size selectors and generated Figma
+modes and variants share this selection. The component query rejects a disabled
+size when given a resolved project. The shared Svelte package retains its
+release-wide prop types. On Figma updates, keep retired modes and variants
+for existing instances. Restoring a size reuses their IDs. Revision 3 keeps
+the optional inputs and pins the exact build that interprets them.
 
 #### Icon proportions
 
@@ -667,8 +695,8 @@ an optional trailing icon. Select shows its arrow when editable and adds
 Button Inner only for a filled field with clearing enabled. The open list
 keeps the trigger visually focused. Dropdown remains independent. The web
 adapter handles forms, keyboard, content measurement and list behaviour.
-Figma combines fourteen legal state and validation pairs with five sizes
-and two content states, giving 140 variants per member. Optional content
+Figma combines fourteen legal state and validation pairs with each enabled size
+and two content states, giving 140 variants per member at five sizes. Optional content
 and clearing stay instance properties. Density travels through variables.
 
 **Step 4.3, 2026-12-28.** The [Button look](docs/components/families/button.yaml)
@@ -694,7 +722,7 @@ name for its accessible label and matching web tooltip. Evaluate the glyph
 as non-text and Button's label as text. A transparent Ghost requires its
 surrounding surface for a contrast result. Below 24 px in height, report
 a warning to check target spacing in context. Figma creates three sets per
-member, with five tones, five sizes and four interaction states per set.
+member, with five tones, the selected sizes and four interaction states per set.
 Focus and icon swaps remain instance properties. Density uses variables.
 
 Revision 3 replaces component corner overrides with `configuration.families`.

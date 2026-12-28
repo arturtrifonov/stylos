@@ -204,7 +204,7 @@ export async function applyLibrary(
     }
     if (old) bindings.finish();
     modes[name] = list;
-    // A density that the product no longer has. Frames may still use it, so it stays with its numbers.
+    // Frames may still use a retired density or size, so keep its ID and numbers.
     kept[name] = (old?.modes ?? []).filter((mode) => !list.some(item => item.id === mode.modeId));
     for (const mode of kept[name] ?? []) report.unknown.push(`${name}: mode ${mode.name}`);
   }

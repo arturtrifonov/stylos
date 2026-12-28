@@ -13,6 +13,7 @@ function apply(css) {
 }
 
 function checkButton(name, { css, system }) {
+  const medium = system.geometry.sizes.indexOf("medium");
   for (const mode of ["light", "dark"]) {
     document.documentElement.dataset.theme = mode;
     const { value: hex, alpha } = system.semantics.roles[primary][mode];
@@ -27,7 +28,7 @@ function checkButton(name, { css, system }) {
       dropdown: ".stylos-dropdown", "dropdown item": ".stylos-dropdown-item-default",
       "button icon": ".stylos-button-icon", "button inner": ".stylos-button-inner", tag: ".stylos-tag-fill",
     })) {
-      compare(components[component + "/radius"].values[2] + "px",
+      compare(components[component + "/radius"].values[medium] + "px",
         getComputedStyle(document.querySelector(selector)).borderTopLeftRadius, name + "/" + component + "/radius");
     }
     if (name === "corners") compare("none", style.boxShadow, name + "/shadow");
@@ -40,8 +41,8 @@ function checkButton(name, { css, system }) {
       compare(name === "corners", getComputedStyle(box, "::before").boxShadow === "none", key + "/shadow");
       compare(false, getComputedStyle(box, "::after").boxShadow === "none", key + "/halo");
     }
-    compare(components["button/height"].values[2], height, name + "/height");
-    compare(components["button/padding"].values[2] + "px", style.paddingLeft, name + "/padding");
+    compare(components["button/height"].values[medium], height, name + "/height");
+    compare(components["button/padding"].values[medium] + "px", style.paddingLeft, name + "/padding");
     compare(alpha === 1 ? `rgb(${rgb})` : `rgba(${rgb}, ${alpha})`, style.backgroundColor, name + "/" + mode + "/fill");
   }
 }

@@ -22,7 +22,9 @@ The [local revision flow](tools/README.md#local-project-revisions) covers step 1
 [shared engine](ARCHITECTURE.md#shared-calculations) now supplies colours, geometry,
 [diagnostics and tracing](ARCHITECTURE.md#queries-and-diagnostics) to independent
 [output adapters](ARCHITECTURE.md#output-adapters). The [geometry playground](tools/experiments/README.md)
-shows the seven spacing positions and three icon scales. Step 2 ends with the
+shows seven spacing positions, individual size choices and three icon scales.
+The 28 December Studio review brought 5% spacing steps and all 16 selections
+containing M into the engine and both outputs ahead of step 5.3. Step 2 ends with the
 [three-environment checks and editing measurements](tools/engine/README.md).
 
 [Step 3](ARCHITECTURE.md#corner-radii) carries a project radius scale and Round
@@ -31,7 +33,7 @@ manual radii, nested lists and keyboard focus.
 
 [Steps 4.1–4.4](#component-families) cover family settings, shared decisions
 for Input and Button and stable identities in each generated Figma library.
-Next is step 5, the first Studio project.
+Next is [step 5, the first Studio project](#first-studio-project). Review the workspace with the existing service designs before implementing 5.1.
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -59,6 +61,26 @@ In step 5, make the account's project list the Studio home page. Show Stylos alo
 | 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
 | 8. Retire old paths | Replace the manual imports, duplicate editors, older plugins and preview templates as their replacements become usable. | Each path has a tested migration, a way back and no active consumers before it is retired. |
 
+### First Studio project
+
+Use [Stylos as the first working project](docs/studio.md#first-studio-project) and an
+independent copy to exercise the workspace. Test the design at 1360 and 1024 px.
+Keep the same Team example while editing its primary colour, size and corners.
+Check the full-width palette, the return to the example and the distinction
+between a saved draft, a saved revision and a publication.
+
+| Step | Scope | Acceptance |
+| --- | --- | --- |
+| 5.1 Workspace | Svelte 5 shell and project list, Node.js service, SQLite, draft autosave, shared undo and redo. | Open Stylos, copy a publication and reopen both independently. A competing tab cannot overwrite a newer draft. Retain unsaved work on a failed write. |
+| 5.2 Live preview | Isolated real components, a form, a toolbar and a state matrix. Profile validation and CSS updates before connecting sliders. | Measure input to paint on the form against the [existing baseline](tools/engine/README.md#repeatability-and-provisional-targets). Check parity with generated styles. Keep the example and its data when changing tools, modes or comparison. |
+| 5.3 Geometry | Scale selects sizes individually with M fixed. Density owns the clickable comparison table. Spacing exposes seven 5% steps. Connect base size, step, icons, corners and family choices. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
+| 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
+| 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
+
+Connecting a second application and checking published updates across real
+Figma files remain in step 6. The wider catalogue and remaining foundation
+controls follow their contracts.
+
 ### Component families
 
 Follow the [family contract](ARCHITECTURE.md#component-families). Each component
@@ -80,7 +102,7 @@ Take step 2 through small pull requests into `stylos-from-contract`. Keep the [t
 | --- | --- | --- |
 | 2.1 Inputs and boundaries | Create the private TypeScript package, define the release input, project configuration and initial result, and isolate file loading. | A JSON definition works without Node or a DOM. One prepared release handles all three configurations in any order. The existing outputs retain their values and references. |
 | 2.2 Colours | Move OKLCH and CIELCH projection, palette operations, role and special scale resolution, transparency and contrast to the engine. | Original coordinates survive gamut mapping. A bulk tone edit and a single-mode override survive reopening. The same foreground and background give the same ratio in every caller. |
-| 2.3 Scale and density | Move [base sizes and one spacing scale](ARCHITECTURE.md#base-sizes-and-spacing), proportions and component rows into the shared result. Support integer spacing shifts −3 through +3 and one icon scale of 90%, 100% or 110% applied to Object and Element shares of 55% and 45%. Use resolved text sizes for contrast. | Omitted settings preserve existing values and references. All seven shifts resolve through the largest density and size. A single shift moves padding and gaps. Direct steps keep mixed-size columns aligned. Both icon levels scale once. Button Inner fills a parent-supplied slot. Base sizes stay fixed. Size calculations need no CSS names or Figma scopes. |
+| 2.3 Scale and density | Resolve [base sizes and one spacing scale](ARCHITECTURE.md#base-sizes-and-spacing), proportions and component rows. Support −3 through +3 in 5% steps and any size subset containing Medium. Apply 90%, 100% or 110% to Object and Element icon shares of 55% and 45%. | Omission keeps all sizes and neutral spacing. Filtering preserves original positions and text metrics for contrast. Padding and gaps scale together. Direct steps keep mixed-size columns aligned. Both icon levels scale once. Button Inner fills a parent-supplied slot. Calculations need no CSS names or Figma scopes. |
 | 2.4 Output adapters | Resolve foundations, semantic colours, geometry and ordered effect layers once. [CSS, Figma and preview](ARCHITECTURE.md#output-adapters) consume that result independently. Keep recipes, publishing and plugin execution outside the engine. | Check all three revisions, default package CSS, aliases and opacity in both themes, and all size and density rows. Render in-memory browser CSS from JSON. Read preview values and build Figma data with CSS disabled. |
 | 2.5 Queries and diagnostics | Build an on-demand [dependency index](ARCHITECTURE.md#queries-and-diagnostics) with inspect, trace, dependents, compare and diagnose. Report partial component coverage. Keep the index outside revisions. | Trace colours, effects and geometry in both directions. Pin a role without changing its value, shift spacing and compare actual changes with possible dependents. Compare diagnostics across drafts and revisions of one build without rendering either library. |
 | 2.6 Cross-environment checks | Replay three revisions and editing scenarios in headless Chrome, Node and the installed package. Verify independent expectations and Figma projections. [Measure editing cost](ARCHITECTURE.md#cross-environment-checks-and-editing-cost) at 1×, 5× and 10×. | CI reports the first mismatch in values, links, diagnostics or CSS. Record median and P95 for live edits, preview, inspection and comparison. Decide whether to optimise from the measurements. |
