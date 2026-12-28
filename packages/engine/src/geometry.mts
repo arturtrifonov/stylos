@@ -11,6 +11,8 @@ export interface GeometrySetting {
   anchor: number;
   difference: number;
   spacing?: number;
+  /** Public sizes in the project. Omission exposes the whole release. */
+  sizes?: string[];
   /** Omitted in existing projects, which retain the release icon bindings. */
   iconScale?: number;
 }
@@ -94,10 +96,28 @@ export function fittedSpaces(space: GeometryDefinition["space"], anchor: number)
 /** The ladder always spans all densities. Omitting a density never renumbers a size. */
 export const ladderStart = (def: GeometryDefinition, shift: number) => shift - Math.min(...Object.values(def.shifts));
 
+export function validSizes(available: string[], requested: unknown): requested is string[] {
+  return Array.isArray(requested) && requested.includes("medium") &&
+    requested.length === available.filter(name => requested.includes(name)).length;
+}
+
+/** Project the bindings and the ladder through the same release indices. */
+function selectSizes(def: GeometryDefinition, requested?: string[]) {
+  if (requested === undefined) return def;
+  if (!validSizes(def.sizes, requested)) throw new Error("Choose distinct release sizes including medium.");
+  const sizes = def.sizes.filter(name => requested.includes(name));
+  const indices = sizes.map(name => def.sizes.indexOf(name));
+  const rows: GeometryDefinition["rows"] = {};
+  for (const [name, row] of Object.entries(def.rows)) {
+    rows[name] = row.kind === "space" ? { ...row, steps: indices.map(i => row.steps[i]) } : row;
+  }
+  return { ...def, sizes, rows };
+}
+
 export function densityRows(def: GeometryDefinition, ladder: ReturnType<typeof geometryLadder>,
-  scale: number[], shift: number, spacing = 0) {
+  scale: number[], shift: number, spacing = 0, releaseSizes = def.sizes) {
   const start = ladderStart(def, shift);
-  const own = ladder.slice(start, start + def.sizes.length);
+  const own = def.sizes.map(size => ladder[start + releaseSizes.indexOf(size)]);
   const spaces: Numbers = {};
   for (const [i, name] of def.space.names.entries()) {
     const value = spaceAt(scale, i, shift, spacing);
@@ -154,9 +174,10 @@ export function resolveGeometry(def: GeometryDefinition, setting: GeometrySettin
   }
   const ladder = geometryLadder(def, setting);
   const scale = fittedSpaces(def.space, setting.anchor);
+  const selected = selectSizes(def, setting.sizes);
   const byDensity = Object.fromEntries(densities.map(mode => [
-    mode, densityRows(def, ladder, scale, def.shifts[mode], setting.spacing),
+    mode, densityRows(selected, ladder, scale, def.shifts[mode], setting.spacing, def.sizes),
   ]));
-  return { ladder, scale, sizes: def.sizes, rows: def.rows, bindings: def.components, byDensity };
+  return { ladder, scale, sizes: selected.sizes, rows: selected.rows, bindings: def.components, byDensity };
 }
 export type ResolvedGeometry = ReturnType<typeof resolveGeometry>;

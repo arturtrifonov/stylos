@@ -15,7 +15,7 @@ function better(a: Path | null, b: Path | null) {
 
 /** Preserve release rounding. Prefer the larger distance on ties. The minimum
  * may repeat, all other positions must increase strictly. Keep the remaining
- * allowed distances available when a positive shift crosses the last step. */
+ * allowed distances available when a density crosses the last step. */
 export function spaceScale({ reference, steps, allowed }: SpaceDefinition, anchor: number): number[] {
   const positive = (n: number) => Number.isFinite(n) && n > 0;
   const ordered = (values: number[]) => values.length > 0 &&
@@ -41,15 +41,17 @@ export function spaceScale({ reference, steps, allowed }: SpaceDefinition, ancho
   return fitted.values.concat(allowed.slice(last + 1));
 }
 
-/** The contract selects a position by size or directly. Both kinds of binding
- * use the same density offset and project spacing shift. Missing headroom is
- * reported to the calling validator instead of silently clamping large values. */
-export function spacePosition(position: number, density: number, spacing = 0) {
-  if (!Number.isInteger(position) || position < 0 || !Number.isInteger(density) ||
-      !spacingShifts.some(value => value === spacing)) throw new Error("Invalid spacing position or shift.");
-  return Math.max(0, position + density + spacing);
+/** Only density changes the source step. Shared bindings keep the same reference. */
+export function spacePosition(position: number, density: number) {
+  if (!Number.isInteger(position) || position < 0 || !Number.isInteger(density)) {
+    throw new Error("Invalid spacing position or density.");
+  }
+  return Math.max(0, position + density);
 }
 
 export function spaceAt(scale: readonly number[], position: number, density: number, spacing = 0): number | undefined {
-  return scale[spacePosition(position, density, spacing)];
+  if (!spacingShifts.some(value => value === spacing)) throw new Error("Invalid spacing shift.");
+  const base = scale[spacePosition(position, density)];
+  // Always start from the fitted distance. Integer percentages preserve half-pixel ties.
+  return base === undefined ? undefined : Math.max(1, Math.round(base * (100 + 5 * spacing) / 100));
 }

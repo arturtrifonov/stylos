@@ -18,5 +18,5 @@ JavaScript shared by the tests and the generated document. The previous prototyp
 allowed local overrides. This one rejects them.
 
 The playground and both generators use the same engine for sizes, project
-spacing and icon scale. The derived menu guide and size windows remain local
-experiments. Project settings are described in the [tools guide](../README.md#scale-and-density).
+spacing, size selection and icon scale. The derived menu guide remains a local
+experiment. Project settings are described in the [tools guide](../README.md#scale-and-density).

@@ -5,7 +5,7 @@ import { compare } from "./scenarios.mjs";
 export function figmaCheck(root) {
   const prepared = prepareFigma(root, loadRegistry(root));
   return (name, system) => {
-    const { collections, shadows } = renderFigma(system, prepared);
+    const { collections, shadows, sets } = renderFigma(system, prepared);
     const { color, size, density, scale } = collections;
     const check = (key, expected, actual) => compare(expected, actual, `Figma/${name}/${key}`);
     check("modes", ["light", "dark"], color.modes);
@@ -28,6 +28,10 @@ export function figmaCheck(root) {
     check("sizes", [...system.geometry.sizes].sort(), [...size.modes].sort());
     check("default density", "regular", density.modes[0]);
     check("default size", "medium", size.modes[0]);
+    for (const set of sets) if (set.axes.size) {
+      check(set.name + "/sizes", system.geometry.sizes, set.axes.size);
+      check(set.name + "/default", true, set.axes.size.includes(set.start.size));
+    }
     for (const [family, bindings] of Object.entries(system.geometry.bindings)) {
       for (const [property, target] of Object.entries(bindings)) {
         const key = family + "/" + property;

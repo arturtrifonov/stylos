@@ -95,7 +95,7 @@ Changing a radius edits the draft. Publishing that change reuses the package. Sw
 
 Identify a revision by the pair `projectId` and `revision`. The project owns its sequence of revision numbers. The schema version tells a reader how to interpret the document. The release and build identify the contracts and calculations to use. Two projects can both have revision 12 and a single release can serve many revisions.
 
-Save every supported design choice, including unchanged defaults. The project configuration contains `colors`, `scale`, `density` and optional [`corners` and `families`](../tools/README.md#family-settings). The scale records the anchor and step difference. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
+Save every supported design choice, including unchanged defaults. The project configuration contains `colors`, `scale`, `density` and optional [`corners` and `families`](../tools/README.md#family-settings). Scale records the anchor, step difference, available sizes, spacing and icon scale. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
 
 Restoring an older revision copies its inputs into a draft. Saving it appends to the current history. For example, restoring revision 7 after revision 12 creates revision 13 on save, with 12 as its predecessor. Upgrading Stylos also starts in a draft. Preview the changes against the old build before saving. Neither operation moves the publication by itself.
 
@@ -202,9 +202,9 @@ Storybook remains the development workshop. Studio and the workshop use the same
 | --- | --- |
 | Colors | Palettes, semantic roles, bindings and themes. Check actual foreground and background pairs across states. |
 | Typography | Families, weights, type scale, line height and case. Check font availability, text metrics and wrapping. |
-| Scale | Base object size, steps between sizes, level proportions and available sizes. Choose 90%, 100% or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). Check the smallest sizes. |
-| Density | Available density modes and how they move related sizes together. |
-| Spacing | One [shared shift](../tools/experiments/spacing.md) from −3 to +3 for padding and gaps on both axes. Preserve column alignment and check nested parts at the size limits. |
+| Scale | Set base size and step. Toggle XS, S, L and XL independently. M stays enabled. Keep the original measurements of retained sizes. Choose 90%, 100% or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). |
+| Density | Choose available modes. Show the Medium comparison table only here. Clicking a row and switching the preview mode change the same local selection. |
+| Spacing | One [shared adjustment](../tools/experiments/spacing.md) from −3 to +3 in 5% steps for padding and gaps on both axes. Show the resolved pixels for available sizes. Preserve column alignment and check nested parts at the size limits. |
 | Corners | Choose [Medium from 0 to 12 px or edit all five steps](../ARCHITECTURE.md#corner-radii). Show which families inherit Round and which have a fixed choice. Check keyboard focus and the list opened from a field. |
 | Borders | Stroke widths and contrast across surfaces and states. |
 | Elevation | Surface and shadow profiles in each theme. |

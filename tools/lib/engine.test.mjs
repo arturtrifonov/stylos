@@ -169,6 +169,26 @@ test("invalid inputs fail inside the engine before any renderer is needed", () =
   }
 });
 
+test("available sizes use release order and restrict component states and text checks", () => {
+  const { engine } = inputs;
+  const { configuration } = revisions[0];
+  const draft = sizes => ({ ...configuration, scale: { ...configuration.scale, sizes } });
+  for (const bad of [null, [], "medium", ["small"], ["medium", "medium"], ["medium", "unknown"]]) {
+    assert.throws(() => engine.resolve(draft(bad)), /sizes including medium/);
+  }
+  const subset = draft(["extra large", "medium"]);
+  const system = engine.resolve(subset);
+  assert.deepEqual(system.setting.sizes, ["medium", "extra large"]);
+  assert.deepEqual(system.geometry.sizes, system.setting.sizes);
+  assert.deepEqual(system.geometry.byDensity.regular.rows["object/height"], [40, 56]);
+  assert.deepEqual(system.geometry.byDensity.regular.components["button/padding"].values, [20, 28]);
+  assert.equal(engine.component("Button", {}, system).axes.size, "medium");
+  assert.throws(() => engine.component("Select", { axes: { size: "large" } }, system), /Unavailable size/);
+  const checks = engine.analyze(draft(["medium"])).results.filter(result => result.textRow && result.use !== "info");
+  assert.ok(checks.length);
+  for (const result of checks) assert.ok(result.sizes.length && result.sizes.every(cell => cell.endsWith("/medium")));
+});
+
 test("geometry carries the release rows, direct distances and component targets without renderer names", () => {
   const draft = roundTrip(revisions[0].configuration);
   const old = inputs.engine.resolve(draft);
@@ -177,7 +197,7 @@ test("geometry carries the release rows, direct distances and component targets 
   assert.ok(!("textSizes" in inputs.definition.contrast));
   assert.doesNotMatch(JSON.stringify(old.geometry), /--stylos-|WIDTH_HEIGHT|FONT_SIZE/);
   const initial = roundTrip(old.geometry);
-  for (const [spacing, padding, table] of [[-3,10,6], [0,20,10], [3,32,20]]) {
+  for (const [spacing, padding, table] of [[-3,17,9], [0,20,10], [3,23,12]]) {
     for (const [iconScale, icon, clear] of [[90,20,16], [100,22,18], [110,24,20]]) {
       const { geometry } = inputs.engine.resolve({ ...draft, scale: { ...draft.scale, spacing, iconScale } });
       const { components, rows, places, insets } = geometry.byDensity.regular;
@@ -210,8 +230,8 @@ test("choosing densities preserves their geometry and contrast uses the same tex
   const { geometry } = inputs.engine.resolve(configuration);
   assert.deepEqual(Object.keys(geometry.byDensity), ["regular", "spacious"]);
   assert.deepEqual(geometry.byDensity.spacious, full.byDensity.spacious);
-  assert.equal(geometry.byDensity.spacious.spaces[2800], 56);
-  assert.equal(geometry.byDensity.spacious.components["button/padding"].values[4], 52);
+  assert.equal(geometry.byDensity.spacious.spaces[2800], 51);
+  assert.equal(geometry.byDensity.spacious.components["button/padding"].values[4], 46);
   const text = inputs.engine.analyze(configuration).results.filter(pair => pair.textRow);
   assert.ok(text.length);
   for (const pair of text) for (const cell of pair.sizes) {

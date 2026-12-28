@@ -141,6 +141,15 @@ export function renderFigma(system, { made, icons = {} }) {
   };
 
   const { color, ...palettes } = colorCollections(system);
+  // Filter the contract before recipes expand axes, colour maps and nested variants.
+  const projectEntry = entry => ({
+    ...entry,
+    api: entry.api.map(prop => {
+      if (prop.name !== "size") return prop;
+      const values = prop.values.filter(({ value }) => system.geometry.sizes.includes(value));
+      return { ...prop, values, default: system.geometry.sizes.includes(prop.default) ? prop.default : "medium" };
+    }),
+  });
   return {
     format: "stylos-figma-library", version: 2,
     // The plugin draws a library of its own release or of an earlier one.
@@ -157,7 +166,7 @@ export function renderFigma(system, { made, icons = {} }) {
     },
     shadows: shadows(effects),
     icons,
-    sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(entry, {
+    sets: inOrder(made).flatMap((entry) => RECIPES[entry.look.made_as].sets(projectEntry(entry), {
       ...parts(entry),
       ...connect(entry, made),
       description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),

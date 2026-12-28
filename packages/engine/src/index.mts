@@ -28,7 +28,7 @@ import { fields, group } from "./fields.mts";
 import { MODES, huesOf, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
-import { iconScales, spacingShifts, resolveGeometry } from "./geometry.mts";
+import { iconScales, spacingShifts, resolveGeometry, validSizes } from "./geometry.mts";
 import type { GeometryDefinition, GeometrySetting, ResolvedGeometry } from "./geometry.mts";
 export { iconScales, spacingShifts, resolveGeometry };
 export type { GeometryDefinition, GeometrySetting, ResolvedGeometry };
@@ -88,9 +88,12 @@ export interface ResolvedSystem {
 
 export interface Diagnostic { at: string; reason: string }
 
+type SettingChoices = Pick<SystemDefinition, "scale" | "density" | "tones" | "colors"> & {
+  geometry: Pick<GeometryDefinition, "sizes">;
+};
+
 /** Also accepts the compact choices used by the original CLI. */
-export function settingErrors(definition: Pick<SystemDefinition, "scale" | "density" | "tones" | "colors">,
-  palette: Palette, setting: unknown): Diagnostic[] {
+export function settingErrors(definition: SettingChoices, palette: Palette, setting: unknown): Diagnostic[] {
   const { scale, density, tones: toneNames } = definition;
   const errors: Diagnostic[] = [];
   const wrong = (at: string, reason: string) => errors.push({ at, reason });
@@ -104,6 +107,9 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
   oneOf("anchor", setting.anchor, scale.anchors);
   oneOf("difference", setting.difference, scale.differences);
   if (Object.hasOwn(setting, "spacing")) oneOf("spacing", setting.spacing, spacingShifts);
+  if (Object.hasOwn(setting, "sizes") && !validSizes(definition.geometry.sizes, setting.sizes)) {
+    wrong("sizes", `Choose distinct sizes including medium from ${definition.geometry.sizes.join(", ")}.`);
+  }
   if (Object.hasOwn(setting, "iconScale")) oneOf("iconScale", setting.iconScale, iconScales);
   const { densities, tones } = setting;
   const { available, required } = density;
@@ -121,7 +127,7 @@ export function settingErrors(definition: Pick<SystemDefinition, "scale" | "dens
     }
     known(tones, toneNames, "tones.");
   } else wrong("tones", `tones is ${JSON.stringify(tones)}. It has to name a hue for ${toneNames.join(", ")}`);
-  known(setting, ["anchor", "difference", "spacing", "iconScale", "densities", "tones"]);
+  known(setting, ["anchor", "difference", "spacing", "sizes", "iconScale", "densities", "tones"]);
   return errors;
 }
 
@@ -153,7 +159,11 @@ export function createEngine(input: SystemDefinition) {
   const owners = indexFamilies(definition.families);
   checkCorners(definition.corners, foundations, geometry, owners, definition.families);
   function component(id: string, input?: ComponentState, system?: ResolvedSystem) {
-    return describeComponent(definition.families, owners, id, input, system?.families);
+    const result = describeComponent(definition.families, owners, id, input, system?.families);
+    if (system && result.axes.size && !system.geometry.sizes.includes(result.axes.size)) {
+      throw new Error(`Unavailable size for ${id}: ${result.axes.size}.`);
+    }
+    return result;
   }
   const elevations = elevationLayers(foundations.effect);
   const { colors, density, tones: toneNames } = definition;
@@ -167,7 +177,7 @@ export function createEngine(input: SystemDefinition) {
 
   function validate(configuration: ProjectConfiguration) {
     fields(configuration, ["scale", "density", "colors"], "configuration", ["corners", "families"]);
-    fields(configuration.scale, ["anchor", "difference"], "scale", ["spacing", "iconScale"]);
+    fields(configuration.scale, ["anchor", "difference"], "scale", ["spacing", "sizes", "iconScale"]);
     fields(configuration.density, ["available"], "density");
     fields(configuration.colors, ["palette", "coordinates", "tones", "roles", "specialScale", "focus", "opacity"], "colors");
     const { palette, coordinates, tones } = configuration.colors;
@@ -206,12 +216,14 @@ export function createEngine(input: SystemDefinition) {
     const { tones, ...projectColors } = configuration.colors;
     const requested = configuration.density.available;
     const densities = density.available.filter(name => requested.includes(name));
+    const resolved = resolveGeometry(withCorners(geometry, radius, corners), configuration.scale, densities);
     return structuredClone({
       system: definition.system, foundations: { ...foundations, radius }, corners, families, surfaceMotion,
       effects: resolveEffects(styles, elevations, semantics),
-      geometry: resolveGeometry(withCorners(geometry, radius, corners), configuration.scale, densities),
+      geometry: resolved,
       setting: {
         ...configuration.scale,
+        ...(configuration.scale.sizes && { sizes: [...resolved.sizes] }),
         densities,
         tones: Object.fromEntries(toneNames.map(name => [name, tones[name]])),
       },

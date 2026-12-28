@@ -3,6 +3,7 @@
 import { iconScales, spacingShifts as shifts, resolveGeometry, overhang } from "../../packages/engine/src/geometry.mts";
 
 export { shifts, iconScales };
+export { spaceAt } from "../../packages/engine/src/spacing.mts";
 export const levels = ["object/height", "element/height", "primitive/height", "dot/height"];
 export const bindings = {
   button: { height: "object/height", padding: "object/padding/1600", gap: "gap/icon and text", text: "object/text/1100", icon: "object/icon" },
@@ -27,20 +28,15 @@ export function resolveMatrix(release, choices) {
   if (iconScale !== null && !iconScales.includes(iconScale)) throw new Error("Unsupported icon scale");
   if (!Array.isArray(densities) || !densities.includes("regular") || new Set(densities).size !== densities.length ||
       densities.some(d => !release.densities.includes(d))) throw new Error("Invalid densities");
-  const first = Array.isArray(sizes) ? release.sizes.indexOf(sizes[0]) : -1;
-  if (first < 0 || !sizes.includes("medium") || sizes.some((s, i) => s !== release.sizes[first + i])) {
-    throw new Error("Choose consecutive sizes including medium");
-  }
-  const { byDensity } = resolveGeometry(release.geometry, {
-    anchor, difference, spacing, ...(iconScale === null ? {} : { iconScale }),
+  const { byDensity, sizes: selected } = resolveGeometry(release.geometry, {
+    anchor, difference, spacing, sizes, ...(iconScale === null ? {} : { iconScale }),
   }, densities);
   const result = {};
   for (const mode of release.densities) {
     if (!densities.includes(mode)) continue;
     const { rows, spaces } = byDensity[mode];
     result[mode] = {};
-    for (const size of sizes) {
-      const index = release.sizes.indexOf(size);
+    for (const [index, size] of selected.entries()) {
       const values = Object.fromEntries(Object.entries(rows).map(([name, run]) => [name, run[index]]));
       for (const [role, run] of Object.entries(release.runs)) {
         if (!Array.isArray(run)) values[role] = spaces[run];

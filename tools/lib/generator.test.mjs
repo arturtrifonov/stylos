@@ -31,6 +31,10 @@ test("every value that is offered may be chosen, and no other", () => {
   assert.deepEqual([choices.anchor[0], choices.anchor.at(-1), choices.difference, choices.hues.length], [32, 48, [0.16, 0.2], 22]);
   assert.deepEqual([choices.densities, choices.always], [["compact", "regular", "spacious"], "regular"]);
   assert.deepEqual(choices.spacing, [-3,-2,-1,0,1,2,3]);
+  assert.deepEqual(choices.sizes, SIZES);
+  assert.equal(choices.requiredSize, "medium");
+  assert.deepEqual(settingOf({ sizes: "small, medium, large" }), settingWith({ sizes: ["small", "medium", "large"] }));
+  assert.equal(checkSetting(root, settingWith({ sizes: ["small"] }))[0].at, "sizes");
   assert.deepEqual(choices.iconScale, [90,100,110]);
   assert.deepEqual(settingOf({ spacing: "-3", "icon-scale": "110" }), settingWith({ spacing: -3, iconScale: 110 }));
   const one = (name) => choices[name].map((value) => ({ [name]: value }));

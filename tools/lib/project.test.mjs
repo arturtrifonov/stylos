@@ -108,14 +108,20 @@ test("invalid inputs cannot replace the last publication", async () => {
 test("save, reopen, publish and restore a revision with a project spacing and icon scale", async () => {
   const first = saveRevision(root, defaultProject(root));
   const original = resolveRevision(root, first.revisions[0]);
-  Object.assign(first.draft.configuration.scale, { spacing: -3, iconScale: 110 });
+  const sizes = ["small", "medium", "large"];
+  Object.assign(first.draft.configuration.scale, { spacing: -3, sizes, iconScale: 110 });
   const second = reopen(saveRevision(root, first));
   const { project, output } = await publishRevision(root, second);
   const saved = publishedRevision(project);
-  assert.deepEqual(saved.configuration.scale, { anchor: 40, difference: 0.2, spacing: -3, iconScale: 110 });
+  assert.deepEqual(saved.configuration.scale, { anchor: 40, difference: 0.2, spacing: -3, sizes, iconScale: 110 });
   const product = resolveRevision(root, saved);
-  assert.equal(product.geometry.byDensity.regular.components["button/padding"].values[2], 10);
-  assert.equal(product.geometry.byDensity.regular.components["button/icon"].values[2], 24);
+  assert.deepEqual(product.geometry.byDensity.regular.components["button/padding"].values, [14, 17, 20]);
+  assert.equal(product.geometry.byDensity.regular.components["button/icon"].values[1], 24);
+  assert.deepEqual(output.library.settings.sizes, sizes);
+  assert.deepEqual(output.library.collections.size.modes, ["medium", "small", "large"]);
+  for (const set of output.library.sets) if (set.axes.size) assert.deepEqual(set.axes.size, sizes);
+  assert.deepEqual(output.heights.regular, { small: 32, medium: 40, large: 48 });
+  assert.doesNotMatch(output.css, /data-size="extra (small|large)"/);
   assert.equal(output.library.settings.iconScale, 110);
   assert.equal(output.library.settings.spacing, -3);
   assert.equal(output.css, product.css);

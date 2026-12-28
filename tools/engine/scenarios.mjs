@@ -23,7 +23,8 @@ function* drafts(engine, revisions) {
   yield ["low-contrast", low, base];
   yield ["restore-contrast", edit(low, reset)];
   yield ["spacing", { ...base, scale: { ...base.scale, spacing: 1 } }, base];
-  yield ["geometry", { ...base, scale: { anchor: 48, difference: 0.16, spacing: -3, iconScale: 110 },
+  yield ["geometry", { ...base, scale: { anchor: 48, difference: 0.16, spacing: -3, iconScale: 110,
+    sizes: ["extra large", "medium", "small"] },
     density: { available: ["regular", "spacious"] } }, base];
   yield ["corners", { ...base, corners: { scale: 1, round: true },
     families: { Input: { corners: "scale", shadow: "off" }, Button: { shadow: "off" } } }, base];
@@ -81,8 +82,13 @@ export function checkExamples(name, { system, pair, comparison }) {
   const expect = (path, actual, expected) => compare(expected, actual, name + "/" + path);
   if (name === "revision-1" || name === "spacing") {
     expect("height", rows["object/height"][2], 40);
-    expect("padding", components["button/padding"].values[2], name === "spacing" ? 24 : 20);
-    expect("table", components["table/padding"].values, Array(5).fill(name === "spacing" ? 12 : 10));
+    expect("padding", components["button/padding"].values[2], name === "spacing" ? 21 : 20);
+    expect("table", components["table/padding"].values, Array(5).fill(name === "spacing" ? 11 : 10));
+  }
+  if (name === "geometry") {
+    expect("sizes", system.geometry.sizes, ["small", "medium", "extra large"]);
+    expect("padding", components["button/padding"].values, [17, 20, 27]);
+    expect("medium", rows["object/height"][1], 48);
   }
   if (name === "corners" || name === "manual-corners") {
     const manual = name === "manual-corners";

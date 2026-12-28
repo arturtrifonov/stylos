@@ -35,7 +35,6 @@ aside label{font-size:14px;font-weight:550}
 #ticks{display:flex;justify-content:space-between;margin-top:3px}
 #ticks button{padding:1px 0;min-width:18px;border:0;color:var(--sub);font-size:12px}
 #ticks button[aria-pressed=true]{color:var(--blue);font-weight:700}
-.extended{text-decoration:underline dotted;text-underline-offset:3px}
 #demo.comparison{container-type:inline-size;gap:16px}
 .comparison>div+div{border-top:1px solid var(--line);padding-top:16px}
 .samples{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:14px;align-items:end;overflow-x:auto}
@@ -122,7 +121,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 <h2>Настройки проекта</h2>
 <label><span>Базовый размер <output id="baseVal"></output></span><input id="anchor" type="range" min="32" max="48" step="2" value="40"><span class="pair"><span>32 px</span><span>48 px</span></span></label>
 <div><label>Шаг размера</label><div class="seg" id="difference" role="group" aria-label="Шаг размера"></div></div>
-<label>Размеры в библиотеке<select id="window"><option value="0:5">XS · S · M · L · XL</option><option value="0:3">XS · S · M</option><option value="1:4">S · M · L</option><option value="2:5">M · L · XL</option><option value="2:3">Только M</option></select></label>
+<div><label>Размеры в библиотеке</label><div class="seg" id="sizes" role="group" aria-label="Размеры в библиотеке"></div></div>
 <hr>
 <div><label><span>Просторность <output id="spacingVal"></output></span><input id="spacing" type="range" value="0"></label>
 <div id="ticks" role="group" aria-label="Шаг просторности"></div>
@@ -153,7 +152,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 </main>
 <script type="module">
 /* MATRIX */
-const {resolveMatrix,shifts,levels,iconScales,bindings}=Geometry
+const {resolveMatrix,spaceAt,shifts,levels,iconScales,bindings}=Geometry
 const icons = /* ICONS */
 const release = /* RELEASE */
 const iconShares=Object.fromEntries(Object.entries(release.geometry.icons).map(([role,ratio])=>[role,Math.round(ratio*100)]))
@@ -162,7 +161,7 @@ const codes = ["XS","S","M","L","XL"]
 const code = size => codes[release.sizes.indexOf(size)]
 const tabs = ["Размеры","Пространство","Иконки","Вложенность","Выпуск"]
 const sections = ["heights","spacing","icons","nesting","output"]
-const start = () => ({tab:1,difference:0.2,iconScale:100,mode:"regular",size:"medium"})
+const start = () => ({tab:1,difference:0.2,iconScale:100,mode:"regular",size:"medium",sizes:[...release.sizes]})
 let state = start()
 const signed = n => n>0?"+"+n:n<0?"−"+Math.abs(n):"0"
 Object.assign($("spacing"),{min:shifts[0],max:shifts.at(-1)})
@@ -178,7 +177,7 @@ function followSection(){
   render()
 }
 window.addEventListener("hashchange",followSection)
-const stepName = n => n===0?"База":signed(n)+(Math.abs(n)===1?" шаг":" шага")
+const stepName = n => n===0?"База":signed(n)+" · "+signed(5*n)+"%"
 function group(id, field, items){
   const node = $(id)
   if(node.dataset.options!==JSON.stringify(items)){
@@ -201,7 +200,19 @@ function render(){
   const {difference,mode,tab,iconScale}=state
   group("iconScale","iconScale",iconScales.map(n=>[n,n+"%"]))
   shifts.forEach((n,i)=>$("ticks").children[i].setAttribute("aria-pressed",n===spacing))
-  const sizes=release.sizes.slice(...$("window").value.split(":").map(Number))
+  const sizes=release.sizes.filter(name=>state.sizes.includes(name))
+  $("sizes").replaceChildren(...release.sizes.map(name=>{
+    const b=document.createElement("button")
+    b.textContent=code(name)
+    b.disabled=name==="medium"
+    b.setAttribute("aria-pressed",sizes.includes(name))
+    b.onclick=()=>{
+      state.sizes=sizes.includes(name)?sizes.filter(s=>s!==name):[...sizes,name]
+      render()
+      $("sizes").children[release.sizes.indexOf(name)].focus({preventScroll:true})
+    }
+    return b
+  }))
   if (!sizes.includes(state.size)) state.size="medium"
   const size=state.size
   const data=resolveMatrix(release,{anchor,difference,spacing,iconScale,sizes})
@@ -253,24 +264,23 @@ function render(){
     const guide=m["space/800"]
     const col=`<div style="background:white;border:1px solid var(--line);border-radius:5px">${["S","L"].map((n,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;border-top:${i}px solid var(--line)"><div style="padding:${i?10:4}px ${guide}px;border-right:1px solid var(--line)">${n}</div><div style="padding:${i?10:4}px ${guide}px">Код</div></div>`).join("")}</div>`
     const pair=`<div class="row" style="gap:${lengthOf("gap/components")}">${button("Да","highlight")}${button("Нет","highlight")}</div>`
-    chapter("Одна шкала пространства","Просторность двигает поля и интервалы на одну и ту же ступень. Размеры самих объектов сохраняются.",
+    chapter("Одна шкала пространства","Каждый шаг меняет поля и интервалы на 5% от исходного значения. Размеры самих объектов сохраняются.",
       label("Кнопки",pair,"Поля "+W+" px · интервал "+px("gap/components"))+
       label("Поле",field(true),"По "+X+" px с каждой стороны")+
       label("Строки разного размера",col,"Сетка колонок · по "+guide+" px")+
       label("Список",list(["Автор","Гость"]),"Внутри строки "+px("row/block")+" · между строками "+px("object/padding/300")),
       "Поля ячейки / Select / кнопки · "+[guide,X,W].join(" / ")+" px",
       ["Контракт выбирает позиции на одной шкале. У кнопки центральная ступень 1600, у поля 1000. Эти числа обозначают адреса. Компоненту доступны все подходящие ступени.",
-      "К позиции добавляются смещения размера, плотности и просторности. Прямая ссылка ячейки на 800 пропускает смещение размера. Для нерегулярного ряда можно указать пять ступеней, в том числе повторяющиеся.",
+      "Размер и плотность определяют исходное расстояние. Для ячейки ступень 800 зависит только от плотности. После изменения просторности результат округляется до пикселя. Соседние шаги могут совпасть.",
       "Строки S и L в таблице показывают только выравнивание колонок. Их вертикальные поля условны. Высота кнопки фиксирована, а высота строки списка складывается из содержимого и отступов."])
-    const count=release.steps.length+release.shifts[mode]+shifts.at(-1)
-    const ladder=input.spaces.slice(0,count).map((n,i)=>i===release.steps.indexOf(1000)+at+spacing?"["+n+"]":String(n)).join(" · ")
+    const distance=(i,n)=>spaceAt(input.spaces,i,release.shifts[mode],n)
+    const ladder=release.steps.map((_,i)=>i===release.steps.indexOf(1000)+release.sizes.indexOf(size)-2?"["+distance(i,spacing)+"]":String(distance(i,spacing))).join(" · ")
     $("detail").insertAdjacentHTML("beforeend",'<p><strong>Шкала в пикселях. В скобках — текущая позиция поля.</strong></p><p>'+ladder+'</p>')
-    const value=n=>n>release.releaseSpaceMax?`<span class="extended" title="Дополнительная ступень плейграунда">${n}</span>`:n
     const heading=n=>n===0?"База":signed(n)
-    table("Один сдвиг для всех расстояний",groupRows,"Выделен сдвиг проекта. Минимальный отступ — 1 px. Пунктиром отмечены дополнительные ступени выше "+release.releaseSpaceMax+" px.",shifts,spacing,heading,(n,key)=>value(variants.get(n)[key]))
+    table("Один сдвиг для всех расстояний",groupRows,"Выделен сдвиг проекта. Минимальный отступ — 1 px.",shifts,spacing,heading,(n,key)=>variants.get(n)[key])
     const summary=document.createElement("details")
     const row=(name,read,tag)=>'<tr><th>'+name+'</th>'+shifts.map(n=>`<${tag} class="${n===spacing?"active":""}">${read(n)}</${tag}>`).join("")+'</tr>'
-    summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><div class="scroll"><table><thead>'+row("Ступень",heading,"th")+'</thead><tbody>'+release.steps.map((name,i)=>row(name,n=>value(input.spaces[Math.max(0,i+release.shifts[mode]+n)]),"td")).join("")+'</tbody></table></div>'
+    summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><div class="scroll"><table><thead>'+row("Ступень",heading,"th")+'</thead><tbody>'+release.steps.map((name,i)=>row(name,n=>distance(i,n),"td")).join("")+'</tbody></table></div>'
     $("detail").append(summary)
   } else if(tab===2){
     const current=resolveMatrix(release,{anchor,difference,spacing,sizes,iconScale:null})[mode][size]
@@ -312,14 +322,14 @@ function render(){
       label("Размеры",`<div class="row">${sizes.map(s=>'<strong>'+code(s)+'</strong>').join("")}</div>`,sizes.length+" из 5")+
       label("Плотности","Compact · Regular · Spacious","По умолчанию Regular"),
       "Button / "+code(size)+" / "+mode+" → высота "+H+" px · боковые поля "+W+" px · иконка "+I+" px",
-      ["В этом эксперименте можно оставить последовательное окно размеров с M. Отбрасывание крайних столбцов не меняет ни одной сохранённой величины. Правило сохранения M пока служит удобным способом выбрать значение по умолчанию.",
+      ["M остаётся размером по умолчанию. Остальные размеры можно отключать по отдельности. Оставшиеся размеры сохраняют свои позиции на шкале.",
       "Проект задаёт базу, шаг, общий масштаб иконок, сдвиг пространства и доступные размеры и плотности. Контракт компонента указывает роль. Библиотека получает только выбранные размеры и плотности, без вариантов padding или gap.",
       "Это проверка данных для генерации. Она не изменяет опубликованные библиотеки, текущую схему ревизий, список свойств реальных компонентов или файл Figma."])
     table("Высота объекта в выпуске",release.densities.map(d=>[d,d]),"Посмотри, как сохраняются ступени при смене набора размеров.",sizes,size,code,(c,d)=>data[d][c]["object/height"])
   }
 }
-for(const id of ["anchor","window","spacing"]) $(id).oninput=render
-$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("window").value="0:5";$("spacing").value=0;render()}
+for(const id of ["anchor","spacing"]) $(id).oninput=render
+$("reset").onclick=()=>{state={...start(),tab:state.tab};$("anchor").value=40;$("spacing").value=0;render()}
 followSection()
 </script>
 </html>

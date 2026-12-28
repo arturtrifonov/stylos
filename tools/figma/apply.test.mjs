@@ -381,6 +381,25 @@ test("switching Round on and off reuses focus variables and preserves separate f
   }
 });
 
+test("a Medium-only project draws only Medium and reuses variants when sizes return", async () => {
+  const figma = fakeFigma();
+  const only = renderLibrary(root, entries, applySetting(root, settingWith({ sizes: ["medium"], spacing: 3 })), ICONS);
+  await applyLibrary(figma, only);
+  const list = () => setOf(figma, "Dropdown").children;
+  assert.deepEqual(list().map(node => node.name), ["size=medium"]);
+  const medium = list()[0].id;
+  await applyLibrary(figma, library);
+  const ids = () => Object.fromEntries(list().map(node => [node.name, node.id]));
+  const full = ids();
+  assert.equal(full["size=medium"], medium);
+  assert.equal(Object.keys(full).length, 5);
+  const reduced = await applyLibrary(figma, only);
+  assert.ok(reduced.unknown.includes("size: mode extra small"));
+  assert.deepEqual(ids(), full);
+  await applyLibrary(figma, library);
+  assert.deepEqual(ids(), full);
+});
+
 test("a density that the product gave up stays with its numbers and is listed, and it is put right when it comes back", async () => {
   const figma = fakeFigma();
   await applyLibrary(figma, library);

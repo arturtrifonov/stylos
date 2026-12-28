@@ -11,9 +11,9 @@ const subsets = [["regular"], ["regular", "compact"], ["regular", "spacious"], r
 
 test("one offset moves all distances, preserving sizes and direct bindings", () => {
   for (const [spacing, expected] of [
-    [-3, [6, 7, 10, 3, 6, 1]], [-2, [7, 8, 12, 4, 7, 2]], [-1, [8, 10, 16, 5, 8, 3]],
+    [-3, [9, 10, 17, 5, 9, 3]], [-2, [9, 11, 18, 5, 9, 4]], [-1, [10, 11, 19, 6, 10, 4]],
     [0, [10, 12, 20, 6, 10, 4]],
-    [1, [12, 16, 24, 7, 12, 5]], [2, [16, 20, 28, 8, 16, 6]], [3, [20, 24, 32, 10, 20, 7]],
+    [1, [11, 13, 21, 6, 11, 4]], [2, [11, 13, 22, 7, 11, 4]], [3, [12, 14, 23, 7, 12, 5]],
   ]) {
     const row = resolve({ ...standard, spacing }).regular.medium;
     assert.deepEqual([bindings.table.padding, bindings.select.padding, bindings.button.padding, bindings.button.gap,
@@ -25,7 +25,7 @@ test("one offset moves all distances, preserving sizes and direct bindings", () 
     { itemBlock: 800 }, { button: {} }, { iconRatio: 0.55 },
     { icons: { main: 55, small: 45 } }, { iconScale: 105 }, { iconScale: "90" }, { iconScale: 0 },
     { proportions: { controlText: 0.55 } },
-    { sizes: ["small", "large"] }, { sizes: ["medium", "extra large"] },
+    { sizes: ["small", "large"] }, { sizes: ["medium", "medium"] },
     { densities: ["compact"] }, { densities: ["regular", "regular"] }]) {
     assert.throws(() => resolve({ ...standard, ...bad }));
   }
@@ -36,8 +36,8 @@ test("fit a shared ladder before shifting, with explicit support for its edges",
   const scale = spaceScale(definition, 36);
   assert.deepEqual(scale, [8, 10, 12, 14]);
   assert.equal(spaceAt(scale, 0, -1, -1), 8);
-  assert.equal(spaceAt(scale, 1, 1, 1), 14);
-  assert.equal(spaceAt(scale, 1, -1, 1), 10);
+  assert.equal(spaceAt(scale, 1, 1, 1), 13);
+  assert.equal(spaceAt(scale, 1, -1, 1), 8);
   assert.equal(spaceAt([1, 2], 1, 1), undefined);
   assert.throws(() => spaceAt(scale, -1, 0));
   assert.throws(() => spaceScale({ ...definition, steps: [10, 10] }, 40));
@@ -84,7 +84,7 @@ test("7,560 contexts preserve spacing order, common alignment and container dime
 });
 
 test("a repeated run follows project spacing without changing its size pattern", () => {
-  for (const [spacing, expected] of [[-1,[1,2,2,3,3]],[0,[2,3,3,4,4]],[1,[3,4,4,5,5]]]) {
+  for (const [spacing, expected] of [[-3,[2,3,3,3,3]],[0,[2,3,3,4,4]],[3,[2,3,3,5,5]]]) {
     const data = resolve({ ...standard, spacing });
     assert.deepEqual(Object.values(data.regular).map(r => r["gap/text lines"]), expected);
   }
@@ -99,7 +99,7 @@ test("the extra steps cover every named distance without changing the release la
     }
   }
   const largest = resolve({ anchor: 48, difference: 0.2, spacing: 3 }).spacious["extra large"];
-  assert.equal(largest[bindings.button.padding], 52);
+  assert.equal(largest[bindings.button.padding], 46);
   assert.throws(() => spaceAt([1, 2], 0, 0, 4));
 });
 
@@ -154,13 +154,14 @@ test("measure the existing discrepancy before deriving a shared guide", () => {
   assert.deepEqual([drift, includingStroke], [152, 186]);
 });
 
-test("size windows and density selection do not recalculate retained cells", () => {
+test("all 16 size selections and density subsets preserve retained cells", () => {
   const snapshot = JSON.parse(JSON.stringify(release));
   let count = 0;
   for (const scale of scales) {
     const full = resolve(scale);
-    for (const densities of subsets) for (let first = 0; first <= 2; first++) for (let end = 3; end <= 5; end++) {
-      const sizes = release.sizes.slice(first, end);
+    for (const densities of subsets) for (let mask = 0; mask < 2 ** release.sizes.length; mask++) {
+      const sizes = release.sizes.filter((_, i) => mask & (1 << i));
+      if (!sizes.includes("medium")) continue;
       const data = resolveMatrix(snapshot, { ...scale, densities, sizes });
       assert.deepEqual(Object.keys(data).sort(), [...densities].sort());
       for (const mode of densities) {
@@ -170,7 +171,7 @@ test("size windows and density selection do not recalculate retained cells", () 
       count++;
     }
   }
-  assert.equal(count, 648);
+  assert.equal(count, 1152);
 });
 
 function variables(css, selector) {

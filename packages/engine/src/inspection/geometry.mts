@@ -20,6 +20,7 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
   graph.add("scale/anchor", "setting", setting.anchor);
   graph.add("scale/difference", "setting", setting.difference);
   graph.add("scale/spacing", "setting", setting.spacing ?? 0);
+  graph.add("scale/sizes", "setting", geometry.sizes);
   // An omitted icon scale preserves the original release proportions.
   graph.add("scale/iconScale", "setting", setting.iconScale ?? null);
   for (const { step, object } of geometry.ladder) {
@@ -36,7 +37,7 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
     const densityId = `density/${density}`;
     graph.add(densityId, "setting", shift);
     def.space.names.forEach((name, i) => {
-      const index = spacePosition(i, shift, setting.spacing);
+      const index = spacePosition(i, shift);
       graph.add(`${density}/space/${name}`, "geometry", data.spaces[name],
         [`spacing/${index}`, densityId, "scale/spacing"]);
     });
@@ -44,8 +45,8 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
       const cell = `${density}/${size}`;
       const rowId = (name: string) => `${cell}/row/${name}`;
       const base = `${cell}/object`;
-      const step = geometry.ladder[ladderStart(def, shift) + i];
-      graph.add(base, "geometry", step.object, [`ladder/${step.step}`, densityId]);
+      const step = geometry.ladder[ladderStart(def, shift) + def.sizes.indexOf(size)];
+      graph.add(base, "geometry", step.object, [`ladder/${step.step}`, densityId, "scale/sizes"]);
       for (const [name, row] of Object.entries(geometry.rows)) {
         const sources = row.kind === "radius" ? [rowId(row.from)] : row.kind === "space" ? [`${density}/space/${row.steps[i]}`] : [base, `share/${name}`];
         graph.add(rowId(name), "geometry", data.rows[name][i], sources);

@@ -51,14 +51,18 @@ published files stay on their original builds.
 ### Scale and density
 
 In a project draft, set `configuration.scale.spacing` to an integer from −3
-to +3. Zero keeps the current spacing. Both padding and gaps move together.
+to +3. Each step is 5% of the distance at zero for that size and density.
+Padding and gaps round to whole pixels after scaling. The minimum is 1 px.
+Use `configuration.scale.sizes` to expose a subset of `extra small`, `small`,
+`medium`, `large` and `extra large`. Include `medium` exactly once and omit
+any other sizes independently. Omit the field for all five sizes.
 The optional `configuration.scale.iconScale` accepts 90, 100 or 110 percent.
 Set 100 to use Object and Element icons at 55% and 45% of the resolved
 object size. Remove the field to keep the original release proportions.
-Both settings belong to a revision and survive save, restore and publication.
+These settings belong to a revision and survive save, restore and publication.
 
 To generate a compact example directly, use
-`npm run components:generate -- --spacing=-2 --icon-scale 100 --out build/compact`.
+`npm run components:generate -- --sizes small,medium,large --spacing=-2 --icon-scale 100 --out build/compact`.
 For a negative shift, keep the equals sign. With `--revision`, use the values
 stored in the revision. See the [interactive comparison](experiments/README.md).
 
@@ -519,7 +523,7 @@ it, which needs neither the contracts nor the icon font.
 
 | Function | What it gives |
 | --- | --- |
-| `choicesOf(root)` | what may be chosen: the heights, differences, spacing shifts, icon scales, densities and hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
+| `choicesOf(root)` | available heights, differences, sizes, required size, spacing shifts, icon scales, densities and hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
 | `checkSetting(root, setting, colors)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
 | `generate(root, setting, { before, colors, policy })` | styles, heights by size and density, a contrast report, compact remarks and the Figma library |
 

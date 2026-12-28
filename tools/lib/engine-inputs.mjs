@@ -12,7 +12,7 @@ import { loadSpecialScale } from "./special-colors.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
 import { systemOf } from "./system.mjs";
 import { loadCanonical } from "./tokens.mjs";
-import { ALWAYS, loadDensity } from "./version.mjs";
+import { ALWAYS, SIZES, loadDensity } from "./version.mjs";
 
 /** The settings used to seed the built-in Stylos project. */
 export const TODAY = {
@@ -25,6 +25,7 @@ export const TONES = Object.keys(TODAY.tones);
 export function loadChoices(root, snapshot = buildColorsSnapshot(root), effectStyles = loadEffectStyles(root)) {
   const density = loadDensity(root);
   const choices = {
+    geometry: { sizes: [...SIZES] },
     scale: { anchors: density.anchor.candidates, differences: density.difference.candidates },
     density: { available: [...density.system.densities.keys()], required: ALWAYS },
     colors: snapshot,
