@@ -70,6 +70,16 @@
   }
   onMount(() => { navigate(); });
 
+  async function signOut() {
+    try {
+      const result = await fetch("/auth/logout", { method: "POST", headers: { "X-Studio-Write": "1" } });
+      if (!result.ok && result.status !== 401) throw new Error();
+      location.replace("/signed-out");
+    } catch {
+      error = "Could not sign out. Retry when the server is available.";
+    }
+  }
+
   function newProject() {
     name = description = formError = "";
     dialog.showModal();
@@ -106,6 +116,7 @@
     <span class="divider"></span><strong>Studio</strong>
     <span class="spacer"></span>
     {#if tools}<span class="meta">Stylos {tools.definition.system.version}</span>{/if}
+    {#if tools?.hosted}<button class="plain" onclick={signOut} disabled={[...snapshots.values()].some(s => s.pending)}>Sign out</button>{/if}
   </header>
   <main class="home">
     <div class="line">

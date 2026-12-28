@@ -1,0 +1,86 @@
+import { randomBytes } from "node:crypto";
+import { RequestError } from "../../apps/studio/store.mjs";
+
+const SESSION = "__Host-studio-session";
+const LOGIN = "__Host-studio-login";
+const token = () => randomBytes(32).toString("base64url");
+const cookie = (key, value, age) => `${key}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${age}`;
+const read = (req, key) => req.headers.cookie?.split(";").map(s => s.trim())
+  .find(s => s.startsWith(key + "="))?.slice(key.length + 1);
+
+export function ownerAccess({ origin, subject, provider, now = Date.now }) {
+  if (!subject?.trim() || !provider || !origin?.startsWith("https://") || new URL(origin).origin !== origin) {
+    throw new Error("Studio requires an HTTPS origin and a Pocket ID owner.");
+  }
+  const host = new URL(origin).host;
+  const sessions = new Map(), pending = new Map();
+  function prune(map) {
+    for (const [id, entry] of map) if (entry.expires <= now()) map.delete(id);
+  }
+
+  return async (req, res) => {
+    const get = req.method === "GET";
+    const url = new URL(req.url, origin);
+    const redirect = (location, cookies = []) => {
+      res.writeHead(303, { Location: location, "Set-Cookie": cookies });
+      res.end();
+      return true;
+    };
+    res.setHeader("Referrer-Policy", "no-referrer");
+    if (get && req.url === "/health") {
+      res.writeHead(204).end();
+      return true;
+    }
+    if (req.headers.host !== host || url.origin !== origin || !req.url.startsWith("/") || req.url.startsWith("//")) {
+      throw new RequestError(403, "Use the configured Studio address.");
+    }
+    prune(sessions);
+    prune(pending);
+    const session = read(req, SESSION);
+    if (get && url.pathname === "/signed-out") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end('<!doctype html><title>Stylos Studio</title><p>Signed out of Studio.</p><a href="/">Sign in</a>');
+      return true;
+    }
+    if (get && url.pathname === "/auth/login") {
+      pending.delete(read(req, LOGIN));
+      if (pending.size >= 100) throw new RequestError(429, "Too many pending sign-ins.");
+      let flow;
+      try { flow = await provider.start(); }
+      catch { throw new RequestError(502, "Cannot reach Pocket ID."); }
+      if (pending.size >= 100) throw new RequestError(429, "Too many pending sign-ins.");
+      const id = token();
+      pending.set(id, { ...flow, expires: now() + 600000 });
+      return redirect(flow.url, [cookie(LOGIN, id, 600)]);
+    }
+    if (get && url.pathname === "/auth/callback") {
+      const key = read(req, LOGIN);
+      const flow = pending.get(key);
+      pending.delete(key);
+      if (!flow || url.searchParams.get("state") !== flow.state) throw new RequestError(400, "Restart sign-in.");
+      let current;
+      try { current = await provider.finish(url, flow); }
+      catch { throw new RequestError(400, "Cannot verify sign-in."); }
+      if (current !== subject) throw new RequestError(403, "This account cannot open Studio.");
+      sessions.delete(session);
+      if (sessions.size >= 1000) throw new RequestError(429, "Too many active sessions.");
+      const id = token();
+      sessions.set(id, { expires: now() + 8 * 3600000 });
+      return redirect("/", [cookie(LOGIN, "", 0), cookie(SESSION, id, 28800)]);
+    }
+    if (!sessions.has(session)) {
+      if (get && ["/", "/index.html"].includes(url.pathname)) return redirect("/auth/login");
+      throw new RequestError(401, "Session expired. Sign in again in a new tab and retry.");
+    }
+    // A cross-origin form cannot supply this header. Never grant CORS here.
+    if (!get && (req.headers.origin !== origin || req.headers["x-studio-write"] !== "1")) {
+      throw new RequestError(403, "Save from the Studio page.");
+    }
+    if (req.method === "POST" && url.pathname === "/auth/logout") {
+      sessions.delete(session);
+      res.writeHead(204, { "Set-Cookie": cookie(SESSION, "", 0) }).end();
+      return true;
+    }
+    return false;
+  };
+}

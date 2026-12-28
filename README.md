@@ -4,7 +4,7 @@ A design system for dense, desktop-oriented web product interfaces. Its visual l
 
 Stylos is growing into a shared workspace for design in Figma, frontend development and work with agents. A component contract describes what the web and Figma libraries share. A project chooses the look of the whole system. The goal is for a designer, a developer and an agent to use the same components and know which revision each is working with.
 
-**On the development branch**, eight components already come from their contracts in both libraries. The [local project commands](tools/README.md#local-project-revisions) save and publish revisions for both libraries. The [example product](apps/example/README.md) builds its styles offline from one of them. [Stylos Studio](docs/studio.md) describes the planned workspace and how the parts will fit together.
+**On the development branch**, eight components already come from their contracts in both libraries. The [local project commands](tools/README.md#local-project-revisions) save and publish revisions for both libraries. The [example product](apps/example/README.md) builds its styles offline from one of them. [Studio](apps/studio/README.md) edits projects locally or on a [private host](deploy/studio/README.md). See the [Studio architecture](docs/studio.md) for the planned tools.
 
 **`0.4.0` is the current release, with a core of 51 components.** Each has a Svelte 5 implementation, independent CSS and a page in the generated workshop, and every contract is ready. [`CHANGELOG.md`](CHANGELOG.md) says what moved and what is known to be limited; the [acceptance record](packages/ui/verification/0.3.0.md) of the first 48 is from `0.3.0`. The package stays private. No full-product accessibility claim follows. What comes next is in [`PLAN.md`](PLAN.md).
 
@@ -80,6 +80,8 @@ npm run build:skills      # skills/src/ → skills/dist/, imported into Figma Ag
 npm run validate:registry # component registry: contradictions fail, judgements are reported
 npm run build             # → build/, the whole publishable site
 npm run dev               # local site at http://127.0.0.1:4173/, rebuilds and reloads on edits
+npm run studio            # local Studio at http://127.0.0.1:5174/
+npm run studio:package    # standalone owner-only host package in .local/studio-host/
 npm run build:publish     # the same, plus Storybook
 npm run registry:view     # → build/registry.html alone, while editing YAML
 npm run components:view   # → build/components/ alone, one page per component

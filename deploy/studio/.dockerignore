@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!server.mjs
+!release.json
+!dist/
+!dist/**

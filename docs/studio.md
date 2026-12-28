@@ -2,7 +2,7 @@
 
 Target architecture agreed on 26 December 2026. [Architecture](../ARCHITECTURE.md) describes what works today. [The transition plan](../PLAN.md#transition-to-stylos-studio) gives the order of work and the checks for each step.
 
-The [local project commands](../tools/README.md#local-project-revisions) implement the first step. They use JSON files for the draft, history and publications. The workspace and server described below are planned.
+The [local project commands](../tools/README.md#local-project-revisions) use JSON files for the draft, history and publications. Studio runs locally or as a private service with a separate SQLite store.
 
 ## Projects in Studio
 
@@ -153,6 +153,12 @@ The full form, remaining settings and revision actions follow in 5.2–5.5.
   before exposing them. Update the publication record and current pointer
   together in a transaction. A failed build, failed commit or competing
   publication must leave the last successful publication usable.
+
+[Step 5.1.1](../deploy/studio/README.md) adds an owner-only hosted workspace.
+The browser still resolves edits locally. The server validates and saves the
+draft. Keep the account, storage and backups separate from Colors. Local and
+hosted projects are independent. Changing the host package cannot silently
+move a draft to a different engine or alter a saved publication.
 
 ### Editing and preview
 

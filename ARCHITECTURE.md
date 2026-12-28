@@ -247,8 +247,8 @@ finds no outstanding changes. A linked file rejects data from a different projec
 
 #### Studio workspace boundary
 
-**Step 5.1, 2026-12-28.** [Studio](apps/studio/README.md) runs locally for one
-user. A loopback Node.js process serves the Svelte 5 application and owns a
+**Steps 5.1 and 5.1.1.** [Studio](apps/studio/README.md) runs for one owner.
+One Node.js process serves the Svelte 5 application and owns a
 SQLite database. The [project model](tools/lib/project.mjs) and publication
 writer are shared with the single-writer local commands. Bootstrap the built-in
 Stylos project and its first verified publication once. Copy that publication
@@ -269,6 +269,25 @@ protects concurrent autosaves even when two tabs share the same base revision.
 It never enters the portable revision. A project has one draft across all
 editors. The preview has its own presentation state and isolated styles.
 Only a verified publication can change the revision offered to consumers.
+
+#### Private Studio host
+
+The local command stays on loopback. The [host package](deploy/studio/README.md)
+serves the same editor and project operations behind Caddy on a dedicated HTTPS
+origin. Authenticate the owner with a separate Pocket ID client and check
+the subject on the server. Protect the editor, example frame, API and writes.
+The host cannot start in anonymous mode. Keep the existing documentation site
+and Colors independent.
+
+Build the application, engine inputs and verified initial publication together.
+Keep deployment dependencies outside the engine fingerprint. Store SQLite and
+immutable output directories together on a persistent volume outside the release.
+Take a recoverable snapshot before updates. Check all drafts, the published
+Stylos copy source and stored outputs before switching. UI builds may change
+independently. A new engine identity requires an explicit upgrade even when
+settings still validate. Leave the working deployment in place on mismatch.
+Keep the previous bundle available for rollback. Never rewrite a publication
+or reset a project to make a deployment succeed.
 
 #### Shared calculations
 

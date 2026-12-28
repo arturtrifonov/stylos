@@ -1,0 +1,9 @@
+{
+  "name": "stylos-studio-host",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "openid-client": "6.9.1",
+    "rolldown": "1.2.7"
+  }
+}
