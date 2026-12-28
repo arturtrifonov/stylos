@@ -9,4 +9,5 @@ packages/ui/src/components/icon/icons.ts
 apps/workshop/stories/generated/
 apps/workshop/storybook-static/
 apps/example/dist/
+apps/studio/dist/
 /.local/

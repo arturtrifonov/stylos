@@ -33,7 +33,9 @@ manual radii, nested lists and keyboard focus.
 
 [Steps 4.1–4.4](#component-families) cover family settings, shared decisions
 for Input and Button and stable identities in each generated Figma library.
-Next is [step 5, the first Studio project](#first-studio-project). Review the workspace with the existing service designs before implementing 5.1.
+[Step 5.1](apps/studio/README.md) starts Studio with the project list, working
+drafts and two geometry controls. Next, exercise the isolated preview with the
+real form and measure editing latency in [5.2](#first-studio-project).
 
 Before wiring the Studio sliders in step 5, profile repeated validation during an edit
 and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
@@ -71,7 +73,7 @@ between a saved draft, a saved revision and a publication.
 
 | Step | Scope | Acceptance |
 | --- | --- | --- |
-| 5.1 Workspace | Svelte 5 shell and project list, Node.js service, SQLite, draft autosave, shared undo and redo. | Open Stylos, copy a publication and reopen both independently. A competing tab cannot overwrite a newer draft. Retain unsaved work on a failed write. |
+| 5.1 Workspace | Local Svelte 5 editor and project list, Node.js service, SQLite, versioned autosave and IndexedDB recovery. Exercise shared undo and redo with base size and Medium radius. | Open Stylos, copy its publication, edit both controls, undo once and reopen both projects independently. Keep a drag to one undo. Prevent stale writes across tabs. Recover local edits after a failed save and reload. |
 | 5.2 Live preview | Isolated real components, a form, a toolbar and a state matrix. Profile validation and CSS updates before connecting sliders. | Measure input to paint on the form against the [existing baseline](tools/engine/README.md#repeatability-and-provisional-targets). Check parity with generated styles. Keep the example and its data when changing tools, modes or comparison. |
 | 5.3 Geometry | Scale selects sizes individually with M fixed. Density owns the clickable comparison table. Spacing exposes seven 5% steps. Connect base size, step, icons, corners and family choices. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
 | 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |

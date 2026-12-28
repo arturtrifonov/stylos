@@ -1,0 +1,141 @@
+// The last server acknowledgement, committed local edits and the temporary
+// value under a pointer can all be different. Only committed edits enter undo.
+export const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const radiusOf = config => config.corners?.scale ?? 6;
+
+export function session(project, { write, backup, validate, key, delay = 300 }) {
+  const listeners = new Set();
+  const undo = [], redo = [];
+  let server = project;
+  let local = server.draft.configuration;
+  let candidate, timer, error, conflict, saving = false, backupFailed = false;
+  let recoveryBase;
+  let journal = Promise.resolve();
+  const dirty = () => !equal(server.draft.configuration, local);
+  function snapshot() {
+    return {
+      project: server, configuration: candidate ?? local, error, conflict, backupFailed,
+      canUndo: !!undo.length, canRedo: !!redo.length, pending: saving || dirty() || !!conflict || !!error,
+      status: conflict ? "Conflict" : error ? error.status ? "Save failed" : "Offline"
+        : saving ? "Saving" : candidate ? "Editing" : dirty() ? "Unsaved" : "Saved",
+    };
+  }
+  function notify() {
+    const value = snapshot();
+    for (const listener of listeners) listener(value);
+  }
+  function record() {
+    const { id, version, draft } = server;
+    return { projectId: id, version, baseRevision: draft.baseRevision, ...recoveryBase,
+      build: draft.system.build, configuration: local };
+  }
+  function persist() {
+    // Every tab owns its own record. A late response cannot remove a newer edit.
+    const value = saving || dirty() || conflict || error ? record() : null;
+    journal = journal.then(() => backup(key, value)).then(() => {
+      if (backupFailed) { backupFailed = false; notify(); }
+    }, () => { backupFailed = true; notify(); });
+  }
+  function schedule() {
+    clearTimeout(timer);
+    persist();
+    if (!saving && !error && !conflict && dirty()) timer = setTimeout(flush, delay);
+    notify();
+  }
+  async function flush() {
+    clearTimeout(timer);
+    if (saving || conflict || (!dirty() && !error)) return;
+    saving = true;
+    error = null;
+    const sent = record();
+    notify();
+    try {
+      await journal;
+      server = await write(sent);
+    } catch (reason) {
+      if (reason.current) {
+        if (equal(reason.current.draft.configuration, local)) server = reason.current;
+        else {
+          conflict = reason.current;
+          if (candidate) {
+            local = candidate;
+            candidate = undefined;
+          }
+        }
+      } else error = reason;
+    } finally {
+      saving = false;
+      schedule();
+    }
+  }
+  function commit(value) {
+    candidate = undefined;
+    if (equal(value, local)) return notify();
+    validate(value);
+    undo.push(local);
+    if (undo.length > 100) undo.shift();
+    redo.length = 0;
+    local = value;
+    schedule();
+  }
+  function move(from, to) {
+    if (!from.length || conflict) return;
+    candidate = undefined;
+    to.push(local);
+    local = from.pop();
+    schedule();
+  }
+  return {
+    subscribe(fn) {
+      listeners.add(fn);
+      fn(snapshot());
+      return () => listeners.delete(fn);
+    },
+    snapshot, flush,
+    preview(field, value) {
+      if (conflict) return;
+      if (value === (field === "anchor" ? local.scale.anchor : radiusOf(local))) {
+        candidate = undefined;
+        return notify();
+      }
+      const next = field === "anchor"
+        ? { ...local, scale: { ...local.scale, anchor: value } }
+        : { ...local, corners: { ...local.corners, scale: value } };
+      validate(next);
+      candidate = next;
+      notify();
+    },
+    finish() { if (candidate) commit(candidate); },
+    cancel() { candidate = undefined; notify(); },
+    undo() { move(undo, redo); },
+    redo() { move(redo, undo); },
+    async recover(saved) {
+      if (saving || conflict || dirty()) return;
+      if (saved.projectId !== server.id || saved.build !== server.draft.system.build) {
+        throw new Error("This recovery copy requires a different project or build.");
+      }
+      if (!equal(saved.configuration, local)) {
+        validate(saved.configuration);
+        if (saved.version !== server.version || saved.baseRevision !== server.draft.baseRevision) {
+          conflict = server;
+          // A reload before the decision must not silently rebase the local copy.
+          recoveryBase = { version: saved.version, baseRevision: saved.baseRevision };
+        }
+        commit(saved.configuration);
+        await journal;
+        if (backupFailed) return;
+      }
+      await backup(saved.key, null);
+    },
+    resolve(useLocal) {
+      if (!conflict) return;
+      server = conflict;
+      conflict = undefined;
+      recoveryBase = undefined;
+      undo.length = redo.length = 0;
+      if (useLocal) undo.push(server.draft.configuration);
+      else local = server.draft.configuration;
+      schedule();
+    },
+  };
+}
