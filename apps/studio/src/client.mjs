@@ -3,8 +3,8 @@ import { renderProjectCss } from "../../../tools/lib/css-output.mjs";
 import { equal, session } from "./session.mjs";
 
 export async function request(path, method = "GET", data) {
-  const response = await fetch("/api/" + path, { method, signal: AbortSignal.timeout(15000),
-    ...(data && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }) });
+  const response = await fetch("./api/" + path, { method, signal: AbortSignal.timeout(15000),
+    ...(data && { headers: { "Content-Type": "application/json", "X-Studio-Write": "1" }, body: JSON.stringify(data) }) });
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.message), { status: response.status, current: result.current });
   return result;
@@ -58,7 +58,7 @@ export async function recoveries(project) {
 }
 
 export async function runtime() {
-  const { definition, cssMetadata } = await request("system");
+  const { definition, cssMetadata, hosted } = await request("system");
   const engine = createEngine(definition);
   const cache = new WeakMap();
   function resolve(config) {
@@ -66,7 +66,7 @@ export async function runtime() {
     return cache.get(config);
   }
   return {
-    definition, resolve,
+    definition, resolve, hosted,
     css: system => renderProjectCss(system, cssMetadata),
     open(project) {
       if (project.draft.system.build !== definition.system.build) {

@@ -352,6 +352,7 @@ function coverSection({ logo, column, site, header }) {
       <div class="cta">
         <a class="primary" href="components/index.html">Browse the components</a>
         ${workshopDoor}
+        ${site?.studio ? '<a href="/app/">Open Studio</a>' : ""}
       </div>
     </div>
     ${figure}

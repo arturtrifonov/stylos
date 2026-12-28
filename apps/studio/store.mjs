@@ -3,12 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { fileURLToPath } from "node:url";
-import { loadSystemInputs } from "../../tools/lib/engine-inputs.mjs";
-import { copyProject, DEFAULT_PROJECT, defaultProject, publishRevision, publishedRevision, saveRevision } from "../../tools/lib/project.mjs";
-import { publishFiles } from "../../tools/project.mjs";
-
-export const root = fileURLToPath(new URL("../../", import.meta.url));
+import { copyProject, DEFAULT_PROJECT, publishedRevision } from "../../tools/lib/project.mjs";
+import { publishFiles } from "../../tools/publication.mjs";
 
 export class RequestError extends Error {
   constructor(status, message, current) {
@@ -62,10 +58,10 @@ function insert(db, project) {
     id, draft.baseRevision, JSON.stringify(draft.system), JSON.stringify(draft.configuration));
 }
 
-async function bootstrap(db, directory) {
+async function bootstrap(db, directory, seed) {
   const exists = () => db.prepare("SELECT 1 FROM projects WHERE id=?").get(DEFAULT_PROJECT);
   if (exists()) return;
-  const { project, output } = await publishRevision(root, saveRevision(root, defaultProject(root), "Initial Stylos"));
+  const { project, output } = await seed();
   const record = publishedRevision(project);
   transaction(db, () => {
     if (exists()) return;
@@ -79,13 +75,12 @@ async function bootstrap(db, directory) {
   });
 }
 
-export async function openStudio(directory) {
+export async function openWorkspace(directory, { definition, engine, cssMetadata }, seed) {
   mkdirSync(directory, { recursive: true });
   const db = new DatabaseSync(join(directory, "studio.sqlite"));
-  const { definition, engine, cssMetadata } = loadSystemInputs(root);
   try {
     db.exec(schema);
-    await bootstrap(db, directory);
+    await bootstrap(db, directory, seed);
   } catch (error) {
     db.close();
     throw error;

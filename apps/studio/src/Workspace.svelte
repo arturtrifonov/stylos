@@ -117,6 +117,7 @@
 {#if $session.error}
   <section class="notice" role="alert">
     {$session.error.status ? $session.error.message : "Server unreachable."} Your edits are still here.
+    {#if $session.error.status === 401}<a href="./" target="_blank" rel="noopener">Sign in</a>{/if}
     <button class="plain" onclick={session.flush}>Retry</button>
   </section>
 {/if}
@@ -209,6 +210,6 @@
         <Icon name={full ? "close_fullscreen" : "open_in_full"} />
       </button>
     </div>
-    <iframe title="Project components" src="/preview.html" bind:this={frame} onload={() => ready = true}></iframe>
+    <iframe title="Project components" src="./preview.html" bind:this={frame} onload={() => ready = true}></iframe>
   </section>
 </main>

@@ -1,0 +1,29 @@
+services:
+  stylos-studio:
+    image: stylos-studio:${RELEASE:?choose a release}
+    build: .
+    user: "${STUDIO_UID}:${STUDIO_GID}"
+    env_file: ../../.env
+    volumes:
+      - ../../data:/data
+    restart: unless-stopped
+    networks: [web]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.status===204?0:1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 4
+      start_period: 12s
+    mem_limit: 384m
+    cpus: 1
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+networks:
+  web:
+    external: true

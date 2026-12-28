@@ -247,8 +247,8 @@ finds no outstanding changes. A linked file rejects data from a different projec
 
 #### Studio workspace boundary
 
-**Step 5.1, 2026-12-28.** [Studio](apps/studio/README.md) runs locally for one
-user. A loopback Node.js process serves the Svelte 5 application and owns a
+**Steps 5.1 and 5.1.1.** [Studio](apps/studio/README.md) runs for one owner.
+One Node.js process serves the Svelte 5 application and owns a
 SQLite database. The [project model](tools/lib/project.mjs) and publication
 writer are shared with the single-writer local commands. Bootstrap the built-in
 Stylos project and its first verified publication once. Copy that publication
@@ -269,6 +269,34 @@ protects concurrent autosaves even when two tabs share the same base revision.
 It never enters the portable revision. A project has one draft across all
 editors. The preview has its own presentation state and isolated styles.
 Only a verified publication can change the revision offered to consumers.
+
+#### Public site and private Studio
+
+The [shared host](deploy/studio/README.md) serves one HTTPS origin,
+`stylos.arturtrifonov.com`. Caddy redirects `/app` to `/app/` and passes
+the entire subtree to Studio, including `/app/api/`, the preview, assets and
+`/app/auth/callback`. The Node service authenticates the owner with Pocket ID,
+checks the subject and protects every project request. The local command
+continues to serve the editor at the root on loopback.
+
+Other paths go to a separate static container with the public home page,
+documentation, workshop and Colors snapshot. Strip cookies and authorization
+headers before forwarding to that container. Deploy and roll back the two
+packages independently. The public image has no Studio storage or credentials.
+Both applications share browser origin and storage, so restrict public scripts
+to trusted build output, including Storybook. A path alone provides no access
+control. Future public revision downloads under `/projects/` must expose only
+explicitly published output. This step exposes no project files.
+
+Build the application, engine inputs and verified initial publication together.
+Keep deployment dependencies outside the engine fingerprint. Store SQLite and
+immutable output directories together on a persistent volume outside the release.
+Take a recoverable snapshot before updates. Check all drafts, the published
+Stylos copy source and stored outputs before switching. UI builds may change
+independently. A new engine identity requires an explicit upgrade even when
+settings still validate. Leave the working deployment in place on mismatch.
+Keep the previous bundle available for rollback. Never rewrite a publication
+or reset a project to make a deployment succeed.
 
 #### Shared calculations
 
@@ -878,7 +906,7 @@ inheritance follows the actual DOM; portaled surfaces need a themed container.
 
 Stated explicitly so it is never assumed.
 
-- **A deployed documentation surface.** *Amended 2026-09-06:* the site itself now exists — `npm run build` renders a real front page, the registry view and the component pages as one publishable tree, and `npm run build:publish` folds the built Storybook workshop into it at `build/storybook/` (SPEC 0011). What still does not exist is the deployed instance: uploading the tree to `stylos.arturtrifonov.com` is the owner's manual act, on no cadence, and nothing here knows whether the published copy is current. Normative documentation is still Markdown in git; the site is a derived view of it.
+- **Automatic documentation deployment.** The site is a derived view of the Markdown in git. The owner chooses when to deploy it. `npm run site:package` builds the [shared host](deploy/studio/README.md) version with Storybook and a link to Studio. `npm run build:publish` keeps the standalone static version (SPEC 0011).
 - **Per-component contracts.** The standard, the schema, the validator and the page generator exist; most entries still carry the inventory record only. How many is derived — `documented` in the registry view — rather than restated here.
 
 ---

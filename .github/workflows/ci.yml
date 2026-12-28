@@ -28,9 +28,11 @@ jobs:
       - run: npm run ui:check
       - run: npm run ui:build
       - run: npm run build -w stylos-studio
+      - run: npm ci --prefix deploy/studio
+      - run: node deploy/studio/build.mjs
       - run: npm run product:check
       - run: npm run engine:check
-      - run: npm run workshop:build
+      - run: npm run site:package
       - run: npm run ui:verify
 
   # The built @stylos/ui as a package root on the `ui-package` branch, which

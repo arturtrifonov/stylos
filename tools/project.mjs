@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Local, single-writer storage for the Studio model. Only draft.json is editable.
 // The publication pointer moves after all the files for that revision exist.
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { publishFiles } from "./publication.mjs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeProject, contrastWarnings, setContrastPolicy, copyProject, defaultProject, migrateDraft, openProject, publishRevision, publishedRevision, restoreRevision, saveRevision } from "./lib/project.mjs";
@@ -25,30 +25,6 @@ function update(file, value) {
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, json(value), { flag: "wx" });
   renameSync(temp, file);
-}
-
-export function publishFiles(directory, record, output) {
-  const { projectId, revision, system } = record;
-  const files = {
-    "stylos.lock.json": json(record),
-    "tokens.css": output.css,
-    "figma-library.json": json(output.library),
-  };
-  const sha256 = Object.fromEntries(Object.entries(files).map(([name, text]) =>
-    [name, createHash("sha256").update(text).digest("hex")]));
-  files["manifest.json"] = json({ projectId, revision, system, version: record.version, libraryVersion: output.library.version, sha256 });
-  const target = path.join(directory, "published", String(revision));
-  if (!existsSync(target)) {
-    mkdirSync(path.dirname(target), { recursive: true });
-    const temp = mkdtempSync(target + ".");
-    for (const [file, text] of Object.entries(files)) writeFileSync(path.join(temp, file), text);
-    renameSync(temp, target);
-  }
-  // Verify new output and existing publications against the same bytes and manifest.
-  for (const [file, text] of Object.entries(files)) {
-    if (readFileSync(path.join(target, file), "utf8") !== text) throw new Error(`Publication differs at ${target}/${file}.`);
-  }
-  return target;
 }
 
 export async function runProject([command, directory, ...args], notify = () => {}) {

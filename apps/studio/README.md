@@ -1,5 +1,8 @@
 # Stylos Studio
 
+For the private Pocket ID deployment see [Studio host](../../deploy/studio/README.md).
+The local command below always uses loopback and its own project directory.
+
 Run `npm ci` in the repository root with Node.js 22.13+ or 24, then
 `npm run studio`. Open [Studio](http://127.0.0.1:5174/). This command
 generates the UI, builds the browser application and starts a local server.

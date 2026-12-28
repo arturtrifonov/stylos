@@ -20,7 +20,7 @@ branch of the repository, pinned to a commit.
 address.
 
 ```bash
-npx stylos init https://app.stylos.arturtrifonov.com/projects/acme.json
+npx stylos init https://stylos.arturtrifonov.com/projects/acme.json
 ```
 
 Install the package first: without it `npx stylos` finds another package on npm that has this

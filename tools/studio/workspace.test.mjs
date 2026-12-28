@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
-import { openStudio } from "../../apps/studio/store.mjs";
-import { studioServer } from "../../apps/studio/server.mjs";
+import { openStudio } from "../../apps/studio/local.mjs";
+import { studioServer } from "../../apps/studio/http.mjs";
 import { session } from "../../apps/studio/src/session.mjs";
 
 const send = (project, anchor) => ({
