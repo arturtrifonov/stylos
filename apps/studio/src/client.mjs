@@ -62,12 +62,14 @@ export async function runtime() {
   const engine = createEngine(definition);
   const cache = new WeakMap();
   function resolve(config) {
-    if (!cache.has(config)) cache.set(config, engine.resolve(config));
+    if (!cache.has(config)) {
+      const system = engine.resolve(config);
+      cache.set(config, { system, css: renderProjectCss(system, cssMetadata) });
+    }
     return cache.get(config);
   }
   return {
     definition, resolve, hosted,
-    css: system => renderProjectCss(system, cssMetadata),
     open(project) {
       if (project.draft.system.build !== definition.system.build) {
         throw new Error("Open this project with its original Stylos build. Its settings are unchanged.");

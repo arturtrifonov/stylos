@@ -35,7 +35,7 @@
       projects = list;
       if (!id) return;
       if (!projects.some(project => project.id === id)) throw new Error("Project not found.");
-      const project = await request("projects/" + id);
+      const { publication, ...project } = await request("projects/" + id);
       if (turn !== route) return;
       let entry = sessions.get(id);
       // Following a newer draft replaces undo history but keeps the local example.
@@ -46,11 +46,12 @@
         if (turn !== route) return;
         entry = {
           session, copies, inputs: entry?.inputs,
-          view: entry?.view ?? { tool: "Scale", density: "regular", theme: "light" },
+          view: entry?.view ?? { tool: "Scale", density: "regular", theme: "light", scene: "Team", published: false },
         };
         session.subscribe(state => snapshots.set(id, state));
         sessions.set(id, entry);
       }
+      entry.publication = publication;
       active = entry;
     } catch (reason) {
       if (turn === route) error = reason.message;

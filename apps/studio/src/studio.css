@@ -147,3 +147,13 @@ iframe { flex: 1; width: 100%; min-height: 526px; background: white; border: 1px
   .home h1 { font-size: 26px }
   .art { padding: 16px }
 }
+
+.readonly { color: var(--sub); margin-bottom: 20px; font-size: 14px }
+.readonly button { color: var(--accent); margin-top: 6px }
+.toolbar { gap: 8px; justify-content: flex-start }
+.toolbar .segment button { padding: 0 8px; white-space: nowrap }
+.toolbar [aria-label="Compare styles"] button { text-transform: none }
+.toolbar .scenes button[aria-pressed=true] { background: var(--tint); color: var(--accent); font-weight: 570 }
+@media (min-width: 781px) and (max-width: 1170px) {
+  .toolbar .spacer { flex-basis: 100%; height: 0 }
+}

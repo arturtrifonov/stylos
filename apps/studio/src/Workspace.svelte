@@ -1,8 +1,9 @@
 <script>
   import { Icon } from "@stylos/ui";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { backup } from "./client.mjs";
   import { radiusOf } from "./session.mjs";
+  import { slider } from "./slider.mjs";
 
   let { entry, tools, projects, brand } = $props();
   const session = untrack(() => entry.session);
@@ -11,28 +12,46 @@
   let problem = $state("");
   let full = $state(false);
   let frame = $state();
-  let ready = $state(false);
+  let ready = $state(0);
+  let sent;
+  const drag = slider(session);
+  onDestroy(drag.cancel);
   let menu = $state(false);
   const project = $derived($session.project);
-  const config = $derived($session.configuration);
-  const system = $derived(tools.resolve(config));
-  const css = $derived(tools.css(system));
+  const published = $derived.by(() => {
+    if (!entry.publication) return null;
+    const { system, configuration } = entry.publication;
+    if (system.build !== tools.definition.system.build) return null;
+    try { return tools.resolve(configuration); }
+    catch { return null; }
+  });
+  const comparing = $derived(view.published && !!published && !$session.conflict);
+  const config = $derived(comparing ? entry.publication.configuration : $session.configuration);
+  const resolved = $derived(comparing ? published : tools.resolve(config));
+  const system = $derived(resolved.system);
+  const density = $derived(system.setting.densities.includes(view.density) ? view.density : "regular");
   const scale = $derived(view.tool === "Scale");
   const values = $derived(scale ? tools.definition.scale.anchors : Array.from({ length: 13 }, (_, i) => i));
   const field = $derived(scale ? "anchor" : "radius");
   const value = $derived(scale ? config.scale.anchor : radiusOf(config));
   const labels = { "extra small": "XS", small: "S", medium: "M", large: "L", "extra large": "XL" };
   const names = $derived(scale ? system.geometry.sizes : Object.keys(labels));
-  const measures = $derived(scale ? system.geometry.byDensity[view.density].rows["object/height"]
+  const measures = $derived(scale ? system.geometry.byDensity[density].rows["object/height"]
     : names.map(name => system.foundations.radius[name].value));
-  const disabled = $derived(!!$session.conflict);
+  const disabled = $derived(comparing || !!$session.conflict);
 
   $effect(() => {
     Object.assign(entry.view, view);
-    if (ready) frame.contentWindow.postMessage({
-      type: "preview", css, density: view.density, theme: view.theme, sizes: system.geometry.sizes,
-      inputs: entry.inputs,
-    }, location.origin);
+    if (!ready) return;
+    const initial = sent?.ready !== ready;
+    const { css } = resolved;
+    // Deliver in this rendering turn. contentDocument is available only for our same-origin frame.
+    frame.contentDocument?.dispatchEvent(new CustomEvent("studio-preview", { detail: {
+      scene: view.scene, density, theme: view.theme, sizes: [...system.geometry.sizes],
+      css: initial || sent.css !== css ? css : undefined,
+      inputs: initial ? entry.inputs : undefined,
+    } }));
+    sent = { ready, css };
   });
 
   function rememberInputs(event) {
@@ -41,7 +60,7 @@
   }
 
   function selectTool(name) {
-    session.cancel();
+    drag.cancel();
     view.tool = name;
     full = false;
   }
@@ -49,22 +68,24 @@
     if (event.key === "Escape") {
       menu = false;
       full = false;
-      session.cancel();
+      drag.cancel();
     }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "z") {
       event.preventDefault();
+      if (disabled) return;
+      drag.cancel();
       if (event.shiftKey) session.redo();
       else session.undo();
     }
   }
   function change(n) {
-    session.preview(field, n);
-    session.finish();
+    drag.input(field, n);
+    drag.finish();
   }
   async function restore(row, use) {
     problem = "";
     try {
-      if (use) await session.recover(row);
+      if (use) { view.published = false; await session.recover(row); }
       else await backup(row.key, null);
       copies = copies.filter(item => item.key !== row.key);
       entry.copies = copies;
@@ -99,8 +120,8 @@
   <span class="spacer"></span>
   <span class="meta release" title={project.draft.system.build}>Stylos {project.draft.system.version} · {project.draft.system.build.slice(0, 7)}</span>
   <div class="actions">
-    <button class="plain icon" aria-label="Undo" title="Undo" disabled={!$session.canUndo || disabled} onclick={session.undo}><Icon name="undo" /></button>
-    <button class="plain icon" aria-label="Redo" title="Redo" disabled={!$session.canRedo || disabled} onclick={session.redo}><Icon name="redo" /></button>
+    <button class="plain icon" aria-label="Undo" title="Undo" disabled={!$session.canUndo || disabled} onclick={() => { drag.cancel(); session.undo(); }}><Icon name="undo" /></button>
+    <button class="plain icon" aria-label="Redo" title="Redo" disabled={!$session.canRedo || disabled} onclick={() => { drag.cancel(); session.redo(); }}><Icon name="redo" /></button>
   </div>
 </header>
 <nav class="sub" aria-label="Foundations">
@@ -108,8 +129,8 @@
     <button class:selected={name === view.tool} aria-pressed={name === view.tool} onclick={() => selectTool(name)}>{name}</button>
   {/each}
   <span class="spacer"></span>
-  <span class="status" role="status" class:warning={disabled || $session.error}>
-    <Icon name={$session.error || disabled ? "cloud_off" : "cloud_done"} />Draft · {$session.status}
+  <span class="status" role="status" class:warning={$session.conflict || $session.error}>
+    <Icon name={$session.error || $session.conflict ? "cloud_off" : "cloud_done"} />Draft · {$session.status}
   </span>
   <span class="divider"></span>
   <span class="meta">{project.publishedRevision ? "Published r" + project.publishedRevision : "Unpublished"}</span>
@@ -125,7 +146,7 @@
   <section class="notice" role="alert">
     <strong>Another tab saved changes</strong>
     <span>Server · {summary($session.conflict.draft.configuration)}</span>
-    <span>Mine · {summary(config)}</span>
+    <span>Mine · {summary($session.configuration)}</span>
     <button class="plain" onclick={() => session.resolve(false)}>Use server draft</button>
     <button class="plain" onclick={() => session.resolve(true)}>Replace with mine</button>
   </section>
@@ -146,6 +167,11 @@
   {#if !full}
     <aside>
       <h1>{view.tool}</h1>
+      {#if comparing}
+        <p class="readonly">Published r{project.publishedRevision} · Read only
+          <button class="plain" onclick={() => view.published = false}>Edit draft</button>
+        </p>
+      {/if}
       <div class="line">
         <label for="setting">{scale ? "Medium base size" : "Medium radius"}</label>
         <output for="setting">{value} px</output>
@@ -153,8 +179,8 @@
       {#key field}
         <input id="setting" type="range" min={values[0]} max={values.at(-1)} step={values[1] - values[0]}
           value={Array.isArray(value) ? value[2] : value} {disabled}
-          oninput={event => session.preview(field, event.currentTarget.valueAsNumber)}
-          onchange={session.finish} onpointercancel={session.cancel} />
+          oninput={event => drag.input(field, event.currentTarget.valueAsNumber)}
+          onchange={drag.finish} onpointercancel={drag.cancel} />
       {/key}
       <div class="ticks">
         {#each values as n (n)}
@@ -164,7 +190,7 @@
       <section class="measure">
         <div class="line">
           <h3>{scale ? "Object sizes" : "Corner radii"}</h3>
-          <span class="meta">{scale ? view.density : "All levels"}</span>
+          <span class="meta">{scale ? density : "All levels"}</span>
         </div>
         <div class="measurements">
           {#each names as name, i (name)}
@@ -178,7 +204,7 @@
         </div>
       </section>
       <section class="measure">
-        <h3>Draft settings</h3>
+        <h3>{comparing ? "Published settings" : "Draft settings"}</h3>
         {#each ["Scale", "Corners"] as key (key)}
           <button class="summary" class:selected={view.tool === key} onclick={() => selectTool(key)}>
             {key === "Scale" ? "Base size" : "Corner radius"}
@@ -192,11 +218,21 @@
   {/if}
   <section class="preview" aria-label="Component preview">
     <div class="line toolbar">
-      <h3>Preview</h3>
+      <div class="segment scenes" role="group" aria-label="Example">
+        {#each ["Team", "Toolbar", "Components"] as scene}
+          <button aria-pressed={view.scene === scene} onclick={() => view.scene = scene}>{scene}</button>
+        {/each}
+      </div>
+      {#if published}
+        <div class="segment" role="group" aria-label="Compare styles">
+          <button aria-pressed={!comparing} onclick={() => view.published = false}>Draft</button>
+          <button aria-pressed={comparing} disabled={!!$session.conflict} onclick={() => { drag.cancel(); view.published = true; }}>Published r{entry.publication.revision}</button>
+        </div>
+      {/if}
       <span class="spacer"></span>
       <div class="segment">
         {#each system.setting.densities as mode (mode)}
-          <button aria-pressed={view.density === mode} onclick={() => view.density = mode}>{mode}</button>
+          <button aria-pressed={density === mode} onclick={() => view.density = mode}>{mode}</button>
         {/each}
       </div>
       <div class="segment">
@@ -210,6 +246,12 @@
         <Icon name={full ? "close_fullscreen" : "open_in_full"} />
       </button>
     </div>
-    <iframe title="Project components" src="./preview.html" bind:this={frame} onload={() => ready = true}></iframe>
+    {#if entry.publication && !published}
+      <p class="notice" role="alert">Cannot preview this publication with the current build.</p>
+    {/if}
+    {#if $session.previewError}
+      <p class="notice" role="alert">Preview out of date. {$session.previewError}</p>
+    {/if}
+    <iframe title="Project components" src="./preview.html" bind:this={frame} onload={() => ready++}></iframe>
   </section>
 </main>

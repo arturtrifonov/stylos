@@ -171,6 +171,12 @@ During a drag, resolve each candidate against the starting snapshot. Commit
 the final value once on release. Cancelling restores the starting value.
 Changing projects isolates the editing sessions.
 
+[Step 5.2](../ARCHITECTURE.md#live-preview) starts with Team, a local invitation
+form. Toolbar filters sample members and Components shows the size and state
+matrix. Keep each example's data for the project session. Switching between
+Draft and Published changes the styles and available sizes on the same inputs.
+A new project has no comparison until its first publication.
+
 Keep the preview mounted in an iframe. Use real examples shared with the
 workshop. Start with a form containing Input Text, Select, Dropdown and Button,
 a toolbar and a size and state matrix. The example, its field values, preview
