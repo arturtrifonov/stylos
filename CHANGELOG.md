@@ -4,6 +4,9 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Try the Studio draft on a live team form, toolbar and component matrix.**
+  Compare it with the published project while keeping your example inputs.
+
 - **Open Studio at `/app/` on the Stylos site.** Keep documentation and
   Storybook public, sign in with Pocket ID and check saved projects before updates.
 

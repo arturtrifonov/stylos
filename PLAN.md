@@ -35,13 +35,15 @@ manual radii, nested lists and keyboard focus.
 for Input and Button and stable identities in each generated Figma library.
 [Step 5.1](apps/studio/README.md) starts Studio with the project list, working
 drafts and two geometry controls. [Step 5.1.1](deploy/studio/README.md) runs this
-workspace privately on the owner's server. Next, exercise the isolated preview with the
-real form and measure editing latency in [5.2](#first-studio-project).
+workspace privately on the owner's server. [Step 5.2](#first-studio-project) shares
+interactive examples with Storybook and measures the real form before
+connecting the remaining geometry controls in 5.3.
 
-Before wiring the Studio sliders in step 5, profile repeated validation during an edit
-and full stylesheet replacement. The [single-button preview](tools/engine/README.md#repeatability-and-provisional-targets)
-missed the provisional 16 ms P95 target in two of three Chrome runs. Keep diagnostics
-outside the drag loop and repeat the measurements on the real form.
+The [Team measurements](apps/studio/README.md#preview-checks-and-measurements)
+favour full CSS replacement over scanning and patching declarations. Keep
+diagnostics off the drag path. Recheck input to paint in 5.3 and 5.4. The
+[original baseline](tools/engine/README.md#repeatability-and-provisional-targets)
+ends at layout and cannot establish a frame rate.
 
 ## Transition to Stylos Studio
 
@@ -76,7 +78,7 @@ between a saved draft, a saved revision and a publication.
 | --- | --- | --- |
 | 5.1 Workspace | Local Svelte 5 editor and project list, Node.js service, SQLite, versioned autosave and IndexedDB recovery. Exercise shared undo and redo with base size and Medium radius. | Open Stylos, copy its publication, edit both controls, undo once and reopen both projects independently. Keep a drag to one undo. Prevent stale writes across tabs. Recover local edits after a failed save and reload. |
 | 5.1.1 Shared host | Serve the public site at `stylos.arturtrifonov.com` and owner-only Studio under `/app/` through Caddy. Deploy each independently. Keep SQLite and artifacts across upgrades. | Check existing public URLs and Pocket ID routing before DNS cutover. Verify public HTTPS and owner sign-in after the switch. Deny anonymous project access. Restore a snapshot, verify rollback and refuse incompatible builds. |
-| 5.2 Live preview | Isolated real components, a form, a toolbar and a state matrix. Profile validation and CSS updates before connecting sliders. | Measure input to paint on the form against the [existing baseline](tools/engine/README.md#repeatability-and-provisional-targets). Check parity with generated styles. Keep the example and its data when changing tools, modes or comparison. |
+| 5.2 Live preview | Share Team (default), Toolbar and Components with Storybook. Compare Draft and Published in one isolated frame. Coalesce slider input and retain the last valid preview on error. | Check generated CSS parity, all sizes and states, keyboard use and open Select alignment at 1360 and 1024 px. Preserve per-project inputs across scenes, tools, modes and comparison without editing the draft. Profile validation, full and incremental CSS updates and input to paint against the [baseline](tools/engine/README.md#repeatability-and-provisional-targets). |
 | 5.3 Geometry | Scale selects sizes individually with M fixed. Density owns the clickable comparison table. Spacing exposes seven 5% steps. Connect base size, step, icons, corners and family choices. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
 | 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
 | 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |

@@ -100,6 +100,14 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
     } };
   }
   const get = id => unpack(db.prepare(query + " WHERE p.id=?").get(id));
+  // Only the editor needs this immutable comparison. Keep it out of autosave responses.
+  function publication(project) {
+    if (!project.publishedRevision) return null;
+    const saved = latest.get(project.id, project.publishedRevision);
+    if (!saved) throw new RequestError(409, "Missing published revision.");
+    const { system, configuration, revision } = JSON.parse(saved.record);
+    return { system, configuration, revision };
+  }
   function list() {
     return db.prepare(query + " ORDER BY p.id=? DESC, p.updatedAt DESC, p.id").all(DEFAULT_PROJECT).map(row => {
       const { draft, ...summary } = unpack(row);
@@ -151,5 +159,5 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
       return get(id);
     });
   }
-  return { list, create, get, save, definition, cssMetadata, close: () => db.close() };
+  return { list, create, get, save, publication, definition, cssMetadata, close: () => db.close() };
 }

@@ -1,6 +1,6 @@
 // The last server acknowledgement, committed local edits and the temporary
 // value under a pointer can all be different. Only committed edits enter undo.
-export const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const equal = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export const radiusOf = config => config.corners?.scale ?? 6;
 
 export function session(project, { write, backup, validate, key, delay = 300 }) {
@@ -8,13 +8,13 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
   const undo = [], redo = [];
   let server = project;
   let local = server.draft.configuration;
-  let candidate, timer, error, conflict, saving = false, backupFailed = false;
+  let candidate, previewError, timer, error, conflict, saving = false, backupFailed = false;
   let recoveryBase;
   let journal = Promise.resolve();
   const dirty = () => !equal(server.draft.configuration, local);
   function snapshot() {
     return {
-      project: server, configuration: candidate ?? local, error, conflict, backupFailed,
+      project: server, configuration: candidate ?? local, previewError, error, conflict, backupFailed,
       canUndo: !!undo.length, canRedo: !!redo.length, pending: saving || dirty() || !!conflict || !!error,
       status: conflict ? "Conflict" : error ? error.status ? "Save failed" : "Offline"
         : saving ? "Saving" : candidate ? "Editing" : dirty() ? "Unsaved" : "Saved",
@@ -69,7 +69,7 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
     }
   }
   function commit(value) {
-    candidate = undefined;
+    candidate = previewError = undefined;
     if (equal(value, local)) return notify();
     validate(value);
     undo.push(local);
@@ -80,7 +80,7 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
   }
   function move(from, to) {
     if (!from.length || conflict) return;
-    candidate = undefined;
+    candidate = previewError = undefined;
     to.push(local);
     local = from.pop();
     schedule();
@@ -94,6 +94,7 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
     snapshot, flush,
     preview(field, value) {
       if (conflict) return;
+      previewError = undefined;
       if (value === (field === "anchor" ? local.scale.anchor : radiusOf(local))) {
         candidate = undefined;
         return notify();
@@ -101,12 +102,22 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       const next = field === "anchor"
         ? { ...local, scale: { ...local.scale, anchor: value } }
         : { ...local, corners: { ...local.corners, scale: value } };
-      validate(next);
+      try { validate(next); }
+      catch (reason) {
+        previewError = reason.message;
+        return notify();
+      }
       candidate = next;
       notify();
     },
-    finish() { if (candidate) commit(candidate); },
-    cancel() { candidate = undefined; notify(); },
+    finish() {
+      if (previewError) {
+        candidate = undefined;
+        return notify();
+      }
+      if (candidate) commit(candidate);
+    },
+    cancel() { candidate = previewError = undefined; notify(); },
     undo() { move(undo, redo); },
     redo() { move(redo, undo); },
     async recover(saved) {

@@ -16,16 +16,62 @@ After a build, `npm run start -w stylos-studio` restarts just the server.
 3. Drag the base size slider and switch to Corners. Change the Medium radius.
    Undo once to restore the previous radius and keep the new size. Undo again
    to revert the whole drag. Redo with Shift + Ctrl/Cmd + Z.
-4. Type into a preview field and click **Add**. Switch theme, density or
-   tools, visit another project and return through Projects. Each project
-   keeps its own field values and button states until the page reloads.
-   These actions leave the draft unchanged.
-5. Reopen either project to see its saved settings. Undo history lasts only
-   for the current page session and is separate for each project.
+4. Enter an address and select a role in **Team**. Try changing the base size
+   with the list open. An invitation only changes the example. No email is sent.
+5. Filter or sort members in **Toolbar**. Switch to **Components** and try
+   Empty, Error, Read only and Disabled. Hover, press and focus are native.
+   Return to Team. Changing the tool, theme, density or example keeps each
+   example's inputs until page reload. Each project has its own set.
+6. Switch to **Published** on Stylos. Its settings are read-only and use
+   the same example inputs. Return to **Draft** to continue editing. Copies
+   have no comparison until their first publication. Preview actions leave
+   the draft, its autosave version and undo history alone.
 
-The [5.1 workspace](../../PLAN.md#first-studio-project) includes Input Text
-and Button examples. The full form, remaining settings and controls for
-saving revisions and publishing follow in later steps.
+## Preview checks and measurements
+
+Run `npm run studio:build` first. The [browser check](../../tools/studio/browser.mjs)
+starts an isolated local server, compares CSS with the generated publication,
+checks keyboard use and open list alignment, changes projects, and verifies
+draft isolation. It requires Chrome and an optional Playwright Core installation
+outside the release dependencies. From the repository root run
+
+```sh
+lab=$(mktemp -d)
+npm install --prefix "$lab" playwright-core@1.66.1
+NODE_PATH="$lab/node_modules" node tools/studio/browser.mjs --bench
+```
+
+Omit `--bench` for the functional checks alone. Chrome 156 on Linux, headless
+at 1360 × 900 with reduced motion, gave these illustrative times in ms.
+The functional checks also cover 1024 px.
+
+| Scale slider to paint | Median | P95 |
+| --- | ---: | ---: |
+| Team, closed list | 18.0 | 34.9 |
+| Team, open list | 18.2 | 35.9 |
+
+The trace alternates 40 and 44 px through real slider input events without
+committing the edit. Discard ten warmups and measure 50 samples to the end of
+the first Chrome Paint following the iframe style mutation. This excludes
+physical display latency. With queued delivery and an extra animation frame
+P95 was 56.0 and 58.5 ms respectively. The current editor delivers the first
+input and same-origin style update synchronously and coalesces later events.
+End-to-end P95 still exceeds one 16 ms frame.
+
+The [palette experiment](../../tools/studio/experiment.mjs) repeats the
+[engine baseline](../../tools/engine/README.md#repeatability-and-provisional-targets)
+operation on Team with the list open. It uses 20 warmups and 100 samples.
+P95 was 4.0 ms for the cell edit, 3.0 ms for resolution, 6.6 ms for the
+combined live calculation including contrast, 3.0 ms for generating CSS and
+13.1 ms from edit through layout. This last number excludes paint. It uses
+the original validation in both engine operations. Within Studio a candidate's
+validation, display and commit reuse one resolved result and stylesheet.
+
+Replacing the full stylesheet and reading layout took 2.2 ms P95 versus
+5.0 ms parsing the next sheet, comparing CSSOM declarations, patching changes
+and reading layout. The experiment checks the button colour, height and list
+width on each update. Keep full replacement and remeasure on geometry and
+colour tools before adding a second path. Browser scheduling varies across runs.
 
 ## Data and recovery
 

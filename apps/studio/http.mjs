@@ -50,7 +50,10 @@ export function studioServer(store, authorize) {
       if (req.method === "GET") {
         if (path === "/api/system") return json({ definition: store.definition, cssMetadata: store.cssMetadata, hosted: !!authorize });
         if (path === "/api/projects") return json(store.list());
-        if (match && !match[2]) return json(store.get(match[1]));
+        if (match && !match[2]) {
+          const project = store.get(match[1]);
+          return json({ ...project, publication: store.publication(project) });
+        }
         const file = path === "/" ? "/index.html" : path;
         if (/^\/(index\.html|preview\.html|assets\/[\w.-]+)$/.test(file) && types[extname(file)]) {
           const content = await readFile(join(dist, file));

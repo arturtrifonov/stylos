@@ -270,6 +270,30 @@ It never enters the portable revision. A project has one draft across all
 editors. The preview has its own presentation state and isolated styles.
 Only a verified publication can change the revision offered to consumers.
 
+#### Live preview
+
+**Step 5.2.** Studio and Storybook render the same [Svelte examples](apps/examples/Preview.svelte)
+using the real UI library. Start on Team. Toolbar exercises grouped actions
+and filters. Components compares available sizes and states. Keep an iframe
+mounted across changes so styles stay inside the example and Select can
+position its own Dropdown. Send updates only between the editor and its own
+frame at the same origin. Update the mounted example when the size set changes.
+
+Each project session owns the example inputs, scene, preview density, theme
+and comparison target. These never enter the draft, recovery journal or undo
+history. Show Published only for the project's own published revision. Resolve
+its immutable inputs against the matching build and show them read-only
+with the same example data. Switching back restores the current draft.
+Revision management belongs to 5.5.
+
+Coalesce slider events per frame and flush the last value on release. Cancel
+pending work on escape, pointer cancellation or navigation. Resolve each
+candidate once with the shared engine. Keep the last valid result visible
+and report a failed calculation without committing it. Leave diagnostics
+and server writes outside the pointer loop. Measure validation, stylesheet
+replacement versus changed declarations and input-to-paint latency on Team,
+including an open list. Check the preview against generated project CSS.
+
 #### Public site and private Studio
 
 The [shared host](deploy/studio/README.md) serves one HTTPS origin,

@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { openStudio } from "../../apps/studio/local.mjs";
 import { studioServer } from "../../apps/studio/http.mjs";
+import { slider } from "../../apps/studio/src/slider.mjs";
 import { session } from "../../apps/studio/src/session.mjs";
 
 const send = (project, anchor) => ({
@@ -62,6 +63,13 @@ test("bootstrap once, copy the publication, preserve both drafts across restart 
     assert.equal(response.status, 201);
     const { id } = await response.json();
     const draft = await (await fetch(url + "/" + id)).json();
+    assert.equal(draft.publication, null);
+    const stylos = await (await fetch(url + "/stylos")).json();
+    assert.equal(stylos.draft.configuration.scale.anchor, 46);
+    assert.equal(stylos.publication.revision, 1);
+    assert.deepEqual(stylos.publication.configuration, first.draft.configuration);
+    assert.deepEqual(stylos.publication.system, first.draft.system);
+    assert.ok(store.list().every(item => !("publication" in item)));
     const attempts = await Promise.all([32, 48].map(anchor => fetch(url + "/" + id + "/draft",
       { method: "PUT", headers: json, body: JSON.stringify(send(draft, anchor)) })));
     assert.deepEqual(attempts.map(r => r.status).sort(), [200, 409]);
@@ -183,4 +191,45 @@ test("retry after a lost response accepts an identical server draft", async () =
   await editor.flush();
   assert.equal(editor.snapshot().status, "Saved");
   assert.equal(editor.snapshot().project.version, 1);
+});
+
+test("coalesce a drag, flush its final value before change and discard pending frames on cancel", async () => {
+  const validated = [];
+  const editor = open({ validate: config => validated.push(config.scale.anchor) });
+  let next;
+  const drag = slider(editor, run => { next = run; return 0; }, () => next = null);
+  const anchor = () => editor.snapshot().configuration.scale.anchor;
+  drag.input("anchor", 32);
+  drag.input("anchor", 38);
+  drag.input("anchor", 34);
+  assert.equal(anchor(), 32);
+  next();
+  assert.deepEqual(validated, [32, 34]);
+  drag.input("anchor", 36);
+  drag.finish();
+  assert.equal(next, null);
+  assert.equal(anchor(), 36);
+  editor.undo();
+  assert.equal(anchor(), 40);
+  drag.input("anchor", 46);
+  drag.cancel();
+  assert.equal(next, null);
+  assert.equal(editor.snapshot().pending, false);
+});
+
+test("reject a failed preview without committing an intermediate value", () => {
+  const editor = open({ validate: config => {
+    if (config.scale.anchor === 45) throw new Error("Unsupported size");
+  } });
+  editor.preview("anchor", 44);
+  editor.preview("anchor", 45);
+  assert.equal(editor.snapshot().configuration.scale.anchor, 44);
+  assert.equal(editor.snapshot().previewError, "Unsupported size");
+  editor.finish();
+  assert.equal(editor.snapshot().configuration.scale.anchor, 40);
+  assert.equal(editor.snapshot().canUndo, false);
+  assert.equal(editor.snapshot().pending, false);
+  editor.preview("anchor", 38);
+  assert.equal(editor.snapshot().previewError, undefined);
+  editor.cancel();
 });
