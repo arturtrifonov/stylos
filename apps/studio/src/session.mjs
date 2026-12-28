@@ -1,7 +1,6 @@
 // The last server acknowledgement, committed local edits and the temporary
 // value under a pointer can all be different. Only committed edits enter undo.
 export const equal = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
-export const radiusOf = config => config.corners?.scale ?? 6;
 
 export function session(project, { write, backup, validate, key, delay = 300 }) {
   const listeners = new Set();
@@ -92,22 +91,18 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       return () => listeners.delete(fn);
     },
     snapshot, flush,
-    preview(field, value) {
+    preview(update, value) {
       if (conflict) return;
       previewError = undefined;
-      if (value === (field === "anchor" ? local.scale.anchor : radiusOf(local))) {
-        candidate = undefined;
-        return notify();
-      }
-      const next = field === "anchor"
-        ? { ...local, scale: { ...local.scale, anchor: value } }
-        : { ...local, corners: { ...local.corners, scale: value } };
-      try { validate(next); }
-      catch (reason) {
+      let next;
+      try {
+        next = update(local, value);
+        if (next !== local) validate(next);
+      } catch (reason) {
         previewError = reason.message;
         return notify();
       }
-      candidate = next;
+      candidate = next === local ? undefined : next;
       notify();
     },
     finish() {

@@ -294,6 +294,33 @@ and server writes outside the pointer loop. Measure validation, stylesheet
 replacement versus changed declarations and input-to-paint latency on Team,
 including an open list. Check the preview against generated project CSS.
 
+#### Studio geometry
+
+**Step 5.3, agreed 2026-12-29.** [Foundations](docs/studio.md#foundations) and
+Families share the same edit session. A change receives the last committed
+configuration and returns a candidate for the engine. A drag replaces its own
+candidate. Release commits once, cancel restores the starting configuration.
+Recovery and conflict summaries include the geometry and family choices.
+No new project format or per-component overrides are needed.
+
+Read choices from the pinned release and display resolved pixels from the same
+engine result that supplies the preview. Scale keeps Medium available and
+filters the original ladder. Original removes the icon scale setting, so
+a project with the release proportions can opt into 100% and return exactly.
+Density keeps Regular available. Only changing availability edits the project.
+The comparison rows and the preview toolbar share a local mode. If a revision
+lacks that mode, show Regular for that revision. Spacing shows the shared
+distances and their actual uses, including rounding.
+
+Manual corners start with all five resolved steps even when a size is hidden.
+Switching back to the automatic row uses the nearest supported Medium.
+Show the project Round default alongside the families that follow it.
+A family switch displays the effective boolean. Editing it pins the choice,
+even if it later equals the project default. Reset removes the pin.
+Only Input and Button offer Shadow, which controls normal elevation.
+Keep the selected example and its data when navigating either section.
+Include Tag in the shared Components example.
+
 #### Public site and private Studio
 
 The [shared host](deploy/studio/README.md) serves one HTTPS origin,

@@ -27,6 +27,22 @@ After a build, `npm run start -w stylos-studio` restarts just the server.
    have no comparison until their first publication. Preview actions leave
    the draft, its autosave version and undo history alone.
 
+## Geometry
+
+- In Scale, try a 16% or 20% step and disable individual sizes. M stays
+  available. Original keeps release icons (26 px on a Regular 40 px button).
+  Explicit 100% uses the new proportions (22 px). The table shows both levels.
+- In Density, include the modes to ship. Regular is required. Select a row
+  to preview the Medium button in that mode without changing the draft.
+- In Spacing, compare padding and gaps from −3 to +3. Expand Spacing scale
+  for the distances. Table cells keep the same inset across sizes.
+- In Corners, build a row from Medium or edit the five values individually.
+  Automatic rebuilds the row from the nearest supported Medium. Undo returns
+  to the manual values.
+- Round by default affects linked families. In Families, toggle Round to pin
+  a choice, then Reset to project to restore inheritance. Button and Input
+  also offer Shadow. Compare static and interactive tags in Components.
+
 ## Preview checks and measurements
 
 Run `npm run studio:build` first. The [browser check](../../tools/studio/browser.mjs)
@@ -49,6 +65,11 @@ The functional checks also cover 1024 px.
 | --- | ---: | ---: |
 | Team, closed list | 18.0 | 34.9 |
 | Team, open list | 18.2 | 35.9 |
+
+With the step 5.3 controls, the same check measured 15.4 / 31.6 ms
+(median / P95) with the list closed and 19.8 / 34.4 ms with the list open.
+The [geometry check](../../tools/studio/geometry.mjs) also exercises size subsets,
+extreme combinations, an open Select, family overrides, undo and reload.
 
 The trace alternates 40 and 44 px through real slider input events without
 committing the edit. Discard ten warmups and measure 50 samples to the end of

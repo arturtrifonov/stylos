@@ -37,7 +37,7 @@ for Input and Button and stable identities in each generated Figma library.
 drafts and two geometry controls. [Step 5.1.1](deploy/studio/README.md) runs this
 workspace privately on the owner's server. [Step 5.2](#first-studio-project) shares
 interactive examples with Storybook and measures the real form before
-connecting the remaining geometry controls in 5.3.
+[step 5.3](ARCHITECTURE.md#studio-geometry) connects the geometry controls.
 
 The [Team measurements](apps/studio/README.md#preview-checks-and-measurements)
 favour full CSS replacement over scanning and patching declarations. Keep
@@ -79,9 +79,17 @@ between a saved draft, a saved revision and a publication.
 | 5.1 Workspace | Local Svelte 5 editor and project list, Node.js service, SQLite, versioned autosave and IndexedDB recovery. Exercise shared undo and redo with base size and Medium radius. | Open Stylos, copy its publication, edit both controls, undo once and reopen both projects independently. Keep a drag to one undo. Prevent stale writes across tabs. Recover local edits after a failed save and reload. |
 | 5.1.1 Shared host | Serve the public site at `stylos.arturtrifonov.com` and owner-only Studio under `/app/` through Caddy. Deploy each independently. Keep SQLite and artifacts across upgrades. | Check existing public URLs and Pocket ID routing before DNS cutover. Verify public HTTPS and owner sign-in after the switch. Deny anonymous project access. Restore a snapshot, verify rollback and refuse incompatible builds. |
 | 5.2 Live preview | Share Team (default), Toolbar and Components with Storybook. Compare Draft and Published in one isolated frame. Coalesce slider input and retain the last valid preview on error. | Check generated CSS parity, all sizes and states, keyboard use and open Select alignment at 1360 and 1024 px. Preserve per-project inputs across scenes, tools, modes and comparison without editing the draft. Profile validation, full and incremental CSS updates and input to paint against the [baseline](tools/engine/README.md#repeatability-and-provisional-targets). |
-| 5.3 Geometry | Scale selects sizes individually with M fixed. Density owns the clickable comparison table. Spacing exposes seven 5% steps. Connect base size, step, icons, corners and family choices. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
+| 5.3 [Geometry](ARCHITECTURE.md#studio-geometry) | Connect Scale, Density, Spacing, Corners and Families to one draft. Include Original icons, manual radii, Round inheritance and reset, Shadow and Tag examples. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
 | 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
 | 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
+
+For 5.3 compare Draft and Published with different available sizes and
+densities. Check both ends of the scale with spacing, icon proportions and
+an open Select. Check all seven spacing positions, mixed-size column
+alignment, family overrides across default changes, reset, keyboard focus
+and recovery after reload. Measure input to paint on the same Team example
+at 1360 px and check the layout at 1024 px. Leave colour and revision
+actions for 5.4 and 5.5.
 
 Connecting a second application and checking published updates across real
 Figma files remain in step 6. The wider catalogue and remaining foundation

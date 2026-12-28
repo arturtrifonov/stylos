@@ -5,9 +5,9 @@ export function slider(session, schedule = requestAnimationFrame, cancel = cance
   function flush() {
     frame = undefined;
     if (!pending) return;
-    const { field, value } = pending;
+    const { update, value } = pending;
     pending = undefined;
-    session.preview(field, value);
+    session.preview(update, value);
   }
   function tick() {
     if (!pending) {
@@ -22,8 +22,8 @@ export function slider(session, schedule = requestAnimationFrame, cancel = cance
     frame = undefined;
   }
   return {
-    input(field, value) {
-      pending = { field, value };
+    input(update, value) {
+      pending = { update, value };
       if (frame === undefined) {
         flush();
         frame = schedule(tick);

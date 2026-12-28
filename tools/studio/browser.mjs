@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { openStudio } from "../../apps/studio/local.mjs";
 import { studioServer } from "../../apps/studio/http.mjs";
 import { measure } from "./measure.mjs";
+import { checkGeometry } from "./geometry.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const directory = mkdtempSync(join(tmpdir(), "studio-preview-"));
@@ -108,6 +109,7 @@ try {
   assert.equal(await email.inputValue(), "other@example.org");
   assert.equal(store.get("stylos").version, 1);
   assert.equal(store.get(copy.id).version, 0);
+  await checkGeometry(page, frame);
   assert.deepEqual(errors, []);
   console.log("Studio preview passed at 1360 and 1024 px");
 } finally {

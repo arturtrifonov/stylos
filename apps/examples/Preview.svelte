@@ -1,6 +1,6 @@
 <script>
   import { untrack } from "svelte";
-  import { Button, ButtonIcon, DropdownItemDefault, Icon, InputText, Select } from "@stylos/ui";
+  import { Button, ButtonIcon, DropdownItemDefault, Icon, InputText, Select, Tag, TagInteractive } from "@stylos/ui";
 
   const labels = { "extra small": "XS", small: "S", medium: "M", large: "L", "extra large": "XL" };
   const roles = ["Editor", "Viewer", "Admin"];
@@ -17,7 +17,7 @@
     email: "", role: "Editor", invitations: [],
     query: "", filter: "All roles", reverse: false,
     state: "Default", rows: Object.fromEntries(Object.keys(labels).map((size, i) =>
-      [size, { name: members[i].name, role: members[i].role, emptyName: "", emptyRole: "", added: false }])),
+      [size, { name: members[i].name, role: members[i].role, emptyName: "", emptyRole: "", added: false, pinned: false }])),
   }));
   $effect(() => oninputs?.($state.snapshot(data)));
   const filtered = $derived(members.filter(member =>
@@ -123,6 +123,18 @@
           accessibleName={(row.added ? "Remove " : "Add ") + labels[size]} onclick={() => row.added = !row.added} />
       </div>
     {/each}
+    <h3>Tags</h3>
+    <div class="tags">
+      {#each sizes as size (size)}
+        {@const row = data.rows[size]}
+        <div>
+          <strong>{labels[size]}</strong>
+          <Tag {size} labelText="Team" tone="primary" />
+          <TagInteractive {size} state={disabled} variant={row.pinned ? "fill" : "outline"}
+            labelText={row.pinned ? "Unpin" : "Pin"} onclick={() => row.pinned = !row.pinned} />
+        </div>
+      {/each}
+    </div>
   {/if}
 </main>
 
@@ -158,6 +170,8 @@
   .identity { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
   strong { font-weight: 570; color: var(--stylos-color-text-base); font-size: 14px; }
   .pending { color: var(--stylos-color-text-primary); font-size: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: var(--block); }
+  .tags div { display: grid; justify-items: start; align-content: start; gap: var(--gap); }
   .matrix { max-width: 940px; padding: var(--block); }
   .states { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: var(--block); }
   .row { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) minmax(155px, max-content) 76px;

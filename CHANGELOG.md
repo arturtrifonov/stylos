@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Edit geometry and family styles in Studio.** Choose sizes, densities,
+  spacing, icon proportions and corners. Set Round and Shadow by family
+  and compare the results with the published library on the same examples.
+
 - **Try the Studio draft on a live team form, toolbar and component matrix.**
   Compare it with the published project while keeping your example inputs.
 
