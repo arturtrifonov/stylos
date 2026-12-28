@@ -16,9 +16,15 @@ export function fakeFigma() {
   const variables = [];
   const styles = [];
 
+  const instances = [];
+  const data = () => ({
+    data: {},
+    getPluginData(key) { return this.data[key] ?? ""; },
+    setPluginData(key, text) { this.data[key] = text; },
+  });
   class Node {
     constructor(type) {
-      Object.assign(this, {
+      Object.assign(this, data(), {
         id: id(), type, name: type, children: [], parent: null, x: 0, y: 0, width: 100, height: 40, fills: [], strokes: [],
         boundVariables: {}, explicitVariableModes: {}, effectStyleId: "", descriptionMarkdown: "",
         layoutMode: "NONE", layoutPositioning: "AUTO", clipsContent: true, visible: true, sizing: {},
@@ -77,6 +83,7 @@ export function fakeFigma() {
     createInstance() {
       check(this.type === "COMPONENT", `${this.name}: only a component has instances`);
       const instance = new Node("INSTANCE");
+      instances.push(instance);
       instance.swapComponent(this);
       return instance;
     }
@@ -108,6 +115,21 @@ export function fakeFigma() {
       return key;
     }
     editComponentProperty(key, change) {
+      if (change.name) {
+        const renamed = change.name + key.slice(key.lastIndexOf("#"));
+        this.definitions[renamed] = this.definitions[key];
+        delete this.definitions[key];
+        for (const instance of instances) if (instance.changed && key in instance.changed) {
+          instance.changed[renamed] = instance.changed[key];
+          delete instance.changed[key];
+        }
+        const update = node => {
+          for (const [field, ref] of Object.entries(node.references ?? {})) if (ref === key) node.references[field] = renamed;
+          node.children.forEach(update);
+        };
+        update(this);
+        return renamed;
+      }
       Object.assign(this.definitions[key], change);
       return key;
     }
@@ -115,9 +137,6 @@ export function fakeFigma() {
 
   const page = (name) => Object.assign(new Node("PAGE"), { name });
   const document = Object.assign(new Node("DOCUMENT"), {
-    data: {},
-    getPluginData(key) { return this.data[key] ?? ""; },
-    setPluginData(key, text) { this.data[key] = text; },
     setRelaunchData(data) { this.relaunch = data; },
   });
   document.appendChild(page("Icon"));
@@ -135,7 +154,7 @@ export function fakeFigma() {
       getLocalVariableCollectionsAsync: async () => [...collections],
       getLocalVariablesAsync: async () => [...variables],
       createVariableCollection(name) {
-        const collection = {
+        const collection = { ...data(),
           id: id(), name, hiddenFromPublishing: false, modes: [{ modeId: id(), name: "Mode 1" }],
           renameMode(modeId, to) { this.modes.find((mode) => mode.modeId === modeId).name = to; },
           addMode(to) { return this.modes[this.modes.push({ modeId: id(), name: to }) - 1].modeId; },
@@ -145,7 +164,7 @@ export function fakeFigma() {
       },
       createVariable(name, collection, resolvedType) {
         check(!variables.some((other) => other.variableCollectionId === collection.id && other.name === name), `${name} is there twice`);
-        const variable = {
+        const variable = { ...data(),
           id: id(), name, resolvedType, variableCollectionId: collection.id, scopes: ["ALL_SCOPES"], codeSyntax: {}, description: "", valuesByMode: {},
           setVariableCodeSyntax(platform, text) { this.codeSyntax[platform] = text; },
           removeVariableCodeSyntax(platform) { delete this.codeSyntax[platform]; },
@@ -165,7 +184,7 @@ export function fakeFigma() {
     },
     getLocalEffectStylesAsync: async () => [...styles],
     createEffectStyle() {
-      const style = { id: `S:${id()}`, name: "Effect", effects: [] };
+      const style = { ...data(), id: `S:${id()}`, name: "Effect", effects: [] };
       styles.push(style);
       return style;
     },

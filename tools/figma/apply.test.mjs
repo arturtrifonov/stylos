@@ -488,3 +488,135 @@ test("the report names a new thing once, and says what a value was and becomes",
   assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));
   assert.deepEqual([steps.length, steps[0], steps.pop()], [954, { name: "Button Base", done: 1, of: 954 }, { name: "Select", done: 954, of: 954 }]);
 });
+
+const sample = () => {
+  const data = structuredClone(library);
+  data.sets = data.sets.slice(0, 2);
+  for (const set of data.sets) set.axes = { tone: ["base"], size: ["medium"], state: ["default", "hover"] };
+  return data;
+};
+
+test("a registry rename, property rename, layer move and reordered axes preserve instance overrides", async () => {
+  const figma = fakeFigma();
+  const data = sample();
+  await applyLibrary(figma, data);
+  const set = setOf(figma, "Button Base");
+  const [main] = set.children;
+  const { engine } = loadSystemInputs(root);
+  assert.equal(JSON.parse(main.getPluginData("stylosKey")).key,
+    engine.component("Button", { axes: { size: "medium", variant: "base", tone: "base" } }).variant);
+  const instance = main.createInstance();
+  const icon = pageOf(figma, "Icon").children[1];
+  const key = name => Object.keys(set.componentPropertyDefinitions).find(id => id.startsWith(name + "#"));
+  const label = key("label text");
+  const visible = key("has leading icon");
+  const swap = key("leading icon");
+  instance.setProperties({ [label]: "Save", [visible]: true, [swap]: icon.id });
+  const renamed = renderLibrary(root, entries.map(e => e.id === "Button" ? { ...e, name: "Action" } : e), undefined, ICONS);
+  const [base] = data.sets;
+  for (const set of data.sets) {
+    const next = renamed.sets.find(item => item.fixed.variant === set.fixed.variant && item.page === set.page);
+    set.pageName = next.pageName;
+    set.name = next.name;
+  }
+  base.axes = { state: ["default", "hover"], tone: ["base"], size: ["medium"] };
+  base.properties.find(p => p.name === "label text").label = "Caption";
+  const layer = main.children[1];
+  base.parts[1].label = "Caption";
+  base.parts.unshift(...base.parts.splice(1, 1));
+  const before = await stateOf(figma);
+  const plan = await applyLibrary(figma, data, { write: false, adopt: false });
+  assert.equal(await stateOf(figma), before);
+  assert.deepEqual(plan.made, []);
+  const applied = await applyLibrary(figma, data, { adopt: false });
+  assert.deepEqual(applied.changes, plan.changes);
+  assert.equal(setOf(figma, "Action Base"), set);
+  assert.equal(set.parent, pageOf(figma, "Action"));
+  assert.equal(await instance.getMainComponentAsync(), main);
+  assert.equal(set.children[0], main);
+  assert.equal(main.children[0], layer);
+  assert.equal(layer.name, "Caption");
+  const caption = key("Caption");
+  assert.equal(caption, label.replace("label text", "Caption"));
+  assert.equal(layer.componentPropertyReferences.characters, caption);
+  assert.deepEqual([caption, visible, swap].map(k => instance.componentProperties[k].value), ["Save", true, icon.id]);
+  const repeat = await applyLibrary(figma, data, { write: false, adopt: false });
+  assert.deepEqual([repeat.linked, repeat.made, repeat.changes, repeat.retained], [[], [], [], []]);
+});
+
+test("copies, name collisions, wrong types and incompatible axes stop even earlier edits", async () => {
+  const figma = fakeFigma();
+  const data = sample();
+  await applyLibrary(figma, data);
+  const set = setOf(figma, "Button Outline");
+  const first = (await figma.variables.getLocalVariablesAsync())[0];
+  first.description = "Preserve until the conflict is resolved";
+  const blocked = async next => {
+    const before = await stateOf(figma);
+    for (const write of [false, true]) await assert.rejects(applyLibrary(figma, next, { write, adopt: false }), /identity conflict/);
+    assert.equal(await stateOf(figma), before);
+  };
+  for (const spoil of [
+    s => { s.properties[0].type = "TEXT"; },
+    s => { s.parts[1].type = "row"; s.parts[1].parts = []; },
+    s => { s.axes.extra = ["one"]; },
+    s => { s.properties.push(s.properties[0]); },
+    s => { s.axes.size.push("medium"); },
+    s => { s.parts[1].label = s.parts[0].name; },
+  ]) {
+    const next = structuredClone(data);
+    spoil(next.sets[1]);
+    await blocked(next);
+  }
+  const copy = figma.createComponent();
+  set.appendChild(copy);
+  copy.name = set.children[0].name;
+  await blocked(data);
+  copy.name = "Copy";
+  copy.setPluginData("stylosKey", set.children[0].getPluginData("stylosKey"));
+  await blocked(data);
+});
+
+test("retired layers, variants, properties and whole sets remain available when a revision returns", async () => {
+  const figma = fakeFigma();
+  const original = sample();
+  await applyLibrary(figma, original);
+  const set = setOf(figma, "Button Base");
+  const outline = setOf(figma, "Button Outline");
+  const [main, hover] = set.children;
+  const focus = main.children.at(-1);
+  const keys = Object.keys(set.definitions);
+  const next = sample();
+  next.sets.pop();
+  next.sets[0].axes.state.pop();
+  next.sets[0].properties.shift();
+  next.sets[0].parts.pop();
+  const plan = await applyLibrary(figma, next, { write: false });
+  assert.equal(plan.retained.length, 4);
+  for (const name of ["Button Outline", "state=hover", "is focused", "focus"]) assert.ok(plan.retained.some(line => line.endsWith(name)));
+  const all = await applyLibrary(figma, { ...next, sets: [] });
+  assert.ok(all.retained.includes("Button / Button Outline"));
+  await applyLibrary(figma, next);
+  const again = await applyLibrary(figma, original);
+  assert.deepEqual([again.made, again.retained], [[], []]);
+  assert.equal(setOf(figma, "Button Outline"), outline);
+  assert.equal(set.children[1], hover);
+  assert.equal(main.children.at(-1), focus);
+  assert.deepEqual(Object.keys(set.definitions), keys);
+});
+
+test("manual label changes to variables, modes, effects and icons keep the original objects", async () => {
+  const data = sample();
+  const figma = fakeFigma();
+  await applyLibrary(figma, data);
+  const [collection] = await figma.variables.getLocalVariableCollectionsAsync();
+  const [variable] = await figma.variables.getLocalVariablesAsync();
+  const [style] = await figma.getLocalEffectStylesAsync();
+  const icon = pageOf(figma, "Icon").children[0];
+  const objects = [collection, collection.modes[0], variable, style, icon];
+  const names = objects.map(x => x.name);
+  objects.forEach(x => { x.name = "Renamed"; });
+  const result = await applyLibrary(figma, data, { adopt: false });
+  assert.deepEqual(result.made, []);
+  assert.deepEqual(objects.map(x => x.name), names);
+});

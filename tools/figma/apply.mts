@@ -1,7 +1,7 @@
 // Draws the library in a Figma file, from the data of tools/lib/figma-library.mjs. It runs
 // inside Figma and gets its Plugin API as `figma`.
 //
-// It finds everything by name. What is missing it makes, what differs it puts right in
+// It matches stable keys in the file, adopting older files by exact name once. What is missing it makes, what differs it puts right in
 // place, so instances in other files keep their links. It deletes nothing, and it lists
 // what the library does not know. A second run with the same data changes nothing. Icons
 // are the exception: one that is there already keeps its drawing.
@@ -12,6 +12,8 @@
 //
 // The report names a new thing once and does not list what is inside it: a new component
 // set is one line. `same` counts what is right already.
+
+import { conflict, distinct, figmaKey, identities } from "./identity.mts";
 
 /** A number, a colour, a text, or the name of another variable (tools/lib/figma-library.mjs). */
 type Value = string | number;
@@ -29,7 +31,7 @@ type Box = {
   /** Whether the border takes a place of its own, and the side that it stands on, if it is only one. */
   takesBorder?: boolean; borderAt?: "top" | "bottom";
 };
-type Common = { name: string; shownBy?: string; onlyIn?: When; alwaysIn?: When };
+type Common = { name: string; label?: string; shownBy?: string; onlyIn?: When; alwaysIn?: When };
 type RowPart = Common & Box & { type: "row"; parts: Part[] };
 /** A place that a designer fills. Its parts are what stands there first. */
 type SlotPart = Common & Box & { type: "slot"; parts: Part[] };
@@ -49,9 +51,9 @@ type Around = { offset: number; share?: undefined } | { share: number; offset?: 
 type RingPart = Common & Around & { type: "ring"; radius: string; color: string; width: string };
 type HaloPart = Common & Around & { type: "halo"; radius: string; fill: string };
 type Part = RowPart | SlotPart | IconPart | MarkPart | TextPart | InnerPart | RingPart | HaloPart;
-type Property = { name: string; type: "BOOLEAN" | "TEXT" | "INSTANCE_SWAP"; value?: string | boolean };
+type Property = { name: string; label?: string; type: "BOOLEAN" | "TEXT" | "INSTANCE_SWAP"; value?: string | boolean };
 type LibrarySet = {
-  page: string; name: string; description: string; axes: When; start: Variant; across?: string[];
+  page: string; pageName: string; fixed: Variant; name: string; description: string; axes: When; start: Variant; across?: string[];
   /** Without a mode the component has the size of whatever it stands in. */
   mode?: { collection: string; axis: string };
   properties: Property[]; colorsBy: string[]; colors: Record<string, Colors>; frame: Box; parts: Part[];
@@ -65,7 +67,7 @@ export type Library = {
   shadows: Record<string, Shadow[]>; icons: Record<string, string>; sets: LibrarySet[];
 };
 export type Outcome = {
-  made: string[]; changes: string[]; same: number; unknown: string[];
+  linked: string[]; retained: string[]; made: string[]; changes: string[]; same: number; unknown: string[];
   sets: { page: string; name: string; id: string; variants: number; right: number }[];
 };
 export type Step = (at: { name: string; done: number; of: number }) => Promise<void>;
@@ -88,11 +90,13 @@ function there<T>(thing: T | null | undefined, what: string): T {
 }
 
 export async function applyLibrary(
-  figma: PluginAPI, library: Library, { write = true, step = async () => {} }: { write?: boolean; step?: Step } = {},
+  figma: PluginAPI, library: Library, { write = true, adopt = true, step = async () => {} }: { write?: boolean; adopt?: boolean; step?: Step } = {},
 ): Promise<Outcome> {
+  // Check again after preview. A late conflict must precede even the first variable edit.
+  if (write) await applyLibrary(figma, library, { write: false, adopt });
   // Figma leaves hidden parts out by default, and a second run would not find the icons.
   figma.skipInvisibleInstanceChildren = false;
-  const report: Outcome = { made: [], changes: [], same: 0, unknown: [], sets: [] };
+  const report: Outcome = { linked: [], retained: [], made: [], changes: [], same: 0, unknown: [], sets: [] };
   /** The component and the variant at work, for the report. */
   const place = { set: "", variant: "" };
   const here = (what: string) => [place.set, what.startsWith(place.variant) ? "" : place.variant, what].filter(Boolean).join(": ");
@@ -131,12 +135,14 @@ export async function applyLibrary(
 
   // -- variables ------------------------------------------------------------------------
 
-  const collections = await figma.variables.getLocalVariableCollectionsAsync();
+  const { index, members } = identities(write, adopt, report, keep);
+  const collectionIndex = index(await figma.variables.getLocalVariableCollectionsAsync(), "collection");
+  const collections = new Map<string, VariableCollection>();
+  const local = await figma.variables.getLocalVariablesAsync();
   const variables: Record<string, Variable> = {};
-  for (const variable of await figma.variables.getLocalVariablesAsync()) {
-    const collection = collections.find(({ id }) => id === variable.variableCollectionId);
-    variables[`${collection?.name}:${variable.name}`] = variable;
-  }
+  const variableIndex = (collection: VariableCollection, name: string) =>
+    index(local.filter(item => item.variableCollectionId === collection.id), name, token => `${name}:${token}`);
+  const byCollection = new Map<string, ReturnType<typeof variableIndex>>();
   const wanted: Record<string, Wanted> = {};
   for (const [name, collection] of Object.entries(library.collections)) {
     for (const [key, variable] of Object.entries(collection.variables)) wanted[`${name}:${key}`] = variable;
@@ -170,7 +176,7 @@ export async function applyLibrary(
   const kept: Record<string, { name: string; modeId: string }[]> = {};
   const newCollections = new Set<string>();
   for (const [name, { modes: names, hidden = false, variables: inside }] of Object.entries(library.collections)) {
-    const old = collections.find((item) => item.name === name);
+    const old = collectionIndex.find(name, name);
     let collection = old;
     if (!old) {
       newCollections.add(name);
@@ -181,26 +187,48 @@ export async function applyLibrary(
         for (const mode of others) made.addMode(mode);
       });
       if (!collection) continue;
-      collections.push(collection);
+      collectionIndex.remember(collection, name);
     } else set(old, "hiddenFromPublishing", hidden);
-    const list = [];
+    collection = there(collection, name);
+    collections.set(name, collection);
+    byCollection.set(name, variableIndex(collection, name));
+    const bindings = members(collection, "stylosModes", collection.modes.map(({ name, modeId }) => ({ name, id: modeId })));
+    const list: (typeof modes)[string] = [];
+    distinct(names, name);
     for (const mode of names) {
-      const id = collection?.modes.find((item) => item.name === mode)?.modeId;
-      list.push({ name: mode, id: id ?? await fresh(`${name}: mode ${mode}`, () => there(collection, name).addMode(mode)), isNew: !id });
+      const match = old ? bindings.find(mode, mode) : { name: mode, id: there(collection.modes.find(item => item.name === mode), mode).modeId };
+      const id = match?.id ?? await fresh(`${name}: mode ${mode}`, () => there(collection, name).addMode(mode));
+      if (id) bindings.save(mode, id);
+      if (match && match.name !== mode) keep(false, `${name}: ${match.name} → ${mode}`, () => there(collection, name).renameMode(match.id, mode));
+      list.push({ name: mode, id, isNew: !match });
     }
+    if (old) bindings.finish();
     modes[name] = list;
     // A density that the product no longer has. Frames may still use it, so it stays with its numbers.
-    kept[name] = (old?.modes ?? []).filter((mode) => !names.includes(mode.name));
+    kept[name] = (old?.modes ?? []).filter((mode) => !list.some(item => item.id === mode.modeId));
     for (const mode of kept[name] ?? []) report.unknown.push(`${name}: mode ${mode.name}`);
   }
   const newVariables = new Set<string>();
   for (const key of Object.keys(wanted)) {
-    if (variables[key]) continue;
-    newVariables.add(key);
     const [name = ""] = key.split(":");
-    const make = () => figma.variables.createVariable(key.slice(name.length + 1), there(collections.find((item) => item.name === name), name), typeOf(key));
+    const token = key.slice(name.length + 1);
+    const lookup = byCollection.get(name);
+    const old = lookup?.find(token, token);
+    if (old) {
+      if (old.resolvedType !== typeOf(key)) conflict(key);
+      variables[key] = old;
+      continue;
+    }
+    newVariables.add(key);
+    const make = () => figma.variables.createVariable(token, there(collections.get(name), name), typeOf(key));
     const made = !newCollections.has(name) ? await fresh(key, make) : write ? make() : undefined;
-    if (made) variables[key] = made;
+    if (made && lookup) variables[key] = lookup.remember(made, token);
+  }
+  collectionIndex.finish();
+  for (const lookup of byCollection.values()) lookup.finish();
+  const managed = new Set(Object.values(variables).map(variable => variable.id));
+  for (const [name, collection] of collections) for (const item of local) {
+    if (item.variableCollectionId === collection.id && !managed.has(item.id)) report.unknown.push(`${name}:${item.name}`);
   }
   for (const [key, { values, scopes, code, about = "" }] of Object.entries(wanted)) {
     const variable = variables[key];
@@ -239,12 +267,11 @@ export async function applyLibrary(
     const [first] = values;
     if (write && newVariables.has(key) && first !== undefined) for (const { modeId } of kept[collection] ?? []) variable.setValueForMode(modeId, inFigma(first));
   }
-  for (const key of Object.keys(variables)) if (!wanted[key]) report.unknown.push(key);
 
   // -- shadows --------------------------------------------------------------------------
 
   const styles: Record<string, EffectStyle> = {};
-  for (const style of await figma.getLocalEffectStylesAsync()) styles[style.name] = style;
+  const styleIndex = index(await figma.getLocalEffectStylesAsync(), "shadow");
   for (const [name, layers] of Object.entries(library.shadows)) {
     // CSS paints its first shadow on top and Figma its last one. CSS does not paint a shadow
     // under the element itself.
@@ -262,20 +289,24 @@ export async function applyLibrary(
         spread,
       } as DropShadowEffect));
     });
-    const old = styles[name];
-    if (old) put(old);
+    const old = styleIndex.find(name, name);
+    if (old) {
+      styles[name] = old;
+      put(old);
+    }
     else {
       const made = await fresh(`shadow ${name}`, () => {
         const style = figma.createEffectStyle();
         style.name = name;
         return style;
       }, put);
-      if (made) styles[name] = made;
+      if (made) styles[name] = styleIndex.remember(made, name);
     }
   }
 
   // -- one node -------------------------------------------------------------------------
 
+  styleIndex.finish();
   const points = (alias: VariableAlias | undefined, name: string) => Boolean(alias) && alias?.id === variables[name]?.id;
   const bind = (node: Frame | TextNode | RectangleNode | InstanceNode, key: Bound, name: string) => {
     if (!wanted[name]) throw new Error(`${node.name}: there is no variable ${name}`);
@@ -354,18 +385,33 @@ export async function applyLibrary(
     work();
     node.componentPropertyReferences = { ...rest, visible };
   };
-  /** Draws the child with this name, made and put in its place where it is missing. */
-  const child = async <T extends SceneNode>(parent: Frame, name: string, at: number, make: () => T, draw: (node: T) => unknown): Promise<T | undefined> => {
-    // The name says what it is, because only this code draws in the library.
-    const found = parent.children.find((node) => node.name === name) as T | undefined;
+  const layerIndex = (parent: Frame) => ({
+    ...index(parent.children, here(parent.name)), order: parent.children.map(node => node.id),
+  });
+  const layers = new Map<string, ReturnType<typeof layerIndex>>();
+  const child = async <T extends SceneNode>(
+    parent: Frame, part: Common, at: number, kind: T["type"], make: () => T, draw: (node: T) => unknown,
+  ): Promise<T | undefined> => {
+    const lookup = layers.get(parent.id) ?? layerIndex(parent);
+    layers.set(parent.id, lookup);
+    const name = part.label ?? part.name;
+    const found = lookup.find(part.name, name, kind, part.name) as T | undefined;
     if (found) {
+      const position = lookup.order.indexOf(found.id);
+      if (position !== at) {
+        keep(false, `${name}: position`, () => parent.insertChild(at, found));
+        lookup.order.splice(position, 1);
+        lookup.order.splice(at, 0, found.id);
+      }
       await draw(found);
       return found;
     }
+    lookup.order.splice(at, 0, "");
     return fresh(`${parent.name}: ${name}`, () => {
       const node = make();
       node.name = name;
       parent.insertChild(at, node);
+      lookup.remember(node, part.name);
       return node;
     }, draw);
   };
@@ -374,13 +420,16 @@ export async function applyLibrary(
     node.fills = [];
     return node;
   };
+  const pageIndex = index(figma.root.children, "page");
+  const pageNames = new Map(library.sets.map(set => [set.page, set.pageName]));
   const pages = new Map<string, PageNode | undefined>();
   const pageOf = async (name: string) => {
     if (pages.has(name)) return pages.get(name);
-    const page = figma.root.children.find((item) => item.name === name) ?? await fresh(`page ${name}`, () => {
+    const label = pageNames.get(name) ?? name;
+    const page = pageIndex.find(name, label, "PAGE", name) ?? await fresh(`page ${label}`, () => {
       const made = figma.createPage();
-      made.name = name;
-      return made;
+      made.name = label;
+      return pageIndex.remember(made, name);
     });
     await page?.loadAsync();
     pages.set(name, page);
@@ -391,8 +440,14 @@ export async function applyLibrary(
 
   const iconPage = await pageOf("Icon");
   const icons = () => (iconPage?.children ?? []).filter((node): node is ComponentNode => node.type === "COMPONENT");
+  const iconIndex = index(iconPage?.children ?? [], "Icon");
+  const byIcon = new Map<string, ComponentNode>();
   for (const [name, path] of Object.entries(library.icons)) {
-    if (icons().some((icon) => icon.name === name)) continue;
+    const old = iconIndex.find(name, name, "COMPONENT") as ComponentNode | undefined;
+    if (old) {
+      byIcon.set(name, old);
+      continue;
+    }
     await fresh(`icon ${name}`, () => figma.createComponent(), (icon) => {
       const right = Math.max(0, ...icons().map(({ x }) => x + 64));
       icon.name = name;
@@ -405,10 +460,13 @@ export async function applyLibrary(
       paint(shape, "fills", "color:text/base");
       there(iconPage, "page Icon").appendChild(icon);
       icon.x = right;
+      iconIndex.remember(icon, name);
+      byIcon.set(name, icon);
     });
   }
+  iconIndex.finish();
   const iconNamed = (name: string) => {
-    const icon = icons().find((item) => item.name === name);
+    const icon = byIcon.get(name);
     if (!icon && write) throw new Error(`there is no icon ${name} on the page Icon`);
     return icon;
   };
@@ -428,7 +486,7 @@ export async function applyLibrary(
     return right;
   };
   /** An icon that fills the square around it. */
-  const iconIn = (square: Frame, main: ComponentNode | undefined, ink: string | null, chosen = false) => child(square, "icon", 0, () => there(main, "icon").createInstance(), async (icon) => {
+  const iconIn = (square: Frame, main: ComponentNode | undefined, ink: string | null, chosen = false) => child(square, { name: "icon" }, 0, "INSTANCE", () => there(main, "icon").createInstance(), async (icon) => {
     // Which icon stands in a slot is the choice of a designer, and a mark is not.
     const right = chosen || await swap(icon, main);
     set(icon, "layoutSizingHorizontal", "FILL");
@@ -442,13 +500,13 @@ export async function applyLibrary(
 
   // How each part is drawn, one function for each kind.
 
-  const drawRow = (parent: Frame, at: number, part: RowPart, it: At) => child(parent, part.name, at, frame, async (node) => {
+  const drawRow = (parent: Frame, at: number, part: RowPart, it: At) => child(parent, part, at, "FRAME", frame, async (node) => {
     await box(node, part, it.color);
     await drawParts(node, part.parts, it);
   });
 
   /** Figma makes a slot only inside a component, and its name is the name of the property. */
-  const drawSlot = (parent: Frame, at: number, part: SlotPart, it: At) => child(parent, part.name, at, () => {
+  const drawSlot = (parent: Frame, at: number, part: SlotPart, it: At) => child(parent, part, at, "SLOT", () => {
     if (parent.type !== "COMPONENT") throw new Error(`${parent.name}: ${part.name} has to stand in the component itself`);
     const slot = parent.createSlot();
     slot.fills = [];
@@ -460,9 +518,9 @@ export async function applyLibrary(
     await drawParts(node, part.parts, it);
   });
 
-  const drawIcon = (parent: Frame, at: number, part: IconPart, { color, link }: At) => child(parent, part.name, at, frame, async (node) => {
+  const drawIcon = (parent: Frame, at: number, part: IconPart, { color, link }: At) => child(parent, part, at, "FRAME", frame, async (node) => {
     await box(node, { width: part.width, height: part.size, align: part.align });
-    await child(node, "icon size", 0, frame, async (square) => {
+    await child(node, { name: "icon size" }, 0, "FRAME", frame, async (square) => {
       await box(square, { width: part.size, height: part.size, across: "start" });
       const icon = await iconIn(square, part.icon ? iconNamed(part.icon) : firstIcon, color(part.color), !part.icon);
       if (part.property) link(icon, { mainComponent: part.property });
@@ -470,18 +528,18 @@ export async function applyLibrary(
   });
 
   /** A sign on a disc. The disc may be larger than its place, and then it hangs out on every side. */
-  const drawMark = (parent: Frame, at: number, part: MarkPart, { color }: At) => child(parent, part.name, at, frame, async (node) => {
+  const drawMark = (parent: Frame, at: number, part: MarkPart, { color }: At) => child(parent, part, at, "FRAME", frame, async (node) => {
     await box(node, { width: part.size, height: part.size, align: "center" });
-    await child(node, "back", 0, frame, async (disc) => {
+    await child(node, { name: "back" }, 0, "FRAME", frame, async (disc) => {
       await box(disc, { width: part.disc, height: part.disc, align: "center", radius: "radius:round", fill: part.fill }, color);
-      await child(disc, "icon size", 0, frame, async (square) => {
+      await child(disc, { name: "icon size" }, 0, "FRAME", frame, async (square) => {
         await box(square, { width: part.size, height: part.size, across: "start" });
         await iconIn(square, iconNamed(color(part.icon) ?? ""), color(part.color));
       });
     });
   });
 
-  const drawText = (parent: Frame, at: number, part: TextPart, { color, link, properties }: At) => child(parent, part.name, at, () => {
+  const drawText = (parent: Frame, at: number, part: TextPart, { color, link, properties }: At) => child(parent, part, at, "TEXT", () => {
     const text = figma.createText();
     text.fontName = { family: library.font, style: "Regular" };
     text.characters = part.text ?? String(properties.find(({ name }) => name === part.property)?.value ?? "");
@@ -508,17 +566,21 @@ export async function applyLibrary(
     }
   });
 
-  const setNamed = (page: PageNode | undefined, name: string) =>
-    page?.children.find((node): node is ComponentSetNode => node.type === "COMPONENT_SET" && node.name === name);
+  // Recipes put dependencies first. Resolve nested references by contract, even during a rename preview.
+  const resolved = new Map<string, { variants: Map<string, ComponentNode>; properties: Record<string, string | undefined> }>();
   /** Another component of the library, with its own properties open to a designer. */
   const drawInner = async (parent: Frame, at: number, part: InnerPart, it: At) => {
-    const whole = setNamed(await pageOf(part.page), part.set);
+    if (part.set !== part.page) conflict(here(part.name));
+    const innerSet = resolved.get(figmaKey(part.page, {}));
     const more = it.colors[part.variant];
     const wants = [...part.axes.map((axis) => [axis, it.at[axis]] as const), ...Object.entries(typeof more === "object" && more ? more : {})];
-    const main = whole?.children.find((node): node is ComponentNode =>
-      node.type === "COMPONENT" && wants.every(([axis, value]) => node.variantProperties?.[axis] === value));
+    const choices: Variant = {};
+    for (const [axis, value] of wants) choices[axis] = there(value, axis);
+    const main = innerSet?.variants.get(figmaKey(part.page, choices));
     if (!main && write) throw new Error(`${parent.name}: there is no ${part.set} with ${wants.map((pair) => pair.join("=")).join(", ")}`);
-    return child(parent, part.name, at, () => there(main, part.set).createInstance(), async (inner) => {
+    return child(parent, part, at, "INSTANCE", () => there(main, part.set).createInstance(), async (inner) => {
+      const current = await inner.getMainComponentAsync();
+      if (current && main && current.parent?.id !== main.parent?.id) conflict(here(part.name));
       await swap(inner, main);
       for (const [key, side, size] of [["layoutSizingHorizontal", "width", part.width], ["layoutSizingVertical", "height", part.height]] as const) {
         const own = size !== undefined && size !== "fill";
@@ -530,7 +592,7 @@ export async function applyLibrary(
       if (parent.type !== "SLOT") set(inner, "isExposedInstance", !part.closed);
       const wanted = [...Object.entries(part.texts ?? {}), ...Object.entries(part.icons ?? {}).map(([name, icon]) => [name, iconNamed(icon)?.id ?? ""] as const)];
       for (const [name, value] of wanted) {
-        const key = Object.keys(inner.componentProperties).find((id) => id.split("#")[0] === name);
+        const key = innerSet?.properties[name];
         const now = key && inner.componentProperties[key]?.value;
         keep(now === value, `${inner.name}: ${name}`, () => inner.setProperties({ [there(key, `property ${name} of ${part.set}`)]: value }));
       }
@@ -556,13 +618,13 @@ export async function applyLibrary(
     node.strokeAlign = "OUTSIDE";
     return node;
   };
-  const drawRing = (parent: Frame, at: number, part: RingPart) => child(parent, part.name, at, shape, (ring) => {
+  const drawRing = (parent: Frame, at: number, part: RingPart) => child(parent, part, at, "RECTANGLE", shape, (ring) => {
     around(ring, parent, part);
     paint(ring, "strokes", part.color);
     bind(ring, "strokeWeight", part.width);
     corners(ring, part.radius);
   });
-  const drawHalo = (parent: Frame, at: number, part: HaloPart, { color }: At) => child(parent, part.name, at, shape, (halo) => {
+  const drawHalo = (parent: Frame, at: number, part: HaloPart, { color }: At) => child(parent, part, at, "RECTANGLE", shape, (halo) => {
     around(halo, parent, part);
     paint(halo, "fills", color(part.fill));
     corners(halo, part.radius);
@@ -583,6 +645,7 @@ export async function applyLibrary(
   const fits = (when: When, at: Variant) => Object.entries(when).every(([axis, values]) => values.includes(at[axis] ?? ""));
   /** Draws the parts one after another. A text without a colour in this variant is not there. */
   const drawParts = async (parent: Frame, parts: Part[], it: At) => {
+    if (!layers.has(parent.id)) layers.set(parent.id, layerIndex(parent));
     let at = 0;
     for (const part of parts) {
       if (part.onlyIn && !fits(part.onlyIn, it.at)) continue;
@@ -605,14 +668,44 @@ export async function applyLibrary(
   const colorsOf = (made: LibrarySet, one: Variant) => made.colors[made.colorsBy.map((axis) => one[axis]).join("/")];
   // A combination without colours does not exist, such as a disabled field with an error.
   const variantsOf = (made: LibrarySet) => mix(Object.keys(made.axes), (axis) => made.axes[axis] ?? []).filter((one) => colorsOf(made, one));
+  const keyOf = (made: LibrarySet, one: Variant = {}) => figmaKey(made.page, { ...made.fixed, ...one });
+  const checkParts = (parts: Part[], parent: string) => {
+    distinct(parts.map(part => part.name), parent);
+    distinct(parts.map(part => part.label ?? part.name), parent);
+    for (const part of parts) if ("parts" in part) checkParts(part.parts, part.name);
+  };
+  distinct(library.sets.map(set => keyOf(set)), "sets");
+  distinct([...pageNames.values(), "Icon"], "pages");
+  distinct(library.sets.map(set => JSON.stringify([set.page, set.name])), "set names");
+  for (const made of library.sets) {
+    if (!made.page || !made.name || !made.fixed || made.pageName !== pageNames.get(made.page) ||
+      Object.values(made.fixed).some(value => !value?.trim())) conflict(made.name);
+    distinct([...Object.keys(made.fixed), ...Object.keys(made.axes)], made.name);
+    for (const values of Object.values(made.axes)) distinct(values, made.name);
+    distinct(made.properties.map(property => property.name), made.name);
+    distinct([...Object.keys(made.axes), ...made.properties.map(property => property.label ?? property.name)], made.name);
+    checkParts(made.parts, made.name);
+    if (!variantsOf(made).length) conflict(made.name);
+  }
   const count = { done: 0, of: library.sets.reduce((sum, made) => sum + variantsOf(made).length, 0) };
 
   /** `found` is the set in the file, if there is one. */
   const drawSet = async (made: LibrarySet, page: PageNode, found?: ComponentSetNode) => {
     const names = Object.keys(made.axes);
     const nameOf = (one: Variant) => names.map((axis) => `${axis}=${one[axis]}`).join(", ");
-    const old = new Map<string, ComponentNode>();
-    for (const node of found?.children ?? []) if (node.type === "COMPONENT") old.set(node.name, node);
+    const old = index(found?.children ?? [], made.name, name => here(name));
+    const keyed = new Map<string, ComponentNode>();
+    const more: ComponentNode[] = [];
+    const schema = JSON.stringify([...names].sort());
+    const previous = found?.getPluginData("stylosAxes");
+    if (found && !previous) {
+      // A matching set name alone is insufficient evidence for adoption.
+      const expected = new Set(variantsOf(made).map(nameOf));
+      if (!adopt || !found.children.some(node => node.type === "COMPONENT" &&
+        JSON.stringify(Object.keys(node.variantProperties ?? {}).sort()) === schema &&
+        expected.has(node.name))) conflict(`${made.name} legacy variants`);
+    }
+    if (previous && previous !== schema) conflict(`${made.name} axes`);
     const variants = new Map<string, ComponentNode>();
     const links = new Map<SceneNode, { variant: string; properties: References }>();
     const link: At["link"] = (node, properties) => {
@@ -632,7 +725,7 @@ export async function applyLibrary(
       const draw = async (variant: ComponentNode) => {
         if (made.mode) {
           const { collection: name, axis } = made.mode;
-          const collection = collections.find((item) => item.name === name);
+          const collection = collections.get(name);
           const mode = modes[name]?.find((item) => item.name === one[axis])?.id;
           keep(Boolean(collection && mode) && variant.explicitVariableModes[collection?.id ?? ""] === mode, `${variant.name}: size`, () =>
             variant.setExplicitVariableModeForCollection(there(collection, name), there(mode, `mode ${one[axis]}`)));
@@ -640,7 +733,8 @@ export async function applyLibrary(
         await box(variant, made.frame, color);
         await drawParts(variant, made.parts, { at: one, colors, color, link, properties: made.properties });
       };
-      let variant = old.get(name);
+      const key = keyOf(made, one);
+      let variant = old.find(key, name, "COMPONENT") as ComponentNode | undefined;
       if (variant) await draw(variant);
       else {
         variant = await fresh(name, () => {
@@ -648,32 +742,55 @@ export async function applyLibrary(
           node.name = name;
           node.fills = [];
           page.appendChild(node);
+          more.push(node);
           return node;
         }, draw);
       }
-      if (variant) variants.set(name, variant);
+      if (variant) {
+        variants.set(name, variant);
+        keyed.set(key, variant);
+      }
     }
     place.variant = "";
 
-    const more = [...variants].filter(([name]) => !old.has(name)).map(([, node]) => node);
+    old.finish();
+    const seen = new Set([...keyed.values()].map(item => item.id));
+    for (const item of found?.children ?? []) if (item.type === "COMPONENT" && !seen.has(item.id)) report.unknown.push(here(item.name));
     const whole = found ?? figma.combineAsVariants(more, page);
     if (found) for (const node of more) whole.appendChild(node);
-    else whole.name = made.name;
+    else {
+      whole.name = made.name;
+      setsOn(page).remember(whole, keyOf(made));
+    }
+    if (write) for (const [key, variant] of keyed) if (news.has(variant)) old.remember(variant, key);
+    if (write && !previous) whole.setPluginData("stylosAxes", schema);
     // Written as plain text, an apostrophe would show as a code.
     keep(whole.descriptionMarkdown === made.description, "description", () => { whole.descriptionMarkdown = made.description; });
 
     const ids: Record<string, string | undefined> = {};
     const newIds = new Set<string>();
-    for (const { name, type, value = "" } of made.properties) {
+    const properties = members(whole, "stylosProperties", Object.keys(whole.componentPropertyDefinitions)
+      .filter(id => id.includes("#")).map(id => ({ name: id.slice(0, id.lastIndexOf("#")), id: id.slice(id.lastIndexOf("#")) })));
+    for (const { name, label = name, type, value = "" } of made.properties) {
       const slot = type === "INSTANCE_SWAP";
-      const id = Object.keys(whole.componentPropertyDefinitions).find((key) => key.split("#")[0] === name);
+      const entry = properties.find(name, label);
+      let id = entry && entry.name + entry.id;
+      if (id && whole.componentPropertyDefinitions[id]?.type !== type) conflict(here(name));
+      if (id && entry?.name !== label) {
+        const before = id;
+        keep(false, `${entry?.name} → ${label}`, () => { id = whole.editComponentProperty(before, { name: label }); });
+      }
       if (!id) newIds.add(name);
-      ids[name] = id ?? await fresh(name, () => whole.addComponentProperty(name, type, slot ? there(firstIcon, "icon").id : value,
+      const actual = id ?? await fresh(label, () => whole.addComponentProperty(label, type, slot ? there(firstIcon, "icon").id : value,
         slot ? { preferredValues: icons().map(({ key }) => ({ type: "COMPONENT" as const, key })) } : undefined));
+      ids[name] = actual;
+      if (actual) properties.save(name, actual.slice(actual.lastIndexOf("#")));
       // The icon that a slot starts with is the choice of whoever keeps the file.
-      if (!id || slot) continue;
-      keep(whole.componentPropertyDefinitions[id]?.defaultValue === value, name, () => { ids[name] = whole.editComponentProperty(id, { defaultValue: value }); });
+      if (!id || !actual || slot) continue;
+      keep(whole.componentPropertyDefinitions[actual]?.defaultValue === value, name, () => { ids[name] = whole.editComponentProperty(actual, { defaultValue: value }); });
     }
+    properties.finish();
+    resolved.set(keyOf(made), { variants: keyed, properties: ids });
     for (const [node, { variant, properties }] of links) {
       place.variant = variant;
       const next: Record<string, string | undefined> = {};
@@ -692,7 +809,6 @@ export async function applyLibrary(
       else if (write) await quietly(put);
     }
     place.variant = "";
-    for (const name of old.keys()) if (!variants.has(name)) report.unknown.push(here(name));
     if (!write) return;
 
     // Some axes go to the right, the last one if the set does not say, and the others down.
@@ -721,9 +837,17 @@ export async function applyLibrary(
     report.sets.push({ page: made.page, name: made.name, id: whole.id, variants: whole.children.length, right: whole.x + whole.width });
   };
 
+  const pageSets = (page: PageNode) => index(page.children, page.name);
+  const setIndexes = new Map<string, ReturnType<typeof pageSets>>();
+  const setsOn = (page: PageNode) => {
+    const lookup = setIndexes.get(page.id) ?? pageSets(page);
+    setIndexes.set(page.id, lookup);
+    return lookup;
+  };
   for (const made of library.sets) {
     const page = await pageOf(made.page);
-    const found = setNamed(page, made.name);
+    const legacy = made.page + made.name.slice(made.pageName.length);
+    const found = page && setsOn(page).find(keyOf(made), made.name, "COMPONENT_SET", legacy) as ComponentSetNode | undefined;
     if (!page || !found) {
       await fresh(`component ${made.name}, ${variantsOf(made).length} variants`, () => made.name, () => drawSet(made, there(page, `page ${made.page}`)));
       continue;
@@ -732,5 +856,13 @@ export async function applyLibrary(
     await drawSet(made, page, found);
     place.set = "";
   }
+  // A retired page can contain multiple independently published sets.
+  for (const page of figma.root.children) if (pageIndex.retired(page)) {
+    await page.loadAsync();
+    setsOn(page);
+  }
+  pageIndex.finish();
+  for (const lookup of setIndexes.values()) lookup.finish();
+  for (const lookup of layers.values()) lookup.finish();
   return report;
 }

@@ -142,7 +142,7 @@ export function renderFigma(system, { made, icons = {} }) {
 
   const { color, ...palettes } = colorCollections(system);
   return {
-    format: "stylos-figma-library", version: 1,
+    format: "stylos-figma-library", version: 2,
     // The plugin draws a library of its own release or of an earlier one.
     release: system.system.version,
     settings: { ...setting, tones: Object.fromEntries(Object.entries(setting.tones).map(([name, value]) => [name, toneLabel(value)])) },
@@ -161,6 +161,9 @@ export function renderFigma(system, { made, icons = {} }) {
       ...parts(entry),
       ...connect(entry, made),
       description: [composeFigmaDescription(entry), NOTE].filter(Boolean).join("\n\n"),
-    })),
+    }).map(set => ({
+      ...set, fixed: set.fixed ?? {}, pageName: entry.name,
+      name: entry.name + set.name.slice(entry.id.length),
+    }))),
   };
 }

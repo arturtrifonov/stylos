@@ -70,10 +70,10 @@ test("a person sees what would change, applies it, and the file knows what it ha
 
   const first = await plugin.check(today);
   assert.deepEqual([first.type, first.now, first.next.settings, first.foreign], ["plan", null, today.settings, false]);
-  assert.deepEqual(Object.keys(linesOf(first)), ["New"]);
+  assert.deepEqual(Object.keys(linesOf(first)), ["Link existing objects to Stylos", "New"]);
   assert.deepEqual([await sizeOf(figma), figma.versions], [0, []], "a look changes nothing");
 
-  const now = { release: today.release, settings: today.settings, version: 1 };
+  const now = { release: today.release, settings: today.settings, version: 2 };
   const version = `Before Stylos ${today.release}, 40 px, indigo`;
   assert.deepEqual(await plugin.ask("apply"), { type: "done", version, now });
   assert.deepEqual(figma.versions, [version]);
@@ -85,7 +85,7 @@ test("a person sees what would change, applies it, and the file knows what it ha
 
   const second = await plugin.check(other);
   assert.deepEqual([second.now, second.next.settings, second.foreign], [now, other.settings, false]);
-  assert.deepEqual(Object.keys(linesOf(second)), ["New", "Variables and shadows that change", "Not in this library, stays as it is"]);
+  assert.deepEqual(Object.keys(linesOf(second)), ["New", "Variables and shadows that change", "Not in this revision, kept for existing users"]);
   await plugin.ask("apply");
   assert.deepEqual((await plugin.ask("ready")).now.settings, other.settings);
 });
@@ -174,7 +174,7 @@ test("the project and revision are verified before marking the file, even when o
   const plugin = open();
   const project = { projectId: "example", revision: 1, build: "a".repeat(64) };
   const library = { ...today, project };
-  for (const bad of [{ version: 2 }, { version: undefined }, { project: { ...project, revision: 0 } }]) {
+  for (const bad of [{ version: 1 }, { version: 3 }, { version: undefined }, { project: { ...project, revision: 0 } }]) {
     assert.equal((await plugin.check({ ...library, ...bad })).type, "error");
     assert.equal((await plugin.ask("apply")).type, "error");
     assert.equal(await sizeOf(plugin.figma), 0);
@@ -204,4 +204,31 @@ test("the built plugin applies all three project revisions and each repeat is cl
     assert.deepEqual(result.now.project, library.project);
     assert.equal((await plugin.check(library)).due, false);
   }
+});
+
+test("a v1 file previews adoption once, preserves IDs and refuses later unmarked lookalikes", async () => {
+  const figma = fakeFigma();
+  const data = structuredClone(today);
+  data.sets = data.sets.slice(0, 1);
+  data.sets[0].axes = { size: ["medium"], tone: ["base"], state: ["default"] };
+  await applyLibrary(figma, data);
+  const clear = node => { node.data = {}; node.children?.forEach(clear); };
+  clear(figma.root);
+  for (const item of [...await figma.variables.getLocalVariableCollectionsAsync(), ...await figma.variables.getLocalVariablesAsync(),
+    ...await figma.getLocalEffectStylesAsync()]) clear(item);
+  figma.root.setPluginData("stylos", JSON.stringify({ release: data.release, settings: data.settings, version: 1 }));
+  const set = figma.root.children.find(page => page.name === "Button").children[0];
+  const [main] = set.children;
+  const instance = main.createInstance();
+  const plugin = open(figma);
+  const plan = await plugin.check(data);
+  assert.ok(linesOf(plan)["Link existing objects to Stylos"] > 0);
+  assert.equal(main.getPluginData("stylosKey"), "");
+  assert.equal((await plugin.ask("apply")).now.version, 2);
+  assert.equal((await instance.getMainComponentAsync()).id, main.id);
+  assert.ok(main.getPluginData("stylosKey"));
+  assert.equal((await plugin.check(data)).due, false);
+  main.setPluginData("stylosKey", "");
+  assert.match((await plugin.check(data)).text, /identity conflict/);
+  assert.equal((await plugin.ask("apply")).type, "error");
 });
