@@ -122,11 +122,20 @@ The [Figma plugin](../apps/figma-plugin/README.md) keeps stable component and va
 
 ## First Studio project
 
-**Planned in [step 5](../PLAN.md#first-studio-project), agreed 28 December 2026.**
+**[Step 5](../PLAN.md#first-studio-project), agreed 28 December 2026.**
 Start with the built-in Stylos project. Use a copy such as Acme to check
 independence. Studio itself adopts a published Stylos revision in step 6.
 
 ### Application and storage
+
+[Step 5.1](../apps/studio/README.md) serves a local workspace for one user.
+Open the project list first. Create an independent project from the published
+Stylos settings. The first editing tools change base size and Medium radius.
+Use a single undo stack across tools, with a separate stack per open project.
+Store the latest unsent or unacknowledged edit in IndexedDB for recovery.
+Show the local and server values before replacing a competing draft.
+Keep the current project visible and allow retry after a save fails.
+The full form, remaining settings and revision actions follow in 5.2–5.5.
 
 - Build the editor with Svelte 5 and `@stylos/ui`, using a stable set of styles
   for the editor. Resolve interactive edits in the browser with the engine

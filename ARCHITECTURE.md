@@ -247,10 +247,22 @@ finds no outstanding changes. A linked file rejects data from a different projec
 
 #### Studio workspace boundary
 
-**Step 5 design, 2026-12-28.** Today the [project model](tools/lib/project.mjs)
-and local commands cover a single writer. The [workspace and storage design](docs/studio.md#first-studio-project)
-describes the planned Svelte 5 editor and Node.js service. The [delivery plan](PLAN.md#first-studio-project)
-separates that work from the connected product in step 6.
+**Step 5.1, 2026-12-28.** [Studio](apps/studio/README.md) runs locally for one
+user. A loopback Node.js process serves the Svelte 5 application and owns a
+SQLite database. The [project model](tools/lib/project.mjs) and publication
+writer are shared with the single-writer local commands. Bootstrap the built-in
+Stylos project and its first verified publication once. Copy that publication
+into an independent project with empty history. Preserve the exact build on
+reopen. An incompatible build must leave existing data intact.
+
+Store projects, drafts, immutable revisions and publications separately. Update
+the draft only when its base revision, version and build still match. Resolve
+the candidate with the same engine on both sides. Each browser editing session
+serializes writes, tracks its last acknowledgement and keeps an IndexedDB
+recovery copy until confirmed. A conflict requires an explicit choice.
+Keep undo, redo, navigation and preview state local to the project session.
+Use base size and Medium radius as the first two edits. See the
+[workspace design](docs/studio.md#first-studio-project) and [delivery plan](PLAN.md#first-studio-project).
 
 Keep the revision format independent of the store. A server-side draft version
 protects concurrent autosaves even when two tabs share the same base revision.

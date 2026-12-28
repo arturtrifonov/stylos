@@ -11,10 +11,13 @@
     "packages/engine",
     "packages/ui",
     "apps/workshop",
-    "apps/example"
+    "apps/example",
+    "apps/studio"
   ],
   "scripts": {
     "dev": "node tools/dev-site.mjs",
+    "studio": "npm run studio:build && npm run start -w stylos-studio",
+    "studio:build": "npm run ui:generate && npm run build -w stylos-studio",
     "build": "node tools/build-site.mjs",
     "build:publish": "npm run workshop:build && npm run build",
     "colors:review": "node tools/review-color-changes.mjs",

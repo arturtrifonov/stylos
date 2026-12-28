@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint:css
       - run: npm run ui:check
       - run: npm run ui:build
+      - run: npm run build -w stylos-studio
       - run: npm run product:check
       - run: npm run engine:check
       - run: npm run workshop:build

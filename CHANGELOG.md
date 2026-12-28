@@ -4,6 +4,12 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Start Studio locally with `npm run studio`.** Copy the published Stylos
+  project, edit base size and corners, undo across tools and reopen saved drafts.
+  Studio detects conflicting edits and keeps a local recovery copy.
+- **Refresh the Stylos logo.** Studio and the documentation site share the
+  new mark and wordmark.
+
 - **Fine-tune spacing and choose project sizes.** Each step from −3 to +3
   adjusts padding and gaps by 5% of their original distance. Select any
   sizes including Medium. CSS and Figma keep the measurements of retained
