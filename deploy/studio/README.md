@@ -56,6 +56,9 @@ The helper creates the dedicated Stylos Studio client, restricts it to the
 owner group and stores credentials outside the package in `.env` (0600).
 The application checks the owner subject again. Login uses authorization code
 with PKCE, state and nonce. The opaque session cookie expires after eight hours.
+Only Caddy should forward public requests. Studio uses the last address in
+`X-Forwarded-For` to limit each client to eight pending logins for ten minutes.
+At 100 pending logins a new attempt replaces the oldest. Active sessions are unaffected.
 Sessions are in memory. A restart requires sign-in again. If a save reports
 expiry, sign in in another tab, then retry in the original tab. The server
 requires its exact origin and the Studio header on writes.
@@ -79,8 +82,8 @@ docker exec caddy-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter
   docker exec caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
-Move only the `stylos` record in `arturtrifonov.com` to the Hetzner IPv4
-address. Remove conflicting Netlify IPv4 and IPv6 destinations for that name.
+Point the `stylos` A and AAAA records in `arturtrifonov.com` to the Hetzner
+IPv4 and IPv6 addresses. Remove conflicting Netlify destinations for that name.
 Leave the Netlify site available until caches expire. Keep DNS hosting and
 other records unchanged. After DNS propagation and certificate issuance, check
 the original public URLs, the redirect from `/app/` to Pocket ID, a 401 for anonymous `/app/api/projects`

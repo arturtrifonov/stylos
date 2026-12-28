@@ -45,18 +45,30 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
     }
     if (get && url.pathname === "/app/auth/login") {
       pending.delete(read(req, LOGIN));
-      if (pending.size >= 100) throw new RequestError(429, "Too many pending sign-ins.");
+      // Only Caddy faces the internet. Use the peer it appends, never a caller's prefix.
+      const client = req.headers["x-forwarded-for"]?.split(",").at(-1).trim() || req.socket.remoteAddress;
+      let count = 0;
+      for (const entry of pending.values()) {
+        if (entry.client === client && ++count >= 8) throw new RequestError(429, "Too many pending sign-ins.");
+      }
+      // Reserve before awaiting Pocket ID. Reclaim the oldest attempt at capacity.
+      if (pending.size >= 100) pending.delete(pending.keys().next().value);
+      const id = token();
+      const entry = { client, expires: now() + 600000 };
+      pending.set(id, entry);
       let flow;
       try { flow = await provider.start(); }
-      catch { throw new RequestError(502, "Cannot reach Pocket ID."); }
-      if (pending.size >= 100) throw new RequestError(429, "Too many pending sign-ins.");
-      const id = token();
-      pending.set(id, { ...flow, expires: now() + 600000 });
+      catch {
+        pending.delete(id);
+        throw new RequestError(502, "Cannot reach Pocket ID.");
+      }
+      if (!pending.has(id)) throw new RequestError(429, "Restart sign-in.");
+      entry.flow = flow;
       return redirect(flow.url, [cookie(LOGIN, id, 600)]);
     }
     if (get && url.pathname === "/app/auth/callback") {
       const key = read(req, LOGIN);
-      const flow = pending.get(key);
+      const flow = pending.get(key)?.flow;
       pending.delete(key);
       if (!flow || url.searchParams.get("state") !== flow.state) throw new RequestError(400, "Restart sign-in.");
       let current;

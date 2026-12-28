@@ -80,6 +80,40 @@ test("the private server requires a verified owner for reads and a same-origin s
   } finally { server.close(); }
 });
 
+test("abandoned sign-ins cannot reserve every slot and block a new client", async () => {
+  let clock = 0;
+  const provider = {
+    start: async () => ({ state: "expected", url: "https://id.example.com/login" }),
+    finish: async () => "owner",
+  };
+  const access = ownerAccess({ origin, subject: "owner", provider, now: () => clock });
+  async function visit(client, cookie = "", url = "/app/auth/login") {
+    const headers = { host: "studio.example.com", "x-forwarded-for": client, cookie };
+    let response;
+    await access({ method: "GET", url, headers }, {
+      setHeader() {}, end() {},
+      writeHead(status, fields) { response = { status, cookie: fields["Set-Cookie"][0].split(";")[0] }; },
+    });
+    return response;
+  }
+  const client = "192.0.2.1";
+  const attempts = await Promise.allSettled(Array.from({ length: 10 }, (_, i) => visit(`192.0.2.${i}, ${client}`)));
+  assert.equal(attempts.filter(r => r.value?.status === 303).length, 8);
+  assert.equal(attempts.filter(r => r.reason?.status === 429).length, 2);
+  const retry = await visit(client, attempts[0].value.cookie);
+  assert.equal(retry.status, 303);
+  const callback = "/app/auth/callback?state=expected";
+  const other = await visit("192.0.2.2");
+  assert.equal((await visit("192.0.2.2", other.cookie, callback)).status, 303);
+  await assert.rejects(visit(client), { status: 429 });
+  clock += 600000;
+  const fresh = await visit(client);
+  for (let i = 1; i <= 100; i++) await visit("2001:db8::" + i);
+  const owner = await visit("192.0.2.2");
+  assert.equal((await visit("192.0.2.2", owner.cookie, callback)).status, 303);
+  await assert.rejects(visit(client, fresh.cookie, callback), { status: 400 });
+});
+
 test("back up live drafts, reopen the copy, refuse build changes and detect damaged output", async t => {
   const temp = mkdtempSync(join(tmpdir(), "studio-host-"));
   const runtime = loadSystemInputs(root);
