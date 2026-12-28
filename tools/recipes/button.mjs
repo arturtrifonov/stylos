@@ -221,6 +221,7 @@ function sets(entry, { own, ring, shadow, description }) {
 
   return valuesOf(entry, "variant").map((variant) => ({
     page: entry.id,
+    fixed: { variant },
     name: `${entry.id} ${title(variant)}`,
     description,
     axes,

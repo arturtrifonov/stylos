@@ -241,7 +241,7 @@ palette modes, optional source coordinates, tone choices, [semantic binding rule
 opacity, focus, special scale, size scale, densities, corners and [family choices](#component-families).
 The installed package also reads compatible version 1 and 2 revisions and the earlier numeric format 1 for products with compact settings.
 
-The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` version 1.
+The [Figma plugin](apps/figma-plugin/README.md) reads `stylos-figma-library` version 2.
 For a project publication it records project ID, revision and build after a second comparison
 finds no outstanding changes. A linked file rejects data from a different project.
 
@@ -618,9 +618,30 @@ The first four models cover Input Text, Select, Button and Button Icon.
 Other entries expose membership only. Family settings already feed CSS and
 Figma variables. Input Text and Select share field decisions. Button and
 Button Icon share action treatments. Browser focus, forms and events stay on the
-web. Figma owns layout, properties and node creation. Step 4.4 will map the
-stable keys to actual nodes in each project library and verify renames on
-existing instances. The original drawing's node IDs stay outside the model.
+web. Figma owns layout, properties and node creation. The original drawing's node IDs stay outside the model.
+
+**Step 4.4, 2026-12-28.** The Figma adapter emits `stylos-figma-library` v2.
+A page uses the registry ID. A set adds its fixed choices (such as the Base
+treatment of Button). A variant adds all remaining axis/value pairs, sorted
+as in the engine. A layer belongs to its parent, a property to its set.
+Labels and axis order can change without changing these keys. A different
+axis schema or an incompatible part needs a migration.
+
+The plugin stores the correspondence in private plugin data in each
+generated file. A node records its Stylos key and local ID. Collections
+retain mode IDs and sets retain the unique suffixes of property names.
+These mappings stay out of revisions. A v1 file can adopt unique matches
+by old name, kind and parent on its first update. Preview the links and
+check for conflicts again before writing. A copied key, an ambiguous match
+or an incompatible type stops the update. Rename and move existing layers
+in place. Preserve objects omitted from a revision and report them for
+review. Deleting a main component by hand can already have broken its
+instances. Creating a replacement cannot restore those links.
+
+Verify the result before recording the project, revision and build. A
+repeat comparison must have no pending writes. The local instance check
+covers text, visibility and swaps. A published library and a separate
+consumer file belong to step 6.
 
 **Step 4.2, 2026-12-27.** The [Input look](docs/components/families/input.yaml)
 owns Label, its spacing and the field's dimensions, type, icons, radius step,
@@ -917,7 +938,7 @@ Figma has no semver, and a consumer cannot pin or install an earlier version of 
 
 **Breaks instances:** deleting a component or component set; deleting a variant that instances use; deleting a property, or changing its type; moving a component to another file, which mints a new key and orphans every instance of it.
 
-**Does not break instances:** renaming the component, whose key is stable; adding a property with a default, or adding values or variants; any change to appearance, tokens, layer structure or description.
+**Does not break instances:** renaming the component, whose key is stable; adding a property with a default, or adding values or variants; changes to appearance, tokens or description. Replacing layers can lose overrides even when the main component still exists.
 
 That is what the table above means when the change is made in Figma rather than in a file.
 

@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Keep Figma instances linked through renames.** The plugin previews links
+  for older files, stops on identity conflicts and lists retired objects.
+  Rebuild the plugin and regenerate `figma-library.json` in format 2.
+
 - **Generate Button Icon alongside Button.** Both follow the same icon
   scale, colours, shadows and focus rules in CSS and Figma. At Regular
   Medium the icon-only button now uses 26 px when icon scale is omitted

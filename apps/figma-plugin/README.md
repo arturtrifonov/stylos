@@ -35,8 +35,8 @@ the values right, but show the setting wrongly and not list a density that the p
 
 ## Project revisions in the local build
 
-Rebuild the plugin and regenerate older unversioned libraries. The local plugin reads
-`stylos-figma-library` version 1. Choose `published/<number>/figma-library.json` from a
+Rebuild the plugin and regenerate older JSON exports. The local plugin reads
+`stylos-figma-library` version 2. Choose `published/<number>/figma-library.json` from a
 [local publication](../../tools/README.md#local-project-revisions). Check the project and revision
 in the panel. The plugin records them with the build ID after verifying the applied library.
 A linked file accepts only the same project. Standalone generations without project identity
@@ -59,10 +59,13 @@ are still usable in unlinked files. The new flow has automated coverage with a F
 - **It saves a named version of the file before it writes.** If Figma cannot save one, nothing
   is changed. One step back in Figma undoes the whole run. Figma also counts a change of the
   page as a step.
-- **It finds everything by name, puts differences right in place and deletes nothing**, so the
-  links from other files stay. What the library does not know is listed. So the hidden
-  collection `scale` keeps the numbers of an earlier setting, and a density that the product
-  gave up stays as a mode with the numbers that it had.
+- **It updates objects in place by stable keys.** On the first update of an existing v1 file,
+  review the proposed links by old name, kind and parent. Keep the same Figma plugin ID so
+  the next run sees its private data. A copied key, ambiguous match or incompatible type
+  stops the update. Resolve the conflict and compare again.
+- **It deletes nothing.** The panel lists objects that disappeared from the revision
+  separately from unrecognised variables and variants. A retired mode keeps its values.
+  A missing object can be created again, but its old instances may already be detached.
 - **A run that stopped can be applied again**, and then it finishes.
 - **The file knows what it has.** The release and the setting are kept in the data of the
   file, so the next person sees them too. A choice that changes nothing else in the file, such
@@ -71,7 +74,7 @@ are still usable in unlinked files. The new flow has automated coverage with a F
   library ([`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1), and in such a file people may have
   drawn the things with the same names.
 - **It refuses a library that is newer than itself**, because it may not know how to draw it.
-  An earlier one is fine.
+  Earlier releases still need the supported JSON format.
 
 ## What it does not do yet
 
@@ -90,6 +93,7 @@ which belongs to Colors ([`figma/README.md`](../../figma/README.md)).
 | --- | --- |
 | `code.mts` | the half that runs in the sandbox of Figma: reading the file, the plan, the run, the mark |
 | `ui.html` | the panel, with the colours of Figma's own theme |
+| `../../tools/figma/identity.mts` | stable keys, local IDs and collision checks |
 | `../../tools/figma/apply.mts` | the code that draws, the same for the plugin and for a session |
 | `../../tools/figma/stand-in.mjs` | a small stand-in for Figma, for the tests and for the page below |
 
@@ -115,3 +119,16 @@ Figma builds the code itself, and it refuses code that does not pass its check o
 
 `npm test` checks the built file under the same conditions, so an error shows before the
 upload. A session uploads the two files through its connection to Figma.
+
+## Instance check for step 4.4
+
+The automated tests use the generated library and a Plugin API stand-in. They compare
+the IDs, property references and overrides before and after a rename, then check for
+zero pending changes. The full generation covers 954 variants.
+
+A separate native Figma check on 2026-12-28 used a two-variant control in an isolated
+file. An instance had custom text, a visible nested instance and a swap from A to B.
+Renaming the set, the text layers and the text property kept the main component ID,
+the property suffix and all three rendered overrides. A repeat needed no renames.
+This checked the native operations only. The built plugin and updates across published
+files still need a live end-to-end check.

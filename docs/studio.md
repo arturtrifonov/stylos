@@ -118,7 +118,7 @@ The contract gives each component a stable identity, public properties, parts, r
 
 For example, a disabled Select hides its arrow in both libraries. The web implementation handles focus, keyboard input, forms and browser events. Figma represents the state with variants, properties, variables and Auto Layout. A designer can show a hover state without adding a hover prop to the web API.
 
-Keep the mapping from stable component and variant IDs to actual nodes with the project library. A reference to the original hand-drawn file cannot identify an instance in another project's library. Treat renames and removals as explicit changes and check their effect on existing instances.
+The [Figma plugin](../apps/figma-plugin/README.md) keeps stable component and variant keys beside the local IDs in each generated file. The first update of an older file previews which objects will be linked. Later renames reuse those IDs. A conflicting identity stops the update. Objects omitted by the next revision stay available to existing users and appear separately in the preview.
 
 ## The workspace
 

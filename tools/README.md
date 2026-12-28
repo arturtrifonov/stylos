@@ -552,9 +552,11 @@ takes the types out first, with `runnable` of `build-figma-plugin.mjs`.
 - **A designer picks a size by its meaning.** Each row of `size` has a line in
   `tokens/_density.yaml` that says what it is for, and Figma shows it. The allowed numbers
   are in the collection `scale`, which is hidden from other files.
-- **It finds everything by name.** What is missing it makes, and what differs it puts right
-  in place, so the links from other files stay. A second run changes nothing. An icon that
-  is there already keeps its drawing.
+- **It matches stable keys in the generated file.** The [identity helpers](figma/identity.mts)
+  use registry IDs, fixed set choices and sorted variant axes. Existing v1 files can adopt
+  unique matches by old name and kind within the same parent. The v2 adapter keeps layer
+  and property labels separate from their keys. Reordering moves the existing layers.
+  An icon that is there already keeps its drawing.
 - **Another setting changes only the variables.** The components, the shadows and the links
   from other files stay. A file has one setting, so another product has another file.
 - **A density is a mode of the collection `density`.** One that the product added is a new
