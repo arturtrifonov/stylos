@@ -38,16 +38,16 @@
       const project = await request("projects/" + id);
       if (turn !== route) return;
       let entry = sessions.get(id);
-      // An untouched session may follow a newer draft when the user returns.
-      if (entry && !entry.session.snapshot().pending && entry.session.snapshot().project.version < project.version) {
-        sessions.delete(id);
-        entry = null;
-      }
-      if (!entry) {
+      // Following a newer draft replaces undo history but keeps the local example.
+      const state = entry?.session.snapshot();
+      if (!entry || (!state.pending && state.project.version < project.version)) {
         const session = tools.open(project);
         const copies = await recoveries(project).catch(() => null);
         if (turn !== route) return;
-        entry = { session, copies, view: { tool: "Scale", density: "regular", theme: "light" } };
+        entry = {
+          session, copies, inputs: entry?.inputs,
+          view: entry?.view ?? { tool: "Scale", density: "regular", theme: "light" },
+        };
         session.subscribe(state => snapshots.set(id, state));
         sessions.set(id, entry);
       }

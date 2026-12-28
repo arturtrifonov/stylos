@@ -31,8 +31,14 @@
     Object.assign(entry.view, view);
     if (ready) frame.contentWindow.postMessage({
       type: "preview", css, density: view.density, theme: view.theme, sizes: system.geometry.sizes,
+      inputs: entry.inputs,
     }, location.origin);
   });
+
+  function rememberInputs(event) {
+    if (event.origin !== location.origin || event.source !== frame?.contentWindow) return;
+    if (event.data?.type === "preview-inputs") entry.inputs = event.data.inputs;
+  }
 
   function selectTool(name) {
     session.cancel();
@@ -69,7 +75,7 @@
   const summary = config => config.scale.anchor + " px base · " + radiusOf(config) + " px radius";
 </script>
 
-<svelte:window onkeydown={keydown} />
+<svelte:window onkeydown={keydown} onmessage={rememberInputs} />
 <header class="top">
   {@render brand()}
   <span class="divider"></span>

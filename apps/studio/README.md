@@ -13,8 +13,10 @@ After a build, `npm run start -w stylos-studio` restarts just the server.
 3. Drag the base size slider and switch to Corners. Change the Medium radius.
    Undo once to restore the previous radius and keep the new size. Undo again
    to revert the whole drag. Redo with Shift + Ctrl/Cmd + Z.
-4. Type into a preview field. Switch theme, density or tools. The preview
-   keeps the field value. These actions leave the draft unchanged.
+4. Type into a preview field and click **Add**. Switch theme, density or
+   tools, visit another project and return through Projects. Each project
+   keeps its own field values and button states until the page reloads.
+   These actions leave the draft unchanged.
 5. Reopen either project to see its saved settings. Undo history lasts only
    for the current page session and is separate for each project.
 

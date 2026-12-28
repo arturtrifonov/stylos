@@ -1,10 +1,14 @@
 <script>
   import { Button, InputText, Icon } from "@stylos/ui";
+  import { untrack } from "svelte";
 
-  let { sizes } = $props();
+  let { sizes, initial, oninputs } = $props();
   const names = { "extra small": "XS", small: "S", medium: "M", large: "L", "extra large": "XL" };
-  let values = $state({ "extra small": "Alex Chen", small: "Robin Silva", medium: "Jamie Lee", large: "Iris Kim", "extra large": "Noah Park" });
-  let added = $state({});
+  const defaults = { "extra small": "Alex Chen", small: "Robin Silva", medium: "Jamie Lee", large: "Iris Kim", "extra large": "Noah Park" };
+  let values = $state(untrack(() => initial?.values ?? defaults));
+  let added = $state(untrack(() => initial?.added ?? {}));
+
+  $effect(() => oninputs($state.snapshot({ values, added })));
 </script>
 
 {#snippet plus()}<Icon name="add" />{/snippet}
