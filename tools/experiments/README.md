@@ -32,12 +32,14 @@ has no connection to the hosted project or publication.
 1. In **Palette**, copy Indigo with **Add row**. Name it Brand, select
    **Whole row** and adjust Hue. Select a point on a graph to change steps.
    HEX always edits the selected swatch.
-2. In **Semantic**, select Primary. Set Hover to 600 and pin Active. Choose
-   Brand as the palette row. Check Default, Hover, Active and Disabled,
-   then open **Preview**. Compare the other theme and try Undo.
+2. In **Semantic**, find the Primary column. Under Bold set Hover to 600
+   and pin Active. Click the Primary header and choose the Brand ramp.
+   Check Text and the Bold states. Filter by Disabled to compare the
+   shared text on every surface, then open **Preview**. Try Undo.
 3. In **Special**, change the Bold Default step. Inspect the same column
    across several rows. Reset the template.
 
-The contrast sample uses white or black text on the opaque palette swatch.
+Disabled samples measure the shared text on the corresponding surface.
+Other contrast samples use white or black text on the opaque palette swatch.
 Import, project policy, complete contrast diagnostics and persistence
 remain part of the production work.

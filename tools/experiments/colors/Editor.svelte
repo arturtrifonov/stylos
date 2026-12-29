@@ -5,6 +5,7 @@
   import { session } from "../../../apps/studio/src/session.mjs";
   import { slider } from "../../../apps/studio/src/slider.mjs";
   import { renderProjectCss } from "../../lib/css-output.mjs";
+  import Roles from "./Roles.svelte";
   import Curves from "./Curves.svelte";
 
   let { definition, configuration, cssMetadata } = $props();
@@ -19,13 +20,13 @@
   const drag = slider(edits);
   const tabs = ["Palette", "Semantic", "Special"];
   const tones = ["base", "primary", "info", "success", "warning", "danger"];
-  const states = ["default", "hover", "active", "disabled"];
+  let picker, choosing = $state("primary"), disabledOnly = $state(false);
   const title = name => name[0].toUpperCase() + name.slice(1);
   const label = path => path.split("/").map(title).join(" ");
   const currentTab = () => tabs.find(t => "#" + t.toLowerCase() === location.hash) ?? tabs[0];
   let tab = $state(currentTab()), mode = $state("light"), both = $state(false);
-  let picked = $state("indigo"), step = $state("700"), tone = $state("primary");
-  let slot = $state("surface/bold/primary/default"), template = $state("surface/bold/special/{hue}/default");
+  let picked = $state("indigo"), step = $state("700");
+  let slot = $state("text/primary"), template = $state("surface/bold/special/{hue}/default");
   let white = $state(true), preview = $state(false), frame = $state(), ready = $state(false);
   let scene = $state("Team"), dialog, newRow = $state("brand");
   const config = $derived($edits.configuration);
@@ -46,7 +47,7 @@
   const rowOf = key => inMode(colors.tones[key], mode);
   const assigned = $derived(tones.filter(key => rowOf(key) === hue));
   const hex = (h, s) => colors.palette[h + "/" + s][mode];
-  const role = path => system.semantics.roles[path][mode];
+  const role = path => (path === "focus/primary" ? system.semantics.focus : system.semantics.roles[path])[mode];
   const templates = $derived(Object.keys(colors.specialScale));
   const target = $derived(special ? template : slot);
   const rolePath = $derived(target.replace("{hue}", hue));
@@ -61,13 +62,25 @@
   const pair = $derived(contrastPair(system, mode, {
     foreground: white ? "#ffffff" : "#000000", background: "palette/" + path, use: "text",
   }));
-  const singleRoles = $derived(Object.keys(colors.roles).filter(p => !p.startsWith("surface/") &&
-    (tone === "base" ? !tones.slice(1).includes(p.split("/")[1]) : p.endsWith("/" + tone))));
-  const owningTone = $derived(special ? definition.rules.baseTemplates.includes(template) ? "base" : null : definition.rules.roles[slot].tone);
-  const roleName = p => p.split("/").filter(part => !["special", "{hue}", tone].includes(part)).map(title).join(" · ");
-  function inspectTone(key) {
-    tone = key;
-    slot = "surface/bold/" + key + "/default";
+  const owningTone = $derived(special ? definition.rules.baseTemplates.includes(template) ? "base" : null
+    : slot === "focus/primary" ? "primary" : definition.rules.roles[slot].tone);
+  const roleName = p => p.split("/").filter(part => !["special", "{hue}"].includes(part)).map(title).join(" · ");
+  const surface = $derived(slot.startsWith("surface/"));
+  const heading = $derived(surface ? "Surface · " + title(slot.split("/")[1]) : title(slot.split("/")[0]));
+  const detail = $derived(slot.split("/").slice(surface ? 2 : 1).map(title).join(" · "));
+  const disabledRole = $derived(tab === "Semantic" && slot.endsWith("/disabled"));
+  function disabledRatio(background) {
+    return contrastPair(system, mode, { foreground: "text/disabled", background, use: "info" }).ratio;
+  }
+  function choose(key) {
+    choosing = key;
+    picker.showModal();
+  }
+  function fromPalette() {
+    disabledOnly = false;
+    slot = "text/" + (assigned[0] ?? "primary");
+    go("Semantic");
+    if (!assigned.length) choose("primary");
   }
 
   function go(next) {
@@ -88,13 +101,13 @@
     }
   }
   function semantic(edit) {
-    apply(c => engine.editSemantics(c, { ...edit, modes }).configuration);
+    return apply(c => engine.editSemantics(c, { ...edit, modes }).configuration);
   }
   function assign(next) {
-    semantic({ kind: "tone", tone, hue: next });
+    if (semantic({ kind: "tone", tone: choosing, hue: next })) picker.close();
   }
   function bind(binding) {
-    semantic({ kind: "bind", paths: [target], binding });
+    if (semantic({ kind: "bind", paths: [target], binding }) && picker.open) picker.close();
   }
   function useStep(n) {
     bind(owningTone ? "tone/" + n : "palette/{hue}/" + n);
@@ -188,50 +201,19 @@
           {/each}
         </div>
       {:else}
-        <div class="line heading"><h2>Semantic colors</h2></div>
-        <div class="tones">
-          {#each tones as key}
-            <button aria-pressed={tone === key} onclick={() => inspectTone(key)}>
-              <span class="strip">{#each ["300","500","700","900"] as n}<i style:background={hex(rowOf(key), n)}></i>{/each}</span>
-              <strong>{title(key)}</strong><span class="meta">{title(rowOf(key))}</span>
-            </button>
-          {/each}
-        </div>
-        <div class="line assignment">
-          <h2>{title(tone)}</h2>
-          <span class="spacer"></span>
-          {#if !assigned.length}
-            <button class="plain pin" onclick={() => assign(hue)}>Use {title(hue)}</button>
-          {/if}
-          <label for="assignment">Palette row</label>
-          <select id="assignment" value={rowOf(tone)} onchange={e => assign(e.currentTarget.value)}>
-            {#each hues as row}<option value={row}>{title(row)}</option>{/each}
-          </select>
-        </div>
-        <div class="states">
-          <span></span>{#each states as state}<span class="meta">{title(state)}</span>{/each}
-          {#each ["bold", "subtle"] as use}
-            <strong>{title(use)}</strong>
-            {#each states as state}
-              {@render sample(["surface", use, tone, state].join("/"))}
-            {/each}
-          {/each}
-        </div>
-        <div class="singles">
-          {#each singleRoles as item}
-            <div><span class="meta">{roleName(item)}</span>{@render sample(item)}</div>
-          {/each}
-        </div>
+        <Roles {tones} {steps} {rowOf} {hex} {role} {title} {label} {slot} {choose} {disabledRatio}
+          select={item => slot = item} bind:disabledOnly />
       {/if}
     {/if}
   </main>
 
   <aside>
     <div class="line">
-      <h2>{palette ? label(path) : special ? "Shared template" : title(tone)}</h2>
+      <h2>{palette ? label(path) : special ? "Shared template" : heading}</h2>
       <label class="both"><input type="checkbox" bind:checked={both} /> Edit both themes</label>
     </div>
-    {#if !palette}<p class="meta">{roleName(target)}</p>{/if}
+    {#if special}<p class="meta">{roleName(target)}</p>
+    {:else if !palette}<p class="selected-role">{detail}</p>{/if}
     <div class="swatch" style:background={swatch} style:color={readable}>
       <span>Aa</span><strong>{swatch.toUpperCase()}</strong>
     </div>
@@ -244,7 +226,17 @@
       {#if special}
         <p class="help">Changes apply to all {hues.length} rows and future rows. {owningTone ? "Disabled follows Base." : "Each row uses its own color."}</p>
       {:else}
-        <p class="help">{owningTone ? "Default follows " + title(owningTone) + " · " + title(rowOf(owningTone)) : "This role has a fixed default."}</p>
+        {#if slot.endsWith("/disabled")}
+          <p class="help">{surface ? "Only this " + title(slot.split("/")[2]) + " surface changes." : "This text color is shared by all tones."}</p>
+        {/if}
+        {#if owningTone}
+          <button class="tone-link" onclick={() => choose(owningTone)}>
+            <span>{cell.binding.startsWith("palette/") ? "Default tone" : "Follows tone"}</span>
+            <strong>{title(owningTone)} · {title(rowOf(owningTone))}</strong><Icon name="keyboard_arrow_down" />
+          </button>
+        {:else}
+          <p class="help">This role has a fixed default.</p>
+        {/if}
       {/if}
       <div class="line field">
         <strong>{cell.binding === "inherit" ? "Inherited" : cell.binding.startsWith("tone/") || special ? "Custom step" : "Pinned color"}</strong>
@@ -266,13 +258,7 @@
         <div class="line field">
           {#if cell.binding.startsWith("palette/")}
             <strong>Pinned to</strong>
-            <select aria-label="Pin palette row" value={sourceHue} onchange={e => bind("palette/" + e.currentTarget.value + "/" + (sourceHue === "mono" ? "700" : sourceStep))}>
-              {#each hues as row}<option value={row}>{title(row)}</option>{/each}
-              {#if sourceHue === "mono"}<option value="mono">Mono</option>{/if}
-            </select>
-            <select aria-label="Pin step" value={sourceStep} onchange={e => bind("palette/" + sourceHue + "/" + e.currentTarget.value)}>
-              {#each sourceHue === "mono" ? ["white","black"] : steps as n}<option>{n}</option>{/each}
-            </select>
+            <button class="plain pin" onclick={() => choose(null)}>{label(source)} · Change</button>
           {:else}
             <span>Keep this color if the tone changes</span>
             <button class="plain pin" onclick={() => bind(cell.ref)}>Pin</button>
@@ -281,40 +267,82 @@
       {/if}
     {/if}
     <section class="contrast">
-      <div class="line">
-        <strong>Text contrast</strong>
-        <div class="segment">
-          <button aria-pressed={white} onclick={() => white = true}>White</button>
-          <button aria-pressed={!white} onclick={() => white = false}>Black</button>
+      {#if disabledRole}
+        <strong>Disabled text contrast</strong>
+        {#if surface}
+          <div class="line ratio">
+            <span class="aa" style:background={swatch} style:color={role("text/disabled").value}>Aa</span>
+            <h2>{disabledRatio(slot).toFixed(2)}:1</h2>
+            <span class="spacer"></span><button class="plain" onclick={() => slot = "text/disabled"}>Edit text</button>
+          </div>
+        {:else}
+          <p class="help">Compare this text on each disabled surface.</p>
+        {/if}
+        {#if !disabledOnly || preview}
+          <button class="plain pin" onclick={() => { preview = false; disabledOnly = true; }}>Show disabled colors</button>
+        {/if}
+      {:else}
+        <div class="line">
+          <strong>Text contrast</strong>
+          <div class="segment">
+            <button aria-pressed={white} onclick={() => white = true}>White</button>
+            <button aria-pressed={!white} onclick={() => white = false}>Black</button>
+          </div>
         </div>
-      </div>
-      <div class="line ratio">
-        <span class="aa" style:background={swatch} style:color={white ? "white" : "black"}>Aa</span>
-        <h2>{pair.ratio.toFixed(2)}:1</h2><span class="spacer"></span>
-        {#each pair.checks as check}
-          <span class="grade" class:pass={check.status === "pass"}>{check.status === "pass" ? "✓" : "×"} {check.level.toUpperCase()}</span>
-        {/each}
-      </div>
-      {#if !palette}<p class="meta">Sample text on the opaque palette swatch</p>{/if}
+        <div class="line ratio">
+          <span class="aa" style:background={swatch} style:color={white ? "white" : "black"}>Aa</span>
+          <h2>{pair.ratio.toFixed(2)}:1</h2><span class="spacer"></span>
+          {#each pair.checks as check}
+            <span class="grade" class:pass={check.status === "pass"}>{check.status === "pass" ? "✓" : "×"} {check.level.toUpperCase()}</span>
+          {/each}
+        </div>
+        {#if !palette}<p class="meta">Sample text on the opaque palette swatch</p>{/if}
+      {/if}
     </section>
     {#if palette}
-      <button class="line next" onclick={() => { inspectTone(assigned[0] ?? "primary"); go("Semantic"); }}>
+      <button class="line next" onclick={fromPalette}>
         {assigned.length ? "View " + title(assigned[0]) + " in Semantic" : "Assign " + title(hue) + " in Semantic"}<Icon name="arrow_forward" />
       </button>
     {/if}
   </aside>
 </div>
 
-{#snippet sample(item)}
-  {@const color = role(item)}
-  <button class="sample-cell" aria-pressed={slot === item} aria-label={item} onclick={() => slot = item}>
-    <i style:background={color.value} style:opacity={color.alpha}></i>
-    <span>{label(color.ref.slice(8))}</span>
-    {#if color.binding !== "inherit" || color.alpha !== 1}
-      <small>{color.alpha !== 1 ? Math.round(color.alpha * 100) + "%" : color.binding.startsWith("tone/") ? "Step" : "Pinned"}</small>
-    {/if}
-  </button>
-{/snippet}
+<dialog class="picker" bind:this={picker} aria-labelledby="picker-title" onclose={drag.cancel}>
+  <div class="line">
+    <h2 id="picker-title">{choosing ? "Palette row for " + title(choosing) : "Pin a color"}</h2>
+    <button class="plain" onclick={() => picker.close()}>Cancel</button>
+  </div>
+  <p>{choosing ? "Applies to all roles following " + title(choosing) : "Only " + roleName(slot)} · {both ? "Both themes" : title(mode) + " theme"}</p>
+  {#if $edits.previewError}<p class="warning">{$edits.previewError}</p>{/if}
+  {#if choosing}
+    <div class="row-picker">
+      {#each hues as row}
+        {@const current = rowOf(choosing) === row}
+        <button aria-pressed={current} onclick={() => assign(row)}>
+          <span>{title(row)}</span>
+          <span class="strip">{#each steps as n}<i style:background={hex(row, n)}></i>{/each}</span>
+          {#if current}<b>✓</b>{/if}
+        </button>
+      {/each}
+    </div>
+  {:else}
+    <div class="matrix" style:--count={steps.length}>
+      <span></span>{#each steps as n}<span class="axis">{n}</span>{/each}
+      {#each hues as row}
+        <span class="rowname">{title(row)}</span>
+        {#each steps as n}
+          <button class="tile" aria-label={title(row) + " " + n} aria-pressed={sourceHue === row && sourceStep === n}
+            style:background={hex(row,n)} onclick={() => bind("palette/" + row + "/" + n)}></button>
+        {/each}
+      {/each}
+    </div>
+    <div class="line end">
+      {#each ["white", "black"] as mono}
+        <button class="plain" onclick={() => bind("palette/mono/" + mono)}>{title(mono)}</button>
+      {/each}
+    </div>
+  {/if}
+</dialog>
 
 <dialog bind:this={dialog} onclose={drag.cancel}>
   <form onsubmit={e => { e.preventDefault(); add(); }}>

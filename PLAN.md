@@ -98,9 +98,12 @@ actions for 5.4 and 5.5.
 For 5.4 review the [interactive proposal](tools/experiments/README.md#studio-colour-editor)
 before integrating the editor. Start with Palette, its curves, group edits
 and live contrast. Add a brand row and check that components stay unchanged.
-In Semantic, assign the row to Primary in Dark only. Check an inherited
+In Semantic, find Text × Primary by role and tone. Assign the row to
+Primary in Dark only using the visual palette chooser. Check an inherited
 Default, a custom Hover step, a pinned Active and a Disabled surface using
-Base. Reset the pin and verify Light is untouched. In Special, change one
+Base. Verify that changing disabled text updates every disabled sample
+and that changing one disabled surface leaves the others alone.
+Reset the pin and verify Light is untouched. In Special, change one
 template and check its effect across existing and newly added rows.
 Verify import preview, independent AA and AAA settings, undo, reload and
 input to paint with the component example open.

@@ -266,10 +266,18 @@ use it. Keep a way back to the source swatch from each resolved colour.
 
 **Semantic colours.** Group roles by use and state. A designer can set Base and the five accent tones together for both modes or separately. Show the [binding](../ARCHITECTURE.md#semantic-colours-and-modes) behind each colour and allow a custom step, a fixed palette path or a reset. If Primary changes to Teal, an inherited step 700 becomes Teal 700, a custom step 600 becomes Teal 600 and a pinned Indigo 700 stays Indigo 700. Show the affected components and any skipped exceptions.
 
-Show all six tone assignments above the selected tone's table. Put uses
-on rows and Default, Hover, Active and Disabled on columns. Show single
-values such as text and border once. Selecting a tone for inspection
-leaves its assignment unchanged. A Disabled cell can still follow Base.
+**Layout under review.** Put roles on rows and the six tones on columns.
+Each column header opens a visual choice of complete palette rows.
+Text × Primary edits one role. Changing the Primary header changes all
+roles following Primary. Group surface states under Bold and Subtle.
+Keep roles outside the grid discoverable by use, including page background,
+secondary text and shadows.
+
+Show Text · Disabled once across all columns. The Disabled filter brings
+that role and the twelve individual surface assignments together. Show the
+shared text and its contrast on each surface. Distinguish the column
+from the source in the inspector. A disabled Primary surface follows Base
+by default and can be edited independently.
 
 **Special.** Show the same use across palette rows. Editing the shared
 step changes every row using that template, including future rows.

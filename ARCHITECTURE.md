@@ -331,9 +331,11 @@ copies colours between modes.
 
 1. **Palette** edits the numbered rows. A new brand row is available for
    assignment immediately. Creating it leaves the six tone choices intact.
-2. **Semantic** starts with the six tone assignments. Selecting Primary
-   reveals its uses and states in the same view. Show the effective source
-   of each cell, including Base on disabled surfaces. Preserve the distinction
+2. **Semantic** exposes both dimensions, role and tone. Keep the six tone
+   assignments and the individual uses and states in the same view.
+   One shared disabled text role accompanies distinct disabled surface
+   roles for each treatment and tone. Show the effective source of each
+   cell, including Base on disabled surfaces. Preserve the distinction
    between inheritance, an explicit step and a pinned source even when
    all three resolve to the same colour. Tones need no separate editor.
 3. **Special** edits shared templates across the numbered rows. Selecting

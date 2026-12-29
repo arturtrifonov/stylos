@@ -49,28 +49,12 @@ aside > p { margin-top: 6px }
 .grade { font-weight: 570; padding: 4px 7px; color: #aa4925; background: #fff1e9; border-radius: 5px; font-size: 13px }
 .pass { background: #e2f8ee; color: #0f7253 }
 .next { width: 100%; font-weight: 570; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; color: var(--accent) }
-.tones { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px }
-.tones button, .sample-cell { border: 1px solid var(--line); border-radius: 9px; text-align: left; padding: 10px; min-width: 0 }
-.tones button:hover, .sample-cell:hover, .steps button:hover { border-color: #9e9fe7 }
-.tones button[aria-pressed=true], .sample-cell[aria-pressed=true], .steps button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: #f6f6ff }
-.strip { display: flex; height: 32px; border-radius: 5px; margin-bottom: 9px; overflow: hidden }
-.strip i { flex: 1 }
-.tones strong, .tones .meta { display: block; overflow: hidden; text-overflow: ellipsis }
-.assignment { margin: 30px 0 20px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px }
-select, dialog input { color: var(--ink); font: inherit; background: white; border-radius: 6px; padding: 6px 9px; border: 1px solid #c8d4e4; min-width: 0 }
-.assignment select { min-width: 144px }
-.states { display: grid; grid-template-columns: 75px repeat(4, minmax(0,1fr)); gap: 10px; align-items: center }
-.sample-cell { width: 100%; font-size: 13px; font-weight: 540; padding: 7px; position: relative; overflow-wrap: anywhere }
-.sample-cell i, .steps i { display: block; border-radius: 4px; height: clamp(32px, 6vh, 64px); margin-bottom: 5px; box-shadow: inset 0 0 0 1px #1220330b }
-.sample-cell small { position: absolute; top: 12px; right: 12px; background: #fffffff0; padding: 2px 6px; border-radius: 4px }
-.singles { display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 25px; padding-top: 18px; border-top: 1px solid var(--line) }
-.singles button { margin-top: 6px }
+dialog input { font: inherit; color: var(--ink); border: 1px solid #c8d4e4; border-radius: 6px; padding: 6px 9px }
 .field { gap: 6px; margin-top: 18px }
-.field select { padding: 6px 3px }
 .help { color: var(--sub); font-size: 14px; line-height: 1.5 }
 .steps { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; margin-top: 10px }
 .steps button { padding: 3px; border: 1px solid transparent; font-size: 12px; border-radius: 6px }
-.steps i { height: 30px }
+.steps i { display: block; height: 30px; border-radius: 4px; margin-bottom: 5px; box-shadow: inset 0 0 0 1px #1220330b }
 .example .heading { justify-content: space-between }
 .example iframe { height: calc(100dvh - 228px) }
 dialog { width: 380px; padding: 28px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); box-shadow: 0 20px 70px #11224129 }
@@ -81,8 +65,6 @@ dialog p:not(.warning) { font-size: 14px; color: var(--sub) }
 @media (max-width: 1140px) {
   main { padding-inline: 18px }
   .matrix { grid-template-columns: 70px repeat(var(--count), minmax(30px,1fr)) }
-  .tones { gap: 6px }
-  .tones button { padding: 7px }
   .special { min-width: 580px }
 }
 @media (max-width: 980px) {
@@ -92,8 +74,6 @@ dialog p:not(.warning) { font-size: 14px; color: var(--sub) }
   .sample-label { display: none }
 }
 @media (max-width: 650px) {
-  .tones { grid-template-columns: repeat(3,minmax(0,1fr)) }
-  .states { grid-template-columns: 50px repeat(4, minmax(0,1fr)); gap: 4px }
   .heading .meta, .bar .spacer { display: none }
   .bar { padding-bottom: 8px }
   .top { gap: 5px }
@@ -118,8 +98,63 @@ main.dark {
   background: #101927; color: var(--ink); color-scheme: dark;
 }
 .dark .highlight { color: #b6b5ff }
-.dark .tones button[aria-pressed=true], .dark .sample-cell[aria-pressed=true] {
-  background: #222b46; border-color: #a4a4ff; box-shadow: 0 0 0 1px #a4a4ff;
-}
-.dark select, .dark .pin, .dark .sample-cell small { color: #1c2d42; color-scheme: light }
+.dark .pin { color: #1c2d42; color-scheme: light }
 .dark .segment button:not([aria-pressed=true]) { color: #536882 }
+
+.roles { min-width: 600px; font-size: 14px; --selected: var(--tint); --edge: var(--accent) }
+.dark .roles { --selected: #222b46; --edge: #aaaaff }
+.role-grid { display: grid; grid-template-columns: clamp(110px, 10vw, 154px) repeat(6,minmax(0,1fr)); gap: 7px; align-items: center; margin-bottom: 5px }
+.tone-head { margin-bottom: 10px; align-items: stretch }
+.axes { display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0; color: var(--sub) }
+.tone-head-button, .role-cell, .row-picker button { text-align: left; min-width: 0; border: 1px solid var(--line); border-radius: 7px }
+.tone-head-button { padding: 8px; background: var(--wash) }
+.tone-head-button:hover, .role-cell:hover, .row-picker button:hover { border-color: var(--edge, var(--accent)); background: var(--selected, var(--tint)) }
+.strip { display: flex; overflow: hidden; border-radius: 3px; margin: 6px 0; height: 23px }
+.strip i { flex: 1 }
+.tone-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; --stylos-icon-footprint: 16px }
+.tone-row span, .role-cell span, .row-picker button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.role-cell { display: flex; align-items: center; padding: 5px 6px; gap: 7px; font-size: 13px; width: 100%; height: clamp(32px, 4vh, 44px) }
+.role-cell i { height: 100%; width: clamp(15px, 1.65vw, 28px); flex: none; border-radius: 4px; box-shadow: inset 0 0 0 1px #192e501a }
+.role-cell[aria-pressed=true], .row-picker button[aria-pressed=true] {
+  border-color: var(--edge, var(--accent)); box-shadow: 0 0 0 1px var(--edge, var(--accent)); background: var(--selected, var(--tint));
+}
+.role-cell small { font-size: 10px; color: var(--sub); margin-left: auto }
+.shared { grid-column: span 6 }
+.shared .meta { margin-left: 14px }
+.empty { text-align: center }
+.roles h3 { margin: 17px 0 8px; display: flex; align-items: center; gap: 16px; font-size: 15px }
+.roles h3::after { content: ""; height: 1px; background: var(--line); flex: 1 }
+.state-label { padding-left: 10px; color: var(--sub); font-weight: 500 }
+.other-roles { display: grid; grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); gap: 7px }
+.other-roles .role-cell { margin-top: 5px }
+.selected-role { font-size: 16px; font-weight: 540 }
+.tone-link { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px; border-radius: 6px; margin-top: 9px; background: var(--wash); text-align: left }
+.tone-link span { color: var(--sub); margin-right: auto }
+.tone-link:hover { background: var(--tint) }
+dialog.picker { width: min(890px,94vw); max-height: 90dvh; padding: 22px 26px }
+.picker p { margin: 2px 0 16px }
+.picker .matrix { align-items: center }
+.picker .tile { height: clamp(16px,2.4vh,25px) }
+.row-picker { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 16px }
+.row-picker button { display: grid; align-items: center; grid-template-columns: 76px 1fr 16px; gap: 8px; font-size: 14px; padding: 7px 10px }
+.row-picker .strip { margin: 0; height: clamp(19px, 3.2vh, 32px) }
+.row-picker b { color: var(--accent) }
+@media (min-width: 981px) {
+  .work:has(.roles) main, .work:has(.roles) aside { height: calc(100dvh - 121px); overflow: auto }
+  .tone-head { position: sticky; top: -22px; background: white; z-index: 1; padding-block: 10px; margin: -10px 0 0 }
+  .dark .tone-head { background: #101927 }
+}
+@media (max-width: 1200px) {
+  .tone-head-button { padding: 5px }
+  .role-grid { gap: 4px }
+  .role-cell { font-size: 12px; padding: 3px; gap: 3px }
+  .role-cell i { width: 11px }
+  .role-cell:has(small) { flex-wrap: wrap; height: auto }
+  .role-cell:has(small) i { height: 18px }
+}
+@media (max-width: 700px) {
+  .row-picker { grid-template-columns: 1fr }
+}
+.role-cell.with-example { height: auto; flex-wrap: wrap; row-gap: 4px; justify-content: center }
+.with-example strong { width: 100%; padding: 18px 0; text-align: center; font-size: 22px; border-radius: 4px }
+.with-example .reading { width: 100%; text-align: center; font-size: 12px }
