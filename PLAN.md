@@ -80,7 +80,7 @@ between a saved draft, a saved revision and a publication.
 | 5.1.1 Shared host | Serve the public site at `stylos.arturtrifonov.com` and owner-only Studio under `/app/` through Caddy. Deploy each independently. Keep SQLite and artifacts across upgrades. | Check existing public URLs and Pocket ID routing before DNS cutover. Verify public HTTPS and owner sign-in after the switch. Deny anonymous project access. Restore a snapshot, verify rollback and refuse incompatible builds. |
 | 5.2 Live preview | Share Team (default), Toolbar and Components with Storybook. Compare Draft and Published in one isolated frame. Coalesce slider input and retain the last valid preview on error. | Check generated CSS parity, all sizes and states, keyboard use and open Select alignment at 1360 and 1024 px. Preserve per-project inputs across scenes, tools, modes and comparison without editing the draft. Profile validation, full and incremental CSS updates and input to paint against the [baseline](tools/engine/README.md#repeatability-and-provisional-targets). |
 | 5.3 [Geometry](ARCHITECTURE.md#studio-geometry) | Connect Scale, Density, Spacing, Corners and Families to one draft. Use 100% by default for icons and include manual radii, Round inheritance and reset, Shadow and Tag examples. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
-| 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
+| 5.4 Colours | [Palette → Semantic → Special](ARCHITECTURE.md#studio-colours), Colors layout, Huetone controls, group operations, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
 | 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
 
 For 5.3 use the [authored size rows](tools/experiments/size-steps.md)
@@ -94,6 +94,16 @@ alignment, family overrides across default changes, reset, keyboard focus
 and recovery after reload. Measure input to paint on the same Team example
 at 1360 px and check the layout at 1024 px. Leave colour and revision
 actions for 5.4 and 5.5.
+
+For 5.4 review the [interactive proposal](tools/experiments/README.md#studio-colour-editor)
+before integrating the editor. Start with Palette, its curves, group edits
+and live contrast. Add a brand row and check that components stay unchanged.
+In Semantic, assign the row to Primary in Dark only. Check an inherited
+Default, a custom Hover step, a pinned Active and a Disabled surface using
+Base. Reset the pin and verify Light is untouched. In Special, change one
+template and check its effect across existing and newly added rows.
+Verify import preview, independent AA and AAA settings, undo, reload and
+input to paint with the component example open.
 
 Connecting a second application and checking published updates across real
 Figma files remain in step 6. The wider catalogue and remaining foundation

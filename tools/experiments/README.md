@@ -20,3 +20,24 @@ allowed local overrides. This one rejects them.
 The playground and both generators use the same engine for sizes, project
 spacing, size selection and icon scale. The derived menu guide remains a local
 experiment. Project settings are described in the [tools guide](../README.md#scale-and-density).
+
+## Studio colour editor
+
+Run `npm run colors:playground` and open the printed loopback address.
+This [5.4 proposal](../../docs/studio.md#colour-editing) builds a local
+sample from the default project and uses Studio's session, slider,
+engine and component preview. Reload to discard all changes. The sample
+has no connection to the hosted project or publication.
+
+1. In **Palette**, copy Indigo with **Add row**. Name it Brand, select
+   **Whole row** and adjust Hue. Select a point on a graph to change steps.
+   HEX always edits the selected swatch.
+2. In **Semantic**, select Primary. Set Hover to 600 and pin Active. Choose
+   Brand as the palette row. Check Default, Hover, Active and Disabled,
+   then open **Preview**. Compare the other theme and try Undo.
+3. In **Special**, change the Bold Default step. Inspect the same column
+   across several rows. Reset the template.
+
+The contrast sample uses white or black text on the opaque palette swatch.
+Import, project policy, complete contrast diagnostics and persistence
+remain part of the production work.

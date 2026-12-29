@@ -252,11 +252,28 @@ Use Components to inspect the available sizes together.
 
 Studio owns the project, draft, history and publication. **Colors** is the reference for the editing experience inside **Foundations → Colors**. Editing a colour changes the same project draft as editing a size. Loading, saving and building a Stylos revision requires no separate Colors project, account, server or publication.
 
+Open on **Palette**, followed by **Semantic** and **Special**. Keep the
+selected cell and inspector when switching to the live example and back.
+Editing starts in the displayed mode. Applying a change to both modes
+requires an explicit choice. Show the scope next to the controls.
+
 **Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Let the designer edit a ramp with graphs, sliders and numeric controls for lightness, chroma and hue in OKLCH or CIELCH. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
+
+Adding Brand copies a starting row. Move to Semantic to choose where to
+use it. Keep a way back to the source swatch from each resolved colour.
 
 **Group edits.** Use the [palette operations](../ARCHITECTURE.md#palette-edits) for sliders, curves and agent requests. A designer can copy the lightness of Indigo 700 across step 700, then adjust Blue 700 independently. Show which modes and cells changed, which reached a channel limit and which need sRGB mapping. Keep black and white out of bulk selections unless explicitly selected.
 
 **Semantic colours.** Group roles by use and state. A designer can set Base and the five accent tones together for both modes or separately. Show the [binding](../ARCHITECTURE.md#semantic-colours-and-modes) behind each colour and allow a custom step, a fixed palette path or a reset. If Primary changes to Teal, an inherited step 700 becomes Teal 700, a custom step 600 becomes Teal 600 and a pinned Indigo 700 stays Indigo 700. Show the affected components and any skipped exceptions.
+
+Show all six tone assignments above the selected tone's table. Put uses
+on rows and Default, Hover, Active and Disabled on columns. Show single
+values such as text and border once. Selecting a tone for inspection
+leaves its assignment unchanged. A Disabled cell can still follow Base.
+
+**Special.** Show the same use across palette rows. Editing the shared
+step changes every row using that template, including future rows.
+Show fixed sources such as Base on disabled surfaces explicitly.
 
 **Live contrast.** Recalculate the selected pair as the designer moves a slider or changes a binding. Show the affected text and surface together in context. A translucent pair needs a known background before the editor can give a ratio. Keep this feedback available throughout editing, independently of publication checks.
 
