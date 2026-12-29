@@ -91,7 +91,7 @@ test("both glyphs follow the Object row at every density, with no overhang on th
   assert.equal(set.parts[0].width, set.parts[0].size);
   assert.deepEqual(set.properties.map(p => p.name), ["is focused", "icon"]);
   assert.doesNotMatch(renderCss(buttons.find(b => b.id === "Button Icon")), /overhang|padding-inline|--stylos-dimension-size/);
-  for (const [iconScale, expected] of [[undefined, 26], [90, 20], [100, 22], [110, 24]]) {
+  for (const [iconScale, expected] of [[undefined, 22], [90, 20], [100, 22], [110, 24]]) {
     const config = { ...draft, scale: { ...draft.scale, ...(iconScale && { iconScale }) }, corners: { round: true } };
     const { geometry } = engine.resolve(config);
     assert.equal(geometry.byDensity.regular.rows["object/icon"][2], expected);

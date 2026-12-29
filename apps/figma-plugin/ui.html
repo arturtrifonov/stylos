@@ -88,8 +88,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   /** A long list would only slow the panel down. */
   const LINES = 200;
 
-  const NAMES = { projectId: "Project", revision: "Revision", build: "Build", release: "Release of Stylos", anchor: "Height of a medium object", difference: "Difference between sizes", densities: "Densities" };
-  const valueOf = (name, value) => (value === undefined ? "–" : name === "build" ? value.slice(0, 12) : name === "anchor" ? value + " px" : name === "difference" ? Math.round(value * 100) + " %" : [value].flat().join(", "));
+  const NAMES = { projectId: "Project", revision: "Revision", build: "Build", release: "Release of Stylos", anchor: "Height of a medium object", sizeStep: "Size step", densities: "Densities" };
+  const valueOf = (name, value) => (value === undefined ? "–" : name === "build" ? value.slice(0, 12) : name === "anchor" ? value + " px" : name === "sizeStep" ? value + " step" : [value].flat().join(", "));
   /** Every choice of the product in one list, a tone beside the height. */
   const choicesOf = ({ tones, ...others }) => ({ ...others, ...tones });
   const describe = ({ release, settings, project }) => [...(project ? [project.projectId + ", revision " + project.revision] : []), "Stylos " + release, ...Object.entries(choicesOf(settings)).map(([name, value]) =>

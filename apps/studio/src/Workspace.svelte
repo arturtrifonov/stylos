@@ -2,7 +2,8 @@
   import { Icon } from "@stylos/ui";
   import { onDestroy, untrack } from "svelte";
   import { backup } from "./client.mjs";
-  import { radiusOf } from "./session.mjs";
+  import { summary } from "./geometry.mjs";
+  import Geometry from "./Geometry.svelte";
   import { slider } from "./slider.mjs";
 
   let { entry, tools, projects, brand } = $props();
@@ -30,17 +31,15 @@
   const resolved = $derived(comparing ? published : tools.resolve(config));
   const system = $derived(resolved.system);
   const density = $derived(system.setting.densities.includes(view.density) ? view.density : "regular");
-  const scale = $derived(view.tool === "Scale");
-  const values = $derived(scale ? tools.definition.scale.anchors : Array.from({ length: 13 }, (_, i) => i));
-  const field = $derived(scale ? "anchor" : "radius");
-  const value = $derived(scale ? config.scale.anchor : radiusOf(config));
-  const labels = { "extra small": "XS", small: "S", medium: "M", large: "L", "extra large": "XL" };
-  const names = $derived(scale ? system.geometry.sizes : Object.keys(labels));
-  const measures = $derived(scale ? system.geometry.byDensity[density].rows["object/height"]
-    : names.map(name => system.foundations.radius[name].value));
+  const foundations = ["Scale", "Density", "Spacing", "Corners"];
+  const families = $derived(Object.keys(system.families));
+  const inFamily = $derived(families.includes(view.tool));
   const disabled = $derived(comparing || !!$session.conflict);
 
   $effect(() => {
+    // Removing a draft mode resets the selection. Comparing against a
+    // publication without that mode only borrows its fallback temporarily.
+    if (!comparing && density !== view.density) view.density = density;
     Object.assign(entry.view, view);
     if (!ready) return;
     const initial = sent?.ready !== ready;
@@ -61,6 +60,8 @@
 
   function selectTool(name) {
     drag.cancel();
+    if (inFamily) view.lastFamily = view.tool;
+    else view.lastFoundation = view.tool;
     view.tool = name;
     full = false;
   }
@@ -78,10 +79,6 @@
       else session.undo();
     }
   }
-  function change(n) {
-    drag.input(field, n);
-    drag.finish();
-  }
   async function restore(row, use) {
     problem = "";
     try {
@@ -93,7 +90,6 @@
       problem = reason.message;
     }
   }
-  const summary = config => config.scale.anchor + " px base · " + radiusOf(config) + " px radius";
 </script>
 
 <svelte:window onkeydown={keydown} onmessage={rememberInputs} />
@@ -116,7 +112,10 @@
       </nav>
     {/if}
   </div>
-  <span class="section-title">Foundations</span>
+  <nav class="areas" aria-label="Project settings">
+    <button aria-pressed={!inFamily} onclick={() => inFamily && selectTool(view.lastFoundation ?? "Scale")}>Foundations</button>
+    <button aria-pressed={inFamily} onclick={() => !inFamily && selectTool(view.lastFamily ?? families[0])}>Families</button>
+  </nav>
   <span class="spacer"></span>
   <span class="meta release" title={project.draft.system.build}>Stylos {project.draft.system.version} · {project.draft.system.build.slice(0, 7)}</span>
   <div class="actions">
@@ -124,8 +123,8 @@
     <button class="plain icon" aria-label="Redo" title="Redo" disabled={!$session.canRedo || disabled} onclick={() => { drag.cancel(); session.redo(); }}><Icon name="redo" /></button>
   </div>
 </header>
-<nav class="sub" aria-label="Foundations">
-  {#each ["Scale", "Corners"] as name (name)}
+<nav class="sub" aria-label={inFamily ? "Families" : "Foundations"}>
+  {#each inFamily ? families : foundations as name (name)}
     <button class:selected={name === view.tool} aria-pressed={name === view.tool} onclick={() => selectTool(name)}>{name}</button>
   {/each}
   <span class="spacer"></span>
@@ -172,48 +171,8 @@
           <button class="plain" onclick={() => view.published = false}>Edit draft</button>
         </p>
       {/if}
-      <div class="line">
-        <label for="setting">{scale ? "Medium base size" : "Medium radius"}</label>
-        <output for="setting">{value} px</output>
-      </div>
-      {#key field}
-        <input id="setting" type="range" min={values[0]} max={values.at(-1)} step={values[1] - values[0]}
-          value={Array.isArray(value) ? value[2] : value} {disabled}
-          oninput={event => drag.input(field, event.currentTarget.valueAsNumber)}
-          onchange={drag.finish} onpointercancel={drag.cancel} />
-      {/key}
-      <div class="ticks">
-        {#each values as n (n)}
-          <button {disabled} aria-label={n + " px"} aria-pressed={n === value} onclick={() => change(n)}>{n}</button>
-        {/each}
-      </div>
-      <section class="measure">
-        <div class="line">
-          <h3>{scale ? "Object sizes" : "Corner radii"}</h3>
-          <span class="meta">{scale ? density : "All levels"}</span>
-        </div>
-        <div class="measurements">
-          {#each names as name, i (name)}
-            <div class:middle={name === "medium"}>
-              <span>{labels[name]}</span>
-              <i style:--size={(scale ? Math.round(measures[i] * 0.62) : 30) + "px"}
-                style:--curve={(scale ? 3 : measures[i]) + "px"}></i>
-              <strong>{measures[i]}<small> px</small></strong>
-            </div>
-          {/each}
-        </div>
-      </section>
-      <section class="measure">
-        <h3>{comparing ? "Published settings" : "Draft settings"}</h3>
-        {#each ["Scale", "Corners"] as key (key)}
-          <button class="summary" class:selected={view.tool === key} onclick={() => selectTool(key)}>
-            {key === "Scale" ? "Base size" : "Corner radius"}
-            <span class="spacer"></span>
-            {key === "Scale" ? config.scale.anchor : radiusOf(config)} px
-            <Icon name="arrow_forward" />
-          </button>
-        {/each}
-      </section>
+      <Geometry tool={view.tool} definition={tools.definition} {system} {config} {density}
+        {disabled} {drag} onmode={mode => view.density = mode} onselect={selectTool} />
     </aside>
   {/if}
   <section class="preview" aria-label="Component preview">

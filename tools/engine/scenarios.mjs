@@ -23,7 +23,7 @@ function* drafts(engine, revisions) {
   yield ["low-contrast", low, base];
   yield ["restore-contrast", edit(low, reset)];
   yield ["spacing", { ...base, scale: { ...base.scale, spacing: 1 } }, base];
-  yield ["geometry", { ...base, scale: { anchor: 48, difference: 0.16, spacing: -3, iconScale: 110,
+  yield ["geometry", { ...base, scale: { anchor: 48, sizeStep: "small", spacing: -3, iconScale: 110,
     sizes: ["extra large", "medium", "small"] },
     density: { available: ["regular", "spacious"] } }, base];
   yield ["corners", { ...base, corners: { scale: 1, round: true },

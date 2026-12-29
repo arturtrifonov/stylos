@@ -57,8 +57,8 @@ Use `configuration.scale.sizes` to expose a subset of `extra small`, `small`,
 `medium`, `large` and `extra large`. Include `medium` exactly once and omit
 any other sizes independently. Omit the field for all five sizes.
 The optional `configuration.scale.iconScale` accepts 90, 100 or 110 percent.
-Set 100 to use Object and Element icons at 55% and 45% of the resolved
-object size. Remove the field to keep the original release proportions.
+The default 100% uses Object and Element icons at 55% and 45% of the
+resolved object size. Omitting the field has the same effect.
 These settings belong to a revision and survive save, restore and publication.
 
 To generate a compact example directly, use
@@ -374,11 +374,11 @@ npm run -s version:report > density.md
 `lib/version.mjs` holds the calculation and the check as functions without side
 effects. It works in this order:
 
-1. The ladder comes first. Its middle step is the anchor, and each step away from it
-   adds or takes off the difference. The icon and the text are parts of the object.
+1. The anchor and size step select [seven Object sizes](experiments/size-steps.md).
+   Each is final. The icon and text use proportions of that size.
 2. A density picks five neighbouring steps for the five sizes. Every other size and gap
    moves as much as the object of its size does, and every other text as much as the text.
-3. Each size takes the nearest even value. It then moves up while a contract needs it:
+3. Each derived size takes the nearest even value. It then moves up while a contract needs it:
    to hold its line of text, to differ from the size below, or to keep the order of
    its row.
 
@@ -406,13 +406,13 @@ Button, Button Icon, Button Inner, Label, Input Text, Select, Dropdown and Dropd
 
 ```bash
 npm run components:generate
-npm run components:generate -- --anchor 34 --difference 0.16 --densities regular,compact --primary teal --danger rose --out build/teal
+npm run components:generate -- --anchor 34 --size-step small --densities regular,compact --primary teal --danger rose --out build/teal
 ```
 
 | Written to `build/generated/`, or to `--out` | What it holds | Changes with the setting |
 | --- | --- | --- |
 | `<name>/` | the styles, the Svelte file and `props.ts` of a component | no |
-| `tokens.css` | the tokens, and after them the rows of sizes in every density that the product has | the colours with the tones, the rows with the anchor, the difference and the densities |
+| `tokens.css` | the tokens, and after them the rows of sizes in every density that the product has | the colours with the tones, the rows with the anchor, the size step and the densities |
 | `figma-library.json` | the data of the Figma library | only the variables: their values, and the densities as modes |
 
 `--out` has to be inside `build/`, because the directory is emptied first.
@@ -466,7 +466,7 @@ a choice the result is Stylos as it is today.
 | Option | What it is | Allowed values | Today |
 | --- | --- | --- | --- |
 | `--anchor` | the height of a medium object in regular density, in pixels | even numbers from 32 to 48 | 40 |
-| `--difference` | the difference between neighbouring sizes, as a part of the anchor | 0.16, 0.2 | 0.2 |
+| `--size-step` | distance between sizes around Regular M | small, large | large |
 | `--densities` | the densities that the product has, with a comma between them | `regular`, and `compact` and `spacious` if it needs them | all three |
 | `--primary` | the hue of the main colour | a hue of the palette, but not black and white | `indigo` |
 | `--info` | the hue of information | the same | `blue` |
@@ -504,7 +504,7 @@ The original generator options and legacy locks use this compact setting. `confi
 
 ```json
 {
-  "anchor": 34, "difference": 0.16, "densities": ["compact", "regular"],
+  "anchor": 34, "sizeStep": "small", "densities": ["compact", "regular"],
   "tones": { "primary": "teal", "info": "blue", "success": "green", "warning": "amber", "danger": "rose" }
 }
 ```
@@ -523,7 +523,7 @@ it, which needs neither the contracts nor the icon font.
 
 | Function | What it gives |
 | --- | --- |
-| `choicesOf(root)` | available heights, differences, sizes, required size, spacing shifts, icon scales, densities and hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
+| `choicesOf(root)` | available heights, size steps, sizes, required size, spacing shifts, icon scales, densities and hues. For each tone it has the roles with their steps, and the colour of its filled button in every hue |
 | `checkSetting(root, setting, colors)` | what is wrong: a list of places, such as `tones.danger`, each with the reason. An empty list means that the product may have the setting |
 | `generate(root, setting, { before, colors, policy })` | styles, heights by size and density, a contrast report, compact remarks and the Figma library |
 
@@ -585,7 +585,7 @@ takes the types out first, with `runnable` of `build-figma-plugin.mjs`.
 `npm test` holds the data against the record in every setting, against `tokens.css` and
 against the made styles, and draws it into a small stand-in for the Plugin API
 (`figma/stand-in.mjs`). It also runs the built plugin there. The stand-in has no layout, so
-sizes on the canvas are compared with a browser by hand, at today's setting and at 34, 0.16
+sizes on the canvas are compared with a browser by hand, at today's setting and at 34, Small
 and `teal`. Figma rounds the width of a text, so a button there may be up to 1 px wider or
 narrower.
 

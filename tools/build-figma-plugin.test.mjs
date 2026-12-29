@@ -20,7 +20,7 @@ const SQUARE = "M0 0H960V-960H0Z";
 const ICONS = { add: SQUARE, check: SQUARE, error: SQUARE, warning: SQUARE, check_circle: SQUARE, close: SQUARE, arrow_drop_down: SQUARE };
 const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, settingWith(choices)), ICONS);
 const today = libraryOf({});
-const other = libraryOf({ anchor: 34, difference: 0.16, tones: { primary: "teal" } });
+const other = libraryOf({ anchor: 34, sizeStep: "small", tones: { primary: "teal" } });
 const { code, ui } = renderPlugin(root);
 const run = new Function("figma", "__html__", runnable(code));
 
@@ -93,10 +93,10 @@ test("a person sees what would change, applies it, and the file knows what it ha
 test("the panel shows every choice of the product on a line of its own", () => {
   const [, source] = /(const NAMES = [\s\S]*?)\n\n/.exec(ui);
   const { describe, differences } = new Function(`${source}\nreturn { describe, differences };`)();
-  assert.equal(describe(today), `Stylos ${today.release}, 40 px, 20 %, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red, base slate`);
+  assert.equal(describe(today), `Stylos ${today.release}, 40 px, large step, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red, base slate`);
   const again = JSON.parse(JSON.stringify(today));
   assert.deepEqual(differences(again, today), []);
-  assert.deepEqual(differences(again, other), [["anchor", "40 px", "34 px"], ["difference", "20 %", "16 %"], ["primary", "indigo", "teal"]]);
+  assert.deepEqual(differences(again, other), [["anchor", "40 px", "34 px"], ["sizeStep", "large step", "small step"], ["primary", "indigo", "teal"]]);
   assert.deepEqual(differences(null, today)[1], ["anchor", "–", "40 px"]);
 });
 

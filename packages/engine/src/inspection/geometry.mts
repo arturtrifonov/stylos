@@ -18,13 +18,12 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
     if (focus) graph.add(`${id}/focus`, "effect", focus.value, [id, `border/${focus.border}`], { component });
   }
   graph.add("scale/anchor", "setting", setting.anchor);
-  graph.add("scale/difference", "setting", setting.difference);
+  graph.add("scale/sizeStep", "setting", setting.sizeStep);
   graph.add("scale/spacing", "setting", setting.spacing ?? 0);
   graph.add("scale/sizes", "setting", geometry.sizes);
-  // An omitted icon scale preserves the original release proportions.
-  graph.add("scale/iconScale", "setting", setting.iconScale ?? null);
+  graph.add("scale/iconScale", "setting", setting.iconScale ?? 100);
   for (const { step, object } of geometry.ladder) {
-    graph.add(`ladder/${step}`, "geometry", object, ["scale/anchor", "scale/difference"]);
+    graph.add(`ladder/${step}`, "geometry", object, ["scale/anchor", "scale/sizeStep"]);
   }
   geometry.scale.forEach((value, i) => graph.add(`spacing/${i}`, "geometry", value, ["scale/anchor"]));
   for (const [name, row] of Object.entries(geometry.rows)) {

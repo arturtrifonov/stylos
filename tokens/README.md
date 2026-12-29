@@ -59,7 +59,7 @@ shows the generated roles with the rest.
 
 ## Authored density
 
-`_density.yaml` holds the owner's decisions of 2026-12-23 and 2026-12-24 on how
+`_density.yaml` holds the owner's decisions of 2026-12-23 through 2026-12-29 on how
 component sizes follow a density. Density is a setting of the base, not of a component.
 
 All densities share **one ladder of seven steps**. A step is an object height with its
@@ -67,8 +67,8 @@ icon and its text. A size picks a step, and a density moves that choice by one: 
 in compact is the same step as small in regular. The record has two parts:
 
 - **`settings`** is what a product may choose. The **anchor** is the height of a
-  medium object in regular density. The **difference** is the difference in height
-  between neighbouring steps, as a part of the medium object. Which **densities** a product
+  medium object in regular density. The **size step** selects a Small or Large
+  row in `system.scale.objects`. Each row supplies seven final pixel values. Which **densities** a product
   has is its choice too. Every product has regular, and compact and spacious can be left
   out (owner's decision of 2026-12-25). The names are in `system.density`, so the choice
   needs no list here.
@@ -155,7 +155,7 @@ designer reads it in Figma beside the variable.
 density that the product has. The eight components that are made from their contracts use
 them. The components written by hand and the library that people draw in Figma do not yet:
 their sizes are the roles of `dimension.yaml`. A product gets the rows for the anchor, the
-difference and the densities that it chose ([`tools/README.md`](../tools/README.md)).
+size step and the densities that it chose ([`tools/README.md`](../tools/README.md)).
 
 To see every setting, and where each value breaks, run:
 
@@ -171,7 +171,7 @@ that exists. `npm test` checks that every combination of the settings keeps ever
 stays readable, so a new or changed contract that does not fit fails there. It also checks
 that the rows keep their order in every size, that a nested part sits in the middle on
 whole pixels, that neighbouring sizes of Button and Input Text never get the same padding,
-and that both keep today's heights, paddings and gaps at anchor 40 and 20 %.
+and that both keep today's heights, paddings and gaps at anchor 40 and the Large step.
 
 ## The nine canonical collections
 

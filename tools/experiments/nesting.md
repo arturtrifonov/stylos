@@ -16,8 +16,8 @@ its stroke in its footprint. The field already compensates its stroke.
 | Single-line option height | Object icon plus twice block padding | 34 |
 | Text inset beside the icon | Half the difference of icon and text sizes | 2 |
 
-The table uses the Object icon at 55% and a 100% project scale. The release’s 26 px icon gives
-a 38 px row and a 4 px text inset at the same spacing. After rounding, the stroke, panel padding and option padding must add up to
+The table uses the Object icon at 55% and a 100% project scale. After
+rounding, the stroke, panel padding and option padding must add up to
 the field guide. Compute the remainder once. The result can differ from a
 named spacing step. It represents the remaining room inside a parent.
 

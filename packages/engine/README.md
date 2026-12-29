@@ -70,6 +70,7 @@ return plain data and report coverage.
 | `dark/color/surface/bold/primary/default` | Resolved HEX and alpha, selected binding and sources |
 | `light/template/text/special/{hue}` | Shared binding for generated special text roles |
 | `dark/effect/elevation/2` | Ordered layers with semantic colour and measurement dependencies |
+| `scale/anchor`, `scale/sizeStep` | Regular M and the distance between sizes |
 | `scale/sizes` | Enabled sizes in release order |
 | `scale/spacing`, `regular/space/800` | Project spacing adjustment and one named distance |
 | `regular/medium/component/button/padding` | A component property at one density and size |
@@ -154,7 +155,7 @@ Each applicable check carries a minimum, status and source. Inspect both levels.
 
 ## Component families
 
-SystemDefinition v9 stores every registry ID in exactly one family, including
+SystemDefinition v10 stores every registry ID in exactly one family, including
 singletons. Inspect `definition.families` for member names, declared settings
 and model coverage. Call `engine.component(id, input)` for Input Text, Select,
 Button or Button Icon. Other members report missing model coverage.
@@ -191,10 +192,16 @@ the current family setting.
 
 ## Scale and density
 
-The release definition supplies portable geometry rules. The optional draft fields
+The project selects `scale.anchor` (Regular M) and `scale.sizeStep` (`small` or
+`large`). The release supplies seven final Object sizes per pair in
+`geometry.objects`. The engine selects five consecutive positions for each
+density and derives the other rows from those sizes. See the
+[full table](../../tools/experiments/size-steps.md).
+
+The optional draft fields
 `scale.spacing` (integer −3 through +3) and `scale.iconScale` (90, 100 or 110)
-use the same choices as the compact settings. Omission retains the original
-spacing and icon bindings. Explicit 100% opts into 55% and 45% of Object size.
+use the same choices as the compact settings. Defaults are 0 and 100. At 100%, the two icon
+levels use 55% and 45% of Object size.
 
 `engine.resolve(configuration).geometry` includes the shared ladder, size order,
 row definitions, component bindings and the requested densities. Each entry

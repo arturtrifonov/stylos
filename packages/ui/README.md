@@ -9,8 +9,8 @@ not a general accessibility or visual-parity claim. The package stays private.
 
 ## Connect a product to its project
 
-A product chooses its look in a project: the height of a medium object, the difference between
-sizes, the densities, and a hue for each tone. The package is the same for everyone, and the
+A product chooses its look in a project: the height of a medium object, a Small or Large
+size step, the densities, and a hue for each tone. The package is the same for everyone, and the
 product makes its own styles from the project when it is built. The product needs Vite.
 
 **1. Install the package.** It is not on npm, so a product takes it from the `ui-package`
@@ -680,8 +680,7 @@ its focused checks.
 It defaults to base/primary/medium and supports the same five tones and target
 heights as Button. The target is square and the icon stays centred without
 optical overhang. Both buttons use `--stylos-object-icon`. On a 40 px target,
-90%, 100% and 110% give 20, 22 and 24 px. Omitting the scale gives 26 px,
-a change from the previous fixed 24 px for Button Icon.
+90%, 100% and 110% give 20, 22 and 24 px. The default is 100%.
 
 ```svelte
 {#snippet addIcon()}<Icon name="add" />{/snippet}

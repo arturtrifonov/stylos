@@ -120,7 +120,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 <aside>
 <h2>Настройки проекта</h2>
 <label><span>Базовый размер <output id="baseVal"></output></span><input id="anchor" type="range" min="32" max="48" step="2" value="40"><span class="pair"><span>32 px</span><span>48 px</span></span></label>
-<div><label>Шаг размера</label><div class="seg" id="difference" role="group" aria-label="Шаг размера"></div></div>
+<div><label>Шаг размера</label><div class="seg" id="sizeStep" role="group" aria-label="Шаг размера"></div></div>
 <div><label>Размеры в библиотеке</label><div class="seg" id="sizes" role="group" aria-label="Размеры в библиотеке"></div></div>
 <hr>
 <div><label><span>Просторность <output id="spacingVal"></output></span><input id="spacing" type="range" value="0"></label>
@@ -155,13 +155,13 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 const {resolveMatrix,spaceAt,shifts,levels,iconScales,bindings}=Geometry
 const icons = /* ICONS */
 const release = /* RELEASE */
-const iconShares=Object.fromEntries(Object.entries(release.geometry.icons).map(([role,ratio])=>[role,Math.round(ratio*100)]))
+const iconShares=Object.fromEntries(["object","element"].map(role=>[role,Math.round(release.geometry.rows[role+"/icon"].share*100)]))
 const $ = id => document.getElementById(id)
 const codes = ["XS","S","M","L","XL"]
 const code = size => codes[release.sizes.indexOf(size)]
 const tabs = ["Размеры","Пространство","Иконки","Вложенность","Выпуск"]
 const sections = ["heights","spacing","icons","nesting","output"]
-const start = () => ({tab:1,difference:0.2,iconScale:100,mode:"regular",size:"medium",sizes:[...release.sizes]})
+const start = () => ({tab:1,sizeStep:"large",iconScale:100,mode:"regular",size:"medium",sizes:[...release.sizes]})
 let state = start()
 const signed = n => n>0?"+"+n:n<0?"−"+Math.abs(n):"0"
 Object.assign($("spacing"),{min:shifts[0],max:shifts.at(-1)})
@@ -197,7 +197,7 @@ function group(id, field, items){
 }
 function render(){
   const anchor=Number($("anchor").value), spacing=Number($("spacing").value)
-  const {difference,mode,tab,iconScale}=state
+  const {sizeStep,mode,tab,iconScale}=state
   group("iconScale","iconScale",iconScales.map(n=>[n,n+"%"]))
   shifts.forEach((n,i)=>$("ticks").children[i].setAttribute("aria-pressed",n===spacing))
   const sizes=release.sizes.filter(name=>state.sizes.includes(name))
@@ -215,15 +215,15 @@ function render(){
   }))
   if (!sizes.includes(state.size)) state.size="medium"
   const size=state.size
-  const data=resolveMatrix(release,{anchor,difference,spacing,iconScale,sizes})
+  const data=resolveMatrix(release,{anchor,sizeStep,spacing,iconScale,sizes})
   const m=data[mode][size]
   const at=release.sizes.indexOf(size)-2+release.shifts[mode]
-  const input=release.settings[anchor+"/"+difference]
+  const input=release.settings[anchor+"/"+sizeStep]
   $("baseVal").textContent=anchor+" px"
   $("spacingVal").textContent=stepName(spacing)
   $("spacing").setAttribute("aria-valuetext",stepName(spacing))
   group("chapters","tab",tabs.map((name,i)=>[i,name]))
-  group("difference","difference",release.differences.map(x=>[x,Math.round(x*100)+" %"]))
+  group("sizeStep","sizeStep",release.sizeSteps.map(x=>[x,x==="small"?"Малый":"Большой"]))
   group("mode","mode",release.densities.map(x=>[x,x[0].toUpperCase()+x.slice(1)]))
   group("size","size",sizes.map(x=>[x,code(x)]))
   const px=(key)=>m[key]+" px"
@@ -254,13 +254,13 @@ function render(){
     const names=["Объект","Элемент","Примитив","Точка"]
     const view=levels.map((k,i)=>`<div class="level"><span>${names[i]}</span><div class="bar" style="width:${100*m[k]/H}%;height:${m[k]}px;opacity:${1-i*.17}"></div><strong>${px(k)}</strong></div>`).join("")
     chapter("Базовые размеры","Размер указывает позицию. Плотность сдвигает её для всех уровней.",view,
-      "Ступень "+(at+4)+" из 7. Цель "+Number((anchor*(1+at*difference)).toFixed(2))+" px → объект "+H+" px.",
+      "Ступень "+(at+4)+" из 7. Размер объекта "+H+" px.",
       ["База — высота объекта M в Regular. XS, S, M, L, XL смещают позицию на −2, −1, 0, +1 и +2. Compact добавляет −1, Spacious добавляет +1.",
-      "Цель равна базе, умноженной на (1 + позиция × шаг). Все семь высот рассчитываются от меньшей к большей. Минимум объекта 20 px. При совпадении округлённых высот следующая ступень поднимается выше.",
+      "База и шаг выбирают готовый ряд из семи размеров. Большой шаг увеличивает разницу между размерами по обе стороны от M. Минимум объекта 20 px.",
       "Элемент занимает 64% высоты объекта, примитив 45%, точка 25%. Каждый уровень округляется по допустимым чётным значениям. Размер текста выбирается из шкалы шрифта. Доли взяты из текущего контракта Stylos."],false)
     table("Размерные уровни",[...baseRows,["Текст поля","object/text/1000"],["Текст кнопки","object/text/1100"]],"База и шаг влияют на высоты. Просторность и выбор иконок их не меняют.")
   } else if(tab===1){
-    const variants=new Map(shifts.map(n=>[n,resolveMatrix(release,{anchor,difference,spacing:n,iconScale,sizes})[mode][size]]))
+    const variants=new Map(shifts.map(n=>[n,resolveMatrix(release,{anchor,sizeStep,spacing:n,iconScale,sizes})[mode][size]]))
     const guide=m["space/800"]
     const col=`<div style="background:white;border:1px solid var(--line);border-radius:5px">${["S","L"].map((n,i)=>`<div style="display:grid;grid-template-columns:1fr 1fr;border-top:${i}px solid var(--line)"><div style="padding:${i?10:4}px ${guide}px;border-right:1px solid var(--line)">${n}</div><div style="padding:${i?10:4}px ${guide}px">Код</div></div>`).join("")}</div>`
     const pair=`<div class="row" style="gap:${lengthOf("gap/components")}">${button("Да","highlight")}${button("Нет","highlight")}</div>`
@@ -283,7 +283,7 @@ function render(){
     summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><div class="scroll"><table><thead>'+row("Ступень",heading,"th")+'</thead><tbody>'+release.steps.map((name,i)=>row(name,n=>distance(i,n),"td")).join("")+'</tbody></table></div>'
     $("detail").append(summary)
   } else if(tab===2){
-    const current=resolveMatrix(release,{anchor,difference,spacing,sizes,iconScale:null})[mode][size]
+    const current=resolveMatrix(release,{anchor,sizeStep,spacing,sizes,iconScale:100})[mode][size]
     const elementIcon=m["element/icon"]
     const mark=(name,n)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="${icons[name].viewBox}">${icons[name].paths.map(path=>`<path fill="currentColor" d="${path.d}"/>`).join("")}</svg>`
     const inner=(slot)=>`<span class="inner">${mark("close",slot)}</span>`
@@ -297,15 +297,15 @@ function render(){
       return `<div><div class="label">${title}</div><div class="samples ${H>=54?"large":""}">${cell(control,"Кнопка · "+main+" px")}${cell(select,"Очистка "+slot+" · стрелка "+arrow+" px")}${cell(chip,"Тег · "+tag+" px")}</div></div>`
     }
     chapter("Один масштаб иконок","У кнопки и тега основные иконки разных уровней. В Select видны оба размера — крестик очистки и стрелка.",
-      sample("Текущая шкала",current)+sample("Проект · "+iconScale+"%",m),
+      sample("База · 100%",current)+sample("Проект · "+iconScale+"%",m),
       `В объекте ${H} px × ${iconShares.object}% × ${iconScale}% → ${I} px · В элементе ${H} px × ${iconShares.element}% × ${iconScale}% → ${elementIcon} px`,
       ["Сначала выбираем размер объекта с учётом шага и плотности. Умножаем долю каждого уровня на масштаб иконок. Округляем только результат до ближайшей допустимой чётной ступени. При равном расстоянии выбираем большую.",
       "Основная иконка в кнопке и стрелка Select используют уровень объекта. Иконка в теге берёт уровень элемента. Вложенных иконок у примитивов здесь нет.",
       "У Button Inner нет собственной размерной шкалы. Select выделяет под очистку "+px("object/icon secondary")+" по уровню элемента. Кнопка с крестиком занимает ровно это место. Другой родитель может передать другой размер.",
-      "Верхняя строка использует пропорции библиотеки. В обеих строках одинаковые отступы проекта."],false)
+      "Верхняя строка показывает масштаб 100%. В обеих строках одинаковые отступы проекта."],false)
     $("demo").classList.add("comparison")
     table("Размеры по ступеням",[["Объект","object/height"],["Иконка объекта","object/icon"],["Элемент","element/height"],["Иконка элемента","element/icon"],["Очистка Select","object/icon secondary"],["Примитив","primitive/height"],["Строка меню","row/height"]],
-      `Высота строки меню определяется иконкой объекта и двумя отступами по ${px("row/block")}. При текущей привязке она равна ${current["row/height"]} px, в проекте — ${px("row/height")}.`)
+      `Высота строки меню определяется иконкой объекта и двумя отступами по ${px("row/block")}. При 100% она равна ${current["row/height"]} px, в проекте — ${px("row/height")}.`)
   } else if(tab===3){
     const old=input.legacy[at], actual=release.border+old.side+old.item
     const eq=`<div class="calc">Рамка <b>${release.border} px</b></div><div class="calc">Поле панели <b>${px("panel/inside")}</b></div><div class="calc">Поле строки <b>${px("row/inline")}</b></div><hr style="margin-top:12px"><div class="calc">Начало текста <b>${X} px</b></div>`
@@ -315,7 +315,7 @@ function render(){
       ["Ступень отступа поля определяет общую направляющую. Край панели берётся со ступени 300 вместе с рамкой. Остаток до направляющей получает строка. Эти три части не округляются независимо.",
       "Вертикальное поле строки начинается со ступени 500 и движется вместе со всей шкалой пространства. Высота одной строки равна высоте иконки плюс два вертикальных поля. Отступ по вертикали не должен превышать боковой отступ строки.",
       "В текущей библиотеке без проектных сдвигов на этой позиции рамка и два независимых поля дают "+actual+" px при отступе Select "+dataForDefault()+" px. Новая привязка требует согласованного изменения CSS и Figma."])
-    function dataForDefault(){return resolveMatrix(release,{anchor,difference})[mode][size]["object/padding/1000"]}
+    function dataForDefault(){return resolveMatrix(release,{anchor,sizeStep})[mode][size]["object/padding/1000"]}
     table("Вложенная геометрия",[["Направляющая","object/padding/1000"],["Панель с рамкой","panel/edge"],["Строка · сбоку","row/inline"],["Строка · сверху и снизу","row/block"],["Высота строки","row/height"]],"Расчёт для однострочного пункта. Оптический вынос иконки считается отдельно.")
   } else {
     chapter("Что попадает в библиотеку","Размеры выбираются до генерации. В итоговой матрице сохраняются исходные имена и позиции.",

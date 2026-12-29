@@ -67,7 +67,7 @@ a { color: inherit; text-decoration: none }
 .caption h2, .caption p { overflow-wrap: anywhere; min-width: 0 }
 .caption .meta { margin-top: 16px; font-size: 12px; justify-content: flex-start; flex-wrap: wrap; gap: 7px }
 .caption p, dialog p { color: var(--sub); font-size: 14px; margin-top: 8px }
-.badge, .section-title { color: var(--accent); background: var(--tint); padding: 4px 9px; font-size: 12px; font-weight: 550; border-radius: 5px }
+.badge { color: var(--accent); background: var(--tint); padding: 4px 9px; font-size: 12px; font-weight: 550; border-radius: 5px }
 dialog { width: min(450px, calc(100% - 32px)); padding: 26px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); box-shadow: 0 18px 68px #1e324138 }
 dialog::backdrop { background: #19273c50 }
 dialog form { display: grid; gap: 20px }
@@ -82,7 +82,7 @@ dialog .warning { color: #ac3e27 }
 .menu a { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 5px; overflow-wrap: anywhere }
 .menu a.selected { color: var(--accent); justify-content: space-between }
 .menu a:last-child { border-top: 1px solid var(--line); margin-top: 4px }
-.section-title { font-size: 13px; padding: 8px 13px }
+
 .sub { min-height: 50px; gap: 18px }
 .sub button { color: var(--sub); font-size: 14px; height: 50px; font-weight: 510; border-bottom: 2px solid transparent }
 .sub button.selected, .sub button:hover { color: var(--accent); border-color: var(--accent) }
@@ -99,7 +99,7 @@ input[type=range] { width: 100%; margin: 12px 0 0; accent-color: var(--accent); 
 .measure { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 23px }
 .measure .meta { text-transform: capitalize }
 .measurements { display: flex; margin-top: 18px; gap: 4px; background: #f6f8fc; border-radius: 8px; padding: 6px }
-.measurements div { display: grid; place-items: center; flex: 1; padding: 8px 0; color: var(--sub); font-size: 12px; gap: 5px; grid-template-rows: 18px 52px 18px }
+.measurements div { min-width: 0; display: grid; place-items: center; flex: 1; padding: 8px 0; color: var(--sub); font-size: 12px; gap: 5px; grid-template-rows: 18px 48px minmax(18px, auto) }
 .measurements .middle { border-radius: 5px; background: var(--tint); color: var(--accent) }
 .measurements i { height: var(--size); width: var(--size); border-radius: var(--curve); background: #dee4f1 }
 .middle i { background: var(--accent) }
@@ -127,16 +127,15 @@ iframe { flex: 1; width: 100%; min-height: 526px; background: white; border: 1px
   aside { border: none; padding: 22px var(--pad) }
   aside h1 { margin-bottom: 16px }
   .measure { margin-top: 14px; padding-top: 14px }
-  .measure + .measure { display: none }
   .preview { padding: 18px 14px }
   .sub { flex-wrap: wrap; gap: 10px; padding-bottom: 5px }
   .sub > .divider { display: none }
 }
 @media (max-width: 580px) {
-  .section-title { display: none }
+  .areas { order: 2; width: 100%; padding-bottom: 8px }
   .menu { left: -90px }
   .picker .plain { padding: 0 }
-  .top { gap: 8px; padding: 0 12px }
+  .top { flex-wrap: wrap; gap: 8px; padding: 0 12px }
   .brand { width: 74px }
   .sub { padding: 0 12px }
   .sub button { height: 40px }
@@ -156,4 +155,48 @@ iframe { flex: 1; width: 100%; min-height: 526px; background: white; border: 1px
 .toolbar .scenes button[aria-pressed=true] { background: var(--tint); color: var(--accent); font-weight: 570 }
 @media (min-width: 781px) and (max-width: 1170px) {
   .toolbar .spacer { flex-basis: 100%; height: 0 }
+}
+
+.areas { display: flex; gap: 4px }
+.areas button { font-size: 14px; padding: 8px 12px; color: var(--sub); border-radius: 6px; font-weight: 560 }
+.areas button[aria-pressed=true] { color: var(--accent); background: var(--tint) }
+.choice { font-size: 14px; font-weight: 520; margin-top: 21px }
+.choice:not(.line) > .segment { margin-top: 8px }
+.choice .segment button { flex: 1; justify-content: center; padding-inline: 8px; height: 30px }
+.choice .segment button[disabled][aria-pressed=true] { opacity: .7 }
+.hint { color: var(--sub); font-size: 13px; margin-top: 10px; font-weight: 450 }
+.members { margin-top: -14px }
+.link { font-size: 13px; color: var(--accent); font-weight: 560; min-height: 28px }
+.link:hover { text-decoration: underline }
+.numbers, .modes, .distances { width: 100%; margin-top: 14px; font-size: 13px; text-align: center }
+.numbers { border-spacing: 0 }
+.numbers th, .numbers td { padding: 8px 3px; border-bottom: 1px solid var(--line) }
+.numbers th { color: var(--sub); font-weight: 490; font-size: 12px }
+.numbers th:first-child { text-align: left; padding-left: 0; width: 38% }
+.numbers .primary { color: var(--accent); background: var(--tint); font-weight: 590 }
+.mode { width: 100%; display: grid; grid-template-columns: 2.3fr repeat(5,1fr); text-transform: capitalize; padding: 11px 6px; border-radius: 6px }
+.mode > span:first-child { text-align: left }
+.metrics { display: contents }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+div.mode { color: var(--sub); font-size: 12px }
+button.mode:hover, .distances div:hover { background: var(--wash) }
+.mode[aria-pressed=true] { color: var(--accent); background: var(--tint); font-weight: 580 }
+details summary { cursor: pointer; font-weight: 560 }
+.distances { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px }
+.distances div { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; text-align: left; font-size: 12px; padding: 3px 0; color: var(--sub) }
+.distances i { background: var(--accent); border-radius: 2px; height: 8px }
+.measurements input { min-width: 0; width: 100%; text-align: center; border: 1px solid #bdcddd; background: white; padding: 5px 0; border-radius: 4px; appearance: textfield }
+.measurements input::-webkit-inner-spin-button, .measurements input::-webkit-outer-spin-button { appearance: none }
+.switch-row { width: 100%; font-size: 15px; font-weight: 550; min-height: 32px }
+.track { width: 36px; border-radius: 12px; background: #78889b; padding: 3px }
+.track::before { content: ""; display: block; width: 15px; height: 15px; background: white; border-radius: 50% }
+[aria-checked=true] .track { background: var(--accent) }
+[aria-checked=true] .track::before { margin-left: auto }
+@media (min-width: 781px) {
+  .desk { align-items: start }
+  .preview { position: sticky; top: 0; min-height: calc(100dvh - 123px) }
+}
+@media (max-width: 390px) {
+  .choice .segment button { padding-inline: 4px }
+  .sub { flex-wrap: wrap }
 }

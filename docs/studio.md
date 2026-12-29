@@ -95,7 +95,7 @@ Changing a radius edits the draft. Publishing that change reuses the package. Sw
 
 Identify a revision by the pair `projectId` and `revision`. The project owns its sequence of revision numbers. The schema version tells a reader how to interpret the document. The release and build identify the contracts and calculations to use. Two projects can both have revision 12 and a single release can serve many revisions.
 
-Save every supported design choice, including unchanged defaults. The project configuration contains `colors`, `scale`, `density` and optional [`corners` and `families`](../tools/README.md#family-settings). Scale records the anchor, step difference, available sizes, spacing and icon scale. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
+Save every supported design choice, including unchanged defaults. The project configuration contains `colors`, `scale`, `density` and optional [`corners` and `families`](../tools/README.md#family-settings). Scale records the anchor, size step, available sizes, spacing and icon scale. Density records the available modes. Calculated heights, generated CSS, Figma node IDs and editor selections stay outside the configuration. The project lock file must reproduce the published look with the pinned package offline.
 
 Restoring an older revision copies its inputs into a draft. Saving it appends to the current history. For example, restoring revision 7 after revision 12 creates revision 13 on save, with 12 as its predecessor. Upgrading Stylos also starts in a draft. Preview the changes against the old build before saving. Neither operation moves the publication by itself.
 
@@ -226,8 +226,8 @@ Storybook remains the development workshop. Studio and the workshop use the same
 | --- | --- |
 | Colors | Palettes, semantic roles, bindings and themes. Check actual foreground and background pairs across states. |
 | Typography | Families, weights, type scale, line height and case. Check font availability, text metrics and wrapping. |
-| Scale | Set base size and step. Toggle XS, S, L and XL independently. M stays enabled. Keep the original measurements of retained sizes. Choose 90%, 100% or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). |
-| Density | Choose available modes. Show the Medium comparison table only here. Clicking a row and switching the preview mode change the same local selection. |
+| Scale | Set Regular M and the [Small or Large step](../tools/experiments/size-steps.md). Toggle XS, S, L and XL independently. M stays enabled. Keep the original measurements of retained sizes. Choose 90%, 100% (default) or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). |
+| Density | Keep Regular and optionally include Compact and Spacious. Show the Medium comparison table only here. Clicking a row and switching the preview mode change the same local selection. |
 | Spacing | One [shared adjustment](../tools/experiments/spacing.md) from −3 to +3 in 5% steps for padding and gaps on both axes. Show the resolved pixels for available sizes. Preserve column alignment and check nested parts at the size limits. |
 | Corners | Choose [Medium from 0 to 12 px or edit all five steps](../ARCHITECTURE.md#corner-radii). Show which families inherit Round and which have a fixed choice. Check keyboard focus and the list opened from a field. |
 | Borders | Stroke widths and contrast across surfaces and states. |
@@ -236,6 +236,17 @@ Storybook remains the development workshop. Studio and the workshop use the same
 | Icons | Icon set, sizes and optical adjustments. |
 
 A visual style can group these choices into a preset. Show which settings a preset changes and preserve deliberate project overrides. The release defines which choices are available. During migration, show which components support each choice.
+
+### Family settings
+
+Keep the active example when moving between Foundations and Families.
+In Corners, switch to manual values to start with the five displayed
+radii. Changing the project Round default affects only linked families.
+In Families, show the effective Round switch for Button, Input and Tag.
+Changing it sets a family override. Reset follows the project again.
+Offer Shadow for Button and Input. Restoring Shadow restores each
+treatment's normal behaviour, including shadowless variants.
+Use Components to inspect the available sizes together.
 
 ### Colour editing
 

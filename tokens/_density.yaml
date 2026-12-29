@@ -7,11 +7,9 @@
 # There is one ladder of seven steps for all densities. A step is an object height with
 # its icon and its text. A size picks a step, and a density moves that choice.
 #
-# DECIDED, NOT BUILT: the report, the checks and the generator of components read this
-# file. No value in the package or in the Figma files that people draw comes from it yet.
+# On 2026-12-29 the owner chose authored Object rows for the Small and Large size steps.
 source:
-  decided: "2026-12-23"
-  status: "decided, not built"
+  decided: "2026-12-29"
 # What a product may choose. Every combination of these values keeps every contract
 # and stays readable; tools/lib/version.test.mjs fails when a contract breaks that.
 #
@@ -32,12 +30,6 @@ settings:
       - 44
       - 46
       - 48
-  # The height difference between neighbouring steps, as a part of the medium object.
-  # It is the same up and down from medium.
-  difference:
-    candidates:
-      - 0.16
-      - 0.2
 # What Stylos holds. A product does not see these values, because a small change to
 # one of them can break a size: `npm run version:report` shows where each one breaks.
 #
@@ -48,7 +40,155 @@ settings:
 #   4. component  the properties of a component. They have no mode of their own.
 system:
   scale:
-    # Sizes take even values only: every one up to this value, then those that
+    # Final Object sizes from Compact XS through Spacious XL. Regular M is the fourth value.
+    objects:
+      small:
+        32:
+          - 20
+          - 24
+          - 28
+          - 32
+          - 36
+          - 40
+          - 44
+        34:
+          - 20
+          - 24
+          - 28
+          - 34
+          - 40
+          - 44
+          - 48
+        36:
+          - 20
+          - 24
+          - 30
+          - 36
+          - 42
+          - 48
+          - 52
+        38:
+          - 20
+          - 26
+          - 32
+          - 38
+          - 44
+          - 50
+          - 56
+        40:
+          - 20
+          - 28
+          - 34
+          - 40
+          - 46
+          - 52
+          - 60
+        42:
+          - 22
+          - 28
+          - 36
+          - 42
+          - 48
+          - 56
+          - 64
+        44:
+          - 22
+          - 30
+          - 38
+          - 44
+          - 50
+          - 58
+          - 66
+        46:
+          - 24
+          - 32
+          - 38
+          - 46
+          - 54
+          - 60
+          - 68
+        48:
+          - 24
+          - 32
+          - 40
+          - 48
+          - 56
+          - 64
+          - 72
+      large:
+        32:
+          - 20
+          - 22
+          - 26
+          - 32
+          - 38
+          - 44
+          - 50
+        34:
+          - 20
+          - 22
+          - 26
+          - 34
+          - 42
+          - 48
+          - 54
+        36:
+          - 20
+          - 22
+          - 28
+          - 36
+          - 44
+          - 52
+          - 58
+        38:
+          - 20
+          - 22
+          - 30
+          - 38
+          - 46
+          - 54
+          - 62
+        40:
+          - 20
+          - 24
+          - 32
+          - 40
+          - 48
+          - 56
+          - 64
+        42:
+          - 20
+          - 24
+          - 34
+          - 42
+          - 50
+          - 60
+          - 68
+        44:
+          - 20
+          - 26
+          - 36
+          - 44
+          - 52
+          - 62
+          - 72
+        46:
+          - 20
+          - 28
+          - 36
+          - 46
+          - 56
+          - 64
+          - 74
+        48:
+          - 20
+          - 28
+          - 38
+          - 48
+          - 58
+          - 68
+          - 78
+    # Derived sizes take even values only: every one up to this value, then those that
     # dimension-scale has.
     even_steps_to: 64
     # No object is lower than this, in pixels. The lowest step of the ladder meets it.
@@ -118,15 +258,15 @@ system:
   # Three rules say how parts fit inside each other:
   #   1. A nested component takes the size name of the component around it.
   #   2. The space around a nested part is calculated, (outer - inner) / 2. It has no row.
-  #   3. An icon has no size of its own. The main icon is as high as an element in an
-  #      object, and as a primitive in an element. A small service icon, such as clear or
-  #      validation, is as high as a primitive in an object too.
+  #   3. Object and Element icons use 55% and 45% of the resolved object size.
+  #      Apply one project multiplier before rounding. A service icon, such as clear or
+  #      validation, uses the Element share.
   size:
     # A part of the height of the step's object. The parts are for the calculation only,
     # and no name shows them.
     height:
       "object/height": 1
-      "object/icon": 0.64
+      "object/icon": 0.55
       "object/icon secondary": 0.45
       "element/height": 0.64
       "element/icon": 0.45

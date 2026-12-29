@@ -18,18 +18,17 @@ export const bindings = {
 };
 
 export function resolveMatrix(release, choices) {
-  const keys = ["anchor", "difference", "densities", "sizes", "spacing", "iconScale"];
+  const keys = ["anchor", "sizeStep", "densities", "sizes", "spacing", "iconScale"];
   if (!choices || typeof choices !== "object" || Array.isArray(choices)) throw new Error("Missing geometry settings");
   for (const key of Object.keys(choices)) if (!keys.includes(key)) throw new Error(`Unknown geometry option: ${key}`);
-  const { anchor, difference, densities = release.densities, sizes = release.sizes, spacing = 0, iconScale = 100 } = choices;
-  if (!release.anchors.includes(anchor) || !release.differences.includes(difference)) throw new Error("Unsupported scale");
+  const { anchor, sizeStep, densities = release.densities, sizes = release.sizes, spacing = 0, iconScale = 100 } = choices;
+  if (!release.anchors.includes(anchor) || !release.sizeSteps.includes(sizeStep)) throw new Error("Unsupported scale");
   if (!shifts.includes(spacing)) throw new Error("Unsupported spacing shift");
-  // Null preserves the release rows for the side-by-side comparison.
-  if (iconScale !== null && !iconScales.includes(iconScale)) throw new Error("Unsupported icon scale");
+  if (!iconScales.includes(iconScale)) throw new Error("Unsupported icon scale");
   if (!Array.isArray(densities) || !densities.includes("regular") || new Set(densities).size !== densities.length ||
       densities.some(d => !release.densities.includes(d))) throw new Error("Invalid densities");
   const { byDensity, sizes: selected } = resolveGeometry(release.geometry, {
-    anchor, difference, spacing, sizes, ...(iconScale === null ? {} : { iconScale }),
+    anchor, sizeStep, spacing, sizes, iconScale,
   }, densities);
   const result = {};
   for (const mode of release.densities) {

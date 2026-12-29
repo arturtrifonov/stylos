@@ -294,6 +294,33 @@ and server writes outside the pointer loop. Measure validation, stylesheet
 replacement versus changed declarations and input-to-paint latency on Team,
 including an open list. Check the preview against generated project CSS.
 
+#### Studio geometry
+
+**Step 5.3, agreed 2026-12-29.** [Foundations](docs/studio.md#foundations) and
+Families share the same edit session. A change receives the last committed
+configuration and returns a candidate for the engine. A drag replaces its own
+candidate. Release commits once, cancel restores the starting configuration.
+Recovery and conflict summaries include the geometry and family choices.
+No new project format or per-component overrides are needed.
+
+Read choices from the pinned release and display resolved pixels from the same
+engine result that supplies the preview. Scale keeps Medium available and
+filters the original ladder. Icon scale has three choices. Both omission
+and explicit 100% use the same proportions.
+Density keeps Regular available. Only changing availability edits the project.
+The comparison rows and the preview toolbar share a local mode. If a revision
+lacks that mode, show Regular for that revision. Spacing shows the shared
+distances and their actual uses, including rounding.
+
+Manual corners start with all five resolved steps even when a size is hidden.
+Switching back to the automatic row uses the nearest supported Medium.
+Show the project Round default alongside the families that follow it.
+A family switch displays the effective boolean. Editing it pins the choice,
+even if it later equals the project default. Reset removes the pin.
+Only Input and Button offer Shadow, which controls normal elevation.
+Keep the selected example and its data when navigating either section.
+Include Tag in the shared Components example.
+
 #### Public site and private Studio
 
 The [shared host](deploy/studio/README.md) serves one HTTPS origin,
@@ -553,6 +580,23 @@ establish WCAG conformance.
 
 #### Base sizes and spacing
 
+**Decision of 2026-12-29 for Studio 5.3.** For a short, finite scale whose
+individual values matter visually, design every useful choice and check the
+complete table. Start with multiples of 8 px, use 4 px and then 2 px where
+the smaller sizes need finer distinctions. Calculations help design and
+check these rows. The release owns the final values. This keeps choices
+distinct even when rounding a percentage would collapse them.
+
+SystemDefinition v10 carries the [Object sizes](tools/experiments/size-steps.md)
+from `system.scale.objects` in the [release record](tokens/_density.yaml).
+The project chooses Regular M (`scale.anchor`) and a Small or Large size
+step (`scale.sizeStep`, default `large`). Each pair
+selects seven final pixel values. Density shifts a five-size window over
+that row. Filtering sizes preserves the original positions. Use the selected
+Object value directly, including above 64 px. Compute levels, icons and text
+from it using their own rounding rules. Spacing keeps its own scale.
+Studio, CSS and Figma consume the same resolved rows.
+
 **Decision of 2026-12-27 for step 2.3.** A project controls base size and spacing.
 Object, Element and Primitive are size levels. Height, width and a square footprint
 are uses of a base size. The release owns the proportions between levels.
@@ -613,10 +657,12 @@ Another parent can supply a different measurement. Optical adjustments and
 hit areas remain separate from the icon calculation.
 
 The optional project field `configuration.scale.iconScale` accepts 90, 100
-or 110 percent. An explicit 100 selects the shares above. An omitted field
-preserves the release rows (64% and 45%), including when only spacing changes.
+or 110 percent. Omission means 100%. **Decision of 2026-12-29.** Use earlier
+measurements to calibrate defaults unless a design decision changes them.
+The old Object icons looked too large. The 55% share deliberately reduces
+them. The Element height remains independent at 64%.
 A 40 px object gives 20/16, 22/18 or 24/20 px respectively. The [playground](tools/experiments/icons.md)
-starts at 100% and displays the release alongside it. At Compact XS, 90%
+compares the selected scale with 100%. At Compact XS, 90%
 can yield an 8 px mark. Check legibility and the effect on content-sized
 menus in the preview. Neither setting adds an instance property.
 
@@ -693,7 +739,7 @@ Button Inner has its own family. Turning shadows back on restores each
 treatment's normal behaviour, including the absence of elevation on Ghost
 and disabled buttons. Focus remains available.
 
-SystemDefinition v9 carries the membership index, allowed settings and
+The system definition carries the membership index, allowed settings and
 [portable state models](packages/engine/src/families.mts). The registry ID
 identifies a component across display renames. Property and part keys are
 stable within that component. A variant ID encodes the component ID and
@@ -775,10 +821,8 @@ hover or press. A disabled button has neither elevation nor focus.
 
 Button fits its single label, padding and optional edge icons. Button Icon
 centres one icon in a square whose width and height follow the same Object
-row. Only edge icons use optical overhang. Both use `object/icon`, including
-the release proportion when `iconScale` is omitted. At Regular Medium that
-changes the previously fixed Button Icon glyph from 24 to 26 px. Explicit
-100% gives 22 px for both. The components keep separate measurement groups.
+row. Only edge icons use optical overhang. Both use `object/icon`.
+At Regular Medium the default 100% gives 22 px for both. The components keep separate measurement groups.
 Button Inner still follows its parent slot.
 
 Keep the native button API and form behaviour. Button Icon takes an action

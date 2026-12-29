@@ -113,7 +113,7 @@ test("save, reopen, publish and restore a revision with a project spacing and ic
   const second = reopen(saveRevision(root, first));
   const { project, output } = await publishRevision(root, second);
   const saved = publishedRevision(project);
-  assert.deepEqual(saved.configuration.scale, { anchor: 40, difference: 0.2, spacing: -3, sizes, iconScale: 110 });
+  assert.deepEqual(saved.configuration.scale, { anchor: 40, sizeStep: "large", spacing: -3, sizes, iconScale: 110 });
   const product = resolveRevision(root, saved);
   assert.deepEqual(product.geometry.byDensity.regular.components["button/padding"].values, [14, 17, 20]);
   assert.equal(product.geometry.byDensity.regular.components["button/icon"].values[1], 24);

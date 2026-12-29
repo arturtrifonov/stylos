@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Edit geometry and family styles in Studio.** Choose sizes, densities,
+  spacing, icon proportions and corners. Set Round and Shadow by family
+  and compare the results with the published library on the same examples.
+
 - **Try the Studio draft on a live team form, toolbar and component matrix.**
   Compare it with the published project while keeping your example inputs.
 
@@ -27,8 +31,7 @@ All notable changes to the Stylos Design System project (foundations, components
 
 - **Generate Button Icon alongside Button.** Both follow the same icon
   scale, colours, shadows and focus rules in CSS and Figma. At Regular
-  Medium the icon-only button now uses 26 px when icon scale is omitted
-  (previously 24 px), or 22 px at explicit 100%.
+  Medium both buttons use 22 px icons by default.
 
 - **Style Input fields together.** Input Text and Select share their field
   layout, validation and colours across CSS and Figma. Turn off normal
@@ -57,7 +60,7 @@ All notable changes to the Stylos Design System project (foundations, components
 
 - **Projects can adjust spacing and icon scale.** Seven spacing positions move padding
   and gaps together. One icon scale applies to both Object and Element icons at 90%,
-  100% or 110%. Projects that omit the new settings keep their existing sizes.
+  100% or 110%. The default is 100% with neutral spacing.
   CSS, Figma and contrast checks now use the same geometry.
 
 - **Projects can set separate AA and AAA contrast rules.** Silence notifications, warn or
@@ -89,10 +92,9 @@ All notable changes to the Stylos Design System project (foundations, components
 - **The density settings are decided and recorded in `tokens/_density.yaml`.** All
   densities share one ladder of seven steps: compact takes every size one step lower
   than regular, and spacious one step higher. The gaps of a page follow the density
-  too. A product may choose the height of a
-  medium object, from 32 to 48, and a difference of 16 % or 20 % between steps. Stylos
-  holds the rest, such as the lowest object. Nothing is built from the record yet: no
-  token, component or Figma value changes.
+  too. Choose Regular M from 32 to 48 px and a Small or Large size step.
+  Studio, CSS and Figma use the same seven values. Project settings now
+  use `scale.sizeStep` with `small` or `large`. Percentage steps are removed.
 - **The record gives sizes four levels: the allowed numbers, the steps of a density, the
   rows of a size, and the properties of a component.** Each level points only to the one
   before it. The number in a name is the ratio to 1000, the padding of a medium input, so
@@ -127,7 +129,7 @@ All notable changes to the Stylos Design System project (foundations, components
   stands. In Figma the button has no size of its own, so an instance may have any size and
   its halo and focus ring follow.
 - **The made components can have another height and other colours.**
-  `npm run components:generate -- --anchor 34 --difference 0.16 --primary teal --danger rose`
+  `npm run components:generate -- --anchor 34 --size-step small --primary teal --danger rose`
   writes the tokens, the sizes and the data for Figma of that setting. The files of the
   components stay the same, and in Figma only the values of variables change. A product
   chooses a hue of the palette for the main colour, information, success, warning and

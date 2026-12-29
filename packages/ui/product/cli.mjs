@@ -32,12 +32,11 @@ and import the styles once, where the product starts:
 
   import "@stylos/ui/tokens.css";`;
 
-const percent = (part) => `${Math.round(part * 100)} %`;
 /** The settings as a person reads them. */
-const spoken = ({ anchor, difference, spacing = 0, sizes, iconScale, densities, tones }) => ({
+const spoken = ({ anchor, sizeStep, spacing = 0, sizes, iconScale, densities, tones }) => ({
   sizes: sizes?.join(", ") ?? "all",
   "spacing shift": spacing, "icon scale": iconScale === undefined ? "release" : `${iconScale} %`,
-  "height of a medium object": `${anchor} px`, "difference between sizes": percent(difference), densities: densities.join(", "), ...tones,
+  "height of a medium object": `${anchor} px`, "size step": sizeStep, densities: densities.join(", "), ...tones,
 });
 
 /** What differs between two revisions, line by line. */

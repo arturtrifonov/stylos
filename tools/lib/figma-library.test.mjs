@@ -112,16 +112,16 @@ test("at today's setting a medium component has the sizes of the record", () => 
   const on = { density: "regular", size: "medium" };
   const sizes = (id) => Object.fromEntries(Object.keys(library.collections.component.variables)
     .filter((name) => name.startsWith(`${id}/`)).map((name) => [name.slice(id.length + 1), worth(library, `component:${name}`, on)]));
-  assert.deepEqual(sizes("button"), { height: 40, padding: 20, gap: 6, icon: 26, "icon place": 23, text: 20, radius: 6 });
+  assert.deepEqual(sizes("button"), { height: 40, padding: 20, gap: 6, icon: 22, "icon place": 20, text: 20, radius: 6 });
   assert.deepEqual(sizes("label"), { gap: 3, text: 18, "text secondary": 14 });
   assert.deepEqual(sizes("input"), {
-    height: 40, padding: 12, gap: 6, icon: 26, "icon place": 23, "icon secondary": 18, "icon secondary place": 16, text: 18, "text secondary": 14,
+    height: 40, padding: 12, gap: 6, icon: 22, "icon place": 20, "icon secondary": 18, "icon secondary place": 16, text: 18, "text secondary": 14,
     "label gap": 4, "label padding": 2, radius: 6,
   });
   // Alone it is as high as any object. A field gives it the size of a small icon.
   assert.deepEqual(sizes("button inner"), { height: 40, radius: 1000 });
   assert.deepEqual(sizes("dropdown item"), {
-    padding: 8, "padding block": 6, gap: 6, "line gap": 3, icon: 26, "icon place": 23, text: 18, "text inset": 4, "text secondary": 14, radius: 4,
+    padding: 8, "padding block": 6, gap: 6, "line gap": 3, icon: 22, "icon place": 20, text: 18, "text inset": 2, "text secondary": 14, radius: 4,
   });
   assert.deepEqual(sizes("dropdown"), { padding: 4, "padding end": 12, "band padding": 12, "band gap": 10, "back padding": 8, radius: 6 });
 });

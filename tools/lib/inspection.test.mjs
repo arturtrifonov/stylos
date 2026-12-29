@@ -88,7 +88,7 @@ test("geometry follows the selected row or direct distance, even if a reachable 
   assert.deepEqual(query.inspect(table).node.sources, ["regular/space/800"]);
   assert.deepEqual(query.inspect(button).node.sources, ["regular/medium/row/object/padding/1600"]);
   assert.ok(ids(query.trace(button)).includes("regular/space/1600"));
-  assert.ok(!ids(query.trace(table)).includes("scale/difference"));
+  assert.ok(!ids(query.trace(table)).includes("scale/sizeStep"));
   assert.ok(ids(query.trace("regular/medium/component/input/icon secondary")).includes("scale/iconScale"));
   assert.ok(!ids(query.trace("regular/medium/row/primitive/height")).includes("scale/iconScale"));
   const shifted = engine.queries(scaled({ spacing: 1 }));

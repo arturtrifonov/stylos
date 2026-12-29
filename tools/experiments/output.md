@@ -24,8 +24,8 @@ Medium and Regular first for consumers with first-mode defaults.
 
 ## Evidence and limits
 
-- 18 base scales × 3 densities × 5 sizes × 7 spacing positions × 4 icon
-  choices give 7,560 geometry contexts covering the release and three scales.
+- 18 base scales × 3 densities × 5 sizes × 7 spacing positions × 3 icon
+  scales give 5,670 geometry contexts.
 - 3 icon scales × 270 size contexts give 810 checks of the multiplier,
   rounding, fit and role bindings at neutral spacing.
 - 18 scales × 4 density subsets × 16 size selections give 1,152 checks.
