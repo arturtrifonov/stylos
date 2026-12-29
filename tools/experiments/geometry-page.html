@@ -155,7 +155,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:550;margin-top:12px} .previ
 const {resolveMatrix,spaceAt,shifts,levels,iconScales,bindings}=Geometry
 const icons = /* ICONS */
 const release = /* RELEASE */
-const iconShares=Object.fromEntries(Object.entries(release.geometry.icons).map(([role,ratio])=>[role,Math.round(ratio*100)]))
+const iconShares=Object.fromEntries(["object","element"].map(role=>[role,Math.round(release.geometry.rows[role+"/icon"].share*100)]))
 const $ = id => document.getElementById(id)
 const codes = ["XS","S","M","L","XL"]
 const code = size => codes[release.sizes.indexOf(size)]
@@ -283,7 +283,7 @@ function render(){
     summary.innerHTML='<summary>Все ступени для выбранной плотности</summary><div class="scroll"><table><thead>'+row("Ступень",heading,"th")+'</thead><tbody>'+release.steps.map((name,i)=>row(name,n=>distance(i,n),"td")).join("")+'</tbody></table></div>'
     $("detail").append(summary)
   } else if(tab===2){
-    const current=resolveMatrix(release,{anchor,difference,spacing,sizes,iconScale:null})[mode][size]
+    const current=resolveMatrix(release,{anchor,difference,spacing,sizes,iconScale:100})[mode][size]
     const elementIcon=m["element/icon"]
     const mark=(name,n)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="${icons[name].viewBox}">${icons[name].paths.map(path=>`<path fill="currentColor" d="${path.d}"/>`).join("")}</svg>`
     const inner=(slot)=>`<span class="inner">${mark("close",slot)}</span>`
@@ -297,15 +297,15 @@ function render(){
       return `<div><div class="label">${title}</div><div class="samples ${H>=54?"large":""}">${cell(control,"Кнопка · "+main+" px")}${cell(select,"Очистка "+slot+" · стрелка "+arrow+" px")}${cell(chip,"Тег · "+tag+" px")}</div></div>`
     }
     chapter("Один масштаб иконок","У кнопки и тега основные иконки разных уровней. В Select видны оба размера — крестик очистки и стрелка.",
-      sample("Текущая шкала",current)+sample("Проект · "+iconScale+"%",m),
+      sample("База · 100%",current)+sample("Проект · "+iconScale+"%",m),
       `В объекте ${H} px × ${iconShares.object}% × ${iconScale}% → ${I} px · В элементе ${H} px × ${iconShares.element}% × ${iconScale}% → ${elementIcon} px`,
       ["Сначала выбираем размер объекта с учётом шага и плотности. Умножаем долю каждого уровня на масштаб иконок. Округляем только результат до ближайшей допустимой чётной ступени. При равном расстоянии выбираем большую.",
       "Основная иконка в кнопке и стрелка Select используют уровень объекта. Иконка в теге берёт уровень элемента. Вложенных иконок у примитивов здесь нет.",
       "У Button Inner нет собственной размерной шкалы. Select выделяет под очистку "+px("object/icon secondary")+" по уровню элемента. Кнопка с крестиком занимает ровно это место. Другой родитель может передать другой размер.",
-      "Верхняя строка использует пропорции библиотеки. В обеих строках одинаковые отступы проекта."],false)
+      "Верхняя строка показывает масштаб 100%. В обеих строках одинаковые отступы проекта."],false)
     $("demo").classList.add("comparison")
     table("Размеры по ступеням",[["Объект","object/height"],["Иконка объекта","object/icon"],["Элемент","element/height"],["Иконка элемента","element/icon"],["Очистка Select","object/icon secondary"],["Примитив","primitive/height"],["Строка меню","row/height"]],
-      `Высота строки меню определяется иконкой объекта и двумя отступами по ${px("row/block")}. При текущей привязке она равна ${current["row/height"]} px, в проекте — ${px("row/height")}.`)
+      `Высота строки меню определяется иконкой объекта и двумя отступами по ${px("row/block")}. При 100% она равна ${current["row/height"]} px, в проекте — ${px("row/height")}.`)
   } else if(tab===3){
     const old=input.legacy[at], actual=release.border+old.side+old.item
     const eq=`<div class="calc">Рамка <b>${release.border} px</b></div><div class="calc">Поле панели <b>${px("panel/inside")}</b></div><div class="calc">Поле строки <b>${px("row/inline")}</b></div><hr style="margin-top:12px"><div class="calc">Начало текста <b>${X} px</b></div>`

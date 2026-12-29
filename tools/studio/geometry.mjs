@@ -27,7 +27,8 @@ export async function checkGeometry(page, frame) {
   await click("Components");
   await frame.getByText("Default", { exact: true }).click();
   assert.ok(await button("M").isDisabled());
-  await pressed("Original");
+  await pressed("100%");
+  assert.equal(await button("Original").count(), 0);
   assert.deepEqual(await cells("Object"), ["24", "32", "40", "48", "56"]);
   await click("16%");
   assert.deepEqual(await cells("Object"), ["28", "34", "40", "46", "52"]);
@@ -37,7 +38,7 @@ export async function checkGeometry(page, frame) {
   assert.deepEqual(await cells("Object"), ["32", "40", "48"]);
   for (const name of ["S", "L"]) await click(name);
   await rows(["M"]);
-  for (const [option, value] of [["90%", "20"], ["100%", "22"], ["110%", "24"], ["Original", "26"]]) {
+  for (const [option, value] of [["90%", "20"], ["100%", "22"], ["110%", "24"], ["100%", "22"]]) {
     await click(option);
     assert.deepEqual(await cells("Object icon"), [value]);
   }

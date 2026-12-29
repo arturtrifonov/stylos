@@ -28,7 +28,7 @@ import { fields, group } from "./fields.mts";
 import { MODES, huesOf, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
-import { iconScales, spacingShifts, resolveGeometry, validSizes } from "./geometry.mts";
+import { iconRows, iconScales, spacingShifts, resolveGeometry, validSizes } from "./geometry.mts";
 import type { GeometryDefinition, GeometrySetting, ResolvedGeometry } from "./geometry.mts";
 export { iconScales, spacingShifts, resolveGeometry };
 export type { GeometryDefinition, GeometrySetting, ResolvedGeometry };
@@ -145,7 +145,10 @@ export function createEngine(input: SystemDefinition) {
   if (geometry.space?.names?.length !== geometry.space?.steps?.length ||
     !geometry.space?.names?.length || !geometry.even?.length || !geometry.fonts?.length ||
     geometry.rows?.["object/height"]?.kind !== "height" || geometry.rows["object/height"].share !== 1 ||
-    ![geometry.icons?.object, geometry.icons?.element].every(n => Number.isFinite(n) && n > 0 && n <= 1)) {
+    !iconRows.every(name => {
+      const row = geometry.rows[name];
+      return row?.kind === "height" && Number.isFinite(row.share) && row.share > 0 && row.share <= 1;
+    })) {
     throw new Error("Invalid geometry definition.");
   }
   for (const pair of input.contrast.pairs) {

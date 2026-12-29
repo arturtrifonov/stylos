@@ -108,9 +108,9 @@
   <div class="choice">
     Icon scale
     <div class="segment" role="group" aria-label="Icon scale">
-      {#each [undefined, ...iconScales] as factor}
-        <button {disabled} aria-pressed={config.scale.iconScale === factor}
-          onclick={() => change(iconScale, factor)}>{factor ? factor + "%" : "Original"}</button>
+      {#each iconScales as factor}
+        <button {disabled} aria-pressed={(config.scale.iconScale ?? 100) === factor}
+          onclick={() => change(iconScale, factor)}>{factor + "%"}</button>
       {/each}
     </div>
   </div>

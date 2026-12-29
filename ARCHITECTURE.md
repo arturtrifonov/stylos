@@ -305,8 +305,8 @@ No new project format or per-component overrides are needed.
 
 Read choices from the pinned release and display resolved pixels from the same
 engine result that supplies the preview. Scale keeps Medium available and
-filters the original ladder. Original removes the icon scale setting, so
-a project with the release proportions can opt into 100% and return exactly.
+filters the original ladder. Icon scale has three choices. Both omission
+and explicit 100% use the same proportions.
 Density keeps Regular available. Only changing availability edits the project.
 The comparison rows and the preview toolbar share a local mode. If a revision
 lacks that mode, show Regular for that revision. Spacing shows the shared
@@ -640,10 +640,12 @@ Another parent can supply a different measurement. Optical adjustments and
 hit areas remain separate from the icon calculation.
 
 The optional project field `configuration.scale.iconScale` accepts 90, 100
-or 110 percent. An explicit 100 selects the shares above. An omitted field
-preserves the release rows (64% and 45%), including when only spacing changes.
+or 110 percent. Omission means 100%. **Decision of 2026-12-29.** Use earlier
+measurements to calibrate defaults unless a design decision changes them.
+The old Object icons looked too large. The 55% share deliberately reduces
+them. The Element height remains independent at 64%.
 A 40 px object gives 20/16, 22/18 or 24/20 px respectively. The [playground](tools/experiments/icons.md)
-starts at 100% and displays the release alongside it. At Compact XS, 90%
+compares the selected scale with 100%. At Compact XS, 90%
 can yield an 8 px mark. Check legibility and the effect on content-sized
 menus in the preview. Neither setting adds an instance property.
 
@@ -802,10 +804,8 @@ hover or press. A disabled button has neither elevation nor focus.
 
 Button fits its single label, padding and optional edge icons. Button Icon
 centres one icon in a square whose width and height follow the same Object
-row. Only edge icons use optical overhang. Both use `object/icon`, including
-the release proportion when `iconScale` is omitted. At Regular Medium that
-changes the previously fixed Button Icon glyph from 24 to 26 px. Explicit
-100% gives 22 px for both. The components keep separate measurement groups.
+row. Only edge icons use optical overhang. Both use `object/icon`.
+At Regular Medium the default 100% gives 22 px for both. The components keep separate measurement groups.
 Button Inner still follows its parent slot.
 
 Keep the native button API and form behaviour. Button Icon takes an action

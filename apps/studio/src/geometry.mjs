@@ -1,8 +1,7 @@
 export const labels = { "extra small": "XS", small: "S", medium: "M", large: "L", "extra large": "XL" };
 const radiusOf = config => config.corners?.scale ?? 6;
 
-// Omission matters for icons. Removing the last override should also remove
-// the optional group, so a reset can restore the original inputs exactly.
+// Removing the last override also removes its optional group.
 function replace(record = {}, field, value) {
   const next = { ...record };
   if (value === undefined) delete next[field];
@@ -14,7 +13,9 @@ const scale = field => (config, value) => config.scale[field] === value
   ? config : { ...config, scale: replace(config.scale, field, value) };
 export const anchor = scale("anchor");
 export const difference = scale("difference");
-export const iconScale = scale("iconScale");
+const setIcons = scale("iconScale");
+export const iconScale = (config, value) => (config.scale.iconScale ?? 100) === value
+  ? config : setIcons(config, value === 100 ? undefined : value);
 export const sizes = scale("sizes");
 const setSpacing = scale("spacing");
 export const spacing = (config, value) => value === (config.scale.spacing ?? 0)
@@ -40,7 +41,7 @@ export function summary(config) {
   const radius = radiusOf(config);
   const items = [anchor + " px base", Math.round(difference * 100) + "% step",
     sizes?.map(size => labels[size]).join("/") ?? "all sizes",
-    iconScale ? iconScale + "% icons" : "original icons",
+    (iconScale ?? 100) + "% icons",
     config.density.available.join("/"), "spacing " + spacing,
     (Array.isArray(radius) ? radius.join("/") : radius) + " px radius",
     config.corners?.round ? "Round on" : "Round off"];

@@ -246,13 +246,13 @@ test("geometry and family choices share gesture history, recovery and resets", a
   const ladder = ["extra small", "small", "medium", "large", "extra large"];
   edit(editor, sizes, toggle(ladder, ["medium", "extra large"], "extra small"));
   edit(editor, densities, ["compact", "regular"]);
-  edit(editor, iconScale, 100);
+  edit(editor, iconScale, 110);
   edit(editor, radius, [1, 2, 4, 6, 9]);
   edit(editor, round, true);
   edit(editor, corners, "scale");
   edit(editor, shadow, "off");
   const before = config();
-  assert.match(summary(before), /XS\/M\/XL.*100% icons.*compact\/regular.*1\/2\/4\/6\/9.*Round on.*Input scale.*shadow off/);
+  assert.match(summary(before), /XS\/M\/XL.*110% icons.*compact\/regular.*1\/2\/4\/6\/9.*Round on.*Input scale.*shadow off/);
   editor.preview(spacing, -3);
   editor.preview(spacing, -1);
   edit(editor, spacing, 3);
@@ -269,7 +269,7 @@ test("geometry and family choices share gesture history, recovery and resets", a
   edit(reopened, corners, undefined);
   assert.deepEqual(reopened.snapshot().configuration.families.Input, { shadow: "off" });
   edit(reopened, shadow, undefined);
-  edit(reopened, iconScale, undefined);
+  edit(reopened, iconScale, 100);
   edit(reopened, spacing, 0);
   const reset = reopened.snapshot().configuration;
   assert.ok(!("families" in reset) && !("spacing" in reset.scale) && !("iconScale" in reset.scale));

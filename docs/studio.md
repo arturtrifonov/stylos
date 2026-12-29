@@ -226,7 +226,7 @@ Storybook remains the development workshop. Studio and the workshop use the same
 | --- | --- |
 | Colors | Palettes, semantic roles, bindings and themes. Check actual foreground and background pairs across states. |
 | Typography | Families, weights, type scale, line height and case. Check font availability, text metrics and wrapping. |
-| Scale | Set base size and step. Toggle XS, S, L and XL independently. M stays enabled. Keep the original measurements of retained sizes. Choose Original (release proportions), 90%, 100% or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). |
+| Scale | Set base size and step. Toggle XS, S, L and XL independently. M stays enabled. Keep the original measurements of retained sizes. Choose 90%, 100% (default) or 110% for [both icon levels](../ARCHITECTURE.md#icon-proportions). |
 | Density | Keep Regular and optionally include Compact and Spacious. Show the Medium comparison table only here. Clicking a row and switching the preview mode change the same local selection. |
 | Spacing | One [shared adjustment](../tools/experiments/spacing.md) from −3 to +3 in 5% steps for padding and gaps on both axes. Show the resolved pixels for available sizes. Preserve column alignment and check nested parts at the size limits. |
 | Corners | Choose [Medium from 0 to 12 px or edit all five steps](../ARCHITECTURE.md#corner-radii). Show which families inherit Round and which have a fixed choice. Check keyboard focus and the list opened from a field. |

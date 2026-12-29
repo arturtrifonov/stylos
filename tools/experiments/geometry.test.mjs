@@ -23,7 +23,7 @@ test("one offset moves all distances, preserving sizes and direct bindings", () 
   }
   for (const bad of [{ padding: 1 }, { gap: 1 }, { spacing: 4 }, { spacing: -4 }, { spacing: 0.5 }, { spacing: "1" },
     { itemBlock: 800 }, { button: {} }, { iconRatio: 0.55 },
-    { icons: { main: 55, small: 45 } }, { iconScale: 105 }, { iconScale: "90" }, { iconScale: 0 },
+    { icons: { main: 55, small: 45 } }, { iconScale: null }, { iconScale: 105 }, { iconScale: "90" }, { iconScale: 0 },
     { proportions: { controlText: 0.55 } },
     { sizes: ["small", "large"] }, { sizes: ["medium", "medium"] },
     { densities: ["compact"] }, { densities: ["regular", "regular"] }]) {
@@ -44,11 +44,11 @@ test("fit a shared ladder before shifting, with explicit support for its edges",
   assert.throws(() => spaceScale(definition, NaN));
 });
 
-test("7,560 contexts preserve spacing order, common alignment and container dimensions", () => {
+test("5,670 contexts preserve spacing order, common alignment and container dimensions", () => {
   let checked = 0;
   for (const scale of scales) {
     const normal = resolve(scale);
-    for (const spacing of shifts) for (const iconScale of [null, ...iconScales]) {
+    for (const spacing of shifts) for (const iconScale of iconScales) {
       const matrix = resolve({ ...scale, spacing, iconScale });
       for (const mode of release.densities) for (const [index, size] of release.sizes.entries()) {
         const row = matrix[mode][size];
@@ -80,7 +80,7 @@ test("7,560 contexts preserve spacing order, common alignment and container dime
       }
     }
   }
-  assert.equal(checked, 7560);
+  assert.equal(checked, 5670);
 });
 
 test("a repeated run follows project spacing without changing its size pattern", () => {
@@ -104,7 +104,7 @@ test("the extra steps cover every named distance without changing the release la
 });
 
 test("one icon scale, two levels and a parent-sized clear action", () => {
-  for (const [iconScale, expected] of [[null, [26,18]], [undefined, [22,18]], [90, [20,16]], [110, [24,20]]]) {
+  for (const [iconScale, expected] of [[100, [22,18]], [undefined, [22,18]], [90, [20,16]], [110, [24,20]]]) {
     const row = resolve({ ...standard, iconScale }).regular.medium;
     assert.deepEqual([row[bindings.button.icon], row[bindings.tag.icon]], expected);
     assert.equal(row[bindings.select.icon], expected[0]);

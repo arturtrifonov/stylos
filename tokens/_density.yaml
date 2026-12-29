@@ -118,15 +118,15 @@ system:
   # Three rules say how parts fit inside each other:
   #   1. A nested component takes the size name of the component around it.
   #   2. The space around a nested part is calculated, (outer - inner) / 2. It has no row.
-  #   3. An icon has no size of its own. The main icon is as high as an element in an
-  #      object, and as a primitive in an element. A small service icon, such as clear or
-  #      validation, is as high as a primitive in an object too.
+  #   3. Object and Element icons use 55% and 45% of the resolved object size.
+  #      Apply one project multiplier before rounding. A service icon, such as clear or
+  #      validation, uses the Element share.
   size:
     # A part of the height of the step's object. The parts are for the calculation only,
     # and no name shows them.
     height:
       "object/height": 1
-      "object/icon": 0.64
+      "object/icon": 0.55
       "object/icon secondary": 0.45
       "element/height": 0.64
       "element/icon": 0.45

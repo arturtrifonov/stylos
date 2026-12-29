@@ -147,7 +147,7 @@ test("definition, draft and result have separate ownership and density order fol
 test("invalid inputs fail inside the engine before any renderer is needed", () => {
   assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 3 }), /Unsupported/);
   const malformed = roundTrip(inputs.definition);
-  malformed.geometry.icons.object = null;
+  malformed.geometry.rows["object/icon"].share = null;
   assert.throws(() => createEngine(malformed), /geometry definition/);
   for (const [edit, reason] of [
     [c => { c.scale.spacing = -4; }, /spacing is -4/],
@@ -192,7 +192,8 @@ test("available sizes use release order and restrict component states and text c
 test("geometry carries the release rows, direct distances and component targets without renderer names", () => {
   const draft = roundTrip(revisions[0].configuration);
   const old = inputs.engine.resolve(draft);
-  assert.equal(old.geometry.byDensity.regular.rows["object/icon"][2], 26);
+  assert.equal(old.geometry.byDensity.regular.rows["object/icon"][2], 22);
+  assert.deepEqual(inputs.engine.resolve({ ...draft, scale: { ...draft.scale, iconScale: 100 } }).geometry, old.geometry);
   assert.deepEqual(inputs.engine.resolve({ ...draft, scale: { ...draft.scale, spacing: 0 } }).geometry, old.geometry);
   assert.ok(!("textSizes" in inputs.definition.contrast));
   assert.doesNotMatch(JSON.stringify(old.geometry), /--stylos-|WIDTH_HEIGHT|FONT_SIZE/);

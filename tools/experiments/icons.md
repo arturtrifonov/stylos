@@ -2,8 +2,7 @@
 
 [Geometry playground](README.md) · `#icons` · [Decision](../../ARCHITECTURE.md#icon-proportions)
 
-Change the project icon scale. The top row keeps the current release shares
-of 64% and 45%. The bottom row uses the project. Both rows use the same
+Change the project icon scale. The top row uses the default 100% scale. The bottom row uses the project. Both rows use the same
 size, density and spacing. The table shows all retained sizes.
 
 1. Resolve the Object base size for the chosen size and density.
@@ -28,8 +27,7 @@ A different parent can pass any footprint its own layout requires.
 At Compact XS with the same base and a 20% size step, 90% gives 10 and
 8 px. Check legibility in the intended context.
 
-The current 26 px Object icon makes a [one-line menu row](nesting.md) 38 px
-tall at Regular M. The proposed 22 px icon at 100% reduces it to 34 px with
-the same 6 px padding. At the edge of a button the optical correction reduces
+The 22 px Object icon at 100% makes a [one-line menu row](nesting.md)
+34 px tall at Regular M with 6 px padding above and below. At the edge of a button the optical correction reduces
 the 22 px footprint to 20 px while keeping the drawing at 22 px. Interactive
 hit areas are separate.

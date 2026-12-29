@@ -487,7 +487,7 @@ export function geometryDefinition(base, system) {
     even: steps(base, system).filter(n => n > 0 && n % 2 === 0), fonts: base.fonts.map(({ value }) => value),
     minObject: system.min_object, minText: system.min_text,
     space: spacingDefinition(system),
-    icons: { object: 0.55, element: 0.45 }, rows, components, radii,
+    rows, components, radii,
   };
 }
 
@@ -605,7 +605,9 @@ export function densityTable(base, contracts, { ladder, shift, system }) {
   }
 
   table.objects = today.map(({ object }, i) => cell(i, object).value);
-  table.icons = today.map(({ element }, i) => cell(i, element).value);
+  // A shared dimension role may grow to fit another control. Icons use the
+  // ladder directly and may repeat at adjacent sizes after rounding.
+  table.icons = own.map(({ icon }) => icon);
   return table;
 }
 

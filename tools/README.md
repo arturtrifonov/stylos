@@ -57,8 +57,8 @@ Use `configuration.scale.sizes` to expose a subset of `extra small`, `small`,
 `medium`, `large` and `extra large`. Include `medium` exactly once and omit
 any other sizes independently. Omit the field for all five sizes.
 The optional `configuration.scale.iconScale` accepts 90, 100 or 110 percent.
-Set 100 to use Object and Element icons at 55% and 45% of the resolved
-object size. Remove the field to keep the original release proportions.
+The default 100% uses Object and Element icons at 55% and 45% of the
+resolved object size. Omitting the field has the same effect.
 These settings belong to a revision and survive save, restore and publication.
 
 To generate a compact example directly, use

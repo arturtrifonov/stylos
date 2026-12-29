@@ -221,7 +221,7 @@ test("the same role can have two values, one for each size it is used in", () =>
   const { sizes } = at(40, 0.2).get("regular");
   const role = "size/s-3_000";
   assert.equal(sizes[SIZES.indexOf("extra small")].roles.get(role).value, 24, "the object of extra small");
-  assert.equal(sizes[SIZES.indexOf("medium")].roles.get(role).value, 26, "the icon of medium");
+  assert.equal(sizes[SIZES.indexOf("medium")].roles.get(role).value, 22, "the icon of medium");
 });
 
 test("steps are every even value up to the limit, and then those of the scale", () => {

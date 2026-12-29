@@ -13,7 +13,7 @@ export interface GeometrySetting {
   spacing?: number;
   /** Public sizes in the project. Omission exposes the whole release. */
   sizes?: string[];
-  /** Omitted in existing projects, which retain the release icon bindings. */
+  /** Percentage of each icon row. Defaults to 100. */
   iconScale?: number;
 }
 
@@ -29,7 +29,6 @@ export interface GeometryDefinition {
   minObject: number;
   minText: number;
   space: SpaceDefinition & { names: number[]; extension: number[] };
-  icons: { object: number; element: number };
   rows: Record<string, Row>;
   components: Record<string, Record<string, string>>;
   radii: Numbers;
@@ -60,15 +59,14 @@ function share(def: GeometryDefinition, name: string) {
 }
 
 /** Preserve the actual shares behind every resolved row, including a project's icon scale. */
-export function withIconScale(def: GeometryDefinition, scale?: number): GeometryDefinition {
-  if (scale === undefined) return def;
+export function withIconScale(def: GeometryDefinition, scale = 100): GeometryDefinition {
+  if (scale === 100) return def;
   if (!iconScales.some(value => value === scale)) throw new Error("Unsupported icon scale.");
   const rows = { ...def.rows };
   for (const name of iconRows) {
     const row = rows[name];
     if (row?.kind !== "height") throw new Error(`Missing icon row ${name}.`);
-    const part = name === "object/icon" ? def.icons.object : def.icons.element;
-    rows[name] = { ...row, share: round(part * scale / 100) };
+    rows[name] = { ...row, share: round(row.share * scale / 100) };
   }
   return { ...def, rows };
 }

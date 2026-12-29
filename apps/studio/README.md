@@ -30,8 +30,8 @@ After a build, `npm run start -w stylos-studio` restarts just the server.
 ## Geometry
 
 - In Scale, try a 16% or 20% step and disable individual sizes. M stays
-  available. Original keeps release icons (26 px on a Regular 40 px button).
-  Explicit 100% uses the new proportions (22 px). The table shows both levels.
+  available. At 100% a Regular 40 px button uses a 22 px icon.
+  Choose 90% or 110% to adjust both levels together.
 - In Density, include the modes to ship. Regular is required. Select a row
   to preview the Medium button in that mode without changing the draft.
 - In Spacing, compare padding and gaps from −3 to +3. Expand Spacing scale

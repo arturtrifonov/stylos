@@ -31,8 +31,7 @@ All notable changes to the Stylos Design System project (foundations, components
 
 - **Generate Button Icon alongside Button.** Both follow the same icon
   scale, colours, shadows and focus rules in CSS and Figma. At Regular
-  Medium the icon-only button now uses 26 px when icon scale is omitted
-  (previously 24 px), or 22 px at explicit 100%.
+  Medium both buttons use 22 px icons by default.
 
 - **Style Input fields together.** Input Text and Select share their field
   layout, validation and colours across CSS and Figma. Turn off normal
@@ -61,7 +60,7 @@ All notable changes to the Stylos Design System project (foundations, components
 
 - **Projects can adjust spacing and icon scale.** Seven spacing positions move padding
   and gaps together. One icon scale applies to both Object and Element icons at 90%,
-  100% or 110%. Projects that omit the new settings keep their existing sizes.
+  100% or 110%. The default is 100% with neutral spacing.
   CSS, Figma and contrast checks now use the same geometry.
 
 - **Projects can set separate AA and AAA contrast rules.** Silence notifications, warn or

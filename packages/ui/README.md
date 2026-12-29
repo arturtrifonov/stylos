@@ -680,8 +680,7 @@ its focused checks.
 It defaults to base/primary/medium and supports the same five tones and target
 heights as Button. The target is square and the icon stays centred without
 optical overhang. Both buttons use `--stylos-object-icon`. On a 40 px target,
-90%, 100% and 110% give 20, 22 and 24 px. Omitting the scale gives 26 px,
-a change from the previous fixed 24 px for Button Icon.
+90%, 100% and 110% give 20, 22 and 24 px. The default is 100%.
 
 ```svelte
 {#snippet addIcon()}<Icon name="add" />{/snippet}

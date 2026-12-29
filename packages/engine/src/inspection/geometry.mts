@@ -21,8 +21,7 @@ export function addGeometry(graph: Graph, system: ResolvedSystem, def: GeometryD
   graph.add("scale/difference", "setting", setting.difference);
   graph.add("scale/spacing", "setting", setting.spacing ?? 0);
   graph.add("scale/sizes", "setting", geometry.sizes);
-  // An omitted icon scale preserves the original release proportions.
-  graph.add("scale/iconScale", "setting", setting.iconScale ?? null);
+  graph.add("scale/iconScale", "setting", setting.iconScale ?? 100);
   for (const { step, object } of geometry.ladder) {
     graph.add(`ladder/${step}`, "geometry", object, ["scale/anchor", "scale/difference"]);
   }
