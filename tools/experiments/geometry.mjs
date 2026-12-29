@@ -17,8 +17,8 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
   const { sizes, shifts, space, rows } = geometry;
   const densities = Object.keys(shifts);
   const settings = {};
-  for (const { anchor, difference } of allSettings(density)) {
-    const { byDensity, scale } = resolveGeometry(geometry, { anchor, difference }, densities);
+  for (const { anchor, sizeStep } of allSettings(density)) {
+    const { byDensity, scale } = resolveGeometry(geometry, { anchor, sizeStep }, densities);
     const legacy = {};
     for (const mode of densities) {
       const current = byDensity[mode].rows;
@@ -27,7 +27,7 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
         legacy[step] = { side: current["object/padding/300"][i], item: current["object/padding/700"][i] };
       });
     }
-    settings[anchor + "/" + difference] = { legacy, spaces: scale };
+    settings[anchor + "/" + sizeStep] = { legacy, spaces: scale };
   }
   const runs = Object.fromEntries(Object.entries(rows).filter(([, row]) => row.kind === "space")
     .map(([name, row]) => [name, row.steps]));
@@ -36,7 +36,7 @@ export function geometryLab(root = fileURLToPath(new URL("../../", import.meta.u
   }
   const release = {
     geometry, runs, releaseSpaceMax: space.allowed.at(-1), sizes, densities, shifts,
-    anchors: density.anchor.candidates, differences: density.difference.candidates,
+    anchors: density.anchor.candidates, sizeSteps: density.sizeSteps,
     steps: space.names, border: base.measure("border", "width/normal"), settings,
   };
   return { release, resolve: choices => resolveMatrix(release, choices) };

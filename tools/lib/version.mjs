@@ -18,7 +18,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { densityRows, geometryLadder, fittedSpaces, withIconScale, nearest, round } from "../../packages/engine/src/geometry.mts";
+import { objectRowErrors, sizeSteps, densityRows, geometryLadder, fittedSpaces, withIconScale, nearest, round } from "../../packages/engine/src/geometry.mts";
 import { spaceAt, spaceScale } from "../../packages/engine/src/spacing.mts";
 import { parse } from "./yaml.mjs";
 import { resolve } from "./tokens.mjs";
@@ -125,7 +125,7 @@ export const SUMS = [
 // The authored record
 
 const LEVEL_KEYS = {
-  scale: ["even_steps_to", "min_object", "min_text", "space"],
+  scale: ["objects", "even_steps_to", "min_object", "min_text", "space"],
   density: ["shift", "anchor", "space"],
   size: ["height", "text", "space"],
 };
@@ -152,8 +152,9 @@ export function loadDensity(root, contracts = []) {
   const document = parse(readFileSync(file, "utf8"), { filename: DENSITY_FILE });
   const map = (value) => (value instanceof Map ? value : new Map());
   const settings = map(document.get("settings"));
-  const [anchor, difference, system] = [map(settings.get("anchor")), map(settings.get("difference")), map(document.get("system"))];
+  const [anchor, system] = [map(settings.get("anchor")), map(document.get("system"))];
   const [scale, density, written] = Object.keys(LEVEL_KEYS).map((level) => map(system.get(level)));
+  const objects = Object.fromEntries([...map(scale.get("objects"))].map(([step, rows]) => [step, Object.fromEntries(map(rows))]));
   const size = Object.fromEntries(LEVEL_KEYS.size.map((group) => [group, map(written.get(group))]));
   // A misspelled key would otherwise be dropped without a word.
   const extra = (node, known, at = "") =>
@@ -161,17 +162,17 @@ export function loadDensity(root, contracts = []) {
   return {
     unknown: [
       ...extra(document, ["source", "settings", "system"]),
-      ...extra(settings, ["anchor", "difference"], "settings."),
+      ...extra(settings, ["anchor"], "settings."),
       ...extra(anchor, ["role", "candidates"], "settings.anchor."),
-      ...extra(difference, ["candidates"], "settings.difference."),
       ...extra(system, [...Object.keys(LEVEL_KEYS), "about", "component"], "system."),
       ...Object.entries(LEVEL_KEYS).flatMap(([level, known]) => extra(map(system.get(level)), known, `system.${level}.`)),
     ],
     source: Object.fromEntries(map(document.get("source"))),
     anchor: { role: anchor.get("role"), candidates: anchor.get("candidates") ?? [] },
-    difference: { candidates: difference.get("candidates") ?? [] },
+    sizeSteps: [...sizeSteps],
     system: {
       // Level 1, the allowed numbers.
+      objects,
       even_steps_to: scale.get("even_steps_to"),
       min_object: scale.get("min_object"),
       min_text: scale.get("min_text"),
@@ -239,7 +240,7 @@ export function readBase(collections) {
 
 /** Every combination of the values a product may choose. */
 export const allSettings = (density) => density.anchor.candidates.flatMap((anchor) =>
-  density.difference.candidates.map((difference) => ({ anchor, difference })));
+  density.sizeSteps.map((sizeStep) => ({ anchor, sizeStep })));
 
 export function validateDensity(density, collections) {
   if (!density) return [];
@@ -270,18 +271,10 @@ export function validateDensity(density, collections) {
     }
   }
 
-  const differences = density.difference.candidates;
-  if (!Array.isArray(differences) || !differences.length) {
-    fail("settings.difference.candidates needs at least one value.");
-  } else {
-    // At a third, the lowest step of compact would have no height left.
-    for (const value of differences) {
-      if (!(value > 0 && value < 1 / 3)) fail(`difference ${JSON.stringify(value)} must be above 0 and below a third.`);
-    }
-    if (!rising(differences)) fail("differences must be in rising order, without repeats.");
-  }
-
   const { system } = density;
+  if (Array.isArray(candidates)) {
+    objectRowErrors({ objects: system.objects, minObject: system.min_object }, candidates).forEach(fail);
+  }
   for (const key of ["even_steps_to", "min_object", "min_text"]) {
     const value = system[key];
     if (!Number.isInteger(value) || value <= 0 || value % 2) fail(`system.scale.${key} must be a positive even whole number.`);
@@ -485,7 +478,7 @@ export function geometryDefinition(base, system) {
   return {
     sizes: [...SIZES], shifts: Object.fromEntries(system.densities),
     even: steps(base, system).filter(n => n > 0 && n % 2 === 0), fonts: base.fonts.map(({ value }) => value),
-    minObject: system.min_object, minText: system.min_text,
+    objects: system.objects, minObject: system.min_object, minText: system.min_text,
     space: spacingDefinition(system),
     rows, components, radii,
   };
@@ -560,12 +553,12 @@ export function densityTable(base, contracts, { ladder, shift, system }) {
 
   const sizes = SIZES.map((size, i) => {
     const { object, element, height, text: textToday } = today[i];
-    const { step, target, object: now, icon, text } = own[i];
+    const { step, object: now, icon, text } = own[i];
     return {
-      size, step, target, text,
+      size, step, text,
       roles: new Map(base.roles.map(({ role, group, value }) => {
         const exact = role === object ? now : role === element ? icon : round((value * now) / height);
-        return [role, { target: exact, value: nearest(exact, group === "size" ? even : all) }];
+        return [role, { target: exact, value: role === object ? now : nearest(exact, group === "size" ? even : all) }];
       })),
       texts: new Map(texts.map((value) => [value,
         Math.max(Math.min(value, system.min_text), nearest(round((value * text) / textToday), texts))])),
@@ -623,7 +616,7 @@ export function todayTable(base, contracts) {
   return {
     shift: 0, objects: today.map(({ height }) => height), icons: today.map(({ icon }) => icon),
     sizes: SIZES.map((size, i) => ({
-      size, step: i + 2, target: today[i].height, text: today[i].text,
+      size, step: i + 2, text: today[i].text,
       roles: new Map(base.roles.map(({ role, value }) => [role, { target: value, value }])),
       texts: new Map(base.fonts.map(({ value }) => [value, value])),
     })),
@@ -722,9 +715,9 @@ export function checkTable(base, contracts, { table, anchor }) {
 }
 
 /** Every density at one setting: its table and the result of the check. `system` replaces recorded values, for a comparison. */
-export function resolveSetting(base, density, contracts, { anchor, difference, system: other = {} }) {
+export function resolveSetting(base, density, contracts, { anchor, sizeStep, system: other = {} }) {
   const system = { ...density.system, ...other };
-  const ladder = buildLadder(base, { anchor, difference, system });
+  const ladder = buildLadder(base, { anchor, sizeStep, system });
   return new Map([...system.densities].map(([name, shift]) => {
     const table = densityTable(base, contracts, { ladder, shift, system });
     return [name, { ...table, ...checkTable(base, contracts, { table, anchor: shift === 0 ? anchor : undefined }) }];

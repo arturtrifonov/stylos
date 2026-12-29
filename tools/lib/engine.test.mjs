@@ -47,7 +47,7 @@ function checkColorMath(api) {
 
 function checkPaletteEdits(engine) {
   const draft = roundTrip(revisions[0].configuration);
-  draft.scale = { anchor: 48, difference: 0.16, spacing: 3, iconScale: 110 };
+  draft.scale = { anchor: 48, sizeStep: "small", spacing: 3, iconScale: 110 };
   assert.deepEqual(roundTrip(engine.resolve(draft).geometry), inputs.engine.resolve(draft).geometry);
   const command = {
     kind: "edit", modes: ["light", "dark"], target: { kind: "rows", hues: ["indigo", "teal"] },
@@ -146,6 +146,9 @@ test("definition, draft and result have separate ownership and density order fol
 
 test("invalid inputs fail inside the engine before any renderer is needed", () => {
   assert.throws(() => createEngine({ ...inputs.definition, schemaVersion: 3 }), /Unsupported/);
+  const incomplete = roundTrip(inputs.definition);
+  delete incomplete.geometry.objects.large[48];
+  assert.throws(() => createEngine(incomplete), /must cover every anchor/);
   const malformed = roundTrip(inputs.definition);
   malformed.geometry.rows["object/icon"].share = null;
   assert.throws(() => createEngine(malformed), /geometry definition/);
@@ -156,6 +159,8 @@ test("invalid inputs fail inside the engine before any renderer is needed", () =
     [c => { c.scale.iconScale = null; }, /iconScale is null/],
     [c => { c.scale.icons = {}; }, /Unknown scale.icons/],
     [c => { c.scale.anchor = 33; }, /anchor is 33/],
+    [c => { c.scale.sizeStep = 0.2; }, /sizeStep is 0\.2/],
+    [c => { c.scale.difference = 0.16; }, /Unknown scale.difference/],
     [c => { c.density.available = ["compact"]; }, /no regular/],
     [c => { c.colors.roles["border/primary"].dark = "palette/missing/700"; }, /needs a palette step/],
     [c => { delete c.colors.palette["brick/700"]; }, /incomplete/],
@@ -225,7 +230,7 @@ test("geometry carries the release rows, direct distances and component targets 
 
 test("choosing densities preserves their geometry and contrast uses the same text rows", () => {
   const configuration = roundTrip(revisions[0].configuration);
-  configuration.scale = { anchor: 48, difference: 0.2, spacing: 3, iconScale: 110 };
+  configuration.scale = { anchor: 48, sizeStep: "large", spacing: 3, iconScale: 110 };
   const full = inputs.engine.resolve(configuration).geometry;
   configuration.density.available = ["spacious", "regular"];
   const { geometry } = inputs.engine.resolve(configuration);

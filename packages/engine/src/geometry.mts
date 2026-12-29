@@ -3,13 +3,14 @@ import type { SpaceDefinition } from "./spacing.mts";
 
 export { spacingShifts };
 export const iconScales = Object.freeze([90, 100, 110] as const);
+export const sizeSteps = Object.freeze(["small", "large"] as const);
 export const iconRows = ["object/icon", "object/icon secondary", "element/icon"] as const;
 export const optical = Object.freeze({ part: 10, least: 2 });
 export const overhang = (icon: number) => Math.max(optical.least, Math.round(icon / optical.part));
 
 export interface GeometrySetting {
   anchor: number;
-  difference: number;
+  sizeStep: typeof sizeSteps[number];
   spacing?: number;
   /** Public sizes in the project. Omission exposes the whole release. */
   sizes?: string[];
@@ -27,6 +28,7 @@ export interface GeometryDefinition {
   even: number[];
   fonts: number[];
   minObject: number;
+  objects: Record<GeometrySetting["sizeStep"], Record<number, number[]>>;
   minText: number;
   space: SpaceDefinition & { names: number[]; extension: number[] };
   rows: Record<string, Row>;
@@ -71,18 +73,37 @@ export function withIconScale(def: GeometryDefinition, scale = 100): GeometryDef
   return { ...def, rows };
 }
 
-export function geometryLadder(def: GeometryDefinition, { anchor, difference }: GeometrySetting) {
-  const shifts = Object.values(def.shifts);
-  const lowest = Math.min(...shifts) - def.sizes.indexOf("medium");
-  const count = def.sizes.length + Math.max(...shifts) - Math.min(...shifts);
-  const targets = Array.from({ length: count }, (_, n) => round(anchor * (1 + (lowest + n) * difference)));
-  const objects = climb(targets, def.even, def.minObject);
+/** Each anchor has two complete rows, including the outer density positions. */
+export function objectRowErrors(def: Pick<GeometryDefinition, "objects" | "minObject">, anchors: number[]) {
+  const errors: string[] = [];
+  if (Object.keys(def.objects ?? {}).length !== sizeSteps.length) return ["Expected small and large size steps."];
+  for (const step of sizeSteps) {
+    const rows = def.objects[step];
+    if (!rows || Object.keys(rows).length !== anchors.length || anchors.some(anchor => !Object.hasOwn(rows, anchor))) {
+      errors.push(`Object sizes for ${step} must cover every anchor.`);
+      continue;
+    }
+    for (const anchor of anchors) {
+      const row = rows[anchor];
+      if (!Array.isArray(row) || row.length !== 7 || row[3] !== anchor ||
+        Array.from(row).some((value, i) => !Number.isInteger(value) || value % 2 || value < def.minObject ||
+          (i > 0 && value - row[i - 1] < (i === 1 ? 2 : 4)))) {
+        errors.push(`Invalid Object sizes for ${anchor} px, ${step} step.`);
+      }
+    }
+  }
+  return errors;
+}
+
+export function geometryLadder(def: GeometryDefinition, { anchor, sizeStep }: GeometrySetting) {
+  const objects = def.objects[sizeStep]?.[anchor];
+  if (!Array.isArray(objects)) throw new Error("Unsupported Object size row.");
   const icon = share(def, "object/icon");
   // The reference report uses a strictly rising text ladder. Individual text rows may repeat.
   const text = share(def, "object/text/1100");
   const texts = climb(objects.map(value => value * text), def.fonts, def.minText);
   return objects.map((object, i) => ({
-    step: i + 1, target: targets[i], object, icon: nearest(round(object * icon), def.even), text: texts[i],
+    step: i + 1, object, icon: nearest(round(object * icon), def.even), text: texts[i],
   }));
 }
 
@@ -127,6 +148,9 @@ export function densityRows(def: GeometryDefinition, ladder: ReturnType<typeof g
     if (row.kind === "radius") continue;
     if (row.kind === "space") {
       rows[name] = row.steps.map(step => spaces[step]);
+    } else if (name === "object/height") {
+      // Authored sizes are final, including 68 px between the derived steps 64 and 72.
+      rows[name] = own.map(({ object }) => object);
     } else {
       const ratio = share(def, name);
       rows[name] = own.map(({ object }) => row.kind === "height"

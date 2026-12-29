@@ -83,11 +83,8 @@ between a saved draft, a saved revision and a publication.
 | 5.4 Colours | Colors layout, Huetone controls, palette, group operations, semantic bindings, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
 | 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
 
-For 5.3 review the [proposed size rows](tools/experiments/size-steps.md),
-then move the approved values into the release. Replace the percentage
-choice with Small and Large in project settings and Studio. Remove the
-formula and any second rounding of Object sizes from the engine and report.
-Check all 18 rows in all three densities, including Compact XS at the floor
+For 5.3 use the [authored size rows](tools/experiments/size-steps.md)
+for Small and Large. Check all 18 rows in all three densities, including Compact XS at the floor
 and Spacious XL above 64 px. Compare the same values in Studio, CSS and Figma.
 
 For 5.3 compare Draft and Published with different available sizes and

@@ -19,7 +19,7 @@ import { loadSystemInputs } from "./engine-inputs.mjs";
 import { renderSizes } from "./size-css.mjs";
 import { loadSurfaceMotionProfile } from "./surface-motion-profiles.mjs";
 import { loadCanonical } from "./tokens.mjs";
-import { allSettings, loadDensity } from "./version.mjs";
+import { allSettings, loadDensity, SIZES } from "./version.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const entries = loadRegistry(root);
@@ -175,7 +175,7 @@ test("a choice that a product does not have is refused at its place, and the mes
   const wrong = [
     [{ anchor: 33 }, "anchor", /^anchor is 33\. A product may choose 32, 34, 36/],
     [{ anchor: "34" }, "anchor", /^anchor is "34"/],
-    [{ difference: 0.18 }, "difference", /^difference is 0\.18\. A product may choose 0\.16, 0\.2$/],
+    [{ sizeStep: 0.18 }, "sizeStep", /^sizeStep is 0\.18\. A product may choose small, large$/],
     [{ tones: { warning: "mono" } }, "tones.warning", /^tones\.warning is "mono"\. A product may choose slate/],
     [{ tones: { unknown: "slate" } }, "tones.unknown", /^A setting has no tones\.unknown/],
     [{ icon: 0.7 }, "icon", /^A setting has no icon/],
@@ -226,13 +226,16 @@ function computed(css, attributes) {
 
 test("a row has the same size in CSS and in Figma, in every setting, density and size", () => {
   let compared = 0;
-  for (const { anchor, difference } of allSettings(loadDensity(root, entries))) {
-    const product = applySetting(root, settingWith({ anchor, difference }));
+  const record = loadDensity(root, entries);
+  for (const { anchor, sizeStep } of allSettings(record)) {
+    const product = applySetting(root, settingWith({ anchor, sizeStep }));
     const library = renderLibrary(root, entries, product);
     const { size, density, scale } = library.collections;
     const css = sizesIn(product.css);
     density.modes.forEach((oneDensity, d) => size.modes.forEach((oneSize, s) => {
       const made = computed(css, { "data-density": oneDensity, "data-size": oneSize });
+      const position = record.system.densities.get(oneDensity) + 1 + SIZES.indexOf(oneSize);
+      assert.equal(made["--stylos-object-height"], record.system.objects[sizeStep][anchor][position] + "px");
       for (const [name, { values, code }] of Object.entries(size.variables)) {
         if (!code) continue;
         const step = density.variables[values[s].slice("density:".length)].values[d];
@@ -245,7 +248,7 @@ test("a row has the same size in CSS and in Figma, in every setting, density and
 });
 
 test("the styles of a product have the sizes of its Figma library, although they read no contract", () => {
-  for (const choices of [{}, { anchor: 34, difference: 0.16, densities: ["spacious", "regular"] }]) {
+  for (const choices of [{}, { anchor: 34, sizeStep: "small", densities: ["spacious", "regular"] }]) {
     const product = applySetting(root, settingWith(choices));
     const { collections, settings } = renderLibrary(root, entries, product);
     assert.equal(sizesIn(product.css), renderSizes(product.geometry, settings));

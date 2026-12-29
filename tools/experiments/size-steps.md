@@ -2,15 +2,16 @@
 
 [Studio 5.3 decision](../../ARCHITECTURE.md#base-sizes-and-spacing) · 2026-12-29
 
-The approach is agreed. These values are proposed for review. The running
-[playground](heights.md) and Studio still use percentage steps.
+The [release record](../../tokens/_density.yaml) supplies these rows to the
+[playground](heights.md), Studio and both generators. The project saves
+`scale.anchor` and `scale.sizeStep`. The defaults are 40 and `large`.
 
 Choose the Regular M base and the distance between sizes. A larger step
 spreads sizes around the same base. At 48 px, for example, the two Regular
 XL sizes are 64 and 68 px. Rounding them again on the current grid would
 give 64 px twice.
 
-## Proposed Object sizes in pixels
+## Object sizes in pixels
 
 Read five consecutive values from one row. Compact starts at −3, Regular
 at −2 and Spacious at −1. The first and last columns of measurements supply
@@ -37,7 +38,7 @@ only Compact XS and Spacious XL. The middle five show Regular.
 | 48 | Small | 24 | 32 | 40 | 48 | 56 | 64 | 72 |
 | 48 | Large | 20 | 28 | 38 | 48 | 58 | 68 | 78 |
 
-## Checks for this proposal
+## Checks
 
 - Each row rises in even pixels from at least 20 px. Neighbours are at
   least 4 px apart except for 20 to 22 at the bottom.

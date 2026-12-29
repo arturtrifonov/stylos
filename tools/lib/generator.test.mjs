@@ -28,7 +28,7 @@ function draftOfColors() {
 }
 
 test("every value that is offered may be chosen, and no other", () => {
-  assert.deepEqual([choices.anchor[0], choices.anchor.at(-1), choices.difference, choices.hues.length], [32, 48, [0.16, 0.2], 22]);
+  assert.deepEqual([choices.anchor[0], choices.anchor.at(-1), choices.sizeStep, choices.hues.length], [32, 48, ["small", "large"], 22]);
   assert.deepEqual([choices.densities, choices.always], [["compact", "regular", "spacious"], "regular"]);
   assert.deepEqual(choices.spacing, [-3,-2,-1,0,1,2,3]);
   assert.deepEqual(choices.sizes, SIZES);
@@ -40,7 +40,7 @@ test("every value that is offered may be chosen, and no other", () => {
   const one = (name) => choices[name].map((value) => ({ [name]: value }));
   const tones = Object.keys(choices.tones).flatMap((tone) => choices.hues.map((hue) => ({ tones: { [tone]: hue } })));
   const densities = choices.densities.map((density) => ({ densities: [...new Set([choices.always, density])] }));
-  for (const some of [...one("anchor"), ...one("difference"), ...one("spacing"), ...one("iconScale"), ...densities, ...tones]) assert.deepEqual(checkSetting(root, settingWith(some)), []);
+  for (const some of [...one("anchor"), ...one("sizeStep"), ...one("spacing"), ...one("iconScale"), ...densities, ...tones]) assert.deepEqual(checkSetting(root, settingWith(some)), []);
   assert.deepEqual(Object.keys(choices.tones), TONES);
 });
 
@@ -63,7 +63,7 @@ test("the service and the build of a product get the same files from the same se
   const out = mkdtempSync(path.join(tmpdir(), "stylos-product-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   // A person sees a draft, and the build reads the published setting as JSON.
-  const draft = await made({ anchor: 34, difference: 0.16, densities: ["spacious", "regular"], tones: { primary: "teal" } });
+  const draft = await made({ anchor: 34, sizeStep: "small", densities: ["spacious", "regular"], tones: { primary: "teal" } });
   const published = JSON.parse(JSON.stringify(draft.settings));
   writeProduct(await generate(root, published), out);
   const file = (name) => readFileSync(path.join(out, name), "utf8");
@@ -72,7 +72,7 @@ test("the service and the build of a product get the same files from the same se
   assert.deepEqual(draft.library.settings, published);
   assert.deepEqual(Object.keys(draft.library.icons).sort(), ["add", "arrow_drop_down", "check", "check_circle", "close", "error", "warning"]);
   // The options of the command line ask for the same setting, in any order.
-  const asked = settingOf({ anchor: "34", difference: "0.16", densities: "regular, spacious", primary: "teal" });
+  const asked = settingOf({ anchor: "34", "size-step": "small", densities: "regular, spacious", primary: "teal" });
   assert.equal((await generate(root, asked)).css, draft.css);
   assert.deepEqual(settingOf({}), TODAY);
 });
@@ -80,7 +80,7 @@ test("the service and the build of a product get the same files from the same se
 test("the heights are those of the five sizes in every density that the product has", async () => {
   const rows = ({ heights }) => Object.fromEntries(Object.entries(heights).map(([density, sizes]) => [density, SIZES.map((size) => sizes[size])]));
   assert.deepEqual(rows(await made({})), { compact: [20, 24, 32, 40, 48], regular: [24, 32, 40, 48, 56], spacious: [32, 40, 48, 56, 64] });
-  assert.deepEqual(rows(await made({ anchor: 34, difference: 0.16 })), { compact: [20, 24, 28, 34, 40], regular: [24, 28, 34, 40, 44], spacious: [28, 34, 40, 44, 50] });
+  assert.deepEqual(rows(await made({ anchor: 34, sizeStep: "small" })), { compact: [20, 24, 28, 34, 40], regular: [24, 28, 34, 40, 44], spacious: [28, 34, 40, 44, 48] });
   const two = rows(await made({ densities: ["regular", "compact"] }));
   assert.deepEqual(Object.entries(two), [["compact", [20, 24, 32, 40, 48]], ["regular", [24, 32, 40, 48, 56]]], "from the densest one");
 });

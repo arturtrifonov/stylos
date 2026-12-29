@@ -9,8 +9,8 @@ not a general accessibility or visual-parity claim. The package stays private.
 
 ## Connect a product to its project
 
-A product chooses its look in a project: the height of a medium object, the difference between
-sizes, the densities, and a hue for each tone. The package is the same for everyone, and the
+A product chooses its look in a project: the height of a medium object, a Small or Large
+size step, the densities, and a hue for each tone. The package is the same for everyone, and the
 product makes its own styles from the project when it is built. The product needs Vite.
 
 **1. Install the package.** It is not on npm, so a product takes it from the `ui-package`

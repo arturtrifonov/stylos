@@ -587,8 +587,10 @@ the smaller sizes need finer distinctions. Calculations help design and
 check these rows. The release owns the final values. This keeps choices
 distinct even when rounding a percentage would collapse them.
 
-Apply this first to [Object sizes](tools/experiments/size-steps.md).
-The project chooses Regular M and a Small or Large size step. Each pair
+SystemDefinition v10 carries the [Object sizes](tools/experiments/size-steps.md)
+from `system.scale.objects` in the [release record](tokens/_density.yaml).
+The project chooses Regular M (`scale.anchor`) and a Small or Large size
+step (`scale.sizeStep`, default `large`). Each pair
 selects seven final pixel values. Density shifts a five-size window over
 that row. Filtering sizes preserves the original positions. Use the selected
 Object value directly, including above 64 px. Compute levels, icons and text
@@ -737,7 +739,7 @@ Button Inner has its own family. Turning shadows back on restores each
 treatment's normal behaviour, including the absence of elevation on Ghost
 and disabled buttons. Focus remains available.
 
-SystemDefinition v9 carries the membership index, allowed settings and
+The system definition carries the membership index, allowed settings and
 [portable state models](packages/engine/src/families.mts). The registry ID
 identifies a component across display renames. Property and part keys are
 stable within that component. A variant ID encodes the component ID and

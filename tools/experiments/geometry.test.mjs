@@ -5,8 +5,8 @@ import { spaceAt, spaceScale } from "@stylos/engine";
 import { bindings, iconScales, levels, resolveMatrix, shifts } from "./matrix.mjs";
 
 const { resolve, release } = geometryLab();
-const standard = { anchor: 40, difference: 0.2 };
-const scales = release.anchors.flatMap(anchor => release.differences.map(difference => ({ anchor, difference })));
+const standard = { anchor: 40, sizeStep: "large" };
+const scales = release.anchors.flatMap(anchor => release.sizeSteps.map(sizeStep => ({ anchor, sizeStep })));
 const subsets = [["regular"], ["regular", "compact"], ["regular", "spacious"], release.densities];
 
 test("one offset moves all distances, preserving sizes and direct bindings", () => {
@@ -98,7 +98,7 @@ test("the extra steps cover every named distance without changing the release la
       assert.ok(Number.isFinite(spaceAt(spaces, release.steps.length - 1, density, spacing)));
     }
   }
-  const largest = resolve({ anchor: 48, difference: 0.2, spacing: 3 }).spacious["extra large"];
+  const largest = resolve({ anchor: 48, sizeStep: "large", spacing: 3 }).spacious["extra large"];
   assert.equal(largest[bindings.button.padding], 46);
   assert.throws(() => spaceAt([1, 2], 0, 0, 4));
 });
@@ -143,7 +143,7 @@ test("measure the existing discrepancy before deriving a shared guide", () => {
   let drift = 0, includingStroke = 0;
   for (const scale of scales) {
     const matrix = resolve(scale);
-    const { legacy } = release.settings[scale.anchor + "/" + scale.difference];
+    const { legacy } = release.settings[scale.anchor + "/" + scale.sizeStep];
     for (const mode of release.densities) release.sizes.forEach((size, i) => {
       const { side, item } = legacy[i - 2 + release.shifts[mode]];
       const x = matrix[mode][size]["object/padding/1000"];

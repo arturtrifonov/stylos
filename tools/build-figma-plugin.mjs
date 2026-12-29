@@ -110,9 +110,9 @@ if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   const { settingWith } = await import("./lib/setting.mjs");
   const { generate } = await import("./lib/generator.mjs");
-  const nameOf = ({ anchor, difference, densities, tones }) => `${anchor} px, ${Math.round(difference * 100)} %, ${densities.join(", ")}, ${tones.primary}`;
+  const nameOf = ({ anchor, sizeStep, densities, tones }) => `${anchor} px, ${sizeStep} step, ${densities.join(", ")}, ${tones.primary}`;
   const samples = {};
-  for (const choices of [{}, { anchor: 34, difference: 0.16, densities: ["regular"], tones: { primary: "teal" } }]) {
+  for (const choices of [{}, { anchor: 34, sizeStep: "small", densities: ["regular"], tones: { primary: "teal" } }]) {
     const { settings, library } = await generate(root, settingWith(choices));
     samples[nameOf(settings)] = JSON.stringify(library);
   }

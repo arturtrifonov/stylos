@@ -4,7 +4,7 @@
 // library of a Figma file.
 //
 //   npm run components:generate
-//   npm run components:generate -- --anchor 34 --difference 0.16 --densities regular,compact --primary teal --out build/teal
+//   npm run components:generate -- --anchor 34 --size-step small --densities regular,compact --primary teal --out build/teal
 //
 // The options are what a product chooses (lib/setting.mjs): the sizes, the densities, and a
 // hue for each tone. lib/generator.mjs works out what follows. `--colors <file>` is the draft
@@ -85,13 +85,13 @@ export function writeProduct({ css, library }, out) {
 }
 
 const list = text => text.split(",").map(name => name.trim());
-const READ = { anchor: Number, difference: Number, spacing: Number, "icon-scale": Number, densities: list, sizes: list };
+const READ = { anchor: Number, "size-step": String, spacing: Number, "icon-scale": Number, densities: list, sizes: list };
 
 /** The setting that the options of the command line ask for. What they leave out is as it is today. */
 export function settingOf(options) {
   const given = Object.entries(options);
   return settingWith({
-    ...Object.fromEntries(given.filter(([name]) => name in READ).map(([name, text]) => [name === "icon-scale" ? "iconScale" : name, text.trim() ? READ[name](text) : null])),
+    ...Object.fromEntries(given.filter(([name]) => name in READ).map(([name, text]) => [name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), text.trim() ? READ[name](text) : null])),
     tones: Object.fromEntries(given.filter(([name]) => TONES.includes(name))),
   });
 }
@@ -115,9 +115,9 @@ if (isMain) {
       : await generateRevision(root, read(revision));
     console.log(`OK: ${buildComponents(root, out).join(", ")} generated into ${dir}/`);
     writeProduct(product, out);
-    const { settings: { anchor, difference, densities, tones }, library, remarks } = product;
+    const { settings: { anchor, sizeStep, densities, tones }, library, remarks } = product;
     console.log(`OK: ${library.sets.map(({ name }) => name).join(", ")} for Figma in ${dir}/${FIGMA_LIBRARY}`);
-    console.log(`OK: the sizes start from ${anchor} px with a difference of ${difference} in ${densities.join(", ")}, and the colours are ${TONES.map((tone) => `${tone} ${toneLabel(tones[tone])}`).join(", ")}`);
+    console.log(`OK: the sizes start from ${anchor} px with a ${sizeStep} size step in ${densities.join(", ")}, and the colours are ${TONES.map((tone) => `${tone} ${toneLabel(tones[tone])}`).join(", ")}`);
     for (const { tone, theme, state, contrast, least } of remarks) console.log(`NOTE: the text of a ${tone} button has a contrast of ${contrast} in the ${theme} theme (${state}), below ${least}`);
   } catch (error) {
     console.error(error.message);

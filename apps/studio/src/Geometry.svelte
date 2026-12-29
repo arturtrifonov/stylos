@@ -1,6 +1,6 @@
 <script>
   import { cornerScales, iconScales, spacingShifts } from "@stylos/engine";
-  import { anchor, difference, iconScale, spacing, sizes, densities, toggle, radius, round, family, labels } from "./geometry.mjs";
+  import { anchor, sizeStep, iconScale, spacing, sizes, densities, toggle, radius, round, family, labels } from "./geometry.mjs";
 
   let { tool, definition, system, config, density, disabled, drag, onmode, onselect } = $props();
   const geometry = $derived(system.geometry);
@@ -21,7 +21,6 @@
   };
   const automatic = $derived(Math.min(cornerScales.length - 1, Math.round(radii[2])));
   const densityColumns = { Size: "height", Text: "text", Icon: "icon", Pad: "padding", Gap: "gap" };
-  const percent = n => Math.round(n * 100) + "%";
   const signed = n => n > 0 ? "+" + n : String(n);
   function change(update, value) {
     if (disabled) return;
@@ -91,8 +90,8 @@
   <div class="choice line">
     <span>Size step</span>
     <div class="segment" role="group" aria-label="Size step">
-      {#each definition.scale.differences as step}
-        <button {disabled} aria-pressed={config.scale.difference === step} onclick={() => change(difference, step)}>{percent(step)}</button>
+      {#each definition.scale.sizeSteps as step}
+        <button {disabled} aria-pressed={config.scale.sizeStep === step} onclick={() => change(sizeStep, step)}>{step[0].toUpperCase() + step.slice(1)}</button>
       {/each}
     </div>
   </div>

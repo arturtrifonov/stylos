@@ -346,7 +346,7 @@ test("another setting changes the numbers and the colours of the chosen tones, a
   const ids = async () => [...(await figma.variables.getLocalVariablesAsync()).filter(({ name }) => !name.startsWith("px ")).map(({ id }) => id),
     ...["Button", "Button Inner", "Dropdown Item Default", "Dropdown", "Label", "Input Text", "Select"].flatMap((page) => pageOf(figma, page).children).flatMap((set) => [set.id, ...set.children.map(({ id }) => id)])];
   const before = await ids();
-  const other = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, difference: 0.16, tones: { primary: "teal", danger: "rose" } })), ICONS);
+  const other = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, sizeStep: "small", tones: { primary: "teal", danger: "rose" } })), ICONS);
   const { changes, unknown } = await applyLibrary(figma, other);
   assert.deepEqual(await ids(), before);
   const colors = changes.filter((what) => what.startsWith("color:"));
@@ -419,7 +419,7 @@ test("a density that the product gave up stays with its numbers and is listed, a
 
   const back = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, densities: ["compact", "regular"] })), ICONS);
   assert.deepEqual((await applyLibrary(figma, back)).unknown.filter((what) => what.includes("mode")), ["density: mode spacious"]);
-  assert.equal(await height("compact"), "px 28");
+  assert.equal(await height("compact"), "px 26");
 
   // A variable that comes later has a number there too: a frame in that density would lose its size.
   figma.lose("object/height/medium");
@@ -504,6 +504,7 @@ test("the report names a new thing once, and says what a value was and becomes",
   const other = renderLibrary(root, entries, applySetting(root, settingWith({ anchor: 34, tones: { primary: "teal" } })), ICONS);
   const plan = await applyLibrary(figma, other, { write: false, step: async (one) => { steps.push(one); } });
   assert.ok(plan.changes.includes("density:object/height/medium in regular: px 40 → px 34"), plan.changes.join("\n"));
+  assert.ok(!plan.changes.some(change => change.includes("a variable of another file")));
   assert.ok(plan.changes.some((what) => /^color:.*primary.* in light: indigo\/\d+ → teal\/\d+$/.test(what)));
   assert.deepEqual([steps.length, steps[0], steps.pop()], [954, { name: "Button Base", done: 1, of: 954 }, { name: "Select", done: 954, of: 954 }]);
 });

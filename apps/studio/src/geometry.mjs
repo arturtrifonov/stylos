@@ -12,7 +12,7 @@ function replace(record = {}, field, value) {
 const scale = field => (config, value) => config.scale[field] === value
   ? config : { ...config, scale: replace(config.scale, field, value) };
 export const anchor = scale("anchor");
-export const difference = scale("difference");
+export const sizeStep = scale("sizeStep");
 const setIcons = scale("iconScale");
 export const iconScale = (config, value) => (config.scale.iconScale ?? 100) === value
   ? config : setIcons(config, value === 100 ? undefined : value);
@@ -37,9 +37,9 @@ export function toggle(choices, selected, choice) {
 }
 
 export function summary(config) {
-  const { anchor, difference, iconScale, sizes, spacing = 0 } = config.scale;
+  const { anchor, sizeStep, iconScale, sizes, spacing = 0 } = config.scale;
   const radius = radiusOf(config);
-  const items = [anchor + " px base", Math.round(difference * 100) + "% step",
+  const items = [anchor + " px base", sizeStep + " step",
     sizes?.map(size => labels[size]).join("/") ?? "all sizes",
     (iconScale ?? 100) + "% icons",
     config.density.available.join("/"), "spacing " + spacing,

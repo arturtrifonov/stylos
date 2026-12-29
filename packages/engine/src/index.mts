@@ -28,7 +28,7 @@ import { fields, group } from "./fields.mts";
 import { MODES, huesOf, validateCoordinates, validatePalette, validateProjections } from "./colors.mts";
 import type { ColorDefinition, Palette, ProjectColors } from "./colors.mts";
 
-import { iconRows, iconScales, spacingShifts, resolveGeometry, validSizes } from "./geometry.mts";
+import { objectRowErrors, iconRows, iconScales, sizeSteps, spacingShifts, resolveGeometry, validSizes } from "./geometry.mts";
 import type { GeometryDefinition, GeometrySetting, ResolvedGeometry } from "./geometry.mts";
 export { iconScales, spacingShifts, resolveGeometry };
 export type { GeometryDefinition, GeometrySetting, ResolvedGeometry };
@@ -49,7 +49,7 @@ export { composite, hexFromRgb, projectColor, relativeLuminance, rgbFromHex, toC
 export type { ColorLayer, Coordinate, ProjectedColor, RGB } from "./colors/math.mts";
 
 export interface SystemDefinition {
-  schemaVersion: 9;
+  schemaVersion: 10;
   families: Families;
   corners: CornerContract;
   foundations: Foundations;
@@ -59,7 +59,7 @@ export interface SystemDefinition {
   contrast: ContrastContract;
   rules: SemanticRules;
   system: { version: string; build: string };
-  scale: { anchors: number[]; differences: number[] };
+  scale: { anchors: number[]; sizeSteps: GeometrySetting["sizeStep"][] };
   density: { available: string[]; required: string };
   colors: ColorDefinition;
   tones: string[];
@@ -105,7 +105,7 @@ export function settingErrors(definition: SettingChoices, palette: Palette, sett
   };
   if (!group(setting)) return [{ at: "", reason: `A setting is a group of values, and not ${JSON.stringify(setting)}` }];
   oneOf("anchor", setting.anchor, scale.anchors);
-  oneOf("difference", setting.difference, scale.differences);
+  oneOf("sizeStep", setting.sizeStep, scale.sizeSteps);
   if (Object.hasOwn(setting, "spacing")) oneOf("spacing", setting.spacing, spacingShifts);
   if (Object.hasOwn(setting, "sizes") && !validSizes(definition.geometry.sizes, setting.sizes)) {
     wrong("sizes", `Choose distinct sizes including medium from ${definition.geometry.sizes.join(", ")}.`);
@@ -127,12 +127,12 @@ export function settingErrors(definition: SettingChoices, palette: Palette, sett
     }
     known(tones, toneNames, "tones.");
   } else wrong("tones", `tones is ${JSON.stringify(tones)}. It has to name a hue for ${toneNames.join(", ")}`);
-  known(setting, ["anchor", "difference", "spacing", "sizes", "iconScale", "densities", "tones"]);
+  known(setting, ["anchor", "sizeStep", "spacing", "sizes", "iconScale", "densities", "tones"]);
   return errors;
 }
 
 export function createEngine(input: SystemDefinition) {
-  if (input?.schemaVersion !== 9) throw new Error("Unsupported Stylos system definition.");
+  if (input?.schemaVersion !== 10) throw new Error("Unsupported Stylos system definition.");
   if (!input.system?.version || !/^[0-9a-f]{64}$/.test(input.system.build)) throw new Error("Invalid Stylos system identity.");
   if (!input.density?.available?.includes(input.density.required)) throw new Error("Missing required density.");
   fields(input.contrast, ["pairs"], "contrast");
@@ -142,6 +142,10 @@ export function createEngine(input: SystemDefinition) {
     throw new Error("Missing geometry data.");
   }
   const { geometry } = input;
+  if (!input.scale?.anchors?.length || input.scale.sizeSteps?.length !== sizeSteps.length ||
+    sizeSteps.some((step, i) => input.scale.sizeSteps[i] !== step)) throw new Error("Invalid size step choices.");
+  const rowErrors = objectRowErrors(geometry, input.scale.anchors);
+  if (rowErrors.length) throw new Error(rowErrors.join(" "));
   if (geometry.space?.names?.length !== geometry.space?.steps?.length ||
     !geometry.space?.names?.length || !geometry.even?.length || !geometry.fonts?.length ||
     geometry.rows?.["object/height"]?.kind !== "height" || geometry.rows["object/height"].share !== 1 ||
@@ -180,7 +184,7 @@ export function createEngine(input: SystemDefinition) {
 
   function validate(configuration: ProjectConfiguration) {
     fields(configuration, ["scale", "density", "colors"], "configuration", ["corners", "families"]);
-    fields(configuration.scale, ["anchor", "difference"], "scale", ["spacing", "sizes", "iconScale"]);
+    fields(configuration.scale, ["anchor", "sizeStep"], "scale", ["spacing", "sizes", "iconScale"]);
     fields(configuration.density, ["available"], "density");
     fields(configuration.colors, ["palette", "coordinates", "tones", "roles", "specialScale", "focus", "opacity"], "colors");
     const { palette, coordinates, tones } = configuration.colors;

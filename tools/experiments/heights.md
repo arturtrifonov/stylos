@@ -2,19 +2,14 @@
 
 [Geometry playground](README.md) · `#heights`
 
-The [Studio size step proposal](size-steps.md) replaces the percentage
-calculation in step 2 below. This page describes the running playground.
-
 An object sets the reference height. A component chooses a level in its contract.
-The project chooses the reference height of Medium in Regular from 32 through
-48 px in steps of two, plus the 16% or 20% step. The release owns the proportions.
+The project chooses Regular M from 32 through 48 px in steps of two and a
+Small or Large [size step](size-steps.md). The release owns the proportions.
 
-1. Give XS, S, M, L and XL offsets −2 through +2. Add the density offset
-   (Compact −1, Regular 0, Spacious +1). This selects one of seven positions.
-2. Calculate every target as `anchor × (1 + position × difference)`.
-   Use the nearest allowed positive even value with a minimum object height
-   of 20 px. Prefer the larger value on a tie. Resolve from the bottom up,
-   advancing to the next value when two object steps would collide.
+1. Select the seven final Object sizes for that base and step.
+2. Take five consecutive positions starting at the first for Compact, second
+   for Regular or third for Spacious. Use these pixels directly, including
+   the sizes above 64 px.
 3. Derive each smaller level from the resolved object. Resolve the [two icon roles](icons.md)
    from the same object size. Round each share to the nearest allowed even value. Text takes the nearest supported font size
    with the release minimum. One row of text does not force the next row up.

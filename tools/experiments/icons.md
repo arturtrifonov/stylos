@@ -24,7 +24,7 @@ A different parent can pass any footprint its own layout requires.
 | 100% | 22 | 18 | 18 | 18 |
 | 110% | 24 | 20 | 20 | 18 |
 
-At Compact XS with the same base and a 20% size step, 90% gives 10 and
+At Compact XS with the same base and a Large size step, 90% gives 10 and
 8 px. Check legibility in the intended context.
 
 The 22 px Object icon at 100% makes a [one-line menu row](nesting.md)

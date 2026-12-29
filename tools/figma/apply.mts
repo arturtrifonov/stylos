@@ -59,7 +59,7 @@ type LibrarySet = {
   properties: Property[]; colorsBy: string[]; colors: Record<string, Colors>; frame: Box; parts: Part[];
 };
 /** What the product chose (tools/lib/setting.mjs). */
-export type Settings = { anchor: number; difference: number; densities: string[]; tones: Record<string, string> };
+export type Settings = { anchor: number; sizeStep: "small" | "large"; densities: string[]; tones: Record<string, string> };
 export type Library = {
   format: string; version: number; release: string; settings: Settings; font: string;
   project?: { projectId: string; revision: number; build: string };
@@ -139,6 +139,8 @@ export async function applyLibrary(
   const collectionIndex = index(await figma.variables.getLocalVariableCollectionsAsync(), "collection");
   const collections = new Map<string, VariableCollection>();
   const local = await figma.variables.getLocalVariablesAsync();
+  // The old size can disappear from the new scale while existing modes still reference it.
+  const localNames = new Map(local.map(variable => [variable.id, variable.name]));
   const variables: Record<string, Variable> = {};
   const variableIndex = (collection: VariableCollection, name: string) =>
     index(local.filter(item => item.variableCollectionId === collection.id), name, token => `${name}:${token}`);
@@ -161,7 +163,7 @@ export async function applyLibrary(
   /** A value as a person reads it in the report. */
   const textOf = (value: VariableValue | undefined) => {
     if (typeof value !== "object") return String(value ?? "nothing");
-    if ("type" in value && value.type === "VARIABLE_ALIAS") return Object.values(variables).find(({ id }) => id === value.id)?.name ?? "a variable of another file";
+    if ("type" in value && value.type === "VARIABLE_ALIAS") return localNames.get(value.id) ?? "a variable of another file";
     if (!("r" in value)) return "another value";
     const hex = [value.r, value.g, value.b].map((part) => Math.round(part * 255).toString(16).padStart(2, "0")).join("");
     const alpha = "a" in value ? value.a : 1;

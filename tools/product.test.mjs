@@ -15,7 +15,7 @@ import { TODAY, applySetting, settingWith } from "./lib/setting.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-const TEAL = settingWith({ anchor: 34, difference: 0.16, densities: ["regular"], tones: { primary: "teal" } });
+const TEAL = settingWith({ anchor: 34, sizeStep: "small", densities: ["regular"], tones: { primary: "teal" } });
 
 /** The package as a product has it: away from this repository, with nothing but its own files. */
 const place = mkdtempSync(path.join(tmpdir(), "stylos-package-"));
@@ -99,7 +99,7 @@ test("pull takes the last revision, says what changed, and works from any direct
   assert.deepEqual(out.trim().split("\n"), [
     "Acme: revision 1 → 2.",
     "  height of a medium object: 40 px → 34 px",
-    "  difference between sizes: 20 % → 16 %",
+    "  size step: large → small",
     "  densities: compact, regular, spacious → regular",
     "  primary: indigo → teal",
     "Build the product to see it.",

@@ -30,12 +30,12 @@ function filledButton(entries) {
  * without the ones that a draft of Colors adds.
  */
 export function choicesOf(root) {
-  const { anchor, difference, system } = loadDensity(root);
+  const { anchor, sizeSteps, system } = loadDensity(root);
   const snapshot = buildColorsSnapshot(root);
   const hues = huesOf(snapshot, snapshot.palette);
   const button = filledButton(loadRegistry(root));
   return {
-    anchor: anchor.candidates, difference: difference.candidates,
+    anchor: anchor.candidates, sizeStep: sizeSteps,
     spacing: [...spacingShifts], iconScale: [...iconScales],
     sizes: [...SIZES], requiredSize: "medium",
     densities: [...system.densities.keys()], always: ALWAYS, hues,

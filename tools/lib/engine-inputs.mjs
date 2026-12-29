@@ -16,7 +16,7 @@ import { ALWAYS, SIZES, loadDensity } from "./version.mjs";
 
 /** The settings used to seed the built-in Stylos project. */
 export const TODAY = {
-  anchor: 40, difference: 0.2, densities: ["compact", "regular", "spacious"],
+  anchor: 40, sizeStep: "large", densities: ["compact", "regular", "spacious"],
   tones: { ...defaultTones },
 };
 
@@ -26,7 +26,7 @@ export function loadChoices(root, snapshot = buildColorsSnapshot(root), effectSt
   const density = loadDensity(root);
   const choices = {
     geometry: { sizes: [...SIZES] },
-    scale: { anchors: density.anchor.candidates, differences: density.difference.candidates },
+    scale: { anchors: density.anchor.candidates, sizeSteps: density.sizeSteps },
     density: { available: [...density.system.densities.keys()], required: ALWAYS },
     colors: snapshot,
     tones: [...TONES],
@@ -60,7 +60,7 @@ export function loadSystemInputs(root, system) {
   const contrast = loadContrast(root, inputs.collections);
   const components = loadComponentContracts(root, inputs.collections);
   const definition = {
-    schemaVersion: 9, system: system ?? systemOf(root), ...choices, contrast, ...components,
+    schemaVersion: 10, system: system ?? systemOf(root), ...choices, contrast, ...components,
     foundations: foundationsOf(inputs.collections), styles: stylesOf(inputs.effectStyles), surfaceMotion: inputs.surfaceMotion,
   };
   return { definition, engine: createEngine(definition), cssMetadata: cssMetadata(inputs) };

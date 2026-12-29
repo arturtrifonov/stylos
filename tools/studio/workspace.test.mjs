@@ -236,7 +236,7 @@ test("reject a failed preview without committing an intermediate value", () => {
 });
 
 test("geometry and family choices share gesture history, recovery and resets", async () => {
-  const base = { scale: { anchor: 40, difference: 0.2 }, density: { available: ["regular"] } };
+  const base = { scale: { anchor: 40, sizeStep: "large" }, density: { available: ["regular"] } };
   const initial = { ...original, draft: { ...original.draft, configuration: base } };
   const records = new Map();
   const backup = (key, value) => value ? records.set(key, { key, ...value }) : records.delete(key);
