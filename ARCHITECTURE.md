@@ -580,6 +580,21 @@ establish WCAG conformance.
 
 #### Base sizes and spacing
 
+**Decision of 2026-12-29 for Studio 5.3.** For a short, finite scale whose
+individual values matter visually, design every useful choice and check the
+complete table. Start with multiples of 8 px, use 4 px and then 2 px where
+the smaller sizes need finer distinctions. Calculations help design and
+check these rows. The release owns the final values. This keeps choices
+distinct even when rounding a percentage would collapse them.
+
+Apply this first to [Object sizes](tools/experiments/size-steps.md).
+The project chooses Regular M and a Small or Large size step. Each pair
+selects seven final pixel values. Density shifts a five-size window over
+that row. Filtering sizes preserves the original positions. Use the selected
+Object value directly, including above 64 px. Compute levels, icons and text
+from it using their own rounding rules. Spacing keeps its own scale.
+Studio, CSS and Figma consume the same resolved rows.
+
 **Decision of 2026-12-27 for step 2.3.** A project controls base size and spacing.
 Object, Element and Primitive are size levels. Height, width and a square footprint
 are uses of a base size. The release owns the proportions between levels.

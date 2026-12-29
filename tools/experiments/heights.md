@@ -2,6 +2,9 @@
 
 [Geometry playground](README.md) · `#heights`
 
+The [Studio size step proposal](size-steps.md) replaces the percentage
+calculation in step 2 below. This page describes the running playground.
+
 An object sets the reference height. A component chooses a level in its contract.
 The project chooses the reference height of Medium in Regular from 32 through
 48 px in steps of two, plus the 16% or 20% step. The release owns the proportions.
