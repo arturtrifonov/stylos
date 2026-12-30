@@ -252,11 +252,50 @@ Use Components to inspect the available sizes together.
 
 Studio owns the project, draft, history and publication. **Colors** is the reference for the editing experience inside **Foundations → Colors**. Editing a colour changes the same project draft as editing a size. Loading, saving and building a Stylos revision requires no separate Colors project, account, server or publication.
 
-**Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Let the designer edit a ramp with graphs, sliders and numeric controls for lightness, chroma and hue in OKLCH or CIELCH. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
+Open on **Palette**, followed by **Semantic** and **Special**. Keep the
+selected cell and inspector when switching to the live example and back.
+Editing starts in the displayed mode. Applying a change to both modes
+requires an explicit choice. Show the scope next to the controls.
+
+**Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Preserve the three Colors gamut fields in OKLCH and CIELCH. Each step has its own numeric input and a handle that moves vertically inside the coloured field. The field shows which colours are available at the other two channel values. Leave unavailable regions blank. Replacing these controls with line charts or detached sliders loses this information. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
+
+**Channel controls, 2026-12-30.** Studio implements the
+interaction in Svelte. Each point supports pointer capture, arrow keys and
+numeric entry. Escape cancels the gesture. Studio starts with
+**Limit to sRGB** off. Enabling it preserves existing coordinates.
+Dragging from an available colour stops at the first gamut edge. Hue
+can have several separate runs. Typing an available value can reach
+another run. With a row or both themes selected, each point stops at its
+own boundary. The whole change uses one undo action.
+
+Adding Brand copies a starting row. Move to Semantic to choose where to
+use it. Keep a way back to the source swatch from each resolved colour.
 
 **Group edits.** Use the [palette operations](../ARCHITECTURE.md#palette-edits) for sliders, curves and agent requests. A designer can copy the lightness of Indigo 700 across step 700, then adjust Blue 700 independently. Show which modes and cells changed, which reached a channel limit and which need sRGB mapping. Keep black and white out of bulk selections unless explicitly selected.
 
 **Semantic colours.** Group roles by use and state. A designer can set Base and the five accent tones together for both modes or separately. Show the [binding](../ARCHITECTURE.md#semantic-colours-and-modes) behind each colour and allow a custom step, a fixed palette path or a reset. If Primary changes to Teal, an inherited step 700 becomes Teal 700, a custom step 600 becomes Teal 600 and a pinned Indigo 700 stays Indigo 700. Show the affected components and any skipped exceptions.
+
+**Semantic layout, 2026-12-30.** Give each role one section with six
+equal columns and captions above every swatch. Text starts with Base and
+includes Secondary, Tertiary and Disabled. Background includes its own
+Base, the accents, Secondary and Tertiary. A tone card opens a visual
+palette chooser. Editing Text × Primary changes one role. Changing Primary
+changes all roles that follow it.
+
+Show the selected step and its actual row. The release supplies the initial
+step. A role using Info 50 can change to Info 100 directly. Choosing a
+specific swatch independently of Info is optional. Explain the effect
+before the choice and show the result of restoring the release step.
+
+The current [Button](components/families/button.yaml) and
+[Input](components/families/input.yaml) contracts reference `text/disabled`.
+The Disabled filter previews that token on the twelve disabled surfaces.
+Each surface can be edited independently. Show both black and white
+comparisons together for ordinary swatches.
+
+**Special.** Show the same use across palette rows. Editing the shared
+step changes every row using that template, including future rows.
+Show fixed sources such as Base on disabled surfaces explicitly.
 
 **Live contrast.** Recalculate the selected pair as the designer moves a slider or changes a binding. Show the affected text and surface together in context. A translucent pair needs a known background before the editor can give a ratio. Keep this feedback available throughout editing, independently of publication checks.
 
@@ -266,7 +305,16 @@ A ratio of 5 for ordinary text passes AA. Choosing an AAA warning lets the proje
 while choosing an AAA block keeps the old publication in place. Keep both readings visible
 in the inspector even when notifications are off. Show missing context separately. Compare
 with the published revision and offer a nearby passing palette step for manual review.
-The [local commands](../tools/README.md#contrast-policy) expose these choices ahead of the editor.
+The [local commands](../tools/README.md#contrast-policy) expose the same choices.
+Studio saves the policy with the draft version and keeps it outside revision inputs.
+The report runs when opened. Publishing from Studio belongs to step 5.5.
+
+**Import.** Accept `stylos-color-changes` versions 1–3 against the release
+fingerprint. Validate the original values and the complete merged draft,
+including authored coordinates. Preview each affected mode and its current
+and proposed values. Unsupported themes or fields stop the import.
+Apply only listed changes as one undoable edit. Preserve unrelated work
+and the original file.
 
 The revision's `configuration.colors` holds the editable palette by mode, authored colour coordinates where supplied, tone choices, semantic bindings, special scale choices, focus and opacity. The engine resolves each mode from these choices. Version 2 preserves explicit choices even when they match the default. Review inferred bindings when [upgrading an older draft](../tools/README.md#local-project-revisions). The first version supports light and dark. Keep the inspector selection, grayscale preview, undo history and computed contrast readings local to the editor. An importer must report unsupported data before changing a project.
 

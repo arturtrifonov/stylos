@@ -37,6 +37,7 @@
     "tokens:report": "node tools/tokens-report.mjs",
     "version:report": "node tools/version-report.mjs",
     "geometry:playground": "node tools/experiments/build-geometry.mjs",
+    "colors:playground": "node tools/experiments/colors/run.mjs",
     "components:generate": "node tools/build-components.mjs",
     "plugin:build": "node tools/build-figma-plugin.mjs",
     "ui:generate": "node tools/build-css.mjs && node tools/build-ui-components.mjs && node tools/build-ui-generator.mjs && node tools/build-ui-icons.mjs && node tools/build-ui-types.mjs && node tools/build-ui-stories.mjs && node tools/build-ui-css.mjs && node tools/build-ui-fonts.mjs && node tools/build-text-css.mjs && node tools/build-prose-css.mjs",

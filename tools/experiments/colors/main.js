@@ -1,0 +1,9 @@
+import { mount } from "svelte";
+import "@stylos/ui/fonts.css";
+import "@stylos/ui/tokens.css";
+import "../../../apps/studio/src/studio.css";
+import "../../../apps/studio/src/icons.js";
+import Editor from "./Editor.svelte";
+
+const props = await fetch("./sample.json").then(response => response.json());
+mount(Editor, { target: document.getElementById("app"), props });

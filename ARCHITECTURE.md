@@ -321,6 +321,54 @@ Only Input and Button offer Shadow, which controls normal elevation.
 Keep the selected example and its data when navigating either section.
 Include Tag in the shared Components example.
 
+#### Studio colours
+
+**Step 5.4, agreed 2026-12-29.** Open [Foundations → Colors](docs/studio.md#colour-editing) on **Palette**.
+The three views share one draft, engine, undo history and component preview.
+Selection, zoom, colour space and the preview mode belong to the editor.
+Each command specifies the modes it writes. Switching the preview alone never
+copies colours between modes.
+
+1. **Palette** edits the numbered rows. A new brand row is available for
+   assignment immediately. Creating it leaves the six tone choices intact.
+   Preserve the [Colors gamut editor](docs/studio.md#colour-editing).
+   Lightness, chroma and hue each have a full colour field with one
+   directly draggable point and a numeric value per step. Recompute the
+   other fields as a point moves. Keep out-of-gamut regions distinct.
+   Studio owns the Svelte controls. Rendering and optional sRGB limits
+   use the same test on the original coordinates before projection.
+   The limit is a local editing preference. Toggling it leaves the draft
+   intact and does not affect the generators.
+2. **Semantic** exposes both dimensions, role and tone. Keep the six tone
+   assignments and the individual uses and states in the same view.
+   The current release defines one `text/disabled` token. Component
+   contracts determine which states use it. Show the effective row and
+   step, including Base on disabled surfaces. Resolve release defaults,
+   explicit steps and fixed sources in the engine. A designer can simply
+   choose a step without selecting a binding type.
+3. **Special** edits shared templates across the numbered rows. Selecting
+   one example exposes the scope of the change before applying it.
+
+**Amended 2026-12-30, step 5.4.** Studio and the local sample render
+the same [editor](apps/studio/src/colors/Editor.svelte). The workspace
+owns the preview, theme, draft, history and autosave. Showing the example
+replaces the sheet beside the inspector and keeps the current selection.
+Published is read-only. The gamut fields retain their numeric strips and
+direct manipulation. Limit to sRGB starts off. A drag stops at the first
+edge of its connected range, separately for each step and mode. Numeric
+entry can reach another valid range.
+
+Preview a Colors change file against the release fingerprint and current
+draft. Validate the entire result before accepting it as one undoable edit.
+Keep other project edits. Reject unsupported modes and fields explicitly.
+AA and AAA belong to the project. Save them under the same optimistic
+version and SQLite transaction as the draft. Include them in recovery and
+undo, keeping revision inputs and generated assets independent of policy.
+
+Use the [semantic rules](#semantic-colours-and-modes) for every view.
+Compute the selected contrast pair during editing. Keep the full diagnostic
+pass and publication policy outside the drag loop.
+
 #### Public site and private Studio
 
 The [shared host](deploy/studio/README.md) serves one HTTPS origin,

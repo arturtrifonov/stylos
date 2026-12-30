@@ -5,15 +5,15 @@ import { summary } from "../engine/benchmark.mjs";
 
 // Chrome can paint both frames together. Count the first paint after the example CSS changes.
 // Only dispatch input, never change: these samples must not write a draft.
-async function paint(page, open) {
+async function paint(page, open, colors = false) {
   const cdp = await page.context().newCDPSession(page);
   const events = [];
   cdp.on("Tracing.dataCollected", batch => events.push(...batch.value.filter(event =>
     ["studio-input", "studio-style", "Paint"].includes(event.name))));
   const done = new Promise(resolve => cdp.once("Tracing.tracingComplete", resolve));
   await cdp.send("Tracing.start", { categories: "devtools.timeline,blink.user_timing" });
-  await page.evaluate(async () => {
-    const input = document.querySelector("#setting");
+  await page.evaluate(async colors => {
+    const input = document.querySelector(colors ? '[aria-label="Lightness slider 700"]' : "#setting");
     const doc = document.querySelector("iframe").contentDocument;
     const observer = new MutationObserver(() => performance.mark("studio-style"));
     observer.observe([...doc.head.querySelectorAll("style")].at(-1), { childList: true });
@@ -22,17 +22,22 @@ async function paint(page, open) {
     for (let i = 0; i < 60; i++) {
       const height = i % 2 ? 40 : 44;
       await frame();
-      input.value = String(height);
+      const paintColor = () => getComputedStyle(target).backgroundColor;
+      const prior = colors && paintColor();
+      if (!colors) input.value = String(height);
       performance.mark("studio-input");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      for (let n = 0; target.offsetHeight !== height; n++) {
-        if (n > 30) throw new Error("Missing geometry update");
+      if (colors) input.dispatchEvent(new KeyboardEvent("keydown", {
+        key: i % 2 ? "ArrowDown" : "ArrowUp", shiftKey:true, bubbles:true,
+      }));
+      else input.dispatchEvent(new Event("input", { bubbles: true }));
+      for (let n = 0; colors ? paintColor() === prior : target.offsetHeight !== height; n++) {
+        if (n > 30) throw new Error("Missing preview update");
         await frame();
       }
       await frame();
     }
     observer.disconnect();
-  });
+  }, colors);
   await cdp.send("Tracing.end");
   await done;
   await cdp.detach();
@@ -64,6 +69,13 @@ export async function measure(page, version) {
     } },
   });
   console.log("Palette on Team (ms)", await page.evaluate(chunk.code + "\nExperiment.run()"));
+  await page.reload();
+  await select.waitFor();
+  await page.getByRole("button", {name:"Colors",exact:true}).click();
+  await page.getByRole("button", {name:"Preview",exact:true}).click();
+  await page.waitForFunction(() => document.querySelectorAll("canvas[data-rendering=false]").length === 3);
+  console.log("Palette input to Team paint (ms)", await paint(page, false, true));
+  await page.keyboard.press("Escape");
   await page.reload();
   await select.waitFor();
 }

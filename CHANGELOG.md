@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Edit colors in Studio.** Adjust palette curves, tone assignments and shared
+  templates alongside geometry. Preview Colors imports, inspect live contrast
+  and set separate AA and AAA policies for each project.
+
 - **Edit geometry and family styles in Studio.** Choose sizes, densities,
   spacing, icon proportions and corners. Set Round and Shadow by family
   and compare the results with the published library on the same examples.

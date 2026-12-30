@@ -1,3 +1,4 @@
+import { validateContrastPolicy } from "@stylos/engine";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { mkdirSync } from "node:fs";
@@ -144,7 +145,9 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
         !Number.isSafeInteger(input.version) || !(input.baseRevision === null || Number.isSafeInteger(input.baseRevision))) {
       throw new RequestError(400, "Invalid draft identity or build.");
     }
+    const contrast = input.contrast === undefined ? current.contrast : input.contrast;
     try {
+      validateContrastPolicy(contrast);
       engine.resolve(input.configuration);
     } catch (error) {
       throw new RequestError(422, error.message);
@@ -155,7 +158,7 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
         AND baseRevision IS (SELECT latestRevision FROM projects WHERE id=?)`).run(
         JSON.stringify(input.configuration), id, input.version, input.baseRevision, JSON.stringify(current.draft.system), id);
       if (!result.changes) throw new RequestError(409, "This draft has changed.", get(id));
-      db.prepare("UPDATE projects SET updatedAt=? WHERE id=?").run(new Date().toISOString(), id);
+      db.prepare("UPDATE projects SET updatedAt=?, contrast=? WHERE id=?").run(new Date().toISOString(), JSON.stringify(contrast), id);
       return get(id);
     });
   }
