@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Save, compare and publish revisions in Studio.** Review changes on the same
+  example, restore earlier settings or republish a saved library while keeping
+  draft edits. Download the verified lock, CSS, Figma data and manifest.
+
 - **Edit colors in Studio.** Adjust palette curves, tone assignments and shared
   templates alongside geometry. Preview Colors imports, inspect live contrast
   and set separate AA and AAA policies for each project.

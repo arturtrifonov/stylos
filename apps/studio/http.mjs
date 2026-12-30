@@ -50,6 +50,15 @@ export function studioServer(store, authorize) {
       if (req.method === "GET") {
         if (path === "/api/system") return json({ definition: store.definition, cssMetadata: store.cssMetadata, hosted: !!authorize });
         if (path === "/api/projects") return json(store.list());
+        const history = /^\/api\/projects\/([a-z0-9-]+)\/history$/.exec(path);
+        if (history) return json(store.history(history[1]));
+        const fileMatch = /^\/api\/projects\/([a-z0-9-]+)\/publications\/([1-9]\d*)\/([a-z.-]+)$/.exec(path);
+        if (fileMatch) {
+          const [, id, revision, name] = fileMatch;
+          const bytes = store.download(id, Number(revision), name);
+          res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${name}"` });
+          return res.end(bytes);
+        }
         if (match && !match[2]) {
           const project = store.get(match[1]);
           return json({ ...project, publication: store.publication(project) });
@@ -62,6 +71,8 @@ export function studioServer(store, authorize) {
         }
       }
       if (req.method === "POST" && path === "/api/projects") return json(store.create(await readJson(req)), 201);
+      const action = /^\/api\/projects\/([a-z0-9-]+)\/(revisions|restore|review|publish)$/.exec(path);
+      if (req.method === "POST" && action) return json(store.command(action[1], action[2], await readJson(req)));
       if (req.method === "PUT" && match?.[2]) return json(store.save(match[1], await readJson(req)));
       throw new RequestError(404, "Not found.");
     } catch (error) {

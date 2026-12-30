@@ -200,3 +200,24 @@ details summary { cursor: pointer; font-weight: 560 }
   .choice .segment button { padding-inline: 4px }
   .sub { flex-wrap: wrap }
 }
+
+.history:not(.full) { grid-template-columns: clamp(196px, 17vw, 270px) minmax(0, 1fr) clamp(284px, 23vw, 360px) }
+.history:not(.full) .preview { grid-column: 2; grid-row: 1; padding-inline: clamp(12px, 1.5vw, 26px) }
+.history.full > aside { display: none }
+.history .toolbar .spacer { flex-basis: auto }
+@media (max-width: 1150px) {
+  .release { display: none }
+  .top { gap: 12px }
+}
+@media (max-width: 930px) {
+  .history:not(.full) { grid-template-columns: minmax(180px, 30%) minmax(0, 1fr) }
+  .history:not(.full) .preview { grid-column: 1/-1; grid-row: 2; position: static }
+  .top { flex-wrap: wrap }
+}
+@media (max-width: 560px) {
+  .history:not(.full) { display: flex; flex-direction: column; align-items: stretch }
+}
+@media (min-width: 931px) and (max-width: 1090px) {
+  .history .toolbar { gap: 5px }
+  .history .toolbar .segment button { padding-inline: 4px }
+}

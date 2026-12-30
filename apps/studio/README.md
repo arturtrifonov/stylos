@@ -27,6 +27,23 @@ After a build, `npm run start -w stylos-studio` restarts just the server.
    have no comparison until their first publication. Preview actions leave
    the draft, its autosave version and undo history alone.
 
+## History
+
+**Save revision** records the acknowledged draft with a title and optional
+description. **History** lets you preview a saved revision, choose a baseline
+and compare settings or resolved impact. Keep the same form open and switch
+between the two versions above it. Known component coverage is partial.
+
+**Save and publish** saves first. Review the saved revision against Published
+and the current project policy. Cancel keeps the revision. Confirmation
+checks the project version again and verifies the files before updating
+Published. Select a released revision to download its files. **Republish**
+serves the same verified files and leaves your draft alone.
+
+**Restore to draft** copies inputs from a revision and keeps Published and
+the project policy. Save pending edits as a checkpoint or explicitly discard
+them. The next revision continues from the latest saved number.
+
 ## Geometry
 
 - In Scale, switch between Small and Large. With Regular M at 48 px,
@@ -65,7 +82,7 @@ the current draft. Cancel leaves it untouched. Applying creates one undo.
 Run `npm run studio:build` first. The [browser check](../../tools/studio/browser.mjs)
 starts an isolated local server, compares CSS with the generated publication,
 checks keyboard use and open list alignment, changes projects, and verifies
-draft isolation. It requires Chrome and an optional Playwright Core installation
+draft isolation, comparison, publication, rollback and restore. It requires Chrome and an optional Playwright Core installation
 outside the release dependencies. From the repository root run
 
 ```sh

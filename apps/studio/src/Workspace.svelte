@@ -1,9 +1,10 @@
 <script>
-  import { Icon } from "@stylos/ui";
-  import { onDestroy, untrack } from "svelte";
-  import { backup } from "./client.mjs";
+  import { Button, Icon } from "@stylos/ui";
+  import { onDestroy, tick, untrack } from "svelte";
+  import { backup, request } from "./client.mjs";
   import { summary } from "./geometry.mjs";
   import Colors from "./colors/Editor.svelte";
+  import History from "./History.svelte";
   import Geometry from "./Geometry.svelte";
   import { slider } from "./slider.mjs";
 
@@ -20,31 +21,69 @@
   onDestroy(drag.cancel);
   let menu = $state(false);
   const project = $derived($session.project);
+  let publication = $state.raw(untrack(() => entry.publication));
+  let history = $state(false);
+  let timeline = $state();
+  let selected = $state(null);
+  let baseline = $state(null);
+  let showBaseline = $state(false);
+  let past = $state.raw(null);
+
+  function acknowledge(result, restored) {
+    session.acknowledge(result.project, restored);
+    entry.publication = publication = result.publication;
+    view.published = false;
+  }
+  async function openHistory(save = false) {
+    drag.cancel();
+    if (!history) {
+      selected = null;
+      baseline = project.publishedRevision ?? project.latestRevision;
+      showBaseline = false;
+      past = null;
+      history = true;
+    }
+    full = false;
+    if (save) {
+      await tick();
+      timeline.startSave();
+    }
+  }
+  // Accepting a conflict from another tab may also advance Published.
+  $effect(() => {
+    const { id, publishedRevision } = project;
+    if (!publishedRevision || publishedRevision === publication?.revision || $session.conflict) return;
+    let active = true;
+    request("projects/" + id).then(result => {
+      if (active && result.publishedRevision === publishedRevision) entry.publication = publication = result.publication;
+    }).catch(() => { if (active) problem = "Reload to see the latest publication."; });
+    return () => { active = false; };
+  });
   const published = $derived.by(() => {
-    if (!entry.publication) return null;
-    const { system, configuration } = entry.publication;
+    if (!publication || publication.revision !== project.publishedRevision) return null;
+    const { system, configuration } = publication;
     if (system.build !== tools.definition.system.build) return null;
     try { return tools.resolve(configuration); }
     catch { return null; }
   });
-  const comparing = $derived(view.published && !!published && !$session.conflict);
-  const config = $derived(comparing ? entry.publication.configuration : $session.configuration);
+  const comparing = $derived(!history && view.published && !!published && !$session.conflict);
+  const config = $derived(history && past ? past : comparing ? publication.configuration : $session.configuration);
   const resolved = $derived(comparing ? published : tools.resolve(config));
   const system = $derived(resolved.system);
   const density = $derived(system.setting.densities.includes(view.density) ? view.density : "regular");
   const foundations = ["Scale", "Density", "Spacing", "Corners", "Colors"];
-  const colors = $derived(view.tool === "Colors");
+  const colors = $derived(!history && view.tool === "Colors");
   const colorView = $state(untrack(() => ({ ...entry.colors })));
   let preview = $state(false);
   $effect(() => { entry.colors = { ...colorView }; });
   const families = $derived(Object.keys(system.families));
   const inFamily = $derived(families.includes(view.tool));
-  const disabled = $derived(comparing || !!$session.conflict);
+  const disabled = $derived(history || comparing || !!$session.conflict);
 
   $effect(() => {
     // Removing a draft mode resets the selection. Comparing against a
     // publication without that mode only borrows its fallback temporarily.
-    if (!comparing && density !== view.density) view.density = density;
+    if (!history && !comparing && density !== view.density) view.density = density;
     Object.assign(entry.view, view);
     if (!ready) return;
     const initial = sent?.ready !== ready;
@@ -65,6 +104,7 @@
 
   function selectTool(name) {
     drag.cancel();
+    history = false;
     if (inFamily) view.lastFamily = view.tool;
     else view.lastFoundation = view.tool;
     view.tool = name;
@@ -72,6 +112,7 @@
     full = false;
   }
   function keydown(event) {
+    if (history && document.querySelector("dialog[open]")) return;
     if (event.key === "Escape") {
       menu = false;
       full = false;
@@ -119,8 +160,9 @@
     {/if}
   </div>
   <nav class="areas" aria-label="Project settings">
-    <button aria-pressed={!inFamily} onclick={() => inFamily && selectTool(view.lastFoundation ?? "Scale")}>Foundations</button>
-    <button aria-pressed={inFamily} onclick={() => !inFamily && selectTool(view.lastFamily ?? families[0])}>Families</button>
+    <button aria-pressed={!history && !inFamily} onclick={() => selectTool(inFamily ? view.lastFoundation ?? "Scale" : view.tool)}>Foundations</button>
+    <button aria-pressed={!history && inFamily} onclick={() => selectTool(inFamily ? view.tool : view.lastFamily ?? families[0])}>Families</button>
+    <button aria-pressed={history} onclick={() => openHistory()}>History</button>
   </nav>
   <span class="spacer"></span>
   <span class="meta release" title={project.draft.system.build}>Stylos {project.draft.system.version} · {project.draft.system.build.slice(0, 7)}</span>
@@ -128,11 +170,22 @@
     <button class="plain icon" aria-label="Undo" title="Undo" disabled={!$session.canUndo || disabled} onclick={() => { drag.cancel(); session.undo(); }}><Icon name="undo" /></button>
     <button class="plain icon" aria-label="Redo" title="Redo" disabled={!$session.canRedo || disabled} onclick={() => { drag.cancel(); session.redo(); }}><Icon name="redo" /></button>
   </div>
+  <div class="actions"><Button size="small" labelText="Save revision" state={$session.pending ? "disabled" : "default"} onclick={() => openHistory(true)} /></div>
 </header>
-<nav class="sub" aria-label={inFamily ? "Families" : "Foundations"}>
+<nav class="sub" aria-label={history ? "Preview revision" : inFamily ? "Families" : "Foundations"}>
+  {#if history}
+    <strong>Preview</strong>
+    <button class:selected={!showBaseline} aria-pressed={!showBaseline} onclick={() => showBaseline = false}>{selected ? "r" + selected : "Draft"}</button>
+    {#if baseline}
+      <button class:selected={showBaseline} aria-pressed={showBaseline} onclick={() => showBaseline = true}>
+        {baseline === project.publishedRevision ? "Published " : ""}r{baseline}
+      </button>
+    {/if}
+  {:else}
   {#each inFamily ? families : foundations as name (name)}
     <button class:selected={name === view.tool} aria-pressed={name === view.tool} onclick={() => selectTool(name)}>{name}</button>
   {/each}
+  {/if}
   <span class="spacer"></span>
   <span class="status" role="status" class:warning={$session.conflict || $session.error}>
     <Icon name={$session.error || $session.conflict ? "cloud_off" : "cloud_done"} />Draft · {$session.status}
@@ -169,10 +222,10 @@
 {/each}
 {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 {#snippet controls()}
-  {#if published}
+  {#if published && !history}
     <div class="segment" role="group" aria-label="Compare styles">
       <button aria-pressed={!comparing} onclick={() => view.published = false}>Draft</button>
-      <button aria-pressed={comparing} disabled={!!$session.conflict} onclick={() => { drag.cancel(); view.published = true; }}>Published r{entry.publication.revision}</button>
+      <button aria-pressed={comparing} disabled={!!$session.conflict} onclick={() => { drag.cancel(); view.published = true; }}>Published r{publication.revision}</button>
     </div>
   {/if}
   <div class="segment">
@@ -183,8 +236,10 @@
     {/each}
   </div>
 {/snippet}
-<main class:desk={!colors || full} class:full class:color-editor={colors && !full}>
-  {#if colors && !full}
+<main class:history class:desk={!colors || full} class:full class:color-editor={colors && !full}>
+  {#if history}
+    <History bind:this={timeline} {tools} {session} {acknowledge} bind:selected bind:baseline bind:showBaseline bind:past />
+  {:else if colors && !full}
     <Colors definition={tools.definition} engine={tools.engine} edits={session} {drag} {config} {system}
       {published} mode={view.theme} {controls} view={colorView} {disabled} bind:preview />
   {:else if !full}
@@ -217,7 +272,7 @@
         <Icon name={full ? "close_fullscreen" : "open_in_full"} />
       </button>
     </div>
-    {#if entry.publication && !published}
+    {#if publication?.revision === project.publishedRevision && !published}
       <p class="notice" role="alert">Cannot preview this publication with the current build.</p>
     {/if}
     {#if $session.previewError && (!colors || full)}

@@ -51,10 +51,12 @@ test("the private server requires a verified owner for reads and a same-origin s
       assert.equal((await send(path)).status, 404);
     }
     assert.equal((await send("/app/")).location, "/app/auth/login");
-    for (const path of ["/app/api/system", "/app/api/projects", "/app/preview.html", "/app/assets/site.js"]) {
+    for (const path of ["/app/api/system", "/app/api/projects", "/app/preview.html", "/app/assets/site.js",
+      "/app/api/projects/stylos/history", "/app/api/projects/stylos/publications/1/tokens.css"]) {
       assert.equal((await send(path)).status, 401);
     }
     assert.equal((await send("/app/api/projects", "", headers, "POST")).status, 401);
+    assert.equal((await send("/app/api/projects/stylos/publish", "", headers, "POST")).status, 401);
     assert.equal((await send(callback, await login())).status, 403);
     subject = "owner";
     const failed = await login();

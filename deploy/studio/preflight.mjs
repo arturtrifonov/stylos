@@ -1,30 +1,10 @@
 import { DatabaseSync, backup } from "node:sqlite";
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, cpSync, mkdirSync } from "node:fs";
+import { verifyFiles } from "../../apps/studio/files.mjs";
+import { existsSync, readdirSync, cpSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-const json = file => JSON.parse(readFileSync(file, "utf8"));
 const database = directory => join(directory, "studio.sqlite");
-
-function verifyFiles(directory, row) {
-  const { projectId, revision } = row;
-  if (!/^artifacts\/[\da-f-]+\/published\/\d+$/.test(row.directory)) throw new Error("Invalid publication path.");
-  const folder = join(directory, row.directory);
-  const manifest = json(join(folder, "manifest.json"));
-  const lock = json(join(folder, "stylos.lock.json"));
-  if (manifest.projectId !== projectId || manifest.revision !== revision ||
-      lock.projectId !== projectId || lock.revision !== revision ||
-      !isDeepStrictEqual(lock, JSON.parse(row.record)) || !isDeepStrictEqual(manifest.system, lock.system)) {
-    throw new Error("Publication and database disagree.");
-  }
-  for (const file of ["stylos.lock.json", "tokens.css", "figma-library.json"]) {
-    const bytes = readFileSync(join(folder, file));
-    if (createHash("sha256").update(bytes).digest("hex") !== manifest.sha256[file]) {
-      throw new Error("Publication checksum mismatch for " + file);
-    }
-  }
-}
 
 export function preflight(directory, { definition, engine }, { fresh = false } = {}) {
   if (!existsSync(database(directory))) {
@@ -37,12 +17,16 @@ export function preflight(directory, { definition, engine }, { fresh = false } =
     if (db.prepare("PRAGMA quick_check").get().quick_check !== "ok" || db.prepare("PRAGMA foreign_key_check").get()) {
       throw new Error("SQLite integrity check failed.");
     }
-    const projects = db.prepare(`SELECT p.id, p.latestRevision, d.baseRevision, d.system, d.configuration
-      FROM projects p LEFT JOIN drafts d ON d.projectId=p.id`).all();
-    const source = db.prepare(`SELECT r.record FROM projects p JOIN publications pub
-      ON p.id=pub.projectId AND p.publishedRevision=pub.revision JOIN revisions r
-      ON r.projectId=p.id AND r.revision=pub.revision WHERE p.id='stylos'`).get();
-    if (!source) throw new Error("Missing Stylos publication.");
+    const projects = db.prepare(`SELECT p.id, p.latestRevision, p.publishedRevision,
+        d.baseRevision, d.system, d.configuration, r.record AS publication,
+        (SELECT max(revision) FROM revisions WHERE projectId=p.id) AS tip
+      FROM projects p LEFT JOIN drafts d ON d.projectId=p.id
+      LEFT JOIN publications pub ON p.id=pub.projectId AND p.publishedRevision=pub.revision
+      LEFT JOIN revisions r ON r.projectId=p.id AND r.revision=pub.revision`).all();
+    if (!projects.some(row => row.id === "stylos" && row.publication)) throw new Error("Missing Stylos publication.");
+    // Old workspaces acquire their first events when opened for writing.
+    const hasEvents = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='publication_events'").get();
+    const last = hasEvents && db.prepare("SELECT revision FROM publication_events WHERE projectId=? ORDER BY eventId DESC LIMIT 1");
     function check(id, system, configuration) {
       if (!isDeepStrictEqual(system, definition.system)) {
         throw new Error("Explicit build upgrade required for " + id + ". Keep the previous release.");
@@ -50,11 +34,17 @@ export function preflight(directory, { definition, engine }, { fresh = false } =
       engine.resolve(configuration);
     }
     for (const row of projects) {
-      if (!row.system || row.baseRevision !== row.latestRevision) throw new Error("Invalid draft " + row.id);
+      if (!row.system || row.baseRevision !== row.latestRevision || row.tip !== row.latestRevision) throw new Error("Invalid draft " + row.id);
       check(row.id, JSON.parse(row.system), JSON.parse(row.configuration));
+      if (last && (last.get(row.id)?.revision ?? null) !== row.publishedRevision) {
+        throw new Error("Publication history disagrees with " + row.id);
+      }
+      if (row.publishedRevision !== null) {
+        if (!row.publication) throw new Error("Missing publication for " + row.id);
+        const published = JSON.parse(row.publication);
+        check("published " + row.id, published.system, published.configuration);
+      }
     }
-    const published = JSON.parse(source.record);
-    check("published Stylos", published.system, published.configuration);
     for (const row of db.prepare("SELECT * FROM publications JOIN revisions USING (projectId, revision)").all()) {
       verifyFiles(directory, row);
     }

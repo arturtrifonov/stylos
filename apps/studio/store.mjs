@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { copyProject, DEFAULT_PROJECT, publishedRevision } from "../../tools/lib/project.mjs";
 import { publishFiles } from "../../tools/publication.mjs";
+import { historyService } from "./history.mjs";
 
 export class RequestError extends Error {
   constructor(status, message, current) {
@@ -37,6 +38,18 @@ const schema = `
     PRIMARY KEY (projectId, revision),
     FOREIGN KEY (projectId, revision) REFERENCES revisions(projectId, revision)
   );
+`;
+
+// The first publication and the history table may originate in different releases.
+const publicationHistory = `
+  CREATE TABLE publication_events (
+    eventId INTEGER PRIMARY KEY AUTOINCREMENT, projectId TEXT NOT NULL, revision INTEGER NOT NULL,
+    publishedAt TEXT NOT NULL,
+    FOREIGN KEY (projectId, revision) REFERENCES publications(projectId, revision)
+  );
+  CREATE INDEX event_project ON publication_events(projectId, eventId);
+  INSERT INTO publication_events(projectId, revision, publishedAt)
+    SELECT projectId, revision, publishedAt FROM publications ORDER BY publishedAt;
 `;
 
 function transaction(db, work) {
@@ -76,12 +89,17 @@ async function bootstrap(db, directory, seed) {
   });
 }
 
-export async function openWorkspace(directory, { definition, engine, cssMetadata }, seed) {
+export async function openWorkspace(directory, { definition, engine, cssMetadata, figma }, seed) {
   mkdirSync(directory, { recursive: true });
   const db = new DatabaseSync(join(directory, "studio.sqlite"));
   try {
     db.exec(schema);
     await bootstrap(db, directory, seed);
+    transaction(db, () => {
+      if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='publication_events'").get()) {
+        db.exec(publicationHistory);
+      }
+    });
   } catch (error) {
     db.close();
     throw error;
@@ -162,5 +180,7 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
       return get(id);
     });
   }
-  return { list, create, get, save, publication, definition, cssMetadata, close: () => db.close() };
+  const history = historyService({ directory, db, engine, cssMetadata, figma, get, publication,
+    transaction: work => transaction(db, work), checkBuild, RequestError });
+  return { ...history, list, create, get, save, publication, definition, cssMetadata, close: () => db.close() };
 }
