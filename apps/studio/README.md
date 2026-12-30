@@ -44,6 +44,22 @@ After a build, `npm run start -w stylos-studio` restarts just the server.
   a choice, then Reset to project to restore inheritance. Button and Input
   also offer Shadow. Compare static and interactive tags in Components.
 
+## Colors
+
+In **Foundations → Colors** select a step or drag its handle. Switch between
+OKLCH and CIELCH. **Limit to sRGB** stops a drag at the first gamut edge.
+**Whole row** shifts one channel across the row. **Group edit** can copy a
+channel across a step, map points to sRGB or add an intermediate step.
+Adding a row or step creates it for both themes. Other edits affect the
+displayed theme unless **Edit both themes** is checked.
+
+In **Semantic** choose a row for each tone and a step per use and state.
+Use **Special** to change a template across all rows. **Preview** keeps
+the inspector open beside the same live example used for geometry.
+**Contrast** reports component and semantic checks and sets the project
+policy for AA and AAA. **Import** previews a Colors change file against
+the current draft. Cancel leaves it untouched. Applying creates one undo.
+
 ## Preview checks and measurements
 
 Run `npm run studio:build` first. The [browser check](../../tools/studio/browser.mjs)
@@ -113,3 +129,10 @@ The latter checks the server version again.
 
 Run `node --test tools/studio/workspace.test.mjs` for the local service and
 session tests. They use a temporary data directory and a random loopback port.
+
+
+On 2026-12-30 the built 5.4 editor in local Chrome 156 at 1360 × 900
+measured 22.3 ms median and 31.8 ms P95 from a Lightness key event for
+Indigo 700 to paint after the Team stylesheet changed. The check verifies
+the button background changed. It excludes the completion of the two
+asynchronous gamut repaints. It measures 50 samples after 10 warmups.

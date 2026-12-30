@@ -259,9 +259,9 @@ requires an explicit choice. Show the scope next to the controls.
 
 **Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Preserve the three Colors gamut fields in OKLCH and CIELCH. Each step has its own numeric input and a handle that moves vertically inside the coloured field. The field shows which colours are available at the other two channel values. Leave unavailable regions blank. Replacing these controls with line charts or detached sliders loses this information. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
 
-**Channel controls under review, 2026-12-30.** Studio implements the
+**Channel controls, 2026-12-30.** Studio implements the
 interaction in Svelte. Each point supports pointer capture, arrow keys and
-numeric entry. Escape cancels the gesture. The prototype starts with
+numeric entry. Escape cancels the gesture. Studio starts with
 **Limit to sRGB** off. Enabling it preserves existing coordinates.
 Dragging from an available colour stops at the first gamut edge. Hue
 can have several separate runs. Typing an available value can reach
@@ -275,7 +275,7 @@ use it. Keep a way back to the source swatch from each resolved colour.
 
 **Semantic colours.** Group roles by use and state. A designer can set Base and the five accent tones together for both modes or separately. Show the [binding](../ARCHITECTURE.md#semantic-colours-and-modes) behind each colour and allow a custom step, a fixed palette path or a reset. If Primary changes to Teal, an inherited step 700 becomes Teal 700, a custom step 600 becomes Teal 600 and a pinned Indigo 700 stays Indigo 700. Show the affected components and any skipped exceptions.
 
-**Layout under review, 2026-12-30.** Give each role one section with six
+**Semantic layout, 2026-12-30.** Give each role one section with six
 equal columns and captions above every swatch. Text starts with Base and
 includes Secondary, Tertiary and Disabled. Background includes its own
 Base, the accents, Secondary and Tertiary. A tone card opens a visual
@@ -305,7 +305,16 @@ A ratio of 5 for ordinary text passes AA. Choosing an AAA warning lets the proje
 while choosing an AAA block keeps the old publication in place. Keep both readings visible
 in the inspector even when notifications are off. Show missing context separately. Compare
 with the published revision and offer a nearby passing palette step for manual review.
-The [local commands](../tools/README.md#contrast-policy) expose these choices ahead of the editor.
+The [local commands](../tools/README.md#contrast-policy) expose the same choices.
+Studio saves the policy with the draft version and keeps it outside revision inputs.
+The report runs when opened. Publishing from Studio belongs to step 5.5.
+
+**Import.** Accept `stylos-color-changes` versions 1–3 against the release
+fingerprint. Validate the original values and the complete merged draft,
+including authored coordinates. Preview each affected mode and its current
+and proposed values. Unsupported themes or fields stop the import.
+Apply only listed changes as one undoable edit. Preserve unrelated work
+and the original file.
 
 The revision's `configuration.colors` holds the editable palette by mode, authored colour coordinates where supplied, tone choices, semantic bindings, special scale choices, focus and opacity. The engine resolves each mode from these choices. Version 2 preserves explicit choices even when they match the default. Review inferred bindings when [upgrading an older draft](../tools/README.md#local-project-revisions). The first version supports light and dark. Keep the inspector selection, grayscale preview, undo history and computed contrast readings local to the editor. An importer must report unsupported data before changing a project.
 

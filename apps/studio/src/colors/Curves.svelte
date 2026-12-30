@@ -38,7 +38,7 @@
   <label class="hex">HEX<input aria-label="HEX" maxlength="7" value={value.toUpperCase()} onchange={e => changeHex(e.currentTarget)}
     onkeydown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>
   <div class="segment">
-    {#each ["oklch", "cielch"] as model}
+    {#each ["oklch", "cielch"] as model (model)}
       <button aria-pressed={model === space} onclick={() => space = model}>{model.toUpperCase()}</button>
     {/each}
   </div>
@@ -47,7 +47,7 @@
     <button aria-pressed={row} onclick={() => row = true}>Whole row</button>
   </div>
 </div>
-{#each channels(space) as range, axis}
+{#each channels(space) as range, axis (range.name)}
   <ChannelField {range} {axis} {ramp} {space} selected={step} select={index => select(steps[index])}
     update={(index, number, direct) => update(axis, index, number, direct)} {finish} {cancel} />
 {/each}

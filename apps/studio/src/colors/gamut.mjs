@@ -2,7 +2,7 @@
 import {
   D50_to_D65, Lab_to_XYZ, LCH_to_Lab, OKLab_to_XYZ, OKLCH_to_OKLab,
   XYZ_to_lin_sRGB, gam_sRGB,
-} from "../../../packages/engine/src/colors/vendor/conversions.mjs";
+} from "../../../../packages/engine/src/colors/vendor/conversions.mjs";
 
 export function sample(mode, point) {
   const xyz = mode === "oklch"

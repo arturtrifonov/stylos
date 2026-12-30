@@ -349,6 +349,22 @@ copies colours between modes.
 3. **Special** edits shared templates across the numbered rows. Selecting
    one example exposes the scope of the change before applying it.
 
+**Amended 2026-12-30, step 5.4.** Studio and the local sample render
+the same [editor](apps/studio/src/colors/Editor.svelte). The workspace
+owns the preview, theme, draft, history and autosave. Showing the example
+replaces the sheet beside the inspector and keeps the current selection.
+Published is read-only. The gamut fields retain their numeric strips and
+direct manipulation. Limit to sRGB starts off. A drag stops at the first
+edge of its connected range, separately for each step and mode. Numeric
+entry can reach another valid range.
+
+Preview a Colors change file against the release fingerprint and current
+draft. Validate the entire result before accepting it as one undoable edit.
+Keep other project edits. Reject unsupported modes and fields explicitly.
+AA and AAA belong to the project. Save them under the same optimistic
+version and SQLite transaction as the draft. Include them in recovery and
+undo, keeping revision inputs and generated assets independent of policy.
+
 Use the [semantic rules](#semantic-colours-and-modes) for every view.
 Compute the selected contrast pair during editing. Keep the full diagnostic
 pass and publication policy outside the drag loop.

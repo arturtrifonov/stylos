@@ -6,14 +6,15 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
   const listeners = new Set();
   const undo = [], redo = [];
   let server = project;
-  let local = server.draft.configuration;
+  const stateOf = project => ({ configuration: project.draft.configuration, contrast: project.contrast });
+  let local = stateOf(server);
   let candidate, previewError, timer, error, conflict, saving = false, backupFailed = false;
   let recoveryBase;
   let journal = Promise.resolve();
-  const dirty = () => !equal(server.draft.configuration, local);
+  const dirty = () => !equal(stateOf(server), local);
   function snapshot() {
     return {
-      project: server, configuration: candidate ?? local, previewError, error, conflict, backupFailed,
+      project: server, contrast: local.contrast, configuration: candidate ?? local.configuration, previewError, error, conflict, backupFailed,
       canUndo: !!undo.length, canRedo: !!redo.length, pending: saving || dirty() || !!conflict || !!error,
       status: conflict ? "Conflict" : error ? error.status ? "Save failed" : "Offline"
         : saving ? "Saving" : candidate ? "Editing" : dirty() ? "Unsaved" : "Saved",
@@ -26,7 +27,7 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
   function record() {
     const { id, version, draft } = server;
     return { projectId: id, version, baseRevision: draft.baseRevision, ...recoveryBase,
-      build: draft.system.build, configuration: local };
+      build: draft.system.build, ...local };
   }
   function persist() {
     // Every tab owns its own record. A late response cannot remove a newer edit.
@@ -53,11 +54,11 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       server = await write(sent);
     } catch (reason) {
       if (reason.current) {
-        if (equal(reason.current.draft.configuration, local)) server = reason.current;
+        if (equal(stateOf(reason.current), local)) server = reason.current;
         else {
           conflict = reason.current;
           if (candidate) {
-            local = candidate;
+            local = { ...local, configuration: candidate };
             candidate = undefined;
           }
         }
@@ -70,7 +71,7 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
   function commit(value) {
     candidate = previewError = undefined;
     if (equal(value, local)) return notify();
-    validate(value);
+    validate(value.configuration);
     undo.push(local);
     if (undo.length > 100) undo.shift();
     redo.length = 0;
@@ -96,13 +97,13 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       previewError = undefined;
       let next;
       try {
-        next = update(local, value);
-        if (next !== local) validate(next);
+        next = update(local.configuration, value);
+        if (next !== local.configuration) validate(next);
       } catch (reason) {
         previewError = reason.message;
         return notify();
       }
-      candidate = next === local ? undefined : next;
+      candidate = next === local.configuration ? undefined : next;
       notify();
     },
     finish() {
@@ -110,7 +111,10 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
         candidate = undefined;
         return notify();
       }
-      if (candidate) commit(candidate);
+      if (candidate) commit({ ...local, configuration: candidate });
+    },
+    policy(contrast) {
+      if (!conflict) commit({ ...local, contrast });
     },
     cancel() { candidate = previewError = undefined; notify(); },
     undo() { move(undo, redo); },
@@ -120,14 +124,15 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       if (saved.projectId !== server.id || saved.build !== server.draft.system.build) {
         throw new Error("This recovery copy requires a different project or build.");
       }
-      if (!equal(saved.configuration, local)) {
+      const recovered = { configuration: saved.configuration, contrast: saved.contrast ?? server.contrast };
+      if (!equal(recovered, local)) {
         validate(saved.configuration);
         if (saved.version !== server.version || saved.baseRevision !== server.draft.baseRevision) {
           conflict = server;
           // A reload before the decision must not silently rebase the local copy.
           recoveryBase = { version: saved.version, baseRevision: saved.baseRevision };
         }
-        commit(saved.configuration);
+        commit(recovered);
         await journal;
         if (backupFailed) return;
       }
@@ -139,8 +144,8 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       conflict = undefined;
       recoveryBase = undefined;
       undo.length = redo.length = 0;
-      if (useLocal) undo.push(server.draft.configuration);
-      else local = server.draft.configuration;
+      if (useLocal) undo.push(stateOf(server));
+      else local = stateOf(server);
       schedule();
     },
   };

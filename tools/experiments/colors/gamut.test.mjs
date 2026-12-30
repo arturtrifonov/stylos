@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { projectColor } from "@stylos/engine";
-import { column, paint } from "./gamut.mjs";
+import { column, paint } from "../../../apps/studio/src/colors/gamut.mjs";
 
 test("the gamut centres each step and interpolates hue across zero", () => {
   const stops = [[40, .1, 352], [60, .1, 8]];

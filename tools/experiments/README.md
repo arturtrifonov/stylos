@@ -24,7 +24,7 @@ experiment. Project settings are described in the [tools guide](../README.md#sca
 ## Studio colour editor
 
 Run `npm run colors:playground` and open the printed loopback address.
-This [5.4 proposal](../../docs/studio.md#colour-editing) builds a local
+This [5.4 editor](../../docs/studio.md#colour-editing) builds a local
 sample from the default project and uses Studio's session, slider,
 engine and component preview. Reload to discard all changes. The sample
 has no connection to the hosted project or publication.
@@ -41,11 +41,11 @@ has no connection to the hosted project or publication.
 3. In **Special**, change the Bold Default step. Inspect the same column
    across several rows. Reset the template.
 
-The [Studio field](colors/ChannelField.svelte) implements the Colors
+The [Studio field](../../apps/studio/src/colors/ChannelField.svelte) implements the Colors
 interaction with Svelte, pointer capture, keyboard controls and a numeric
-strip. The [edit handler](colors/channel-edit.mjs) uses Studio's slider
+strip. The [edit handler](../../apps/studio/src/colors/channel-edit.mjs) uses Studio's slider
 session and the engine's palette operations. The worker and the optional
-sRGB limit share the [same gamut test](colors/gamut.mjs) using the
+sRGB limit share the [same gamut test](../../apps/studio/src/colors/gamut.mjs) using the
 engine's conversion functions. The [Huetone notice](colors/LICENSE.huetone)
 remains with the experiment for the original reference material.
 

@@ -76,7 +76,7 @@
 <section class="channel" aria-label={range.name} style:width={width + "px"}>
   <div class="line"><strong>{range.name}</strong><span class="meta">{range.name[0]}</span></div>
   <div class="values">
-    {#each ramp as stop, index}
+    {#each ramp as stop, index (stop.step)}
       <input type="number" aria-label={range.name + " value " + stop.step}
         min="0" max={range.max} step={range.step} style:background={stop.hex} style:color={stop.ink}
         value={typing === index ? draft : number(stop.lch[axis])}
@@ -87,10 +87,10 @@
         }} onblur={leave} />
     {/each}
   </div>
-  <div class="field-area" bind:this={field} style:height={height + "px"}>
-    <Canvas {width} {height} {axis} {ramp} {space} max={range.max} />
+  <div class="field-area" bind:this={field}>
+    {#key width}<Canvas {width} {height} {axis} {ramp} {space} max={range.max} />{/key}
     <div class="tracks">
-      {#each ramp as stop, index}
+      {#each ramp as stop, index (stop.step)}
         {@const value = stop.lch[axis]}
         <div class="channel-track" role="slider" aria-orientation="vertical" tabindex="0"
           title={range.name + " · " + stop.step + " · " + number(value)}
@@ -117,7 +117,7 @@
   }
   .values input::-webkit-inner-spin-button, .values input::-webkit-outer-spin-button { appearance: none }
   .values input:focus { outline: 2px solid currentColor; outline-offset: -3px }
-  .field-area { position: relative; isolation: isolate }
+  .field-area { height: clamp(104px, calc((100dvh - 596px) / 3), 160px); position: relative; isolation: isolate }
   .tracks { position: absolute; inset: 0 }
   .channel-track { position: relative; cursor: ns-resize; touch-action: none; user-select: none }
   .channel-track:focus-visible { outline-offset: -2px }

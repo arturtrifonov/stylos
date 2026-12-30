@@ -1,7 +1,7 @@
 <script>
   import { Icon } from "@stylos/ui";
 
-  let { tones, steps, rowOf, hex, role, title, label, slot, select, choose, disabledRatio, disabledOnly = $bindable() } = $props();
+  let { disabled, tones, steps, rowOf, hex, role, title, label, slot, select, choose, disabledRatio, disabledOnly = $bindable() } = $props();
   const states = ["default", "hover", "active", "disabled"];
   const groups = $derived([
     ["Text", "text", [...tones, "secondary", "tertiary", "inverted", "static-light", "static-dark", "disabled"]],
@@ -31,34 +31,34 @@
   <section class="tone-head">
     <h3>Tones</h3>
     <div class="role-grid">
-      {#each tones as key}
+      {#each tones as key (key)}
         {@const row = rowOf(key)}
-        <button class="tone-head-button" aria-label={"Choose palette row for " + title(key)} aria-haspopup="dialog"
+        <button {disabled} class="tone-head-button" aria-label={"Choose palette row for " + title(key)} aria-haspopup="dialog"
           title={"Change " + title(key) + " palette row"} onclick={() => choose(key)}>
           <span class="tone-row"><strong>{title(key)}</strong><Icon name="edit" /></span>
-          <span class="strip">{#each steps as n}<i style:background={hex(row, n)}></i>{/each}</span>
+          <span class="strip">{#each steps as n (n)}<i style:background={hex(row, n)}></i>{/each}</span>
           <span>{title(row)}</span>
         </button>
       {/each}
     </div>
   </section>
-  {#each groups as [name, group, variants]}
+  {#each groups as [name, group, variants] (group)}
     {@const surface = group.startsWith("surface/")}
     {#if !disabledOnly || variants.includes("disabled")}
       <section>
         <h3>{name}</h3>
         {#if surface}
-          {#each disabledOnly ? ["disabled"] : variants as state}
+          {#each disabledOnly ? ["disabled"] : variants as state (state)}
             <h4>{title(state)}</h4>
             <div class="role-grid">
-              {#each tones as tone}
+              {#each tones as tone (tone)}
                 {@render sample([group, tone, state].join("/"), title(tone))}
               {/each}
             </div>
           {/each}
         {:else}
           <div class="role-grid">
-            {#each disabledOnly ? ["disabled"] : variants as variant}
+            {#each disabledOnly ? ["disabled"] : variants as variant (variant)}
               {@render sample(group + "/" + variant, title(variant.replace("-", " ")))}
             {/each}
           </div>

@@ -35,13 +35,17 @@ test("bootstrap once, copy the publication, preserve both drafts across restart 
   assert.throws(() => store.save(acme.id, send(acme, 45)), /anchor/);
   assert.throws(() => store.save(acme.id, { ...send(acme, 36), baseRevision: 1 }), { status: 409 });
   assert.equal(store.get(acme.id).version, 0);
-  store.save(acme.id, send(acme, 36));
+  const contrast = { aa:"off", aaa:"block" };
+  assert.throws(() => store.save(acme.id, { ...send(acme, 36), contrast:{ ...contrast, aa:"unknown" } }), { status:422 });
+  store.save(acme.id, { ...send(acme, 36), contrast });
+  assert.throws(() => store.save(acme.id, { ...send(acme, 38), contrast:first.contrast }), { status:409 });
   store.close();
 
   store = await openStudio(directory);
   assert.equal(store.list().length, 2);
   assert.equal(store.get("stylos").draft.configuration.scale.anchor, 46);
   assert.equal(store.get(acme.id).draft.configuration.scale.anchor, 36);
+  assert.deepEqual(store.get(acme.id).contrast, contrast);
   const db = new DatabaseSync(join(directory, "studio.sqlite"), { readOnly: true });
   const publications = db.prepare("SELECT directory FROM publications").all();
   db.close();

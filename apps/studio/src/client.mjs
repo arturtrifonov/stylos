@@ -51,7 +51,7 @@ export async function recoveries(project) {
   const copies = [];
   for (const row of rows) {
     if (row.projectId !== project.id || active?.held.some(lock => lock.name === row.owner)) continue;
-    if (equal(row.configuration, project.draft.configuration)) await backup(row.key, null);
+    if (equal(row.configuration, project.draft.configuration) && equal(row.contrast ?? project.contrast, project.contrast)) await backup(row.key, null);
     else copies.push(row);
   }
   return copies.sort((a, b) => b.time - a.time);
@@ -69,7 +69,7 @@ export async function runtime() {
     return cache.get(config);
   }
   return {
-    definition, resolve, hosted,
+    definition, engine, resolve, hosted,
     open(project) {
       if (project.draft.system.build !== definition.system.build) {
         throw new Error("Open this project with its original Stylos build. Its settings are unchanged.");

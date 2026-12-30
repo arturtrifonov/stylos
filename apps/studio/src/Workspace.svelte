@@ -3,6 +3,7 @@
   import { onDestroy, untrack } from "svelte";
   import { backup } from "./client.mjs";
   import { summary } from "./geometry.mjs";
+  import Colors from "./colors/Editor.svelte";
   import Geometry from "./Geometry.svelte";
   import { slider } from "./slider.mjs";
 
@@ -31,7 +32,11 @@
   const resolved = $derived(comparing ? published : tools.resolve(config));
   const system = $derived(resolved.system);
   const density = $derived(system.setting.densities.includes(view.density) ? view.density : "regular");
-  const foundations = ["Scale", "Density", "Spacing", "Corners"];
+  const foundations = ["Scale", "Density", "Spacing", "Corners", "Colors"];
+  const colors = $derived(view.tool === "Colors");
+  const colorView = $state(untrack(() => ({ ...entry.colors })));
+  let preview = $state(false);
+  $effect(() => { entry.colors = { ...colorView }; });
   const families = $derived(Object.keys(system.families));
   const inFamily = $derived(families.includes(view.tool));
   const disabled = $derived(comparing || !!$session.conflict);
@@ -63,6 +68,7 @@
     if (inFamily) view.lastFamily = view.tool;
     else view.lastFoundation = view.tool;
     view.tool = name;
+    preview = false;
     full = false;
   }
   function keydown(event) {
@@ -162,8 +168,26 @@
   </section>
 {/each}
 {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-<main class="desk" class:full>
-  {#if !full}
+{#snippet controls()}
+  {#if published}
+    <div class="segment" role="group" aria-label="Compare styles">
+      <button aria-pressed={!comparing} onclick={() => view.published = false}>Draft</button>
+      <button aria-pressed={comparing} disabled={!!$session.conflict} onclick={() => { drag.cancel(); view.published = true; }}>Published r{entry.publication.revision}</button>
+    </div>
+  {/if}
+  <div class="segment">
+    {#each ["light", "dark"] as theme (theme)}
+      <button aria-label={theme + " theme"} aria-pressed={view.theme === theme} onclick={() => view.theme = theme}>
+        <Icon name={theme + "_mode"} />
+      </button>
+    {/each}
+  </div>
+{/snippet}
+<main class:desk={!colors || full} class:full class:color-editor={colors && !full}>
+  {#if colors && !full}
+    <Colors definition={tools.definition} engine={tools.engine} edits={session} {drag} {config} {system}
+      {published} mode={view.theme} {controls} view={colorView} {disabled} bind:preview />
+  {:else if !full}
     <aside>
       <h1>{view.tool}</h1>
       {#if comparing}
@@ -175,32 +199,20 @@
         {disabled} {drag} onmode={mode => view.density = mode} onselect={selectTool} />
     </aside>
   {/if}
-  <section class="preview" aria-label="Component preview">
+  <section class="preview" class:concealed={colors && !preview && !full} aria-label="Component preview">
     <div class="line toolbar">
       <div class="segment scenes" role="group" aria-label="Example">
-        {#each ["Team", "Toolbar", "Components"] as scene}
+        {#each ["Team", "Toolbar", "Components"] as scene (scene)}
           <button aria-pressed={view.scene === scene} onclick={() => view.scene = scene}>{scene}</button>
         {/each}
       </div>
-      {#if published}
-        <div class="segment" role="group" aria-label="Compare styles">
-          <button aria-pressed={!comparing} onclick={() => view.published = false}>Draft</button>
-          <button aria-pressed={comparing} disabled={!!$session.conflict} onclick={() => { drag.cancel(); view.published = true; }}>Published r{entry.publication.revision}</button>
-        </div>
-      {/if}
       <span class="spacer"></span>
       <div class="segment">
         {#each system.setting.densities as mode (mode)}
           <button aria-pressed={density === mode} onclick={() => view.density = mode}>{mode}</button>
         {/each}
       </div>
-      <div class="segment">
-        {#each ["light", "dark"] as theme (theme)}
-          <button aria-label={theme + " theme"} aria-pressed={view.theme === theme} onclick={() => view.theme = theme}>
-            <Icon name={theme + "_mode"} />
-          </button>
-        {/each}
-      </div>
+      {#if !colors || full}{@render controls()}{/if}
       <button class="plain icon" aria-label={full ? "Minimize preview" : "Maximize preview"} onclick={() => full = !full}>
         <Icon name={full ? "close_fullscreen" : "open_in_full"} />
       </button>
@@ -208,7 +220,7 @@
     {#if entry.publication && !published}
       <p class="notice" role="alert">Cannot preview this publication with the current build.</p>
     {/if}
-    {#if $session.previewError}
+    {#if $session.previewError && (!colors || full)}
       <p class="notice" role="alert">Preview out of date. {$session.previewError}</p>
     {/if}
     <iframe title="Project components" src="./preview.html" bind:this={frame} onload={() => ready++}></iframe>

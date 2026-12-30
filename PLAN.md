@@ -95,8 +95,13 @@ and recovery after reload. Measure input to paint on the same Team example
 at 1360 px and check the layout at 1024 px. Leave colour and revision
 actions for 5.4 and 5.5.
 
-For 5.4 review the [interactive proposal](tools/experiments/README.md#studio-colour-editor)
-before integrating the editor. In Palette, drag a point on each of the
+For 5.4 use one [editor](apps/studio/src/colors/Editor.svelte) in Studio
+and the [local sample](tools/experiments/README.md#studio-colour-editor).
+Keep the workspace frame alive and the inspector available during preview.
+Check that Published stays read-only. Save project contrast policy and
+draft changes atomically and exercise stale writes and recovery.
+Validate a Colors file against the current draft, preview affected values
+and reject unsupported themes without partial edits. In Palette, drag a point on each of the
 three Colors gamut fields. Verify both colour spaces, unavailable regions,
 the other two fields, numeric inputs, group edits and single-action undo.
 Exercise the Studio channel controls with the sRGB limit on and off.

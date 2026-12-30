@@ -38,5 +38,5 @@
 {#if failed}<p role="alert">Could not render the gamut.</p>{/if}
 
 <style>
-  canvas { background: var(--wash); border-radius: 0 0 6px 6px }
+  canvas { width: 100%; height: 100%; display: block; background: var(--wash); border-radius: 0 0 6px 6px }
 </style>

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { projectColor } from "@stylos/engine";
 import { loadSystemInputs } from "../../lib/engine-inputs.mjs";
 import { defaultProject } from "../../lib/project.mjs";
-import { channelEdit, coordinate, gamutLimit } from "./channel-edit.mjs";
+import { channelEdit, coordinate, gamutLimit } from "../../../apps/studio/src/colors/channel-edit.mjs";
 
 test("a fast hue drag stops before a gap, but a typed hue can select another band", () => {
   const point = { space:"oklch", lch:[65, 0.2, 140] };
