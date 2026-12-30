@@ -41,11 +41,19 @@ has no connection to the hosted project or publication.
 3. In **Special**, change the Bold Default step. Inspect the same column
    across several rows. Reset the template.
 
-The [Huetone scale](colors/Scale.svelte) is adapted from Colors
-(`2f93ba6`) under the [Huetone licence](colors/LICENSE.huetone).
-The worker paints the available sRGB region for each channel using the
-engine's conversion functions. Run `node tools/experiments/colors/gamut.test.mjs`
-to verify the displayed colours and the boundaries in both spaces.
+The [Studio field](colors/ChannelField.svelte) implements the Colors
+interaction with Svelte, pointer capture, keyboard controls and a numeric
+strip. The [edit handler](colors/channel-edit.mjs) uses Studio's slider
+session and the engine's palette operations. The worker and the optional
+sRGB limit share the [same gamut test](colors/gamut.mjs) using the
+engine's conversion functions. The [Huetone notice](colors/LICENSE.huetone)
+remains with the experiment for the original reference material.
+
+Try **Limit to sRGB** on Indigo 700. Drag Chroma above the colour field,
+then undo. Turn the limit off and repeat to inspect the mapped swatch.
+The switch never rewrites an existing out-of-gamut point. If an axis has
+no available value, reduce Chroma first. Run
+`node --test tools/experiments/colors/*.test.mjs` to check both spaces.
 
 Disabled samples measure the text token on each corresponding surface.
 Regular text samples compare both white and black backgrounds. Surface

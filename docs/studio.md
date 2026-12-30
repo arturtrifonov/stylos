@@ -259,6 +259,15 @@ requires an explicit choice. Show the scope next to the controls.
 
 **Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Preserve the three Colors gamut fields in OKLCH and CIELCH. Each step has its own numeric input and a handle that moves vertically inside the coloured field. The field shows which colours are available at the other two channel values. Leave unavailable regions blank. Replacing these controls with line charts or detached sliders loses this information. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
 
+**Channel controls under review, 2026-12-30.** Studio implements the
+interaction in Svelte. Each point supports pointer capture, arrow keys and
+numeric entry. Escape cancels the gesture. The prototype starts with
+**Limit to sRGB** off. Enabling it preserves existing coordinates.
+Dragging from an available colour stops at the first gamut edge. Hue
+can have several separate runs. Typing an available value can reach
+another run. With a row or both themes selected, each point stops at its
+own boundary. The whole change uses one undo action.
+
 Adding Brand copies a starting row. Move to Semantic to choose where to
 use it. Keep a way back to the source swatch from each resolved colour.
 

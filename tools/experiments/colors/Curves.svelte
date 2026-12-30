@@ -1,31 +1,30 @@
 <script>
-  import { projectColor, rgbFromHex, toCoordinate, relativeLuminance } from "@stylos/engine";
-  import Scale from "./Scale.svelte";
-  let { engine, drag, apply, colors, path, steps, mode, modes, select } = $props();
-  let space = $state("oklch"), row = $state(false);
+  import { projectColor, rgbFromHex, relativeLuminance } from "@stylos/engine";
+  import ChannelField from "./ChannelField.svelte";
+  import { channelEdit, channels, coordinate } from "./channel-edit.mjs";
+  let { engine, drag, apply, colors, path, steps, mode, modes, select, space = $bindable(), locked } = $props();
+  let row = $state(false);
   const [hue, step] = $derived(path.split("/"));
   const value = $derived(colors.palette[path][mode]);
-  const point = (c, p) => toCoordinate(c.coordinates[mode + ":" + p] ?? rgbFromHex(c.palette[p][mode]), space);
   const ramp = $derived(steps.map(n => {
     const p = hue + "/" + n;
     const hex = colors.palette[p][mode];
-    const original = point(colors, p);
-    const [Lightness, Chroma, Hue] = original.lch;
+    const original = coordinate(colors, mode, p, space);
     const ink = relativeLuminance(rgbFromHex(hex)) > Math.sqrt(0.0525) - 0.05 ? "black" : "white";
-    return { step:n, hex, ink, Lightness, Chroma, Hue, inGamut: projectColor(original).inGamut };
+    return { step:n, hex, ink, lch:original.lch, inGamut: projectColor(original).inGamut };
   }));
-  const channels = $derived([
-    { name:"Lightness", max:100, step:0.5, precision:2 },
-    { name:"Chroma", ...space === "oklch" ? { max:0.33, step:0.005, precision:3 } : { max:134, step:0.5, precision:2 } },
-    { name:"Hue", max:360, step:0.5, precision:2 },
-  ]);
-
-  function adjust(c, { i, index, number }) {
-    const source = hue + "/" + steps[index];
-    const target = row ? { kind: "rows", hues: [hue] } : { kind: "paths", paths: [source] };
-    const operation = { kind: row ? "shift" : "set", channel: channels[i].name.toLowerCase(), space,
-      value: row ? number - point(c.colors, source).lch[i] : number };
-    return engine.editPalette(c, { kind: "edit", modes, target, operation }).configuration;
+  let gesture;
+  function update(axis, index, number, direct) {
+    gesture ??= channelEdit(engine, { space, mode, modes, hue, steps, row, locked, axis, index, direct });
+    drag.input(gesture, number);
+  }
+  function finish() {
+    drag.finish();
+    gesture = undefined;
+  }
+  function cancel() {
+    drag.cancel();
+    gesture = undefined;
   }
   function changeHex(input) {
     const next = input.value.trim();
@@ -48,15 +47,10 @@
     <button aria-pressed={row} onclick={() => row = true}>Whole row</button>
   </div>
 </div>
-{#each channels as range, i}
-  <section class="channel" aria-label={range.name}>
-    <div class="line"><strong>{range.name}</strong><span class="meta">{range.name[0]}</span></div>
-    <Scale colors={ramp} selected={steps.indexOf(step)} channel={range.name} {range} mode={space}
-      onSelect={index => select(steps[index])}
-      onColorChange={(index, number) => drag.input(adjust, {i, index, number})}
-      onEditEnd={drag.finish} onCancel={drag.cancel} />
-  </section>
+{#each channels(space) as range, axis}
+  <ChannelField {range} {axis} {ramp} {space} selected={step} select={index => select(steps[index])}
+    update={(index, number, direct) => update(axis, index, number, direct)} {finish} {cancel} />
 {/each}
 {#if !ramp[steps.indexOf(step)].inGamut}
-  <p class="meta">Outside sRGB · The swatch shows a mapped preview.</p>
+  <p class="meta">Outside sRGB · {locked ? "Lower Chroma to return to the displayable area." : "The swatch shows a mapped preview."}</p>
 {/if}

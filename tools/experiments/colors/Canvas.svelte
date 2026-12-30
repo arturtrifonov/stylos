@@ -1,17 +1,16 @@
 <script>
   import { onDestroy } from "svelte";
-  let { width, height, channel, colors, mode, range } = $props();
+  let { width, height, axis, ramp, space, max } = $props();
   let canvas, failed = $state(false), busy = $state(false);
   const worker = new Worker(new URL("./paint-worker.js", import.meta.url), { type: "module" });
   let active, queued;
   onDestroy(() => worker.terminate());
 
   // A handle moves along its own field. Only the other two fields need new pixels.
-  const settings = $derived.by(() => {
-    const axis = ["Lightness", "Chroma", "Hue"].indexOf(channel);
-    return JSON.stringify({ width, height, mode, max: range.max, axis,
-      colors: colors.map(p => [p.Lightness, p.Chroma, p.Hue].map((v, i) => i === axis ? 0 : v)) });
-  });
+  const settings = $derived(JSON.stringify({
+    width, height, mode: space, max, axis,
+    colors: ramp.map(p => p.lch.map((v, i) => i === axis ? 0 : v)),
+  }));
   function render(next) {
     if (active) {
       queued = next === active ? null : next;

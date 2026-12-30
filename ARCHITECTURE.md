@@ -335,6 +335,10 @@ copies colours between modes.
    Lightness, chroma and hue each have a full colour field with one
    directly draggable point and a numeric value per step. Recompute the
    other fields as a point moves. Keep out-of-gamut regions distinct.
+   Studio owns the Svelte controls. Rendering and optional sRGB limits
+   use the same test on the original coordinates before projection.
+   The limit is a local editing preference. Toggling it leaves the draft
+   intact and does not affect the generators.
 2. **Semantic** exposes both dimensions, role and tone. Keep the six tone
    assignments and the individual uses and states in the same view.
    The current release defines one `text/disabled` token. Component

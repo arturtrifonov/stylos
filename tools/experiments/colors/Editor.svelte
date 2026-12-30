@@ -1,6 +1,6 @@
 <script>
   import { untrack } from "svelte";
-  import { Icon } from "@stylos/ui";
+  import { Icon, ToggleLabel } from "@stylos/ui";
   import { contrastPair, createEngine, inMode } from "@stylos/engine";
   import { session } from "../../../apps/studio/src/session.mjs";
   import { slider } from "../../../apps/studio/src/slider.mjs";
@@ -25,6 +25,7 @@
   const label = path => path.split("/").map(title).join(" ");
   const currentTab = () => tabs.find(t => "#" + t.toLowerCase() === location.hash) ?? tabs[0];
   let tab = $state(currentTab()), mode = $state("light"), both = $state(false);
+  let space = $state("oklch"), locked = $state(false);
   let picked = $state("indigo"), step = $state("700");
   let slot = $state("text/primary"), template = $state("surface/bold/special/{hue}/default");
   let preview = $state(false), frame = $state(), ready = $state(false);
@@ -222,6 +223,11 @@
   <aside>
     <div class="line">
       <h2>{palette ? label(path) : special ? "Shared template" : heading}</h2>
+      {#if palette}
+        <span class="spacer"></span>
+        <ToggleLabel labelText="Limit to sRGB" size="extra small"
+          bind:isChecked={() => locked ? "true" : "false", value => locked = value === "true"} />
+      {/if}
       <label class="both"><input type="checkbox" bind:checked={both} /> Edit both themes</label>
     </div>
     {#if special}<p class="meta">{roleName(target)}</p>
@@ -230,7 +236,7 @@
       <span>Aa</span><strong>{swatch.toUpperCase()}</strong>
     </div>
     {#if palette}
-      <Curves {engine} {drag} {apply} {colors} {path} {steps} {mode} {modes} select={n => step = n} />
+      <Curves {locked} bind:space {engine} {drag} {apply} {colors} {path} {steps} {mode} {modes} select={n => step = n} />
     {:else}
       <div class="line field">
         <strong>{fixed ? "Fixed swatch" : "Color"}</strong>

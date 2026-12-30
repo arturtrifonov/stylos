@@ -99,6 +99,9 @@ For 5.4 review the [interactive proposal](tools/experiments/README.md#studio-col
 before integrating the editor. In Palette, drag a point on each of the
 three Colors gamut fields. Verify both colour spaces, unavailable regions,
 the other two fields, numeric inputs, group edits and single-action undo.
+Exercise the Studio channel controls with the sRGB limit on and off.
+Check a hue with disconnected ranges, an existing out-of-gamut point,
+keyboard edits, pointer cancellation and a row spanning both themes.
 Keep both white and black contrast readings visible together.
 Add a brand row and check that components stay unchanged.
 In Semantic, find Text × Primary by role and tone. Assign the row to
