@@ -30,16 +30,25 @@ engine and component preview. Reload to discard all changes. The sample
 has no connection to the hosted project or publication.
 
 1. In **Palette**, copy Indigo with **Add row**. Name it Brand, select
-   **Whole row** and adjust Hue. Select a point on a graph to change steps.
+   **Whole row** and drag a Hue point. Edit any step directly on its
+   Lightness, Chroma or Hue field or in the numeric strip above it.
    HEX always edits the selected swatch.
 2. In **Semantic**, find the Primary column. Under Bold set Hover to 600
-   and pin Active. Click the Primary header and choose the Brand ramp.
+   and choose a direct palette swatch for Active. Edit Primary in Tones
+   and choose the Brand ramp.
    Check Text and the Bold states. Filter by Disabled to compare the
    shared text on every surface, then open **Preview**. Try Undo.
 3. In **Special**, change the Bold Default step. Inspect the same column
    across several rows. Reset the template.
 
-Disabled samples measure the shared text on the corresponding surface.
-Other contrast samples use white or black text on the opaque palette swatch.
+The [Huetone scale](colors/Scale.svelte) is adapted from Colors
+(`2f93ba6`) under the [Huetone licence](colors/LICENSE.huetone).
+The worker paints the available sRGB region for each channel using the
+engine's conversion functions. Run `node tools/experiments/colors/gamut.test.mjs`
+to verify the displayed colours and the boundaries in both spaces.
+
+Disabled samples measure the text token on each corresponding surface.
+Regular text samples compare both white and black backgrounds. Surface
+samples compare both text colours.
 Import, project policy, complete contrast diagnostics and persistence
 remain part of the production work.

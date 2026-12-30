@@ -257,7 +257,7 @@ selected cell and inspector when switching to the live example and back.
 Editing starts in the displayed mode. Applying a change to both modes
 requires an explicit choice. Show the scope next to the controls.
 
-**Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Let the designer edit a ramp with graphs, sliders and numeric controls for lightness, chroma and hue in OKLCH or CIELCH. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
+**Palette.** Keep the [Colors editor](https://github.com/arturtrifonov/colors) layout and the controls adapted from [Huetone](https://github.com/ardov/huetone). Show hue rows and numbered steps beside the inspector. Preserve the three Colors gamut fields in OKLCH and CIELCH. Each step has its own numeric input and a handle that moves vertically inside the coloured field. The field shows which colours are available at the other two channel values. Leave unavailable regions blank. Replacing these controls with line charts or detached sliders loses this information. Keep the original coordinates when showing a mapped sRGB preview. A continuous drag gives immediate feedback and counts as one undo action.
 
 Adding Brand copies a starting row. Move to Semantic to choose where to
 use it. Keep a way back to the source swatch from each resolved colour.
@@ -266,18 +266,23 @@ use it. Keep a way back to the source swatch from each resolved colour.
 
 **Semantic colours.** Group roles by use and state. A designer can set Base and the five accent tones together for both modes or separately. Show the [binding](../ARCHITECTURE.md#semantic-colours-and-modes) behind each colour and allow a custom step, a fixed palette path or a reset. If Primary changes to Teal, an inherited step 700 becomes Teal 700, a custom step 600 becomes Teal 600 and a pinned Indigo 700 stays Indigo 700. Show the affected components and any skipped exceptions.
 
-**Layout under review.** Put roles on rows and the six tones on columns.
-Each column header opens a visual choice of complete palette rows.
-Text × Primary edits one role. Changing the Primary header changes all
-roles following Primary. Group surface states under Bold and Subtle.
-Keep roles outside the grid discoverable by use, including page background,
-secondary text and shadows.
+**Layout under review, 2026-12-30.** Give each role one section with six
+equal columns and captions above every swatch. Text starts with Base and
+includes Secondary, Tertiary and Disabled. Background includes its own
+Base, the accents, Secondary and Tertiary. A tone card opens a visual
+palette chooser. Editing Text × Primary changes one role. Changing Primary
+changes all roles that follow it.
 
-Show Text · Disabled once across all columns. The Disabled filter brings
-that role and the twelve individual surface assignments together. Show the
-shared text and its contrast on each surface. Distinguish the column
-from the source in the inspector. A disabled Primary surface follows Base
-by default and can be edited independently.
+Show the selected step and its actual row. The release supplies the initial
+step. A role using Info 50 can change to Info 100 directly. Choosing a
+specific swatch independently of Info is optional. Explain the effect
+before the choice and show the result of restoring the release step.
+
+The current [Button](components/families/button.yaml) and
+[Input](components/families/input.yaml) contracts reference `text/disabled`.
+The Disabled filter previews that token on the twelve disabled surfaces.
+Each surface can be edited independently. Show both black and white
+comparisons together for ordinary swatches.
 
 **Special.** Show the same use across palette rows. Editing the shared
 step changes every row using that template, including future rows.

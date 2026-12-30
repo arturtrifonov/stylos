@@ -1,34 +1,36 @@
 <script>
-  import { projectColor, rgbFromHex, toCoordinate } from "@stylos/engine";
+  import { projectColor, rgbFromHex, toCoordinate, relativeLuminance } from "@stylos/engine";
+  import Scale from "./Scale.svelte";
   let { engine, drag, apply, colors, path, steps, mode, modes, select } = $props();
   let space = $state("oklch"), row = $state(false);
-  const channels = ["lightness", "chroma", "hue"];
-  const limits = $derived([100, space === "oklch" ? 0.5 : 150, 360]);
   const [hue, step] = $derived(path.split("/"));
   const value = $derived(colors.palette[path][mode]);
   const point = (c, p) => toCoordinate(c.coordinates[mode + ":" + p] ?? rgbFromHex(c.palette[p][mode]), space);
-  const ramp = $derived(steps.map(n => point(colors, hue + "/" + n)));
-  const current = $derived(ramp[steps.indexOf(step)]);
-  const x = i => 6 + i * 288 / (steps.length - 1);
-  const y = (v, i) => 38 - v / limits[i] * 32;
-  function gradient(i) {
-    const stops = Array.from({ length: 19 }, (_, j) => {
-      const lch = [...current.lch];
-      lch[i] = limits[i] * j / 18;
-      return projectColor({ space, lch }).hex;
-    });
-    return "linear-gradient(90deg, " + stops.join(",") + ")";
-  }
-  function adjust(c, { i, number }) {
-    const target = row ? { kind: "rows", hues: [hue] } : { kind: "paths", paths: [path] };
-    const operation = { kind: row ? "shift" : "set", channel: channels[i], space,
-      value: row ? number - point(c.colors, path).lch[i] : number };
+  const ramp = $derived(steps.map(n => {
+    const p = hue + "/" + n;
+    const hex = colors.palette[p][mode];
+    const original = point(colors, p);
+    const [Lightness, Chroma, Hue] = original.lch;
+    const ink = relativeLuminance(rgbFromHex(hex)) > Math.sqrt(0.0525) - 0.05 ? "black" : "white";
+    return { step:n, hex, ink, Lightness, Chroma, Hue, inGamut: projectColor(original).inGamut };
+  }));
+  const channels = $derived([
+    { name:"Lightness", max:100, step:0.5, precision:2 },
+    { name:"Chroma", ...space === "oklch" ? { max:0.33, step:0.005, precision:3 } : { max:134, step:0.5, precision:2 } },
+    { name:"Hue", max:360, step:0.5, precision:2 },
+  ]);
+
+  function adjust(c, { i, index, number }) {
+    const source = hue + "/" + steps[index];
+    const target = row ? { kind: "rows", hues: [hue] } : { kind: "paths", paths: [source] };
+    const operation = { kind: row ? "shift" : "set", channel: channels[i].name.toLowerCase(), space,
+      value: row ? number - point(c.colors, source).lch[i] : number };
     return engine.editPalette(c, { kind: "edit", modes, target, operation }).configuration;
   }
   function changeHex(input) {
     const next = input.value.trim();
     apply(c => engine.editPalette(c, { kind: "edit", modes, target: { kind:"paths", paths:[path] },
-      operation: { kind: "color", value: next } }).configuration);
+      operation: { kind:"color", value:next } }).configuration);
     input.value = value.toUpperCase();
   }
 </script>
@@ -41,42 +43,20 @@
       <button aria-pressed={model === space} onclick={() => space = model}>{model.toUpperCase()}</button>
     {/each}
   </div>
-</div>
-<div class="line scope">
-  <strong>Adjust</strong>
   <div class="segment">
     <button aria-pressed={!row} onclick={() => row = false}>Swatch</button>
     <button aria-pressed={row} onclick={() => row = true}>Whole row</button>
   </div>
 </div>
-{#each channels as channel, i}
-  {@const precision = limits[i] < 1 ? 3 : 1}
-  {@const number = Number(current.lch[i].toFixed(precision))}
-  {@const points = ramp.map((p,j) => [x(j),y(p.lch[i],i)].join(",")).join(" ")}
-  <div class="channel">
-    <div class="line">
-      <label for={channel}>{channel}</label>
-      <input type="number" aria-label={channel + " value"} min="0" max={limits[i]} step={10 ** -precision} value={number}
-        onchange={e => apply(c => adjust(c, { i, number: e.currentTarget.valueAsNumber }))} />
-    </div>
-    <div class="graph">
-      <svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points={"6,44 " + points + " 294,44"} fill={value} fill-opacity=".08" />
-        <polyline {points} fill="none" stroke={value} stroke-width="2" />
-        {#each ramp as p, j}
-          <circle cx={x(j)} cy={y(p.lch[i],i)} r={steps[j] === step ? 4.5 : 2.4}
-            stroke={steps[j] === step ? "var(--ink)" : "#a7b3c5"} stroke-width={steps[j] === step ? 2 : 0.6}
-            fill={colors.palette[hue + "/" + steps[j]][mode]} />
-        {/each}
-      </svg>
-      {#each steps as n,j}
-        <button style:left={x(j) / 3 + "%"} title={channel + " · " + n} aria-label={"Inspect " + channel + " at " + n}
-          onclick={() => select(n)}></button>
-      {/each}
-    </div>
-    <input id={channel} type="range" min="0" max={limits[i]} step={10 ** -precision} value={number}
-      style:background={gradient(i)} oninput={e => drag.input(adjust, {i, number:e.currentTarget.valueAsNumber})}
-      onchange={drag.finish} onpointercancel={drag.cancel} />
-  </div>
+{#each channels as range, i}
+  <section class="channel" aria-label={range.name}>
+    <div class="line"><strong>{range.name}</strong><span class="meta">{range.name[0]}</span></div>
+    <Scale colors={ramp} selected={steps.indexOf(step)} channel={range.name} {range} mode={space}
+      onSelect={index => select(steps[index])}
+      onColorChange={(index, number) => drag.input(adjust, {i, index, number})}
+      onEditEnd={drag.finish} onCancel={drag.cancel} />
+  </section>
 {/each}
-{#if !projectColor(current).inGamut}<p class="meta">Mapped to sRGB · Original coordinates kept</p>{/if}
+{#if !ramp[steps.indexOf(step)].inGamut}
+  <p class="meta">Outside sRGB · The swatch shows a mapped preview.</p>
+{/if}

@@ -27,7 +27,7 @@
   let tab = $state(currentTab()), mode = $state("light"), both = $state(false);
   let picked = $state("indigo"), step = $state("700");
   let slot = $state("text/primary"), template = $state("surface/bold/special/{hue}/default");
-  let white = $state(true), preview = $state(false), frame = $state(), ready = $state(false);
+  let preview = $state(false), frame = $state(), ready = $state(false);
   let scene = $state("Team"), dialog, newRow = $state("brand");
   const config = $derived($edits.configuration);
   const system = $derived(engine.resolve(config));
@@ -59,12 +59,23 @@
   const readable = $derived(contrastPair(system, mode, {
     foreground: "#ffffff", background: swatch, use: "text",
   }).ratio >= Math.sqrt(21) ? "white" : "black");
-  const pair = $derived(contrastPair(system, mode, {
-    foreground: white ? "#ffffff" : "#000000", background: "palette/" + path, use: "text",
-  }));
+  const textRole = $derived(!palette && rolePath.startsWith("text/"));
+  const comparisons = $derived(["#ffffff", "#000000"].map(ink => contrastPair(system, mode, {
+    foreground: textRole ? rolePath : ink,
+    background: textRole ? ink : "palette/" + path,
+    use: "text",
+  })));
   const owningTone = $derived(special ? definition.rules.baseTemplates.includes(template) ? "base" : null
     : slot === "focus/primary" ? "primary" : definition.rules.roles[slot].tone);
   const roleName = p => p.split("/").filter(part => !["special", "{hue}"].includes(part)).map(title).join(" · ");
+  const fixed = $derived(!special && cell.binding.startsWith("palette/"));
+  const stepRow = $derived(owningTone ? rowOf(owningTone) : hue);
+  const preset = $derived.by(() => {
+    if (palette || cell.binding === "inherit") return null;
+    const reset = engine.editSemantics(config, { kind:"reset", paths:[target], modes:[mode] });
+    const defaults = engine.resolve(reset.configuration).semantics;
+    return (target === "focus/primary" ? defaults.focus : defaults.roles[rolePath])[mode].ref.slice(8);
+  });
   const surface = $derived(slot.startsWith("surface/"));
   const heading = $derived(surface ? "Surface · " + title(slot.split("/")[1]) : title(slot.split("/")[0]));
   const detail = $derived(slot.split("/").slice(surface ? 2 : 1).map(title).join(" · "));
@@ -110,6 +121,7 @@
     if (semantic({ kind: "bind", paths: [target], binding }) && picker.open) picker.close();
   }
   function useStep(n) {
+    if (!both && !fixed && sourceStep === n) return;
     bind(owningTone ? "tone/" + n : "palette/{hue}/" + n);
   }
   function showSource() {
@@ -150,7 +162,7 @@
   </button>
 </nav>
 {#if $edits.previewError}<div role="alert" class="notice">{$edits.previewError}<button onclick={drag.cancel}>Dismiss</button></div>{/if}
-<div class="work">
+<div class="work" class:palette>
   <main class:dark={mode === "dark"}>
     <div class="example" hidden={!preview}>
       <div class="line heading">
@@ -220,50 +232,35 @@
     {#if palette}
       <Curves {engine} {drag} {apply} {colors} {path} {steps} {mode} {modes} select={n => step = n} />
     {:else}
-      <div class="line field"><strong>Source</strong>
+      <div class="line field">
+        <strong>{fixed ? "Fixed swatch" : "Color"}</strong>
         <button class="plain" disabled={sourceHue === "mono"} onclick={showSource}>{label(source)} <Icon name="arrow_forward" /></button>
       </div>
-      {#if special}
-        <p class="help">Changes apply to all {hues.length} rows and future rows. {owningTone ? "Disabled follows Base." : "Each row uses its own color."}</p>
+      {#if fixed}
+        <p class="help">This role uses {label(source)} even when the tone changes.</p>
+      {:else if special}
+        <p class="help">This step applies to all {hues.length} palette rows. {owningTone ? "Disabled uses Base." : ""}</p>
+      {:else if owningTone}
+        <p class="help">{title(owningTone)} → {title(stepRow)} · {cell.binding === "inherit" ? "Stylos step" : "Your step"} {sourceStep}</p>
       {:else}
-        {#if slot.endsWith("/disabled")}
-          <p class="help">{surface ? "Only this " + title(slot.split("/")[2]) + " surface changes." : "This text color is shared by all tones."}</p>
-        {/if}
-        {#if owningTone}
-          <button class="tone-link" onclick={() => choose(owningTone)}>
-            <span>{cell.binding.startsWith("palette/") ? "Default tone" : "Follows tone"}</span>
-            <strong>{title(owningTone)} · {title(rowOf(owningTone))}</strong><Icon name="keyboard_arrow_down" />
-          </button>
-        {:else}
-          <p class="help">This role has a fixed default.</p>
-        {/if}
+        <p class="help">This color is independent of the tone palette.</p>
       {/if}
-      <div class="line field">
-        <strong>{cell.binding === "inherit" ? "Inherited" : cell.binding.startsWith("tone/") || special ? "Custom step" : "Pinned color"}</strong>
-        <button class="plain" onclick={() => semantic({kind:"reset", paths:[target]})}><Icon name="refresh" />Reset</button>
-      </div>
       {#if owningTone || special}
-        {#if !special && cell.binding.startsWith("palette/")}
-          <p class="meta">Choose a step below to follow {title(owningTone)} again.</p>
-        {/if}
+        <div class="line field"><strong>{owningTone ? title(owningTone) + " · " + title(stepRow) : title(stepRow)} steps</strong></div>
         <div class="steps">
           {#each steps as n}
-            {@const row = owningTone ? rowOf(owningTone) : hue}
-            <button title={"Follow " + (owningTone ?? "each row") + " at " + n} aria-pressed={sourceStep === n && sourceHue === row}
-              onclick={() => useStep(n)}><i style:background={hex(row, n)}></i>{n}</button>
+            <button title={"Use " + (owningTone ?? "each row") + " at " + n} aria-pressed={!fixed && sourceStep === n && sourceHue === stepRow}
+              onclick={() => useStep(n)}><i style:background={hex(stepRow, n)}></i>{n}</button>
           {/each}
         </div>
       {/if}
       {#if !special}
-        <div class="line field">
-          {#if cell.binding.startsWith("palette/")}
-            <strong>Pinned to</strong>
-            <button class="plain pin" onclick={() => choose(null)}>{label(source)} · Change</button>
-          {:else}
-            <span>Keep this color if the tone changes</span>
-            <button class="plain pin" onclick={() => bind(cell.ref)}>Pin</button>
-          {/if}
-        </div>
+        <button class="plain custom-color" onclick={() => choose(null)}><Icon name="edit" />{fixed ? "Change swatch" : "Choose directly from palette"}</button>
+      {/if}
+      {#if preset}
+        <button class="plain reset-role" onclick={() => semantic({kind:"reset", paths:[target]})}>
+          <Icon name="refresh" />Restore {label(preset)}{owningTone ? " · " + title(owningTone) : ""}
+        </button>
       {/if}
     {/if}
     <section class="contrast">
@@ -279,24 +276,22 @@
           <p class="help">Compare this text on each disabled surface.</p>
         {/if}
         {#if !disabledOnly || preview}
-          <button class="plain pin" onclick={() => { preview = false; disabledOnly = true; }}>Show disabled colors</button>
+          <button class="plain show-disabled" onclick={() => { preview = false; disabledOnly = true; }}>Show disabled colors</button>
         {/if}
       {:else}
-        <div class="line">
-          <strong>Text contrast</strong>
-          <div class="segment">
-            <button aria-pressed={white} onclick={() => white = true}>White</button>
-            <button aria-pressed={!white} onclick={() => white = false}>Black</button>
+        {#if !palette}<strong>{textRole ? "Text on white and black" : "Text contrast"}</strong>{/if}
+        {#each comparisons as pair, i}
+          {@const ink = i ? "#000000" : "#ffffff"}
+          <div class="line ratio">
+            <span class="aa" style:background={textRole ? ink : swatch} style:color={textRole ? swatch : ink}>Aa</span>
+            <span class="meta">{textRole ? "On " : ""}{i ? "Black" : "White"}</span>
+            <strong>{pair.ratio.toFixed(2)}:1</strong><span class="spacer"></span>
+            {#each pair.checks as check}
+              <span class="grade" class:pass={check.status === "pass"}>{check.status === "pass" ? "✓" : "×"} {check.level.toUpperCase()}</span>
+            {/each}
           </div>
-        </div>
-        <div class="line ratio">
-          <span class="aa" style:background={swatch} style:color={white ? "white" : "black"}>Aa</span>
-          <h2>{pair.ratio.toFixed(2)}:1</h2><span class="spacer"></span>
-          {#each pair.checks as check}
-            <span class="grade" class:pass={check.status === "pass"}>{check.status === "pass" ? "✓" : "×"} {check.level.toUpperCase()}</span>
-          {/each}
-        </div>
-        {#if !palette}<p class="meta">Sample text on the opaque palette swatch</p>{/if}
+        {/each}
+        {#if !palette && cell.alpha !== 1}<p class="meta">Measured on the opaque palette swatch</p>{/if}
       {/if}
     </section>
     {#if palette}
@@ -309,10 +304,10 @@
 
 <dialog class="picker" bind:this={picker} aria-labelledby="picker-title" onclose={drag.cancel}>
   <div class="line">
-    <h2 id="picker-title">{choosing ? "Palette row for " + title(choosing) : "Pin a color"}</h2>
+    <h2 id="picker-title">{choosing ? "Palette row for " + title(choosing) : "Choose a palette swatch"}</h2>
     <button class="plain" onclick={() => picker.close()}>Cancel</button>
   </div>
-  <p>{choosing ? "Applies to all roles following " + title(choosing) : "Only " + roleName(slot)} · {both ? "Both themes" : title(mode) + " theme"}</p>
+  <p>{choosing ? "Applies to all roles following " + title(choosing) : roleName(slot) + " will keep this swatch when you change tones"} · {both ? "Both themes" : title(mode) + " theme"}</p>
   {#if $edits.previewError}<p class="warning">{$edits.previewError}</p>{/if}
   {#if choosing}
     <div class="row-picker">

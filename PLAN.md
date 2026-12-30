@@ -96,14 +96,17 @@ at 1360 px and check the layout at 1024 px. Leave colour and revision
 actions for 5.4 and 5.5.
 
 For 5.4 review the [interactive proposal](tools/experiments/README.md#studio-colour-editor)
-before integrating the editor. Start with Palette, its curves, group edits
-and live contrast. Add a brand row and check that components stay unchanged.
+before integrating the editor. In Palette, drag a point on each of the
+three Colors gamut fields. Verify both colour spaces, unavailable regions,
+the other two fields, numeric inputs, group edits and single-action undo.
+Keep both white and black contrast readings visible together.
+Add a brand row and check that components stay unchanged.
 In Semantic, find Text × Primary by role and tone. Assign the row to
-Primary in Dark only using the visual palette chooser. Check an inherited
-Default, a custom Hover step, a pinned Active and a Disabled surface using
+Primary in Dark only using the visual palette chooser. Check the release
+Default, a custom Hover step, a fixed Active and a Disabled surface using
 Base. Verify that changing disabled text updates every disabled sample
 and that changing one disabled surface leaves the others alone.
-Reset the pin and verify Light is untouched. In Special, change one
+Restore the release step and verify Light is untouched. In Special, change one
 template and check its effect across existing and newly added rows.
 Verify import preview, independent AA and AAA settings, undo, reload and
 input to paint with the component example open.

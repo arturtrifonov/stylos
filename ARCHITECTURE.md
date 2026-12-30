@@ -331,13 +331,17 @@ copies colours between modes.
 
 1. **Palette** edits the numbered rows. A new brand row is available for
    assignment immediately. Creating it leaves the six tone choices intact.
+   Preserve the [Colors gamut editor](docs/studio.md#colour-editing).
+   Lightness, chroma and hue each have a full colour field with one
+   directly draggable point and a numeric value per step. Recompute the
+   other fields as a point moves. Keep out-of-gamut regions distinct.
 2. **Semantic** exposes both dimensions, role and tone. Keep the six tone
    assignments and the individual uses and states in the same view.
-   One shared disabled text role accompanies distinct disabled surface
-   roles for each treatment and tone. Show the effective source of each
-   cell, including Base on disabled surfaces. Preserve the distinction
-   between inheritance, an explicit step and a pinned source even when
-   all three resolve to the same colour. Tones need no separate editor.
+   The current release defines one `text/disabled` token. Component
+   contracts determine which states use it. Show the effective row and
+   step, including Base on disabled surfaces. Resolve release defaults,
+   explicit steps and fixed sources in the engine. A designer can simply
+   choose a step without selecting a binding type.
 3. **Special** edits shared templates across the numbered rows. Selecting
    one example exposes the scope of the change before applying it.
 
