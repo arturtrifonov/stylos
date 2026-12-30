@@ -270,6 +270,38 @@ It never enters the portable revision. A project has one draft across all
 editors. The preview has its own presentation state and isolated styles.
 Only a verified publication can change the revision offered to consumers.
 
+#### Studio history and publication
+
+**Step 5.5, agreed 2026-12-31.** One project has one autosaved Draft, a
+linear history of immutable revisions and an independent sequence of
+publication events. Published points to a verified saved revision.
+Revision numbers are local to the project. Store the title on the first
+line of the portable revision message and the optional description below.
+Keep policy, view state and publication dates outside the lock file.
+
+- Save after the server acknowledges the draft. Check project, version,
+  base revision and build under the write lock. Save appends a record
+  and advances the draft base. Save and publish leads to review of that
+  specific record. A cancelled or failed publication leaves it available.
+- Restore copies the selected inputs into Draft at the current tip. Offer
+  to save pending work first in the same transaction. Keep the published
+  pointer and current project policy. Republishing an older revision
+  changes only distribution and appends an event, even on a return to a
+  previously served revision. Reuse its immutable files after verification.
+- History compares Draft and Published by default. Allow comparison of
+  two saved revisions using one mounted example. Show changed inputs,
+  resolved values and bindings, known component uses, partial coverage,
+  and new and fixed contrast failures. Review compares the chosen revision
+  against the actual publication and identifies draft edits left out.
+- Prepare the registry recipes and icon outlines with the release. Both the
+  packaged server and local Studio resolve the selected record with the
+  pinned engine and render CSS and Figma using the shared adapters. Apply
+  current AA and AAA policy to the whole candidate. Recheck the version
+  and publication baseline at confirmation. Verify the lock, stylesheet,
+  Figma data and manifest before committing the files' location, event and
+  published pointer together. An unreferenced directory is never public.
+  Serve downloads through the authenticated Studio API.
+
 #### Live preview
 
 **Step 5.2.** Studio and Storybook render the same [Svelte examples](apps/examples/Preview.svelte)

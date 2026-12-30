@@ -203,6 +203,28 @@ and publishing a selected saved revision. The review should identify the
 published baseline, the candidate and any remaining draft edits. A restore
 creates editable work. It cannot change a consumer's current revision.
 
+### History and publication
+
+**History** shows Draft above saved revisions and lists publication events
+separately. Select a candidate and a baseline. Switch the live example
+between them with the same inputs, theme and density. **Settings** shows
+authored choices. **Impact** shows resolved changes and the known consumers
+of those choices. Component coverage is still partial.
+
+**Save revision** keeps a named checkpoint with an optional description.
+**Save and publish** saves first and opens the publication review. Review
+always names the candidate, current publication and any draft edits left
+out. Warnings allow publication. Blocking findings prevent it, including
+existing failures. Unknown backgrounds remain separate. Only confirmation
+can switch Published. Download the verified lock, CSS, Figma data and
+manifest from the saved revision.
+
+**Restore to draft** offers a checkpoint before replacing changed inputs.
+The next save follows the latest revision. **Republish** can immediately
+return distribution to previously verified files after running the checks
+again. It leaves current design work in Draft. Neither operation deletes
+history or changes project contrast policy.
+
 ## The workspace
 
 Every project opens the same workspace. Its header shows the project's name, Stylos release, revision and draft status.

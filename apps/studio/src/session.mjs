@@ -92,6 +92,16 @@ export function session(project, { write, backup, validate, key, delay = 300 }) 
       return () => listeners.delete(fn);
     },
     snapshot, flush,
+    acknowledge(project, restored) {
+      if (snapshot().pending || candidate || project.id !== server.id || project.version !== server.version + 1) {
+        throw new Error("Project changed. Reload before continuing.");
+      }
+      server = project;
+      local = stateOf(project);
+      if (restored) undo.length = redo.length = 0;
+      previewError = undefined;
+      notify();
+    },
     preview(update, value) {
       if (conflict) return;
       previewError = undefined;

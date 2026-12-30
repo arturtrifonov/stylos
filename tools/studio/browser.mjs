@@ -10,6 +10,7 @@ import { studioServer } from "../../apps/studio/http.mjs";
 import { measure } from "./measure.mjs";
 import { checkGeometry } from "./geometry.mjs";
 import { checkColors } from "./colors.mjs";
+import { checkHistory } from "./history.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const directory = mkdtempSync(join(tmpdir(), "studio-preview-"));
@@ -112,6 +113,7 @@ try {
   assert.equal(store.get(copy.id).version, 0);
   await checkGeometry(page, frame);
   await checkColors(page, store);
+  await checkHistory(page, url, store, copy.id);
   assert.deepEqual(errors, []);
   console.log("Studio preview passed at 1360 and 1024 px");
 } finally {

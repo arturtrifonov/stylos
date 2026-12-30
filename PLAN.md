@@ -38,6 +38,9 @@ drafts and two geometry controls. [Step 5.1.1](deploy/studio/README.md) runs thi
 workspace privately on the owner's server. [Step 5.2](#first-studio-project) shares
 interactive examples with Storybook and measures the real form before
 [step 5.3](ARCHITECTURE.md#studio-geometry) connects the geometry controls.
+[Step 5.4](ARCHITECTURE.md#studio-colours) adds the colour editor.
+[Step 5.5](ARCHITECTURE.md#studio-history-and-publication) brings comparison,
+named revisions and verified publication to the same workspace.
 
 The [Team measurements](apps/studio/README.md#preview-checks-and-measurements)
 favour full CSS replacement over scanning and patching declarations. Keep
@@ -81,7 +84,7 @@ between a saved draft, a saved revision and a publication.
 | 5.2 Live preview | Share Team (default), Toolbar and Components with Storybook. Compare Draft and Published in one isolated frame. Coalesce slider input and retain the last valid preview on error. | Check generated CSS parity, all sizes and states, keyboard use and open Select alignment at 1360 and 1024 px. Preserve per-project inputs across scenes, tools, modes and comparison without editing the draft. Profile validation, full and incremental CSS updates and input to paint against the [baseline](tools/engine/README.md#repeatability-and-provisional-targets). |
 | 5.3 [Geometry](ARCHITECTURE.md#studio-geometry) | Connect Scale, Density, Spacing, Corners and Families to one draft. Use 100% by default for icons and include manual radii, Round inheritance and reset, Shadow and Tag examples. | Check M alone, S–M–L and a selection with gaps. Verify unchanged dimensions, aligned rows, Round and nested controls. A whole drag is one undo. The table and preview switch density together without dirtying the draft. |
 | 5.4 Colours | [Palette → Semantic → Special](ARCHITECTURE.md#studio-colours), Colors layout, Huetone controls, group operations, live contrast, import and AA / AAA policy. | Edit a dark binding and geometry in one draft. Undo across tools. Preserve authored coordinates. Report unsupported import data before writing. |
-| 5.5 History and publication | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
+| 5.5 [History and publication](ARCHITECTURE.md#studio-history-and-publication) | Compare inputs and resolved changes, save a named revision, restore into a draft and publish verified outputs. | Restore without moving the publication. Block a failing check or build without losing the previous outputs. Verify the lock, CSS and Figma library all identify the same inputs. |
 
 For 5.3 use the [authored size rows](tools/experiments/size-steps.md)
 for Small and Large. Check all 18 rows in all three densities, including Compact XS at the floor
@@ -118,6 +121,15 @@ Restore the release step and verify Light is untouched. In Special, change one
 template and check its effect across existing and newly added rows.
 Verify import preview, independent AA and AAA settings, undo, reload and
 input to paint with the component example open.
+
+For 5.5 test the default project and an unpublished copy. Save two named
+revisions, compare settings and impact on the same form, and publish
+r1 → r2 → r1 with additional draft edits. Verify all three events and
+both sets of files after restart. Restore r1 with a checkpoint, save again
+and check the new parent. Test conflicting tabs, warnings, blockers,
+failed generation, damaged files and a cancelled confirmation. Compare
+the standalone host outputs with the offline generator. Test History
+at 1360 and 1024 px. Keep existing projects on their pinned build.
 
 Connecting a second application and checking published updates across real
 Figma files remain in step 6. The wider catalogue and remaining foundation

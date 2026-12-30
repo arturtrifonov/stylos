@@ -27,8 +27,9 @@ untrusted scripts or user HTML. Both services share the same browser origin.
 Use Node 24 and run `npm ci`, then `npm run studio:package` at the repository root.
 This also installs the pinned host dependencies in this directory. The package
 contains static files, a bundled server, the engine definition, CSS metadata
-and a verified initial Stylos publication. Packaging checks initialization and
-reopening in an isolated directory. No source checkout or npm install is needed
+prepared Figma recipes and icons, and a verified initial Stylos publication.
+Packaging publishes a modified project in an isolated directory, compares both
+outputs with the offline generator and reopens the store. No source checkout or npm install is needed
 on the host. Keep `.local/studio-host/` out of the documentation upload.
 
 Use a unique release name for each build. Upload only the package, never local
