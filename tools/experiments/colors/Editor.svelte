@@ -52,14 +52,12 @@
 {/snippet}
 <main class="color-editor">
   <Editor {edits} {drag} {config} {system} {definition} {engine} {mode} {controls} {view} bind:preview />
-  {#if preview}
-    <section class="preview">
-      <div class="segment">
-        {#each ["Team", "Components"] as item (item)}
-          <button aria-pressed={scene === item} onclick={() => scene = item}>{item}</button>
-        {/each}
-      </div>
-      <iframe title="Studio preview" bind:this={frame} src="./preview.html" onload={() => ready = true}></iframe>
-    </section>
-  {/if}
+  <section class="preview" class:concealed={!preview}>
+    <div class="segment">
+      {#each ["Team", "Components"] as item (item)}
+        <button aria-pressed={scene === item} onclick={() => scene = item}>{item}</button>
+      {/each}
+    </div>
+    <iframe title="Studio preview" bind:this={frame} src="./preview.html" onload={() => ready = true}></iframe>
+  </section>
 </main>

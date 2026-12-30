@@ -40,6 +40,10 @@ has no connection to the hosted project or publication.
    shared text on every surface, then open **Preview**. Try Undo.
 3. In **Special**, change the Bold Default step. Inspect the same column
    across several rows. Reset the template.
+4. Open **Preview**, enter an address in Team and choose **Back to colors**.
+   Reopen **Preview** without changing a setting. Team should appear
+   immediately with the address intact. Try switching themes while the
+   preview is hidden and verify the new theme on return.
 
 The [Studio field](../../apps/studio/src/colors/ChannelField.svelte) implements the Colors
 interaction with Svelte, pointer capture, keyboard controls and a numeric
@@ -58,5 +62,5 @@ no available value, reduce Chroma first. Run
 Disabled samples measure the text token on each corresponding surface.
 Regular text samples compare both white and black backgrounds. Surface
 samples compare both text colours.
-Import, project policy, complete contrast diagnostics and persistence
-remain part of the production work.
+Import and contrast policy changes in the sample last until reload.
+Use Studio to save them in a project.
