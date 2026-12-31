@@ -30,6 +30,7 @@ export function fakeFigma() {
         layoutMode: "NONE", layoutPositioning: "AUTO", clipsContent: true, visible: true, sizing: {},
       });
     }
+    get key() { return this.publishedKey ?? this.id; }
     // A part of a set takes its switch from the property, so it is hidden where the property is off.
     get componentPropertyReferences() { return this.references; }
     set componentPropertyReferences(references) {
@@ -78,6 +79,7 @@ export function fakeFigma() {
       if (key === "strokeWeight") for (const side of ["Top", "Right", "Bottom", "Left"]) this.boundVariables[`stroke${side}Weight`] = alias;
       else this.boundVariables[key] = this.type === "TEXT" ? [alias] : alias;
     }
+    clearExplicitVariableModeForCollection(collection) { delete this.explicitVariableModes[collection.id ?? collection]; }
     setExplicitVariableModeForCollection(collection, mode) { this.explicitVariableModes[collection.id] = mode; }
     async setEffectStyleIdAsync(style) { this.effectStyleId = style; }
     createInstance() {
@@ -159,6 +161,7 @@ export function fakeFigma() {
           renameMode(modeId, to) { this.modes.find((mode) => mode.modeId === modeId).name = to; },
           addMode(to) { return this.modes[this.modes.push({ modeId: id(), name: to }) - 1].modeId; },
         };
+        collection.key = collection.id;
         collections.push(collection);
         return collection;
       },
@@ -175,6 +178,7 @@ export function fakeFigma() {
             this.valuesByMode[mode] = value;
           },
         };
+        variable.key = variable.id;
         variables.push(variable);
         return variable;
       },
@@ -185,6 +189,8 @@ export function fakeFigma() {
     getLocalEffectStylesAsync: async () => [...styles],
     createEffectStyle() {
       const style = { ...data(), id: `S:${id()}`, name: "Effect", effects: [] };
+      style.type = "EFFECT";
+      style.key = style.id;
       styles.push(style);
       return style;
     },

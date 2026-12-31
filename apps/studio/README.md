@@ -96,6 +96,11 @@ them. The next revision continues from the latest saved number.
 
 ## Connect
 
+For Figma, use the hosted URL and a read token in the
+[plugin](../figma-plugin/README.md#connect-a-pair-of-template-copies).
+Publish the Foundations copy before connecting Components to that revision.
+The panel requests only the manifest and numbered Figma file.
+
 Open **Connect** in a project. Copy the project URL. Name a connection,
 choose **Create token** and save the token somewhere private. The secret
 appears only once. Use a separate token for each consumer. **Revoke**

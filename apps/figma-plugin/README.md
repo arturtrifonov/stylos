@@ -1,39 +1,56 @@
 # The Stylos plugin
 
-A person makes the Stylos library in a Figma file with it, and updates that library when the
-setting of the product or the release of Stylos changes. The library is the one that
-`npm run components:generate` describes: the variables, the shadows and the component sets
-([`tools/README.md`](../../tools/README.md)).
+## Connect a pair of template copies
 
-The local build includes Button Icon Base, Outline and Ghost. Each set has
-100 variants. The generated library now holds 954 variants in total.
-The checks use a plugin test environment. Running the new build on the
-owner’s Figma file is separate.
+1. Duplicate Foundations and Components into your workspace. Open **Connect**
+   in the hosted Studio project and create a read token. Keep it in a password
+   manager. The plugin uses it for the download and clears the input.
+2. Run Stylos Studio in the Foundations copy. Paste the project URL and token.
+   Leave Revision empty for the latest publication or enter a revision number.
+   Preview and apply. Publish the entire library in Figma, including the
+   `component` collection and its `stylos/publication` variable.
+3. Open the Components copy on the same device with the same plugin. Select your
+   published Foundations by file name and key suffix. Use the same URL, token
+   and revision number. Review the proposed changes, apply and publish.
+4. Insert a component in a separate design. Accept subsequent library updates
+   there. To update or roll back the pair, repeat steps 2 and 3 in the same files.
 
-**It is in the Figma account of the owner, and nobody else has it yet.** On 2026-12-24 it
-changed the library of the test file from 34 px, 16 % and `teal` to 40 px, 20 % and `indigo`:
+A file stays with one project. Different pairs can use the same project.
+The local index stores destination asset keys. To rebuild it, compare the
+installed Foundations publication again, then reopen Components. A wrong or
+stale publication stops the comparison. Verify access, publish all pending
+changes and accept any pending library update in Components before retrying.
+Only the private marks needed by the recipes and the swap placeholder are
+included. No icon library is installed.
 
-- Every value became the one of the chosen file, and every variant kept its identifier.
-- The version of the file was saved before the run.
-- One step back returned the values and the sizes of the components to what they were before.
-- The first screen of the panel follows the light and the dark theme of Figma.
+## Prepare the templates (maintainer)
 
-On the same day it made the library in an empty file, 40 px, 20 % and `indigo`, in about a
-minute. The spread of the shadows was lost, because Figma sets it to 0 when it binds a colour.
-The plugin now writes the spread once more. It listed the seven shadows as changes and put
-them right in 5 seconds. The variables, the shadows, the 465 variants and their layers are now
-the same as in the test file.
+Build with `FIGMA_PLUGIN_ID=<assigned numeric ID> npm run plugin:build`.
+Use the ID assigned by Figma for this plugin across all files and updates.
+The build reuses an existing manifest ID. Without one it emits
+`manifest.example.json` for configuration. Import the generated
+`build/figma-plugin/manifest.json` in the desktop app. The
+[manifest](https://developers.figma.com/docs/plugins/manifest/) allows
+network requests only to the hosted Studio Connect path.
 
-Later on that day the plugin in the account got the code that also draws Dropdown, Dropdown
-Item Default, Button Inner and Select. This version has not run as a plugin yet. A session
-ran the same drawing code in the test file, and a second run there changed nothing.
+Run the same plugin in two empty source files. Choose
+`Foundations.template.json` first, apply and publish. Then choose
+`Components.template.json` in the second file, apply and publish. The build
+derives both inputs from Studio's pinned default Stylos revision and removes
+the project binding. Only maintainers need these inputs. Distribute links to
+the two prefilled Figma files after the native acceptance check. Update
+original templates with the same role and keep one source pair per plugin.
 
-Since 2026-12-25 a library names the densities of the product and has the tones in a group of
-their own. The plugin in the account has the code from before that, and it has to get the new
-one first. It does not refuse such a library, because the release is the same. It would draw
-the values right, but show the setting wrongly and not list a density that the product gave up.
+**Verification status.** The automated Plugin API model covers duplicate
+identities, installation, a stale publication, restoring disabled sizes,
+multiple installations, edits to instances, rollback and repeat comparison.
+The earlier [native experiment](../../docs/studio.md#figma-template-experiment)
+covered a small example in one account. Before distribution, duplicate both
+full templates from another account, check plugin metadata and permissions,
+publish the copies and verify size modes, appearance and overrides in a
+separate design through two revisions and a rollback.
 
-## Project revisions in the local build
+## Offline single-file tests
 
 Rebuild the plugin and regenerate older JSON exports. The local plugin reads
 `stylos-figma-library` version 2. Choose `published/<number>/figma-library.json` from a
@@ -42,7 +59,7 @@ in the panel. The plugin records them with the build ID after verifying the appl
 A linked file accepts only the same project. Standalone generations without project identity
 are still usable in unlinked files. The new flow has automated coverage with a Figma stand-in.
 
-## What a person does
+### Manual file comparison
 
 1. Open the Figma file that holds the library of the product, or an empty one.
 2. Open the plugin and choose `figma-library.json`.
@@ -78,11 +95,8 @@ are still usable in unlinked files. The new flow has automated coverage with a F
 
 ## What it does not do yet
 
-- **Read the address of a project.** There is no service yet that keeps the setting of a
-  product, so the library comes as a file. The address comes with the service.
 - **Show the release and the setting on the canvas.** Only the panel shows them.
-- **Find uses of a density that the product gave up, or of a removed size, in other files.** No
-  setting removes a size yet.
+- **Find uses of a density that the product gave up, or of a removed size, in other files.**
 
 Colours alone go into the Stylos files that people draw with another plugin, Stylos Tokens,
 which belongs to Colors ([`figma/README.md`](../../figma/README.md)).
@@ -92,6 +106,8 @@ which belongs to Colors ([`figma/README.md`](../../figma/README.md)).
 | File | What it is |
 | --- | --- |
 | `code.mts` | the half that runs in the sandbox of Figma: reading the file, the plan, the run, the mark |
+| `connect.mjs` | verified Studio download in the panel |
+| `../../tools/figma/installation.mts` | roles, destination keys and dependency checks |
 | `ui.html` | the panel, with the colours of Figma's own theme |
 | `../../tools/figma/identity.mts` | stable keys, local IDs and collision checks |
 | `../../tools/figma/apply.mts` | the code that draws, the same for the plugin and for a session |
@@ -104,21 +120,6 @@ npm run plugin:build   # build/figma-plugin/: code.ts and ui.html for Figma, pre
 `preview.html` opens in a browser without a server. It shows the panel with the stand-in
 behind it and has two libraries to try. `npm test` runs the built plugin through the whole
 way: a look, a run, another setting, a wrong file, a failed save and a run that stopped.
-
-## In Figma
-
-An account library of Figma takes two files, `code.ts` and `ui.html`, and gives the manifest
-itself. Stylos Tokens lives there in the same way. A plugin with its own manifest needs the
-desktop app of Figma, which Linux does not have.
-
-Figma builds the code itself, and it refuses code that does not pass its check of types:
-
-- The check is strict, and `@ts-nocheck` is not allowed. This is why the code is TypeScript.
-- It knows no JavaScript of 2019 and later, such as `flatMap` and `Object.fromEntries`.
-- It knows the names of a browser, so a type of our own cannot be called `Report`.
-
-`npm test` checks the built file under the same conditions, so an error shows before the
-upload. A session uploads the two files through its connection to Figma.
 
 ## Instance check for step 4.4
 

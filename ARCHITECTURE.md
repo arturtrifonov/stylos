@@ -524,11 +524,28 @@ overrides before recording success. Keep installation-specific mappings out
 of Studio revisions. Publishing a Figma file and accepting changes in
 consumer files remain explicit actions.
 
+**Step 6.4 boundary.** Ship two files. Foundations owns local variables,
+modes and shadow styles. Components owns the sets, their nested instances
+and private functional marks. Keep swap slots and their size bindings.
+Exclude an icon catalogue, public icon assets and a dedicated icon page.
+
+Only a marked template copy may start an installation. Refresh copied
+Figma IDs once by stable identity, then enforce the destination IDs.
+The Foundations publication key identifies an installation independently
+of the project. Remember its asset map in plugin client storage and pin
+Components to that installation. Reopen Foundations to rebuild a lost map.
+Check the published marker and destination modes before rebinding.
+A colour-only update keeps the component bindings, even on rollback.
+
+Read only the manifest and numbered Figma file through Studio Connect.
+Verify the release, generator build, project, revision and file checksum
+before preview. Keep the token in memory for the request. The plugin
+consumes the published file, so changing the installer leaves the generator
+fingerprint unchanged. Recipes and Figma output remain generator inputs.
+
 The [two-file experiment](docs/studio.md#figma-template-experiment)
-confirmed that adding a library and changing existing references are
-separate operations. The current generator still applies a single file.
-Cross-account installation and complete contract coverage require further
-verification.
+confirmed that enabling a library leaves existing references intact.
+Track cross-account verification separately from the automated checks.
 
 #### Shared calculations
 
@@ -1122,7 +1139,7 @@ This is the only closed loop in the system, and the only automated step anywhere
 | `apps/workshop/stories/generated/` | `docs/components/registry/*.yaml` | `tools/build-ui-stories.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/dist/package/` | `packages/ui/src/` | `svelte-package` | no — derived, rebuilt on demand |
 | `build/generated/` — the components made from their contracts, `tokens.css` for the setting of a product, and `figma-library.json`, the data of the Figma library | the `look` blocks of `docs/components/registry/*.yaml`, `tokens/`, `assets/icons/manifest.yaml` | `tools/build-components.mjs` | no — derived, rebuilt on demand |
-| `build/figma-plugin/` — the two files of the Figma plugin, and a page that shows its panel in a browser | `apps/figma-plugin/`, `tools/figma/`, the release in `package.json` | `tools/build-figma-plugin.mjs` | no — derived, rebuilt on demand |
+| `build/figma-plugin/` — Figma plugin, template inputs and browser preview | `apps/figma-plugin/`, `tools/figma/`, `apps/studio/stylos.lock.json`, the generator and release | `tools/build-figma-plugin.mjs` | no — derived, rebuilt on demand |
 | `apps/workshop/storybook-static/` — the workshop | registry-generated stories and authored compositions | Storybook | no — derived, rebuilt on demand |
 | `build/colors/stylos.json` — the Stylos snapshot Colors reads | canonical palette/color and special scale | every `npm run build` | no — derived, rebuilt on demand |
 | `build/ui-release/` — Stage 5 build/browser evidence and CSS-only smoke page | the core membership in `PLAN.md`, registry APIs and implemented wrappers/CSS | `tools/check-ui-release.mjs`; browser checks record their own results | no — evidence is rebuilt, with a source fingerprint |
