@@ -34,6 +34,10 @@ description. **History** lets you preview a saved revision, choose a baseline
 and compare settings or resolved impact. Keep the same form open and switch
 between the two versions above it. Known component coverage is partial.
 
+An **Archived** revision belongs to another engine build. Select it to
+inspect its build and download the original published files. Only revisions
+of the current build appear in the comparison menu or change the preview.
+
 **Save and publish** saves first. Review the saved revision against Published
 and the current project policy. Cancel keeps the revision. Confirmation
 checks the project version again and verifies the files before updating

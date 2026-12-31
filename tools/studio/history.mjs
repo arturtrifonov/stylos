@@ -5,7 +5,7 @@ export async function checkHistory(page, url, store, id) {
   const click = name => button(name).click();
   const project = () => store.get(id);
   const draft = () => page.locator(".timeline .row").first().click();
-  const choose = n => page.locator(".timeline .row").filter({ hasText: "r" + n }).last().click();
+  const choose = n => page.locator(".timeline .row").filter({ has: page.getByText("r" + n, { exact: true }) }).click();
   const saved = () => page.locator(".status").filter({ hasText: /Saved/ }).waitFor();
   const closed = () => page.locator("dialog[open]").waitFor({ state: "hidden" });
   const frame = page.frameLocator("iframe");
@@ -95,4 +95,64 @@ export async function checkHistory(page, url, store, id) {
   await click("Published r1");
   assert.ok(await css() === initial);
   assert.equal(await email.inputValue(), "history@example.org");
+
+  // Simulate an earlier build of 0.4.0 with a different scale schema.
+  function archiveFirst(history) {
+    const original = history.revisions.find(row => row.revision === 1);
+    original.system.build = "7d3343c".padEnd(64, "0");
+    original.configuration.scale = { anchor: 40, difference: 0.2 };
+  }
+  await page.route("**/api/projects/" + id + "/history", async route => {
+    const history = store.history(id);
+    archiveFirst(history);
+    await route.fulfill({ json: history });
+  });
+  await page.route("**/api/projects/" + id + "/restore", async route => {
+    const response = await route.fetch();
+    const result = await response.json();
+    archiveFirst(result.history);
+    await route.fulfill({ response, json: result });
+  });
+  // When the publication is archived, restoring a current revision must
+  // fall back to the latest compatible comparison, even after the POST.
+  await page.reload();
+  await click("History");
+  await page.getByText(/Archived · 7d3343c/).waitFor();
+  await choose(4);
+  await click("Restore to draft");
+  await click("Restore");
+  await closed();
+  await page.getByText("r4 → Draft").waitFor();
+  await page.getByLabel("Compare against").waitFor();
+
+  // Like the hosted project, keep the current publication next to an
+  // incompatible r1. Other current revisions should remain selectable.
+  const snapshot = project();
+  store.command(id, "publish", { projectId: id, build: snapshot.draft.system.build, version: snapshot.version,
+    baseRevision: snapshot.latestRevision, publishedRevision: 1, revision: 2 });
+  await page.reload();
+  await click("History");
+  await page.getByText(/Archived · 7d3343c/).waitFor();
+  await click("Impact");
+  await choose(2);
+  await page.getByText("r4 → r2").waitFor();
+  assert.equal(await page.getByRole("option", { name: /^r1 ·/ }).count(), 0);
+  assert.ok(await css() !== initial);
+  await choose(1);
+  const archive = page.getByRole("dialog");
+  await archive.getByText("Download original files").waitFor();
+  assert.equal(await archive.getByRole("link").count(), 4);
+  assert.match(await archive.getByRole("link", { name: "tokens.css" }).getAttribute("href"), /publications\/1\/tokens.css$/);
+  await click("Close");
+  await closed();
+  await page.locator(".timeline .event").filter({ hasText: "r1" }).first().click();
+  await archive.getByText("Download original files").waitFor();
+  await click("Close");
+  await closed();
+  await draft();
+  await page.getByLabel("Compare against").selectOption({ label: "r2 · Published · Larger controls" });
+  await click("Published r2");
+  assert.ok(await css() !== initial);
+  await click("Draft");
+  assert.ok(await css() === initial);
 }

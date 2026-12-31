@@ -4,6 +4,9 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Keep older Studio builds visible in History.** Download their original
+  published files without interrupting the current preview or comparison.
+
 - **Save, compare and publish revisions in Studio.** Review changes on the same
   example, restore earlier settings or republish a saved library while keeping
   draft edits. Download the verified lock, CSS, Figma data and manifest.

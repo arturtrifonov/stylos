@@ -211,6 +211,10 @@ between them with the same inputs, theme and density. **Settings** shows
 authored choices. **Impact** shows resolved changes and the known consumers
 of those choices. Component coverage is still partial.
 
+Preview, comparison, restore and publication require the same engine build.
+History keeps revisions from other builds visible as archives with their
+original published files. Opening an archive preserves the current preview.
+
 **Save revision** keeps a named checkpoint with an optional description.
 **Save and publish** saves first and opens the publication review. Review
 always names the candidate, current publication and any draft edits left
