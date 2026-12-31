@@ -128,7 +128,7 @@
   .handle {
     position: absolute; left: 50%; transform: translate(-50%,50%);
     width: 12px; height: 12px; background: var(--ink-color); border-radius: 50%;
-    box-shadow: 0 0 0 1px #17274140; cursor: grab;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); cursor: grab;
   }
   .active .handle, .channel-track:hover .handle {
     background: transparent; width: 16px; height: 16px; border: 4px solid var(--ink-color);

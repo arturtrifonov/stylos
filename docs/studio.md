@@ -124,7 +124,14 @@ The [Figma plugin](../apps/figma-plugin/README.md) keeps stable component and va
 
 **[Step 5](../PLAN.md#first-studio-project), agreed 28 December 2026.**
 Start with the built-in Stylos project. Use a copy such as Acme to check
-independence. Studio itself adopts a published Stylos revision in step 6.
+independence.
+
+**Step 6.3, 31 December 2026.** [Studio itself](../ARCHITECTURE.md#studio-as-a-connected-product)
+uses a published revision of the hosted Stylos project. Projects shows the
+revision installed for the editor. The workspace shows the selected project's
+own publication, even in a fresh local workspace where that number can differ.
+Publishing or rolling back changes the available revision. Each consumer
+adopts it explicitly. See [updating Studio](../apps/studio/README.md#editor-appearance).
 
 ### Application and storage
 

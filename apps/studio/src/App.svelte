@@ -1,11 +1,13 @@
 <script>
   import { onMount } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
-  import { Button, Icon, InputText } from "@stylos/ui";
+  import { Button, ButtonIcon, Icon, InputText } from "@stylos/ui";
   import "./icons.js";
+  import { swatches } from "../sample.mjs";
   import { request, runtime, recoveries } from "./client.mjs";
   import Workspace from "./Workspace.svelte";
 
+  const editorRevision = __EDITOR_REVISION__;
   const sessions = new SvelteMap();
   const snapshots = new SvelteMap();
   let tools = $state.raw();
@@ -116,7 +118,7 @@
     {@render brand()}
     <span class="divider"></span><strong>Studio</strong>
     <span class="spacer"></span>
-    {#if tools}<span class="meta">Stylos {tools.definition.system.version}</span>{/if}
+    {#if tools}<span class="meta">Studio UI · Stylos r{editorRevision} · v{tools.definition.system.version}</span>{/if}
     {#if tools?.hosted}<button class="plain" onclick={signOut} disabled={[...snapshots.values()].some(s => s.pending)}>Sign out</button>{/if}
   </header>
   <main class="home">
@@ -140,17 +142,18 @@
           {@const state = cached?.pending || cached?.project.version >= project.version ? cached : null}
           {@const info = state?.project ?? project}
           {@const radius = state ? state.configuration.corners?.scale ?? 6 : project.radius}
+          {@const samples = state ? swatches(state.configuration.colors) : project.swatches}
           {@const height = state?.configuration.scale.anchor ?? project.anchor}
           <a class="project" href={"#/" + project.id}>
             <div class="art" style:--r={(Array.isArray(radius) ? radius[2] : radius) + "px"} style:--h={height + "px"} aria-hidden="true">
               <div class="sample">
                 <span class="type">Aa</span>
                 <div class="swatches">
-                  {#each ["200", "400", "600", "700", "900"] as shade (shade)}
-                    <span style:background={tools.definition.colors.palette["indigo/" + shade]?.light}></span>
+                  {#each samples as color, step (step)}
+                    <span style:background={color}></span>
                   {/each}
                 </div>
-                <div class="forms"><span></span><i><Icon name="add" /></i></div>
+                <div class="forms" style:--sample={samples[3]}><span></span><i><Icon name="add" /></i></div>
               </div>
             </div>
             <div class="caption">
@@ -177,7 +180,10 @@
   <form onsubmit={create}>
     <div class="line">
       <h2 id="create-heading">New project</h2>
-      <button type="button" class="plain icon" aria-label="Close" disabled={creating} onclick={() => dialog.close()}><Icon name="close" /></button>
+      <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Close"
+        state={creating ? "disabled" : "default"} onclick={() => dialog.close()}>
+        {#snippet icon()}<Icon name="close" />{/snippet}
+      </ButtonIcon>
     </div>
     <p>Start with a copy of Stylos · Published r{source?.publishedRevision}.</p>
     <InputText labelText="Project name" name="name" hasPlaceholder placeholderText="Acme" isRequired bind:value={name} />

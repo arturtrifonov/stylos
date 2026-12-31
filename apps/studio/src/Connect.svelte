@@ -1,5 +1,5 @@
 <script>
-  import { Button, Icon, InputText } from "@stylos/ui";
+  import { Button, ButtonIcon, Icon, InputText } from "@stylos/ui";
   import { request } from "./client.mjs";
 
   let { project } = $props();
@@ -74,7 +74,10 @@
   <div class="body">
     <div class="line">
       <h2 id="connect-title">Connect</h2>
-      <button class="plain icon" aria-label="Close" disabled={busy} onclick={() => dialog.close()}><Icon name="close" /></button>
+      <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Close"
+        state={busy ? "disabled" : "default"} onclick={() => dialog.close()}>
+        {#snippet icon()}<Icon name="close" />{/snippet}
+      </ButtonIcon>
     </div>
     {#if data}
       <div class="line">
@@ -126,11 +129,11 @@
 
 <style>
   dialog { width: min(520px, calc(100% - 32px)); overflow-wrap: anywhere }
-  .body { display: grid; gap: 20px; font-size: 14px; grid-template-columns: minmax(0, 1fr) }
+  .body { display: grid; gap: var(--stylos-space-1600); font-size: 14px; grid-template-columns: minmax(0, 1fr) }
   .badge { flex-shrink: 0 }
-  code { display: block; user-select: all; padding: 12px; margin-top: 6px; background: var(--wash); font-size: 13px; border-radius: 6px }
-  form { grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px }
-  .row { padding: 12px 0; border-top: 1px solid var(--line) }
+  code { display: block; user-select: all; padding: var(--stylos-space-1000); margin-top: var(--stylos-space-500); background: var(--wash); font-size: 13px; border-radius: var(--stylos-radius-medium) }
+  form { grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: var(--stylos-space-1000) }
+  .row { padding: var(--stylos-space-1000) 0; border-top: 1px solid var(--line) }
   .detail { color: var(--sub); font-size: 12px }
   @media (max-width: 480px) { form { grid-template-columns: minmax(0,1fr) } }
 </style>

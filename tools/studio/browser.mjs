@@ -29,7 +29,10 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
   page.setDefaultTimeout(5000);
-  await page.goto(url + "/#/stylos");
+  const pin = JSON.parse(readFileSync(new URL("../../apps/studio/stylos.lock.json", import.meta.url)));
+  await page.goto(url);
+  await page.getByText("Studio UI · Stylos r" + pin.revision + " · v" + pin.system.version).waitFor();
+  await page.locator('.project[href="#/stylos"]').click();
   const frame = page.frameLocator("iframe");
   const button = name => page.getByRole("button", { name, exact: true });
   const click = name => button(name).click();
@@ -41,6 +44,16 @@ try {
   const published = readFileSync(join(artifacts, readdirSync(artifacts)[0], "published/1/tokens.css"), "utf8");
   await email.waitFor();
   assert.ok(await css() === published, "Initial preview must match the generated library");
+  // Check real editor controls as well as root tokens. The selected project can
+  // change colour, drop sizes and switch theme without styling its editor.
+  const appearance = () => page.locator(".top").evaluate(header => {
+    const action = getComputedStyle(header.querySelector(".stylos-button"));
+    const mark = getComputedStyle(header.querySelector(".brand"));
+    const section = getComputedStyle(header.querySelector(".areas [aria-pressed=true]"));
+    return [action.height, action.backgroundColor, action.borderRadius, mark.backgroundColor, section.color, section.backgroundColor];
+  });
+  const initial = await appearance();
+  assert.ok(initial.every(value => value && value !== "rgba(0, 0, 0, 0)"));
   if (process.argv.includes("--bench")) await measure(page, browser.version());
   await email.fill("design@example.org");
   await select.press("ArrowDown");
@@ -49,6 +62,7 @@ try {
   await page.waitForFunction(() => document.querySelector("iframe").contentDocument
     .querySelector("form .stylos-button").offsetHeight === 46);
   await page.locator(".status").filter({hasText: /Saved/}).waitFor();
+  assert.deepEqual(await appearance(), initial, "draft geometry changed the editor");
   for (const width of [1360, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     for (const mode of ["compact", "spacious", "regular"]) {
@@ -72,6 +86,7 @@ try {
   await click("dark theme");
   await click("Published r1");
   await frame.locator("html[data-theme=dark]").waitFor();
+  assert.deepEqual(await appearance(), initial, "preview theme or publication changed the editor");
   assert.ok(await css() === published, "Published preview must use the immutable inputs");
   assert.ok(await page.locator("#setting").isDisabled());
   await click("Toolbar");
@@ -116,6 +131,10 @@ try {
   await checkGeometry(page, frame);
   await checkColors(page, store);
   await checkHistory(page, url, store, copy.id);
+  await page.goto(url + "/#/stylos");
+  await button("Foundations").waitFor();
+  await click("Foundations");
+  assert.deepEqual(await appearance(), initial, "editing and publishing changed the installed editor");
   assert.deepEqual(errors, []);
   console.log("Studio preview passed at 1360 and 1024 px");
 } finally {

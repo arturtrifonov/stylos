@@ -8,6 +8,52 @@ Run `npm ci` in the repository root with Node.js 22.13+ or 24, then
 generates the UI, builds the browser application and starts a local server.
 After a build, `npm run start -w stylos-studio` restarts just the server.
 
+## Editor appearance
+
+Studio is a consumer of the hosted **Stylos** project. Projects shows the
+installed UI revision. The workspace shows the active project's own Published
+number. A fresh local database starts at r1 even if the editor runs on r2.
+The editor lock never seeds or updates a database.
+
+The Vite plugin reads the committed `stylos.json` and `stylos.lock.json` in
+this directory. A checkout builds without the service or credentials. To
+adopt a publication, generate the package first with `npm run ui:generate`
+at the repository root. From `apps/studio`, use the
+[standard CLI](../../packages/ui/README.md#connect-a-product-to-its-project).
+On the first update from a machine, create a separate read token in the
+hosted project's Connect panel and paste it at the hidden init prompt.
+
+```sh
+npx stylos init https://stylos.arturtrifonov.com/app/api/connect/stylos/
+npx stylos status
+npx stylos pull
+```
+
+Use `npx stylos pull --revision 2` to choose a numbered publication instead.
+Review the lock diff and run `npm run studio:build` and `npm run studio:adoption`
+from the root. Keep S and M available for the editor's controls. Commit the
+verified lock. Updating the hosted UI requires a new deployment.
+
+The editor takes colours, spaces, corners, icon sizes and elevations from
+the installed revision. It uses shared buttons, icon buttons, fields,
+toggles and a single-choice Switcher. Panel breakpoints, range controls,
+multi-select size groups, native comparison options and gamut rendering
+remain specific to Studio. Project card swatches show draft data. The
+preview receives only the project's generated styles in its own document.
+
+### Changing generator builds
+
+If the target generator cannot read the installed lock, prepare the next
+publication independently of Vite. Use the authoritative project history
+and an explicitly migrated draft in a staging workspace. The
+[offline publisher](../../tools/README.md#local-project-revisions) can save
+and publish before any editor build. Verify the numbered files against
+the manifest and use that publication's exact lock with the new generator.
+Preserve the same history and publication on the host. A fresh local seed
+has unrelated revision numbers and cannot substitute for that history.
+The host still requires a separate data upgrade and successful preflight
+for an incompatible release. No build command attempts to migrate live data.
+
 ## Try the workspace
 
 1. Open Stylos and change the Medium base size. Wait for **Saved**.
@@ -110,7 +156,13 @@ the current draft. Cancel leaves it untouched. Applying creates one undo.
 
 ## Preview checks and measurements
 
-Run `npm run studio:build` first. The [browser check](../../tools/studio/browser.mjs)
+After `npm run studio:build`, run `npm run studio:adoption` for the
+[consumer check](../../tools/studio/adoption.mjs). It uses the real CLI
+and Vite builds in two temporary directories against a disposable Studio.
+It checks independent adoption and rollback, offline CSS, preview isolation
+and failure on incompatible locks. CI runs this check.
+
+The [browser check](../../tools/studio/browser.mjs)
 starts an isolated local server, compares CSS with the generated publication,
 checks keyboard use and open list alignment, changes projects, and verifies
 draft isolation, comparison, publication, rollback and restore. It requires Chrome and an optional Playwright Core installation

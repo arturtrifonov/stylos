@@ -1,4 +1,5 @@
 <script>
+  import { Button } from "@stylos/ui";
   import { previewImport } from "./import.mjs";
   let { config, engine, definition, apply, disabled } = $props();
   let dialog, file;
@@ -56,7 +57,7 @@
   {/if}
   <div class="line end">
     <button class="plain" onclick={() => dialog.close()}>Cancel</button>
-    <button class="primary" disabled={disabled || !plan?.changes.length || plan.base !== config} onclick={accept}>Apply changes</button>
+    <Button size="small" labelText="Apply changes" state={disabled || !plan?.changes.length || plan.base !== config ? "disabled" : "default"} onclick={accept} />
   </div>
 </dialog>
 

@@ -1,6 +1,6 @@
 <script>
   import { untrack } from "svelte";
-  import { Icon, ToggleLabel } from "@stylos/ui";
+  import { Button, Icon, ToggleLabel } from "@stylos/ui";
   import { contrastPair, inMode } from "@stylos/engine";
   import Roles from "./Roles.svelte";
   import Curves from "./Curves.svelte";
@@ -156,15 +156,16 @@
 </nav>
 {#if $edits.previewError}<div role="alert" class="notice">{$edits.previewError}<button onclick={drag.cancel}>Dismiss</button></div>{/if}
 {#if !preview}
-  <section class="sheet" class:palette class:dark={mode === "dark"}>
+  <section class="sheet" class:palette data-theme={mode}>
     {#if palette}
       <div class="line heading">
         <h2>Color palette</h2><span class="meta">{hues.length} rows · {steps.length} steps</span>
         <span class="spacer"></span>
         <Group {engine} {config} {path} {space} {modes} {apply} {disabled} select={n => selectedStep = n} />
-        <button class="primary" {disabled} onclick={() => { newRow = hues.includes("brand") ? "" : "brand"; dialog.showModal(); }}>
-          <Icon name="add" />Add row
-        </button>
+        <Button size="small" labelText="Add row" hasLeadingIcon state={disabled ? "disabled" : "default"}
+          onclick={() => { newRow = hues.includes("brand") ? "" : "brand"; dialog.showModal(); }}>
+          {#snippet leadingIcon()}<Icon name="add" />{/snippet}
+        </Button>
       </div>
     {:else if special}
       <div class="line heading"><h2>Special colors</h2><span class="meta">One template per column · {hues.length} rows</span></div>
@@ -207,7 +208,7 @@
     <h2>{palette ? label(path) : special ? "Shared template" : heading}</h2>
     {#if palette}
       <span class="spacer"></span>
-      <ToggleLabel labelText="Limit to sRGB" size="extra small"
+      <ToggleLabel labelText="Limit to sRGB" size="small"
         bind:isChecked={() => locked ? "true" : "false", value => locked = value === "true"} />
     {/if}
     <label class="both"><input {disabled} type="checkbox" bind:checked={both} /> Edit both themes</label>
@@ -346,6 +347,6 @@
     <p>Start with a copy of {title(hue)} in both themes. Assign the new row in Semantic when you're ready.</p>
     <label>Row name<input required pattern="[a-zA-Z][a-zA-Z0-9\-]*" bind:value={newRow} /></label>
     {#if $edits.previewError}<p class="warning">{$edits.previewError}</p>{/if}
-    <div class="line end"><button class="plain" type="button" onclick={() => dialog.close()}>Cancel</button><button class="primary">Add row</button></div>
+    <div class="line end"><button class="plain" type="button" onclick={() => dialog.close()}>Cancel</button><Button size="small" type="submit" labelText="Add row" /></div>
   </form>
 </dialog>
