@@ -31,6 +31,12 @@ jobs:
       - run: npm ci --prefix deploy/studio
       - run: node deploy/studio/build.mjs
       - run: npm run product:check
+      - uses: actions/upload-artifact@v4
+        if: github.base_ref == 'stylos-from-contract'
+        with:
+          name: stylos-ui
+          path: build/stylos-ui-*.tgz
+          if-no-files-found: error
       - run: npm run engine:check
       - run: npm run site:package
       - run: npm run ui:verify

@@ -58,7 +58,7 @@ stops future reads immediately. Existing offline builds keep their files.
 The base URL ends in `/app/api/connect/<projectId>/` on the host or
 `/api/connect/<projectId>/` locally. Send `Authorization: Bearer <token>`
 on every GET. Use HTTPS on the host. Keep the token out of URLs and git.
-The product CLI will adopt this protocol in step 6.2.
+See [connect a frontend project](../../packages/ui/README.md#connect-a-product-to-its-project) for the packaged CLI.
 
 | Relative path | Content |
 | --- | --- |

@@ -188,9 +188,12 @@ Two steps of `npm run ui:generate` that put what this repository makes into the 
 
 ## `check-product.mjs`
 
-Builds the trial product, [`apps/example`](../apps/example/README.md), as a product that
-installed the package: connects it to a project, stops the service, builds, publishes another
-revision and takes it with one `stylos pull`. CI runs it after `ui:build`.
+After `npm run ui:build`, use `npm run product:pack` for a standalone archive
+under `build/`. The check builds this archive itself, unpacks it into the
+[trial product](../apps/example/README.md) and exercises init, status,
+pull, rollback, revoked access and offline builds against temporary Studio.
+Pull requests into `stylos-from-contract` provide the tested archive as
+the `stylos-ui` CI artifact.
 
 ```bash
 npm run ui:build && npm run product:check

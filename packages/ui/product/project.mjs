@@ -2,7 +2,7 @@
 // has, and the styles that follow from it. The command line (cli.mjs) writes the two files,
 // and the build (vite.mjs) reads them. Only the command line goes to the network.
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,7 +16,7 @@ export const REVISION_FILE = "stylos.lock.json";
 /** Older products can still build their original, settings-only lock files. */
 const LEGACY_FORMAT = 1;
 
-const GENERATOR = fileURLToPath(new URL("../dist/generator", import.meta.url));
+export const GENERATOR = fileURLToPath(new URL("../dist/generator", import.meta.url));
 const parse = (file) => JSON.parse(readFileSync(file, "utf8"));
 /** The release of Stylos that the product has installed. */
 export const RELEASE = parse(fileURLToPath(new URL("../package.json", import.meta.url))).version;
@@ -38,7 +38,7 @@ function readFile(directory, name) {
   try {
     return parse(path.join(directory, name));
   } catch (error) {
-    throw new ProjectError(`${path.join(directory, name)} is damaged: ${error.message}. Run npx stylos pull, or take the file from git.`);
+    throw new ProjectError(`${path.join(directory, name)} is damaged. Restore the file from git.`);
   }
 }
 
@@ -50,7 +50,7 @@ const isLater = (one, other) => one.localeCompare(other, "en", { numeric: true }
 export const projectIdOf = (record) => record?.format === REVISION_FORMAT ? record.projectId : record?.id;
 export const labelOf = (record) => record.format === REVISION_FORMAT ? record.projectId : record.name;
 
-function resolved(record, from) {
+export function resolved(record, from) {
   try {
     return resolveRevision(GENERATOR, record);
   } catch (error) {
@@ -84,23 +84,6 @@ export function checkRevision(revision, from) {
   return revision;
 }
 
-/** Asks the service for the last published revision. */
-export async function fetchRevision(address) {
-  let answer;
-  try {
-    answer = await fetch(address, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
-  } catch (error) {
-    throw new ProjectError(`${address} does not answer: ${error.cause?.code ?? error.message}.`);
-  }
-  if (answer.status === 404) throw new ProjectError(`${address} has no published project. Check the address, or publish the project first.`);
-  if (!answer.ok) throw new ProjectError(`${address} answers with the error ${answer.status}.`);
-  let revision = null;
-  try {
-    revision = await answer.json();
-  } catch { /* A page and not data: the check below says so. */ }
-  return checkRevision(revision, address);
-}
-
 /** The address in the nearest stylos.json, and the directory of the product. */
 export function readAddress(from) {
   const directory = findUp(from, ADDRESS_FILE);
@@ -113,15 +96,6 @@ export function readAddress(from) {
 export const hasRevision = (directory) => existsSync(path.join(directory, REVISION_FILE));
 /** The revision as it stands in the file, which can be of another release. */
 export const readRevision = (directory) => readFile(directory, REVISION_FILE);
-
-const write = (directory, name, value) => {
-  const file = path.join(directory, name);
-  const temporary = `${file}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`);
-  renameSync(temporary, file);
-};
-export const writeAddress = (directory, address, projectId) => write(directory, ADDRESS_FILE, { project: address, projectId });
-export const writeRevision = (directory, revision) => write(directory, REVISION_FILE, revision);
 
 /** tokens.css of the product, with a line that says what it was made from. */
 export function stylesOf(revision, expectedId) {

@@ -1,27 +1,39 @@
-#!/usr/bin/env node
-// Serve a selected example publication. The release and build come from the
-// saved revision, never from the consumer or the time of the request.
-import { createServer } from "node:http";
+// The same store, publication commands and HTTP routes as local Studio.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { publishRevision, publishedRevision } from "../../tools/lib/project.mjs";
+import { openStudio } from "../studio/local.mjs";
+import { studioServer } from "../studio/http.mjs";
 import { examples } from "./fixtures.mjs";
 
-const PORT = 4180;
-export const PROJECT = "/projects/example.json";
-const root = fileURLToPath(new URL("../../", import.meta.url));
-
-export async function published(number) {
-  const project = await examples();
-  const result = await publishRevision(root, project, number);
-  return publishedRevision(result.project);
+export async function exampleStudio() {
+  const directory = mkdtempSync(join(tmpdir(), "stylos-example-"));
+  const store = await openStudio(directory);
+  const { id } = store.create({ name: "Example" });
+  const { revisions } = await examples();
+  function identity() {
+    const project = store.get(id);
+    return { projectId: id, version: project.version, build: project.draft.system.build,
+      baseRevision: project.latestRevision, publishedRevision: project.publishedRevision };
+  }
+  function publish(number) {
+    const { configuration, message } = revisions[number - 1];
+    store.save(id, { ...identity(), configuration });
+    store.command(id, "revisions", { ...identity(), title: message });
+    store.command(id, "publish", { ...identity(), revision: number });
+    return JSON.parse(store.download(id, number, "stylos.lock.json"));
+  }
+  return {
+    id, store, publish, server: studioServer(store),
+    close() { store.close(); rmSync(directory, { recursive: true, force: true }); },
+  };
 }
 
-export const service = (revision) => createServer((request, answer) => {
-  if (request.url !== PROJECT) return answer.writeHead(404).end();
-  answer.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(revision()));
-});
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const record = await published(process.argv[2] ? Number(process.argv[2]) : undefined);
-  service(() => record).listen(PORT, "127.0.0.1", () => console.log(`Revision ${record.revision} of the project: http://localhost:${PORT}${PROJECT}`));
+  const app = await exampleStudio();
+  for (const number of [1, 2, 3]) app.publish(number);
+  app.server.listen(4180, "127.0.0.1", () => console.log("Open Example → Connect at http://127.0.0.1:4180/"));
+  app.server.on("close", app.close);
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => app.server.close());
 }

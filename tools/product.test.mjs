@@ -11,12 +11,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { examples } from "../apps/example/fixtures.mjs";
 import { generateRevision } from "./lib/generator.mjs";
 import { buildGenerator } from "./build-ui-generator.mjs";
-import { TODAY, applySetting, settingWith } from "./lib/setting.mjs";
+import { createHash } from "node:crypto";
+import { systemOf } from "./lib/system.mjs";
+import { resolveRevision } from "./lib/revision.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-const TEAL = settingWith({ anchor: 34, sizeStep: "small", densities: ["regular"], tones: { primary: "teal" } });
-
 /** The package as a product has it: away from this repository, with nothing but its own files. */
 const place = mkdtempSync(path.join(tmpdir(), "stylos-package-"));
 const installed = path.join(place, "node_modules/@stylos/ui");
@@ -24,20 +24,39 @@ buildGenerator(root, path.join(installed, "dist/generator"));
 for (const name of ["product", "package.json"]) cpSync(path.join(root, "packages/ui", name), path.join(installed, name), { recursive: true });
 const { stylos } = await import(pathToFileURL(path.join(installed, "product/vite.mjs")));
 
-/** A service that answers what the test publishes: a revision, or a status with a text. */
-let answer;
+const { revisions } = await examples();
+const [first, second] = revisions;
+const token = "stylos_" + "x".repeat(43);
+const hash = text => createHash("sha256").update(text).digest("hex");
+const requests = [];
+let answer, status, alter, corrupt;
 const server = createServer((request, response) => {
-  const { status = 200, body = JSON.stringify(answer) } = answer?.body === undefined ? {} : answer;
-  response.writeHead(request.url === "/projects/acme.json" ? status : 404).end(body);
+  requests.push(request.url);
+  if (request.headers.authorization !== "Bearer " + token) return response.writeHead(401).end();
+  if (status) return response.writeHead(status, { Location: "/stolen" }).end(token);
+  const bytes = JSON.stringify(answer, null, 2) + "\n";
+  if (request.url.endsWith("/manifest.json")) {
+    const { projectId, revision, system, version } = answer;
+    let css;
+    try { css = resolveRevision(root, answer).css; } catch { css = ""; }
+    const manifest = { projectId, revision, system: { ...system }, version, libraryVersion: 2,
+      sha256: { "stylos.lock.json": hash(bytes), "tokens.css": hash(css) } };
+    alter?.(manifest);
+    return response.end(JSON.stringify(manifest));
+  }
+  response.end(corrupt ? bytes + " " : bytes);
 });
-await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
-const address = `http://127.0.0.1:${server.address().port}/projects/acme.json`;
+await new Promise(ready => server.listen(0, "127.0.0.1", ready));
+const address = `http://127.0.0.1:${server.address().port}/api/connect/example/`;
+test.beforeEach(() => {
+  requests.length = 0;
+  answer = first;
+  status = alter = corrupt = undefined;
+});
 test.after(() => {
   server.close();
   rmSync(place, { recursive: true, force: true });
 });
-
-const revision = (number, settings, more) => ({ format: 1, id: "acme", name: "Acme", revision: number, stylos: version, settings, ...more });
 
 /** An empty product, with the commands that a person runs in it. */
 function product(t) {
@@ -48,8 +67,9 @@ function product(t) {
   return {
     directory, file,
     read: (name) => JSON.parse(readFileSync(file(name), "utf8")),
-    run: (words, cwd = directory) => new Promise((done) => {
-      execFile(process.execPath, [path.join(installed, "product/cli.mjs"), ...words], { cwd }, (error, out, wrong) => done({ code: error?.code ?? 0, out, wrong }));
+    run: (words, cwd = directory, overrides = {}) => new Promise((done) => {
+      const env = { ...process.env, HOME: place, STYLOS_TOKEN: token, STYLOS_PROJECT_URL: address, ...overrides };
+      execFile(process.execPath, [path.join(installed, "product/cli.mjs"), ...words], { cwd, env }, (error, out, wrong) => done({ code: error?.code ?? 0, out, wrong }));
     }),
     /** What the build takes in place of `@stylos/ui/tokens.css`. */
     build(from = directory) {
@@ -62,16 +82,16 @@ function product(t) {
 
 test("init connects a product, and the build makes the styles of its project", async (t) => {
   const { read, run, build, file } = product(t);
-  answer = revision(3, TEAL);
+
   const { code, out, wrong } = await run(["init", address]);
   assert.deepEqual([code, wrong], [0, ""]);
-  assert.match(out, /^Acme, revision 3\. The product is connected\./);
-  assert.deepEqual(read("stylos.json"), { project: address });
+  assert.match(out, /^example r1 connected/);
+  assert.deepEqual(read("stylos.json"), { project: address, projectId: "example" });
   assert.deepEqual(read("stylos.lock.json"), answer, "the revision is kept as it was published");
 
   const made = build();
-  assert.equal(made.css, applySetting(root, TEAL).css, "the same file as from the generator in this repository");
-  assert.equal(made.first, `/* Acme, revision 3, Stylos ${version}. Made from stylos.lock.json at the build — do not edit. */`);
+  assert.equal(made.css, resolveRevision(root, answer).css, "the same file as from the generator in this repository");
+  assert.equal(made.first, `/* example, revision 1, Stylos ${version}. Made from stylos.lock.json at the build — do not edit. */`);
   assert.equal(made.replacement, file("node_modules/.stylos/tokens.css"));
   assert.deepEqual(["@stylos/ui/tokens.css", "@stylos/ui/tokens.css?inline", "@stylos/ui/tokens.css.map", "@stylos/ui/text.css"].map((name) => made.find.test(name)),
     [true, true, false, false]);
@@ -88,114 +108,20 @@ test("the trial product has a revision of this build", async () => {
 
 test("pull takes the last revision, says what changed, and works from any directory of the product", async (t) => {
   const { read, run, build, file } = product(t);
-  answer = revision(1, TODAY);
   await run(["init", address]);
-  assert.equal((await run(["pull"])).out, "Acme: the product has the last revision, 1.\n");
-
-  answer = revision(2, TEAL);
+  assert.match((await run(["pull"])).out, /already installed/);
+  answer = second;
   mkdirSync(file("src/pages"), { recursive: true });
-  const { code, out } = await run(["pull"], file("src/pages"));
-  assert.equal(code, 0);
-  assert.deepEqual(out.trim().split("\n"), [
-    "Acme: revision 1 → 2.",
-    "  height of a medium object: 40 px → 34 px",
-    "  size step: large → small",
-    "  densities: compact, regular, spacious → regular",
-    "  primary: indigo → teal",
-    "Build the product to see it.",
-  ]);
-  assert.equal(read("stylos.lock.json").revision, 2);
-  assert.equal(build(file("src")).css, applySetting(root, TEAL).css, "the root of Vite may be inside the product");
-});
-
-test("a failed pull leaves the product as it was", async (t) => {
-  const { run, file, build } = product(t);
-  answer = revision(1, TODAY);
-  await run(["init", address]);
-  const before = readFileSync(file("stylos.lock.json"), "utf8");
-  const [release, format, setting] = [revision(2, TEAL, { stylos: "99.0.0" }), revision(2, TEAL, { format: 2 }), revision(2, { ...TEAL, anchor: 33 })];
-  for (const [published, reason] of [
-    [release, new RegExp(`Acme, revision 2, is made for Stylos 99\\.0\\.0, and the product has ${version.replaceAll(".", "\\.")}\\. Update @stylos/ui to 99\\.0\\.0\\.`)],
-    [revision(2, TEAL, { stylos: "0.0.9" }), /Publish the project again in the service, and run npx stylos pull\. Or install @stylos\/ui 0\.0\.9\./],
-    [format, /has the format 2, which Stylos .* cannot read\. Update @stylos\/ui\./],
-    [setting, /does not allow:\n {2}anchor is 33\. A product may choose 32, 34/],
-    [revision(2, TEAL, { name: "" }), /has no id, name, revision or release/],
-    [{ settings: TEAL }, /does not hold the settings of a Stylos project/],
-    [null, /does not hold the settings of a Stylos project/],
-    [{ body: "<!doctype html>" }, /does not hold the settings of a Stylos project/],
-    [{ status: 404, body: "" }, /has no published project\. Check the address/],
-    [{ status: 503, body: "" }, /answers with the error 503/],
-  ]) {
-    answer = published;
-    const { code, out, wrong } = await run(["pull"]);
-    assert.deepEqual([code, out], [1, ""]);
-    assert.match(wrong, reason);
-    assert.doesNotMatch(wrong, /\n\s+at /, "a person gets a sentence and not a stack");
-    assert.equal(readFileSync(file("stylos.lock.json"), "utf8"), before);
-  }
-  assert.equal(build().css, applySetting(root, TODAY).css);
-});
-
-test("the build needs no service, and stops when the package is of another release", async (t) => {
-  const { run, file, read, build } = product(t);
-  answer = revision(1, TODAY);
-  await run(["init", address]);
-  // Nothing answers at this address.
-  writeFileSync(file("stylos.json"), JSON.stringify({ project: "http://127.0.0.1:9/projects/acme.json" }));
-  assert.match((await run(["pull"])).wrong, /does not answer/);
-  assert.equal(build().css, applySetting(root, TODAY).css);
-
-  writeFileSync(file("stylos.lock.json"), JSON.stringify({ ...read("stylos.lock.json"), stylos: "99.0.0" }));
-  assert.throws(() => build(), /is made for Stylos 99\.0\.0/);
-  writeFileSync(file("stylos.lock.json"), "<<<<<<< HEAD");
-  assert.throws(() => build(), /stylos\.lock\.json is damaged: .* Run npx stylos pull/);
-  rmSync(file("stylos.lock.json"));
-  assert.throws(() => build(), /There is no stylos\.lock\.json\. Run npx stylos pull/);
-});
-
-test("pull repairs a file that a merge damaged", async (t) => {
-  const { run, file, read } = product(t);
-  answer = revision(1, TODAY);
-  await run(["init", address]);
-  writeFileSync(file("stylos.lock.json"), "<<<<<<< HEAD");
-  assert.equal((await run(["pull"])).out, "Acme, revision 1.\n");
-  assert.deepEqual(read("stylos.lock.json"), answer);
-});
-
-test("init refuses what it cannot connect, and writes nothing", async (t) => {
-  const { run, file, directory } = product(t);
-  answer = revision(1, TODAY);
-  const fails = async (words, reason, cwd) => {
-    const { code, wrong } = await run(words, cwd);
-    assert.equal(code, 1);
-    assert.match(wrong, reason);
-  };
-  await fails(["init"], /Name the address of the project/);
-  await fails(["init", "acme"], /acme is not an address/);
-  await fails(["init", "file:///etc/hosts"], /is not an address/);
-  await fails(["init", address.replace("acme", "other")], /has no published project/);
-  mkdirSync(file("empty"));
-  await fails(["init", address], /no package\.json here/, file("empty"));
-  await fails(["pull"], /Connect the product first/);
-  await fails([], /npx stylos init <address>/);
-  await fails(["push"], /npx stylos init <address>/);
-  assert.equal(["stylos.json", "stylos.lock.json"].some((name) => existsSync(path.join(directory, name))), false);
-
-  await run(["init", address]);
-  await fails(["init", `${address}?other`], /The product is connected to .* delete stylos\.json first/);
-  assert.equal((await run(["init", address])).code, 0, "the same project may be connected again");
-});
-
-test("the name of a project cannot end the comment in the styles", async (t) => {
-  const { run, build } = product(t);
-  answer = revision(1, TODAY, { name: "A**//{}" });
-  await run(["init", address]);
-  assert.equal(build().first.indexOf("*/"), build().first.length - 2);
+  const result = await run(["pull"], file("src/pages"));
+  assert.equal(result.code, 0, result.wrong);
+  assert.match(result.out, /height of a medium object: 40 px → 34 px/);
+  assert.match(result.out, /primary: indigo → teal/);
+  assert.deepEqual(read("stylos.lock.json"), second);
+  assert.equal(build(file("src")).css, resolveRevision(root, second).css);
 });
 
 test("while a person works, a new revision renews the styles and tells Vite", async (t) => {
   const { run, file } = product(t);
-  answer = revision(1, TODAY);
   await run(["init", address]);
   const plugin = stylos();
   const { resolve: { alias: [{ replacement }] } } = plugin.config({ root: file(".") });
@@ -203,13 +129,13 @@ test("while a person works, a new revision renews the styles and tells Vite", as
   const watcher = { add() {}, on(event, handler) { handlers[event] = handler; return watcher; }, emit: (...words) => told.push(words) };
   plugin.configureServer({ watcher, config: { logger: { error: (text) => errors.push(text) } } });
 
-  answer = revision(2, TEAL);
+  answer = second;
   await run(["pull"]);
   handlers.change(file("src/App.svelte"));
   assert.deepEqual(told, [], "another file changes nothing");
   handlers.change(file("stylos.lock.json"));
   assert.deepEqual(told, [["change", replacement]]);
-  assert.ok(readFileSync(replacement, "utf8").endsWith(applySetting(root, TEAL).css));
+  assert.ok(readFileSync(replacement, "utf8").endsWith(resolveRevision(root, answer).css));
 
   writeFileSync(file("stylos.lock.json"), "{");
   handlers.change(file("stylos.lock.json"));
@@ -219,10 +145,10 @@ test("while a person works, a new revision renews the styles and tells Vite", as
 
 test("the installed package reproduces full revisions offline and rejects a different project, format or build", async (t) => {
   const { run, read, file, build } = product(t);
-  const { revisions } = structuredClone(await examples());
-  revisions[1].configuration.corners = { scale: 2, round: true };
-  revisions[1].configuration.families = { Input: { corners: "scale" } };
-  for (const record of revisions) {
+  const records = structuredClone(revisions);
+  records[1].configuration.corners = { scale: 2, round: true };
+  records[1].configuration.families = { Input: { corners: "scale" } };
+  for (const record of records) {
     answer = record;
     const result = await run(record.revision === 1 ? ["init", address] : ["pull"]);
     assert.equal(result.code, 0, result.wrong);
@@ -245,11 +171,119 @@ test("the installed package reproduces full revisions offline and rejects a diff
     assert.doesNotMatch(result.wrong, /\n\s+at /);
     assert.equal(readFileSync(file("stylos.lock.json"), "utf8"), before);
   }
-  answer = revision(4, TODAY, { id: "example" });
+  answer = { format: 1, id: "example", revision: 4 };
   assert.equal((await run(["pull"])).code, 1, "a full project cannot become a settings-only lock");
   assert.equal(readFileSync(file("stylos.lock.json"), "utf8"), before);
   assert.match(build().css, /--stylos-palette-dark-brick-700:/);
   answer = revisions[0];
   assert.equal((await run(["pull"])).code, 0, "an older publication can be adopted");
   assert.deepEqual(read("stylos.lock.json"), answer);
+});
+
+test("status pins a single discovery, reports builds and changes, and never writes", async t => {
+  const { run, read, file } = product(t);
+  await run(["init", address]);
+  requests.length = 0;
+  answer = second;
+  const result = await run(["status", "--json"]);
+  const report = JSON.parse(result.out);
+  assert.equal(report.ok, true);
+  assert.deepEqual([report.installed, report.published, report.current, report.compatible], [1, 2, false, true]);
+  assert.deepEqual(report.installedSystem, first.system);
+  assert.deepEqual(report.requiredSystem, second.system);
+  assert.ok(report.changes.includes("primary: indigo → teal"));
+  assert.deepEqual(requests, ["/api/connect/example/manifest.json", "/api/connect/example/2/stylos.lock.json"]);
+  assert.deepEqual(read("stylos.lock.json"), first);
+  assert.equal(existsSync(path.join(place, ".stylos")), false);
+  assert.ok(!result.out.includes(token) && !readFileSync(file("stylos.json"), "utf8").includes(token));
+  assert.match((await run(["init", address])).out, /Kept r1/);
+  assert.deepEqual(read("stylos.lock.json"), first);
+
+  alter = manifest => { manifest.system.build = "f".repeat(64); };
+  const failed = await run(["status", "--json"]);
+  const mismatch = JSON.parse(failed.out);
+  assert.equal(failed.code, 1);
+  assert.equal(mismatch.compatible, false);
+  assert.equal(mismatch.requiredSystem.build, "f".repeat(64));
+  assert.equal(mismatch.installedSystem.build, first.system.build);
+  assert.match((await run(["pull"])).wrong, /matching @stylos/);
+  assert.deepEqual(read("stylos.lock.json"), first);
+});
+
+test("numbered pull cannot follow a different revision or replace the lock on verification failure", async t => {
+  const { run, file, build } = product(t);
+  await run(["init", address]);
+  const before = readFileSync(file("stylos.lock.json"));
+  answer = second;
+  const fail = async (reason, words = ["pull"]) => {
+    const { code, out, wrong } = await run(words);
+    assert.deepEqual([code, out], [1, ""]);
+    assert.match(wrong, reason);
+    assert.ok(!wrong.includes(token));
+    assert.deepEqual(readFileSync(file("stylos.lock.json")), before);
+  };
+  await fail(/manifest/, ["pull", "--revision", "3"]);
+  assert.equal(requests.at(-1), "/api/connect/example/3/manifest.json");
+  corrupt = true;
+  await fail(/checksum/);
+  corrupt = false;
+  alter = m => { m.sha256["tokens.css"] = hash("wrong"); };
+  await fail(/Generated CSS/);
+  alter = m => { m.revision = 3; };
+  await fail(/Lock identity/);
+  alter = m => { m.projectId = "other"; };
+  await fail(/manifest/);
+  for (status of [302, 401, 404, 503]) await fail(/HTTP|token|publication/);
+  assert.ok(!requests.includes("/stolen"));
+  assert.equal(build().css, resolveRevision(root, first).css);
+});
+
+test("credentials stay bound to the exact URL and init refuses invalid or untrusted targets", async t => {
+  const { file, run, directory } = product(t);
+  for (const candidate of ["file:///tmp/x", "http://example.org/api/connect/example/", address+"?token="+token,
+    address+"#x", address.replace("127.", "user@127."), address.replace("example", "other")]) {
+    const failed = await run(["init", candidate]);
+    assert.equal(failed.code, 1);
+    assert.ok(!failed.wrong.includes(token));
+  }
+  assert.equal(requests.length, 0);
+  assert.equal(existsSync(file("stylos.json")), false);
+  assert.match((await run(["init", address], directory, { STYLOS_TOKEN: undefined })).wrong, /terminal/);
+  assert.match((await run(["init", address, token])).wrong, /Connect URL/);
+  assert.match((await run(["pull"])).wrong, /Connect the product/);
+  await run(["init", address]);
+  writeFileSync(file("stylos.json"), JSON.stringify({ project: address.replace("127.0.0.1", "localhost"), projectId: "example" }));
+  assert.match((await run(["pull"])).wrong, /trusted Connect URL/);
+  assert.match((await run(["init", address])).wrong, /Different project/);
+  assert.equal(requests.length, 2);
+});
+
+test("offline Vite rejects a conflicting build, missing lock or damaged file", async t => {
+  const { run, file, build } = product(t);
+  await run(["init", address]);
+  writeFileSync(file("stylos.lock.json"), JSON.stringify({ ...first, system: { ...first.system, build: "bad" } }));
+  assert.throws(() => build(), /requires Stylos/);
+  writeFileSync(file("stylos.lock.json"), "<<<<<<< HEAD");
+  assert.throws(() => build(), /is damaged/);
+  rmSync(file("stylos.lock.json"));
+  assert.throws(() => build(), /There is no stylos\.lock\.json/);
+});
+
+test("the generator fingerprint ignores the CLI but includes offline build code", t => {
+  const checkout = mkdtempSync(path.join(place, "inputs-"));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  for (const name of ["package.json", "package-lock.json", "tokens", "docs/components/registry", "docs/components/families",
+    "figma/text-styles.yaml", "tools/lib", "tools/recipes", "tools/figma", "packages/engine/src", "packages/engine/package.json",
+    "packages/ui/src", "packages/ui/product", "packages/ui/package.json", "apps/figma-plugin", "assets/fonts", "assets/icons/manifest.yaml"]) {
+    cpSync(path.join(root, name), path.join(checkout, name), { recursive: true });
+  }
+  cpSync(path.join(root, "tools"), path.join(checkout, "tools"), {
+    recursive: true, filter: file => file === path.join(root, "tools") || file.endsWith(".mjs"),
+  });
+  const expected = systemOf(root);
+  assert.deepEqual(systemOf(checkout), expected);
+  for (const name of ["cli.mjs", "cli/connect.mjs"]) writeFileSync(path.join(checkout, "packages/ui/product", name), "// different CLI");
+  assert.deepEqual(systemOf(checkout), expected);
+  writeFileSync(path.join(checkout, "packages/ui/product/vite.mjs"), "// different plugin");
+  assert.notEqual(systemOf(checkout).build, expected.build);
 });
