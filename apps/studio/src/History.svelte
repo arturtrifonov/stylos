@@ -48,13 +48,19 @@
     request(url + "history").then(value => {
       if (active) {
         data = value;
-        if (!reference) baseline = available[0]?.revision ?? null;
+        if (!reference) baseline = defaultBaseline(selected);
       }
     }).catch(reason => { if (active) error = reason.message; });
     return () => { active = false; };
   });
 
-  function select(number) {
+  function defaultBaseline(number) {
+    const current = record(project.publishedRevision);
+    if (current && current.revision !== number) return current.revision;
+    return available.find(row => row.revision !== number)?.revision ?? null;
+  }
+
+  function select(number, resetBaseline = false) {
     const row = rows.find(item => item.revision === number);
     if (row && !compatible(row)) {
       archive = row;
@@ -64,11 +70,7 @@
     selected = number;
     showBaseline = false;
     message = "";
-    if (!reference || baseline === number) {
-      const current = record(project.publishedRevision);
-      baseline = current && current.revision !== number ? current.revision :
-        available.find(row => row.revision !== number)?.revision ?? null;
-    }
+    if (resetBaseline || !reference || baseline === number) baseline = defaultBaseline(number);
   }
 
   function open(mode) {
@@ -116,8 +118,7 @@
       if (action === "restore") {
         const source = selected;
         await send("restore", project.changed && checkpoint ? { checkpoint: { title } } : { discard: true });
-        select(null);
-        baseline = project.publishedRevision ?? project.latestRevision;
+        select(null, true);
         message = "Restored r" + source + " to draft";
       }
       if (action === "publish") {
