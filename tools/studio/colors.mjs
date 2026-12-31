@@ -10,6 +10,10 @@ export async function checkColors(page, store) {
   const css = () => frame.locator("head style").last().textContent();
   const aligned = async () => {
     await page.waitForFunction(() => document.querySelectorAll("canvas[data-rendering=false]").length === 3);
+    assert.ok(await page.locator("canvas").evaluateAll(canvases => canvases.length === 3 && canvases.every(canvas => {
+      const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      return new Set(new Uint32Array(pixels.buffer)).size > 100;
+    })), "the three gamut fields must show actual colours");
     assert.ok(await page.locator(".channel").evaluateAll(fields => fields.every(field => {
       const [canvas, tracks, values] = ["canvas",".tracks",".values"].map(s => field.querySelector(s).getBoundingClientRect());
       return canvas.width === tracks.width && canvas.height === tracks.height && values.width === tracks.width;
@@ -47,7 +51,7 @@ export async function checkColors(page, store) {
   await aligned();
   await click("Indigo 700");
   await click("Add row");
-  await page.locator("dialog[open] .primary").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add row" }).click();
   await click("dark theme");
   await click("Semantic");
   await click("Choose palette row for Primary");

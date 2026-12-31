@@ -30,7 +30,7 @@ export async function checkGeometry(page, frame) {
   await pressed("100%");
   assert.equal(await button("Original").count(), 0);
   assert.deepEqual(await cells("Object"), ["24", "32", "40", "48", "56"]);
-  await click("Small");
+  await page.getByRole("radio", { name: "Small", exact: true }).check();
   assert.deepEqual(await cells("Object"), ["28", "34", "40", "46", "52"]);
   const checkScale = async expected => {
     assert.deepEqual(await cells("Object"), expected.map(String));
@@ -39,18 +39,18 @@ export async function checkGeometry(page, frame) {
   };
   await click("48 px");
   await checkScale([32, 40, 48, 56, 64]);
-  await click("Large");
+  await page.getByRole("radio", { name: "Large", exact: true }).check();
   await checkScale([28, 38, 48, 58, 68]);
   await click("spacious");
   await checkScale([38, 48, 58, 68, 78]);
   await click("32 px");
   await click("compact");
   await checkScale([20, 22, 26, 32, 38]);
-  await click("Small");
+  await page.getByRole("radio", { name: "Small", exact: true }).check();
   await checkScale([20, 24, 28, 32, 36]);
   await click("regular");
   await click("40 px");
-  await click("Large");
+  await page.getByRole("radio", { name: "Large", exact: true }).check();
   for (const name of ["XS", "XL"]) await click(name);
   await rows(["S", "M", "L"]);
   assert.deepEqual(await cells("Object"), ["32", "40", "48"]);
@@ -130,7 +130,7 @@ export async function checkGeometry(page, frame) {
   await click("Families");
   await click("Reset to project");
   assert.equal(await radius(field), "20px");
-  assert.equal(await toggle("Shadow").getAttribute("aria-checked"), "false");
+  assert.equal(await toggle("Shadow").isChecked(), false);
   await click("Tag");
   assert.equal(await toggle("Shadow").count(), 0);
   assert.equal(await radius('.stylos-tag[data-size="medium"]'), "1000px");
@@ -177,5 +177,5 @@ export async function checkGeometry(page, frame) {
   assert.equal(await medium.inputValue(), "7");
   await click("Families");
   await click("Input");
-  assert.equal(await toggle("Shadow").getAttribute("aria-checked"), "false");
+  assert.equal(await toggle("Shadow").isChecked(), false);
 }

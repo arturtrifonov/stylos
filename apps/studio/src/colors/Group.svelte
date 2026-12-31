@@ -1,4 +1,5 @@
 <script>
+  import { Button } from "@stylos/ui";
   let { engine, config, path, space, modes, apply, disabled, select } = $props();
   let dialog, open = $state(false);
   let target = $state("Step"), action = $state("Lightness"), number = $state(650);
@@ -64,7 +65,7 @@
   {/if}
   <div class="line end">
     <button class="plain" onclick={() => dialog.close()}>Cancel</button>
-    <button class="primary" disabled={disabled || !plan?.changed?.length} onclick={accept}>Apply group edit</button>
+    <Button size="small" labelText="Apply group edit" state={disabled || !plan?.changed?.length ? "disabled" : "default"} onclick={accept} />
   </div>
 </dialog>
 

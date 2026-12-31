@@ -1,5 +1,5 @@
 <script>
-  import { Button, Icon } from "@stylos/ui";
+  import { Button, ButtonIcon, Icon } from "@stylos/ui";
   import { onDestroy, tick, untrack } from "svelte";
   import { backup, request } from "./client.mjs";
   import { summary } from "./geometry.mjs";
@@ -170,8 +170,14 @@
   <span class="spacer"></span>
   <span class="meta release" title={project.draft.system.build}>Stylos {project.draft.system.version} · {project.draft.system.build.slice(0, 7)}</span>
   <div class="actions">
-    <button class="plain icon" aria-label="Undo" title="Undo" disabled={!$session.canUndo || disabled} onclick={() => { drag.cancel(); session.undo(); }}><Icon name="undo" /></button>
-    <button class="plain icon" aria-label="Redo" title="Redo" disabled={!$session.canRedo || disabled} onclick={() => { drag.cancel(); session.redo(); }}><Icon name="redo" /></button>
+    <ButtonIcon size="small" variant="ghost" tone="base" accessibleName="Undo"
+      state={!$session.canUndo || disabled ? "disabled" : "default"} onclick={() => { drag.cancel(); session.undo(); }}>
+      {#snippet icon()}<Icon name="undo" />{/snippet}
+    </ButtonIcon>
+    <ButtonIcon size="small" variant="ghost" tone="base" accessibleName="Redo"
+      state={!$session.canRedo || disabled ? "disabled" : "default"} onclick={() => { drag.cancel(); session.redo(); }}>
+      {#snippet icon()}<Icon name="redo" />{/snippet}
+    </ButtonIcon>
   </div>
   <div class="actions"><Button size="small" labelText="Save revision" state={$session.pending ? "disabled" : "default"} onclick={() => openHistory(true)} /></div>
 </header>
@@ -272,9 +278,10 @@
         {/each}
       </div>
       {#if !colors || full}{@render controls()}{/if}
-      <button class="plain icon" aria-label={full ? "Minimize preview" : "Maximize preview"} onclick={() => full = !full}>
-        <Icon name={full ? "close_fullscreen" : "open_in_full"} />
-      </button>
+      <ButtonIcon size="small" variant="ghost" tone="base"
+        accessibleName={full ? "Minimize preview" : "Maximize preview"} onclick={() => full = !full}>
+        {#snippet icon()}<Icon name={full ? "close_fullscreen" : "open_in_full"} />{/snippet}
+      </ButtonIcon>
     </div>
     {#if publication?.revision === project.publishedRevision && !published}
       <p class="notice" role="alert">Cannot preview this publication with the current build.</p>

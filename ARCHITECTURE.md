@@ -475,6 +475,34 @@ build ID once. Every other input digest identifies its own build. Consumers
 still compare one exact ID. Verify CSS and Figma against the live publication
 before accepting the transition.
 
+#### Studio as a connected product
+
+**Step 6.3, 2026-12-31.** The editor uses the same [product connection](#project-connections)
+as an external frontend. Commit the hosted Stylos URL and the exact published
+lock in `apps/studio`, initially r2. Build the editor with the UI package's
+Vite plugin. Keep the token, network, running server and project database
+out of the frontend build. Show the installed revision on Projects. The
+editor needs S and M controls. Check those sizes on adoption in the editor
+build, leaving other consumers and editable projects free to choose theirs.
+
+Keep three lifecycles independent.
+
+- The editor uses the selected revision until a deliberate pull, build and
+  deployment. Use its semantic roles, spaces, corners, icon sizes and controls.
+  Studio owns responsive panel layout, the palette canvases and data graphics.
+- The preview receives the selected project's computed CSS in its own document.
+  Draft, history, Published, density and theme changes stay there. Colour samples
+  in editor tools reflect project data without applying it to the editor.
+- A server's initial publication seeds an empty workspace. Existing projects,
+  including the default project, keep their history and publication pointers.
+  Another product using the same project chooses its own revision.
+
+For an incompatible generator change, prepare a compatible publication from
+the authoritative project history offline **before** building the editor.
+Use the normal publication checks and ship generator and verified lock together.
+Keep the [host preflight](deploy/studio/README.md) independent. Never invent
+a replacement revision, rewrite a build ID or fall back to package defaults.
+
 #### Installing a Figma library
 
 **Agreed 2026-12-31 for step 6.4.** Maintain ready-to-duplicate Figma

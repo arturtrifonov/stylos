@@ -24,6 +24,11 @@ untrusted scripts or user HTML. Both services share the same browser origin.
 
 ## Studio build and upload
 
+The [editor lock](../../apps/studio/README.md#editor-appearance) is an input
+to the frontend build. Package and deploy without a Connect token. Deploying
+a new editor lock leaves the server's Published pointer and drafts alone.
+Check project compatibility separately when changing generator builds.
+
 Use Node 24 and run `npm ci`, then `npm run studio:package` at the repository root.
 This also installs the pinned host dependencies in this directory. The package
 contains static files, a bundled server, the engine definition, CSS metadata

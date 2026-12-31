@@ -1,5 +1,5 @@
 <script>
-  import { Button, InputText } from "@stylos/ui";
+  import { Button, InputText, TextArea } from "@stylos/ui";
   import { request } from "./client.mjs";
   import { display, impact, settings } from "./comparison.mjs";
 
@@ -267,7 +267,7 @@
         </details>
       {:else if data}<p>First revision of {project.name}</p>{/if}
       <InputText labelText="Revision title" name="title" isRequired bind:value={title} />
-      <label>Description (optional)<textarea maxlength="2000" rows="3" bind:value={description}></textarea></label>
+      <TextArea labelText="Description (optional)" maxlength={2000} bind:value={description} />
       <div class="buttons">
         <button type="button" class="plain" disabled={busy} onclick={() => dialog.close()}>Cancel</button>
         <button type="button" class="link" disabled={disabled || !title.trim()} onclick={() => run("both")}>Save and publish</button>
@@ -344,52 +344,51 @@
   .detail { grid-column: 3; grid-row: 1; border: 0; border-left: 1px solid var(--line) }
   h2 { font-size: 21px }
   h3 { margin: 28px 0 10px; font-size: 15px }
-  .timeline h2 { margin-bottom: 20px }
+  .timeline h2 { margin-bottom: var(--stylos-space-1600) }
   .row, .event {
     width: calc(100% + 16px);
-    padding: 10px 8px;
+    padding: var(--stylos-space-800) var(--stylos-space-700);
     margin: 2px -8px;
     text-align: left;
-    border-radius: 7px;
+    border-radius: var(--stylos-radius-medium);
   }
-  .row { display: grid; gap: 3px }
-  .event { padding-block: 6px }
+  .row { display: grid; gap: var(--stylos-space-200) }
+  .event { padding-block: var(--stylos-space-500) }
   .row:hover, .event:hover { background: var(--wash) }
   .row[aria-pressed=true] { color: var(--accent); background: var(--tint) }
   p, small { color: var(--sub) }
   small { font-size: 12px }
   p { margin: 8px 0; font-size: 14px }
   .description { white-space: pre-line }
-  .live { font-size: 12px; color: #167051; background: #e4f6ed; font-weight: 580; padding: 3px 7px; border-radius: 5px }
+  .live { font-size: 12px; color: var(--stylos-color-text-success); background: var(--stylos-color-background-success); font-weight: 580; padding: var(--stylos-space-200) var(--stylos-space-600); border-radius: var(--stylos-radius-small) }
   .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-block: 18px }
   .link, [role=status] { color: var(--accent); font-weight: 560 }
   .link:hover { text-decoration: underline }
-  a.link { display: block; padding-block: 3px }
-  .compare { display: block; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line) }
-  select, textarea {
+  a.link { display: block; padding-block: var(--stylos-space-200) }
+  .compare { display: block; margin-top: var(--stylos-space-2000); padding-top: 18px; border-top: 1px solid var(--line) }
+  select {
     display: block;
     font: inherit;
     width: 100%;
-    border: 1px solid #c8d4e4;
-    background: white;
-    padding: 8px;
-    margin-top: 6px;
-    border-radius: 6px;
+    border: 1px solid var(--stylos-color-border-default);
+    background: var(--paper);
+    padding: var(--stylos-space-700);
+    margin-top: var(--stylos-space-500);
+    border-radius: var(--stylos-radius-medium);
     color: var(--ink);
   }
-  textarea { resize: vertical }
-  .segment { margin: 16px 0; gap: 4px }
+  .segment { margin: 16px 0; gap: var(--stylos-space-300) }
   .segment button { flex: 1; justify-content: center }
-  .change { border-bottom: 1px solid var(--line); padding-block: 10px }
-  details { margin-top: 12px; overflow-wrap: anywhere }
+  .change { border-bottom: 1px solid var(--line); padding-block: var(--stylos-space-800) }
+  details { margin-top: var(--stylos-space-1000); overflow-wrap: anywhere }
   summary { cursor: pointer; font-weight: 550 }
   dialog { width: min(475px, 94vw); overflow-wrap: anywhere }
   dialog .buttons { justify-content: flex-end; margin-bottom: 0 }
   dialog h2 { margin-bottom: 14px }
-  dialog form { gap: 16px }
+  dialog form { gap: var(--stylos-space-1200) }
   dialog details[open] { max-height: 28vh; overflow-y: auto }
   dialog form h2, dialog form .buttons { margin: 0 }
-  [role=alert] { color: #ac3e27 }
+  [role=alert] { color: var(--stylos-color-text-danger) }
   @media (max-width: 930px) {
     .detail { grid-column: 2 }
     aside { min-height: 0; max-height: 420px; overflow: auto }

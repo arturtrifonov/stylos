@@ -44,7 +44,8 @@ named revisions and verified publication to the same workspace.
 [Step 6.1](#first-connected-product) opens verified publications to a
 product through a project URL and a revocable read token.
 [Step 6.2](ARCHITECTURE.md#project-connections) connects the packaged CLI
-and Vite to those publications. Studio adopts its own revision in 6.3.
+and Vite to those publications. [Step 6.3](ARCHITECTURE.md#studio-as-a-connected-product)
+pins Studio to a published Stylos revision independently of its live preview.
 
 The [Team measurements](apps/studio/README.md#preview-checks-and-measurements)
 favour full CSS replacement over scanning and patching declarations. Keep
@@ -145,7 +146,7 @@ Keep publication, adoption by each product and Figma library updates independent
 | --- | --- | --- |
 | 6.1 Connect | Issue and revoke project tokens. Expose the current manifest and verified numbered publications from Studio. | Check two projects, unpublished saves, r1 → r2 → r1, a restart, damaged files and revocation. A token cannot reach the editor. |
 | 6.2 Frontend | Ship init, read-only status (including JSON) and latest or numbered pull in the UI archive. Bind secrets outside git. | Run the packed example against Studio, compare lock and CSS hashes, roll back and build twice offline. Fail closed on revocation, tampering and build mismatch. Verify existing CSS and Figma after isolating CLI changes from build identity. |
-| 6.3 Studio | Pin the editor itself to a published Stylos revision. | Change the draft in the preview without restyling the editor. Update a second app independently. |
+| 6.3 Studio | Pin the editor to hosted Stylos r2 through the CLI files and Vite. Use the published roles, geometry and controls. Prepare incompatible updates offline before the editor build. | Change the draft and publish without restyling the editor. Adopt a visibly different publication in the example, then Studio. Roll back only the example. Reject a mismatched lock and build without credentials. |
 | 6.4 Figma | Ship default templates. Connect the copied Foundations and Components through the plugin, then publish to a separate design file. | Verify real duplicate identities, cross-account access and imports, preserved overrides, repeated application and updates without manual library swaps. |
 | 6.5 Catalogue and agents | Share workshop examples and expose project-aware queries as CLI JSON. | An agent finds supported composition and builds the form with the installed API. |
 | 6.6 End-to-end | Exercise one real product and a separate Figma consumer. | Publish twice and return to the first compatible revision. Verify each consumer independently and show mismatches. |

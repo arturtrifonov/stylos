@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { copyProject, DEFAULT_PROJECT, publishedRevision } from "../../tools/lib/project.mjs";
 import { publishFiles } from "../../tools/publication.mjs";
+import { swatches } from "./sample.mjs";
 import { connections } from "./connections.mjs";
 import { historyService } from "./history.mjs";
 
@@ -137,7 +138,7 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
     return db.prepare(query + " ORDER BY p.id=? DESC, p.updatedAt DESC, p.id").all(DEFAULT_PROJECT).map(row => {
       const { draft, ...summary } = unpack(row);
       const { scale, corners } = draft.configuration;
-      return { ...summary, system: draft.system, anchor: scale.anchor, radius: corners?.scale ?? 6 };
+      return { ...summary, system: draft.system, anchor: scale.anchor, radius: corners?.scale ?? 6, swatches: swatches(draft.configuration.colors) };
     });
   }
   function checkBuild(system) {

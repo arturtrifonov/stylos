@@ -1,4 +1,5 @@
 <script>
+  import { Switcher, SwitcherItem, ToggleLabel } from "@stylos/ui";
   import { cornerScales, iconScales, spacingShifts } from "@stylos/engine";
   import { anchor, sizeStep, iconScale, spacing, sizes, densities, toggle, radius, round, family, labels } from "./geometry.mjs";
 
@@ -80,20 +81,20 @@
 {/snippet}
 
 {#snippet switchRow(label, checked, action)}
-  <button class="switch-row line" role="switch" aria-checked={checked} {disabled} onclick={action}>
-    {label}<span class="track"></span>
-  </button>
+  <ToggleLabel size="small" labelText={label} state={disabled ? "disabled" : "default"}
+    bind:isChecked={() => checked ? "true" : "false", value => { if ((value === "true") !== checked) action(); }} />
 {/snippet}
 
 {#if tool === "Scale"}
   {@render range("Medium base size", anchor, definition.scale.anchors, config.scale.anchor)}
   <div class="choice line">
     <span>Size step</span>
-    <div class="segment" role="group" aria-label="Size step">
-      {#each definition.scale.sizeSteps as step}
-        <button {disabled} aria-pressed={config.scale.sizeStep === step} onclick={() => change(sizeStep, step)}>{step[0].toUpperCase() + step.slice(1)}</button>
+    <Switcher size="small" accessibleName="Size step" state={disabled ? "disabled" : "default"}
+      bind:value={() => config.scale.sizeStep, value => change(sizeStep, value)}>
+      {#each definition.scale.sizeSteps as step (step)}
+        <SwitcherItem value={step} labelText={step[0].toUpperCase() + step.slice(1)} />
       {/each}
-    </div>
+    </Switcher>
   </div>
   <div class="choice">
     Available sizes
