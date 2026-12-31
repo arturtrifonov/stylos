@@ -252,6 +252,15 @@ test("an option stands level with its icon, and only a chosen one has the mark",
 
 test("a list has a slot for its options, and its bands are off until they are needed", async () => {
   const figma = fakeFigma();
+  const combine = figma.combineAsVariants;
+  figma.combineAsVariants = (nodes, page) => {
+    // Reproduce the seven lost labels in the last Dropdown variant.
+    const xl = nodes.find(node => node.name === "size=extra large");
+    for (const slot of xl?.children ?? []) {
+      if (slot.type === "SLOT") for (const instance of slot.children) instance.changed = {};
+    }
+    return combine(nodes, page);
+  };
   await applyLibrary(figma, library);
   const set = setOf(figma, "Dropdown");
   const list = set.children.find(({ name }) => name === "size=large");
@@ -269,7 +278,10 @@ test("a list has a slot for its options, and its bands are off until they are ne
   assert.deepEqual([await edges(back), await edges(actions)], [[["strokeBottomWeight", "strokes"], 0], [["strokeTopWeight", "strokes"], 0]]);
 
   const texts = (slot) => slot.children.map((node) => Object.entries(node.componentProperties).find(([key]) => key.startsWith("label text"))[1].value);
-  assert.deepEqual([texts(back), texts(search), texts(content)], [["Back"], [], [1, 2, 3, 4, 5, 6].map((i) => `Option ${i}`)]);
+  assert.ok(set.children.some(node => node.name === "size=extra large"));
+  for (const variant of set.children) {
+    assert.deepEqual(variant.children.map(texts), [["Back"], [], [1, 2, 3, 4, 5, 6].map((i) => `Option ${i}`), []], variant.name);
+  }
   const main = await content.children[0].getMainComponentAsync();
   assert.deepEqual([main.parent.name, main.name], ["Dropdown Item Default", "size=large, state=default, is selected=false"]);
   assert.equal(content.children[0].layoutSizingHorizontal, "FILL");

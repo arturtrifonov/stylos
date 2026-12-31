@@ -7,7 +7,7 @@ import ts from "typescript";
 
 import { examples } from "../apps/example/fixtures.mjs";
 import { generateRevision } from "./lib/generator.mjs";
-import { renderPlugin, renderPreview, runnable } from "./build-figma-plugin.mjs";
+import { pluginManifest, renderPlugin, renderPreview, runnable } from "./build-figma-plugin.mjs";
 import { applyLibrary } from "./figma/apply.mts";
 import { fakeFigma } from "./figma/stand-in.mjs";
 import { renderLibrary } from "./lib/figma-library.mjs";
@@ -44,6 +44,7 @@ const sizeOf = async (figma) => (await figma.variables.getLocalVariablesAsync())
 const linesOf = (plan) => Object.fromEntries(plan.groups.map(({ name, lines }) => [name, lines.length]));
 
 test("Figma takes one file of code and one of the panel, and neither needs anything else", () => {
+  assert.deepEqual(pluginManifest("123").permissions, ["teamlibrary"]);
   assert.doesNotMatch(code, /^(import|export) /m);
   assert.doesNotMatch(ui, /(src|href)=/);
   assert.doesNotThrow(() => new Function(ui.split("<script>")[1].split("</script>")[0]));
@@ -278,6 +279,20 @@ test("copied templates install in order, keep overrides and roll back without sw
   assert.equal((await preview(components, "Components", today, original)).type, "error");
   await publish(main.figma);
   await apply(components, "Components", today, original);
+  const marks = components.figma.root.children.flatMap(page => page.children).filter(node => node.name.startsWith(".Stylos/"));
+  assert.equal(marks.length, 7);
+  for (const mark of marks) {
+    assert.equal(mark.y, -80);
+    assert.equal(mark.children[0].y, 0);
+  }
+  const shape = marks[0].children[0];
+  shape.resize(12, 12);
+  shape.y = 86;
+  assert.ok((await preview(components, "Components", today, original)).due);
+  assert.equal(shape.y, 86);
+  await apply(components, "Components", today, original);
+  assert.equal(shape.y, 6);
+  assert.equal(marks[0].children[0], shape);
   assert.equal(components.figma.root.children.some(p => p.name === "Icon"), false);
   assert.deepEqual(await components.figma.variables.getLocalVariablesAsync(), []);
   const sets = components.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
@@ -307,6 +322,9 @@ test("copied templates install in order, keep overrides and roll back without sw
   }
   const foundations = main.figma;
   await duplicate(foundations, "copy-");
+  foundations.root.name = "Foundations (Copy)";
+  await main.ask("ready");
+  assert.equal(local.get("stylosFoundations")[original].name, "Foundations");
   for (const set of sets) set.publishedKey = "copy-" + set.id;
   variant.id = "copy-" + variant.id;
   assert.equal((await components.ask("ready")).role, "Components");
@@ -317,6 +335,16 @@ test("copied templates install in order, keep overrides and roll back without sw
   assert.notEqual(destination, original);
   assert.equal((await preview(components, "Components", r1, destination)).type, "error");
   await publish(foundations);
+  const choice = async () => (await components.ask("ready")).choices.find(item => item.id === destination);
+  foundations.root.name = "Renamed";
+  await main.ask("ready");
+  components.figma.teamLibrary = { async getAvailableLibraryVariableCollectionsAsync() { throw new Error("offline"); } };
+  assert.equal((await choice()).name, "Renamed (last seen)");
+  components.figma.teamLibrary.getAvailableLibraryVariableCollectionsAsync = async () => [
+    { key: "another", name: "component", libraryName: "Unrelated" },
+    { key: local.get("stylosFoundations")[destination].collections.component, name: "component", libraryName: "Live name" },
+  ];
+  assert.equal((await choice()).name, "Live name");
   const map = local.get("stylosFoundations")[destination];
   const before = map.variables["color:text/base"].key;
   map.variables["color:text/base"].key = destination;

@@ -5,7 +5,7 @@
 //
 // A person chooses a library, sees what would change, and only then applies it.
 
-import { bindingOf, catalogs, fileIdentity, prepareInstallation, recordInstallation, sections, type Installation, type Role } from "../../tools/figma/installation.mts";
+import { bindingOf, fileIdentity, foundationsChoices, prepareInstallation, recordInstallation, refreshFoundationsName, sections, type Installation, type Role } from "../../tools/figma/installation.mts";
 import { applyLibrary, type Library, type Outcome, type Step } from "../../tools/figma/apply.mts";
 
 /** The release of Stylos that the plugin was built from. */
@@ -185,12 +185,8 @@ figma.ui.onmessage = async (message: Message) => {
     const current = bindingOf(figma);
     const copy = current && !current.project && current.file !== await fileIdentity(figma, current.role);
     const connected = current && (current.project || copy);
-    const choices: { id: string; name: string; template: boolean }[] = [];
-    if (figma.clientStorage && current?.role !== "Foundations") {
-      for (const [id, catalog] of Object.entries(await catalogs(figma))) {
-        choices.push({ id, name: catalog.name, template: catalog.publication.startsWith("template ") });
-      }
-    }
+    if (figma.clientStorage && current?.role === "Foundations") await refreshFoundationsName(figma, current);
+    const choices = figma.clientStorage && current?.role !== "Foundations" ? await foundationsChoices(figma) : [];
     send("file", { now: readMark(), release: RELEASE, ...(figma.clientStorage ? {
       role: connected ? current?.role : undefined, installation: current?.project ? current.installation : undefined,
       choices, build: BUILD,

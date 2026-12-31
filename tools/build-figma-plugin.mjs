@@ -106,6 +106,16 @@ ${runnable(code)}
 `;
 }
 
+export function pluginManifest(id) {
+  if (id && !/^[1-9]\d+$/.test(id)) throw new Error("Use the plugin ID assigned by Figma.");
+  return {
+    name: "Stylos Studio", id: id || "YOUR_FIGMA_PLUGIN_ID", api: "1.0.0", editorType: ["figma"],
+    main: "code.js", ui: "ui.html", documentAccess: "dynamic-page", permissions: ["teamlibrary"],
+    networkAccess: { allowedDomains: ["https://stylos.arturtrifonov.com/app/api/connect/"] },
+    relaunchButtons: [{ command: "update", name: "Update the Stylos library" }],
+  };
+}
+
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 
 if (isMain) {
@@ -126,13 +136,7 @@ if (isMain) {
   mkdirSync(out, { recursive: true });
   const manifestPath = path.join(out, "manifest.json");
   const id = process.env.FIGMA_PLUGIN_ID || (existsSync(manifestPath) && JSON.parse(readFileSync(manifestPath, "utf8")).id);
-  if (id && !/^[1-9]\d+$/.test(id)) throw new Error("Use the plugin ID assigned by Figma.");
-  const manifest = {
-    name: "Stylos Studio", id: id || "YOUR_FIGMA_PLUGIN_ID", api: "1.0.0", editorType: ["figma"],
-    main: "code.js", ui: "ui.html", documentAccess: "dynamic-page",
-    networkAccess: { allowedDomains: ["https://stylos.arturtrifonov.com/app/api/connect/"] },
-    relaunchButtons: [{ command: "update", name: "Update the Stylos library" }],
-  };
+  const manifest = pluginManifest(id);
   writeFileSync(id ? manifestPath : path.join(out, "manifest.example.json"), JSON.stringify(manifest, null, 2));
   writeFileSync(path.join(out, "code.js"), ts.transpileModule(code, {
     compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.ESNext },

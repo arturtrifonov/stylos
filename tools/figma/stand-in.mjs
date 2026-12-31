@@ -207,6 +207,10 @@ export function fakeFigma() {
     flatten([node], parent) {
       node.parent.children.splice(node.parent.children.indexOf(node), 1);
       const shape = new Node("VECTOR");
+      // Flatten preserves canvas coordinates even when the new parent has moved.
+      shape.resize(24, 24);
+      shape.x = node.x - parent.x;
+      shape.y = node.y - parent.y;
       parent.appendChild(shape);
       return shape;
     },

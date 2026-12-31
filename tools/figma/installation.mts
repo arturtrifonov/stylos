@@ -37,6 +37,35 @@ export async function catalogs(api: PluginAPI): Promise<Record<string, Catalog>>
   return (await api.clientStorage.getAsync(CATALOG)) ?? {};
 }
 
+export async function refreshFoundationsName(api: PluginAPI, binding: Binding) {
+  const entries = await catalogs(api);
+  const entry = entries[binding.file];
+  if (!entry || entry.name === api.root.name) return;
+  // Duplicate preserves the original stamp until the first installation.
+  if (await fileIdentity(api, "Foundations") !== binding.file) return;
+  entry.name = api.root.name;
+  await api.clientStorage.setAsync(CATALOG, entries);
+}
+
+export async function foundationsChoices(api: PluginAPI) {
+  const entries = await catalogs(api);
+  const names = new Map<string, string>();
+  // Figma lists only enabled libraries. Import by key works without enabling one.
+  try {
+    for (const collection of await api.teamLibrary.getAvailableLibraryVariableCollectionsAsync()) {
+      names.set(collection.key, collection.libraryName);
+    }
+  } catch {
+    // An unavailable list must not block verification of a published key.
+  }
+  return Object.entries(entries).map(([id, catalog]) => {
+    const key = catalog.collections.component;
+    const live = key && names.get(key);
+    const name = live || `${catalog.name} (last seen)`;
+    return { id, name, template: catalog.publication.startsWith("template ") };
+  });
+}
+
 // Both keys are local to the destination after Duplicate. Do not rely on the
 // optional fileKey permission or on the mutable display name of the file.
 export async function fileIdentity(api: PluginAPI, role: Role) {

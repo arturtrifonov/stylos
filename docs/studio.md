@@ -411,9 +411,21 @@ to file enabled the new Foundations. The duplicated assets had new keys.
 
 The instance kept its ID and custom text in both copies. New imports by
 original key failed during the control test. We restored the original
-publication afterwards. The same account owned both files. This leaves
-access from another account, Community copies, private plugin metadata,
-mode mappings and the full Stylos library to verify in step 6.4. See the
+publication afterwards.
+
+The full-library check used the same account and a private test plugin with
+the data from r2 bundled locally. Duplicate kept the plugin metadata. The
+installer rebound all five size modes, variable references and effect styles
+in 12 sets with 954 variants. An instance kept its ID, custom text and icon
+switch. A separate design imported the button after the source libraries
+were unpublished.
+
+On 1 January 2027 the clean template passed verification on its first apply.
+We checked all 35 Dropdown labels against the rendered text, including the
+hidden Back slots, and all seven private marks against their frames. Opening
+the plugin in the renamed Foundations copy refreshed its saved name in
+Components. Cross-account access, Community copies and the hosted download
+remain separate checks. See the
 [installation design](../ARCHITECTURE.md#installing-a-figma-library).
 
 ## Agents
