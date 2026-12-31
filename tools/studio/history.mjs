@@ -95,4 +95,41 @@ export async function checkHistory(page, url, store, id) {
   await click("Published r1");
   assert.ok(await css() === initial);
   assert.equal(await email.inputValue(), "history@example.org");
+
+  // The original Studio project has two publications on different builds
+  // of 0.4.0. Simulate its old scale in an isolated history response.
+  const snapshot = project();
+  store.command(id, "publish", { projectId: id, build: snapshot.draft.system.build, version: snapshot.version,
+    baseRevision: snapshot.latestRevision, publishedRevision: 1, revision: 2 });
+  await page.route("**/api/projects/" + id + "/history", async route => {
+    const history = store.history(id);
+    history.revisions = history.revisions.filter(row => row.revision <= 2);
+    const original = history.revisions.find(row => row.revision === 1);
+    original.system.build = "7d3343c".padEnd(64, "0");
+    original.configuration.scale = { anchor: 40, difference: 0.2 };
+    await route.fulfill({ json: history });
+  });
+  await page.reload();
+  await click("History");
+  await page.getByText(/Archived · 7d3343c/).waitFor();
+  await click("Impact");
+  await choose(2);
+  assert.equal(await page.getByLabel("Compare against").count(), 0);
+  assert.ok(await css() !== initial);
+  await choose(1);
+  const archive = page.getByRole("dialog");
+  await archive.getByText("Download original files").waitFor();
+  assert.equal(await archive.getByRole("link").count(), 4);
+  assert.match(await archive.getByRole("link", { name: "tokens.css" }).getAttribute("href"), /publications\/1\/tokens.css$/);
+  await click("Close");
+  await closed();
+  await page.locator(".timeline .event").filter({ hasText: "r1" }).first().click();
+  await archive.getByText("Download original files").waitFor();
+  await click("Close");
+  await closed();
+  await draft();
+  await click("Published r2");
+  assert.ok(await css() !== initial);
+  await click("Draft");
+  assert.ok(await css() === initial);
 }

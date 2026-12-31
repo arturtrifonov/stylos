@@ -18,9 +18,14 @@
   let error = $state("");
   let message = $state("");
   let review = $state.raw();
+  let archive = $state.raw();
   const rows = $derived(data?.revisions ?? []);
   const events = $derived(data?.events ?? []);
-  const record = number => rows.find(row => row.revision === number);
+  // Historical locks can use a different input schema under the same release number.
+  const compatible = row => row.system.build === tools.definition.system.build &&
+    row.system.version === tools.definition.system.version;
+  const available = $derived(rows.filter(compatible));
+  const record = number => available.find(row => row.revision === number);
   const candidate = $derived(record(selected));
   const reference = $derived(record(baseline));
   const after = $derived(candidate?.configuration ?? $session.configuration);
@@ -41,17 +46,28 @@
     if ($session.pending || (data && data.version >= project.version)) return;
     let active = true;
     request(url + "history").then(value => {
-      if (active) data = value;
+      if (active) {
+        data = value;
+        if (!reference) baseline = available[0]?.revision ?? null;
+      }
     }).catch(reason => { if (active) error = reason.message; });
     return () => { active = false; };
   });
 
   function select(number) {
+    const row = rows.find(item => item.revision === number);
+    if (row && !compatible(row)) {
+      archive = row;
+      open("archive");
+      return;
+    }
     selected = number;
     showBaseline = false;
     message = "";
-    if (!baseline || baseline === number) {
-      baseline = [project.publishedRevision, ...rows.map(row => row.revision)].find(n => n && n !== number) ?? null;
+    if (!reference || baseline === number) {
+      const current = record(project.publishedRevision);
+      baseline = current && current.revision !== number ? current.revision :
+        available.find(row => row.revision !== number)?.revision ?? null;
     }
   }
 
@@ -126,7 +142,9 @@
       <span class="line"><strong>r{row.revision}</strong>
         {#if row.revision === project.publishedRevision}<span class="live">Published</span>{/if}
       </span>
-      <span>{label(row)}</span><small title={row.createdAt}>{date(row.createdAt)}</small>
+      <span>{label(row)}</span>
+      {#if !compatible(row)}<small>Archived · {row.system.build.slice(0, 7)}</small>{/if}
+      <small title={row.createdAt}>{date(row.createdAt)}</small>
     </button>
   {:else}
     <p>{data ? "Save a revision to start your history." : "Loading…"}</p>
@@ -157,9 +175,7 @@
     {#if published}
       <details>
         <summary>Download files</summary>
-        {#each ["stylos.lock.json", "tokens.css", "figma-library.json", "manifest.json"] as file}
-          <a class="link" href={"./api/" + url + "publications/" + selected + "/" + file} download={file}>{file}</a>
-        {/each}
+        {@render downloads(selected)}
       </details>
     {/if}
   {:else}
@@ -172,7 +188,7 @@
   {#if reference}
     <label class="compare">Compare against
       <select bind:value={baseline} onchange={() => showBaseline = false}>
-        {#each rows.filter(row => row.revision !== selected) as row (row.revision)}
+        {#each available.filter(row => row.revision !== selected) as row (row.revision)}
           <option value={row.revision}>r{row.revision} · {row.revision === project.publishedRevision ? "Published · " : ""}{label(row)}</option>
         {/each}
       </select>
@@ -214,6 +230,12 @@
   {/if}
 </aside>
 
+{#snippet downloads(number)}
+  {#each ["stylos.lock.json", "tokens.css", "figma-library.json", "manifest.json"] as file (file)}
+    <a class="link" href={"./api/" + url + "publications/" + number + "/" + file} download={file}>{file}</a>
+  {/each}
+{/snippet}
+
 {#snippet differences(items)}
   {#each items as change}
     <div class="change">
@@ -225,7 +247,17 @@
 
 <dialog bind:this={dialog} aria-labelledby="history-title" oncancel={event => { if (busy) event.preventDefault(); }}
   onclose={() => { operation = ""; error = ""; }}>
-  {#if operation === "save"}
+  {#if operation === "archive"}
+    <h2 id="history-title">r{archive.revision} · {label(archive)}</h2>
+    <p>Archived · {new Date(archive.createdAt).toLocaleString()}</p>
+    <p>Preview, comparison, restore and publication require the original Stylos build
+      <strong title={archive.system.build}>{archive.system.build.slice(0, 7)}</strong>.</p>
+    {#if events.some(event => event.revision === archive.revision)}
+      <h3>Download original files</h3>
+      {@render downloads(archive.revision)}
+    {/if}
+    <div class="buttons"><button class="plain" onclick={() => dialog.close()}>Close</button></div>
+  {:else if operation === "save"}
     <form onsubmit={event => { event.preventDefault(); run("save"); }}>
       <h2 id="history-title">Save revision</h2>
       {#if rows.length}
