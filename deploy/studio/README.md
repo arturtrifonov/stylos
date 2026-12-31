@@ -70,6 +70,15 @@ to `/app/auth/callback` and preserves its owner restriction and secret. Keep
 the previous configuration private for rollback. Old root-only server images
 require their original routing and Pocket ID settings.
 
+## Product access
+
+The [Connect endpoints](../../apps/studio/README.md#connect) use the existing
+`/app/` proxy. Keep the Authorization header on that proxy. Only the owner
+session manages connections. A product token authorizes downloads for a
+single project. The server stores only token digests. Snapshots contain
+the connection list at backup time. After restoring an older database,
+check the list and revoke any credentials that were revoked after that backup.
+
 ## Shared Caddy route and DNS
 
 Run the check below after both containers are healthy. It uses a temporary

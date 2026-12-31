@@ -48,6 +48,33 @@ serves the same verified files and leaves your draft alone.
 the project policy. Save pending edits as a checkpoint or explicitly discard
 them. The next revision continues from the latest saved number.
 
+## Connect
+
+Open **Connect** in a project. Copy the project URL. Name a connection,
+choose **Create token** and save the token somewhere private. The secret
+appears only once. Use a separate token for each consumer. **Revoke**
+stops future reads immediately. Existing offline builds keep their files.
+
+The base URL ends in `/app/api/connect/<projectId>/` on the host or
+`/api/connect/<projectId>/` locally. Send `Authorization: Bearer <token>`
+on every GET. Use HTTPS on the host. Keep the token out of URLs and git.
+The product CLI will adopt this protocol in step 6.2.
+
+| Relative path | Content |
+| --- | --- |
+| `manifest.json` | Current Published project ID, revision, system version and build, format versions and SHA-256 checksums |
+| `<revision>/manifest.json` | The manifest pinned to this published revision |
+| `<revision>/stylos.lock.json` | Full published revision for the offline build, including the revision message |
+| `<revision>/tokens.css` | Generated stylesheet |
+| `<revision>/figma-library.json` | Generated Figma library data |
+
+Read the manifest first. Use its revision number in every following URL.
+Check the returned project, revision, build and file checksums before
+adopting the result. A project token covers every revision ever published
+in that project. Invalid or revoked credentials return 401. An unpublished
+project or revision returns 404 with a valid token. A failed file integrity
+check returns 503. Keep the previous local files on failure.
+
 ## Geometry
 
 - In Scale, switch between Small and Large. With Regular M at 48 px,

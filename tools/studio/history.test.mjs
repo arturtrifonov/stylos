@@ -152,3 +152,32 @@ test("authored and resolved differences include only changed settings and disclo
   assert.ok(result.values > 1 && result.components.length);
   assert.equal(result.coverage.partial, true);
 });
+
+test("Connect follows Published across rollback and keeps numbered downloads pinned across restarts", async t => {
+  const app = await setup(t);
+  const { id, edit, command, restart } = app;
+  const { token, connection } = app.store.connections.issue(id, { name: "App" });
+  const read = (number, name = "manifest.json") => app.store.connections.read(id, "Bearer " + token, number, name);
+  const current = () => JSON.parse(read()).revision;
+  command("revisions", { title: "First" });
+  assert.throws(current, { status: 404 });
+  assert.throws(() => read(1), { status: 404 });
+  command("publish", { revision: 1 });
+  const original = read();
+  edit(44);
+  command("revisions", { title: "Second" });
+  assert.equal(current(), 1);
+  assert.throws(() => read(2, "stylos.lock.json"), { status: 404 });
+  command("publish", { revision: 2 });
+  const pinned = current();
+  assert.equal(pinned, 2);
+  edit(48);
+  command("publish", { revision: 1 });
+  await restart();
+  assert.deepEqual(read(), original);
+  assert.equal(JSON.parse(read(pinned, "stylos.lock.json")).configuration.scale.anchor, 44);
+  assert.equal(current(), 1);
+  app.store.connections.revoke(id, connection.id);
+  await restart();
+  assert.throws(current, { status: 401 });
+});

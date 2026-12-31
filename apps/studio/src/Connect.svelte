@@ -1,0 +1,136 @@
+<script>
+  import { Button, Icon, InputText } from "@stylos/ui";
+  import { request } from "./client.mjs";
+
+  let { project } = $props();
+  const url = $derived("projects/" + project.id + "/connections");
+  const address = $derived(new URL("./api/connect/" + project.id + "/", location.href).href);
+  let dialog = $state();
+  let name = $state("");
+  let data = $state.raw();
+  let issued = $state.raw();
+  let removing = $state.raw();
+  let busy = $state(false);
+  let error = $state("");
+  let copied = $state("");
+
+  export function open() {
+    name = copied = "";
+    data = issued = removing = undefined;
+    dialog.showModal();
+    run(async () => { data = await request(url); });
+  }
+
+  async function run(work) {
+    if (busy) return;
+    busy = true;
+    error = copied = "";
+    try { await work(); }
+    catch (reason) { error = reason.message; }
+    finally { busy = false; }
+  }
+
+  function issue(event) {
+    event.preventDefault();
+    if (!name.trim()) return;
+    run(async () => {
+      issued = await request(url, "POST", { name: name.trim() });
+      data = { ...data, connections: [issued.connection, ...data.connections] };
+      name = "";
+    });
+  }
+
+  function revoke() {
+    run(async () => {
+      await request(url + "/" + removing.id, "DELETE");
+      data = { ...data, connections: data.connections.filter(item => item.id !== removing.id) };
+      removing = undefined;
+    });
+  }
+
+  async function copy(label, value) {
+    error = "";
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = label;
+    } catch { error = "Select the value and copy it manually."; }
+  }
+</script>
+
+{#snippet field(label, value)}
+  <div>
+    <div class="line">
+      <strong>{label}</strong>
+      <button class="plain" aria-label={"Copy " + label} onclick={() => copy(label, value)}>
+        {copied === label ? "Copied" : "Copy"}
+      </button>
+    </div>
+    <code>{value}</code>
+  </div>
+{/snippet}
+
+<dialog bind:this={dialog} aria-labelledby="connect-title" oncancel={event => { if (busy) event.preventDefault(); }}
+  onclose={() => { issued = undefined; }}>
+  <div class="body">
+    <div class="line">
+      <h2 id="connect-title">Connect</h2>
+      <button class="plain icon" aria-label="Close" disabled={busy} onclick={() => dialog.close()}><Icon name="close" /></button>
+    </div>
+    {#if data}
+      <div class="line">
+        <strong>{project.name}</strong>
+        <span class="badge">{data.publishedRevision ? "Published r" + data.publishedRevision : "Unpublished"}</span>
+      </div>
+      {#if removing}
+        <h3>Revoke access for {removing.name}?</h3>
+        <p>Connection {removing.id.slice(0, 8)} · Downloads with this token will stop immediately. Files already downloaded will keep working.</p>
+        <div class="line end">
+          <button class="plain" disabled={busy} onclick={() => { removing = undefined; error = ""; }}>Cancel</button>
+          <Button size="small" labelText="Revoke access" onclick={revoke} state={busy ? "disabled" : "default"} />
+        </div>
+      {:else}
+        {@render field("Project URL", address)}
+        {#if issued}
+          {@render field("Token", issued.token)}
+          <p>Save the token for <strong>{issued.connection.name}</strong> ({issued.connection.id.slice(0, 8)}) now. It appears only once. Keep it out of git and Figma files.</p>
+          <div class="line end">
+            <Button size="small" labelText="Done" onclick={() => { issued = undefined; copied = error = ""; }} />
+          </div>
+        {:else}
+          <p>Each token can read all published revisions of this project. Drafts and unpublished revisions stay private.</p>
+          {#if !data.publishedRevision}<p>Downloads start after the first publication.</p>{/if}
+          <form onsubmit={issue}>
+            <InputText size="small" name="connection" labelText="Connection name" hasPlaceholder placeholderText="Website" isRequired bind:value={name} />
+            <div><Button size="small" type="submit" labelText="Create token" state={busy || !name.trim() ? "disabled" : "default"} /></div>
+          </form>
+          {#if data.connections.length}
+            <section aria-label="Active connections">
+              {#each data.connections as item (item.id)}
+                <div class="line row">
+                  <div><strong>{item.name}</strong>
+                    <div class="detail"><time datetime={item.createdAt}>{new Date(item.createdAt).toLocaleString("en")}</time> · {item.id.slice(0, 8)}</div>
+                  </div>
+                  <button class="plain" disabled={busy} onclick={() => { removing = item; error = ""; }}>Revoke</button>
+                </div>
+              {/each}
+            </section>
+          {/if}
+        {/if}
+      {/if}
+    {:else if busy}
+      <span role="status">Loading connections…</span>
+    {/if}
+    {#if error}<div class="warning" role="alert">{error}</div>{/if}
+  </div>
+</dialog>
+
+<style>
+  dialog { width: min(520px, calc(100% - 32px)); overflow-wrap: anywhere }
+  .body { display: grid; gap: 20px; font-size: 14px; grid-template-columns: minmax(0, 1fr) }
+  .badge { flex-shrink: 0 }
+  code { display: block; user-select: all; padding: 12px; margin-top: 6px; background: var(--wash); font-size: 13px; border-radius: 6px }
+  form { grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px }
+  .row { padding: 12px 0; border-top: 1px solid var(--line) }
+  .detail { color: var(--sub); font-size: 12px }
+  @media (max-width: 480px) { form { grid-template-columns: minmax(0,1fr) } }
+</style>

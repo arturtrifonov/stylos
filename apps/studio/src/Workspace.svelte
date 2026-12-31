@@ -4,6 +4,7 @@
   import { backup, request } from "./client.mjs";
   import { summary } from "./geometry.mjs";
   import Colors from "./colors/Editor.svelte";
+  import Connect from "./Connect.svelte";
   import History from "./History.svelte";
   import Geometry from "./Geometry.svelte";
   import { slider } from "./slider.mjs";
@@ -23,6 +24,7 @@
   const project = $derived($session.project);
   let publication = $state.raw(untrack(() => entry.publication));
   let history = $state(false);
+  let connect = $state();
   let timeline = $state();
   let selected = $state(null);
   let baseline = $state(null);
@@ -112,7 +114,7 @@
     full = false;
   }
   function keydown(event) {
-    if (history && document.querySelector("dialog[open]")) return;
+    if (document.querySelector("dialog[open]")) return;
     if (event.key === "Escape") {
       menu = false;
       full = false;
@@ -163,6 +165,7 @@
     <button aria-pressed={!history && !inFamily} onclick={() => selectTool(inFamily ? view.lastFoundation ?? "Scale" : view.tool)}>Foundations</button>
     <button aria-pressed={!history && inFamily} onclick={() => selectTool(inFamily ? view.tool : view.lastFamily ?? families[0])}>Families</button>
     <button aria-pressed={history} onclick={() => openHistory()}>History</button>
+    <button aria-haspopup="dialog" onclick={() => { drag.cancel(); connect.open(); }}>Connect</button>
   </nav>
   <span class="spacer"></span>
   <span class="meta release" title={project.draft.system.build}>Stylos {project.draft.system.version} · {project.draft.system.build.slice(0, 7)}</span>
@@ -172,6 +175,7 @@
   </div>
   <div class="actions"><Button size="small" labelText="Save revision" state={$session.pending ? "disabled" : "default"} onclick={() => openHistory(true)} /></div>
 </header>
+<Connect bind:this={connect} {project} />
 <nav class="sub" aria-label={history ? "Preview revision" : inFamily ? "Families" : "Foundations"}>
   {#if history}
     <strong>Preview</strong>

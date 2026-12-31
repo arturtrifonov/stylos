@@ -15,7 +15,7 @@ import { preflight, snapshot } from "../../deploy/studio/preflight.mjs";
 const origin = "https://studio.example.com";
 const headers = { origin, "x-studio-write": "1", "content-type": "application/json" };
 
-test("the private server requires a verified owner for reads and a same-origin session for writes", async () => {
+test("the private server requires a verified owner for editor reads and a same-origin session for writes", async () => {
   let clock = 0;
   let subject = "other";
   const provider = {
@@ -145,4 +145,94 @@ test("back up live drafts, reopen the copy, refuse build changes and detect dama
   assert.throws(() => preflight(copy, runtime), /checksum/);
   assert.equal(preflight(data, runtime), 2);
   assert.deepEqual(live.get(project.id), draft);
+});
+
+test("owner manages independent read tokens and products can only fetch verified publications", async t => {
+  const temp = mkdtempSync(join(tmpdir(), "studio-connections-"));
+  const store = await openStudio(temp);
+  const access = ownerAccess({ origin, subject: "owner", provider: {
+    start: () => ({ state: "ok", url: "https://id.example.com/login" }),
+    finish: () => "owner",
+  } });
+  const server = studioServer(store, access);
+  t.after(() => { server.close(); store.close(); rmSync(temp, { recursive: true, force: true }); });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  function send(path, extra = {}, method = "GET", data) {
+    return new Promise((resolve, reject) => {
+      const req = request({ host: "127.0.0.1", port: server.address().port, path: "/app/" + path, method,
+        headers: { host: "studio.example.com", ...extra } }, res => {
+        const chunks = [];
+        res.on("data", chunk => chunks.push(chunk));
+        res.on("end", () => {
+          const body = Buffer.concat(chunks);
+          resolve({ status: res.statusCode, headers: res.headers, body, json: () => JSON.parse(body) });
+        });
+      });
+      req.on("error", reject);
+      req.end(JSON.stringify(data));
+    });
+  }
+  const login = await send("auth/login");
+  const callback = await send("auth/callback?state=ok", { cookie: login.headers["set-cookie"][0].split(";")[0] });
+  const owner = { cookie: callback.headers["set-cookie"][1].split(";")[0] };
+  const write = { ...owner, ...headers };
+  const project = store.create({ name: "Brand" });
+  const manage = "api/projects/stylos/connections";
+  const base = "api/connect/stylos/";
+  const current = base + "manifest.json";
+  assert.equal((await send(manage, headers, "POST", { name: "Web" })).status, 401);
+  assert.equal((await send(manage, owner, "POST", { name: "Web" })).status, 403);
+  assert.equal((await send(manage, write, "POST", { name: "   " })).status, 400);
+  const created = await send(manage, write, "POST", { name: "Web" });
+  assert.equal(created.status, 201);
+  assert.equal(created.headers["cache-control"], "no-store");
+  const { connection, token } = created.json();
+  const next = (await send(manage, write, "POST", { name: "Figma" })).json();
+  assert.notEqual(next.token, token);
+  const read = { authorization: "Bearer " + token };
+  const info = (await send(manage, owner)).json();
+  assert.equal(info.publishedRevision, 1);
+  assert.deepEqual(Object.keys(info.connections[0]).sort(), ["createdAt", "id", "name"]);
+  assert.ok(!JSON.stringify(info).includes(token));
+  assert.equal((await send(current, owner)).status, 401);
+  assert.equal((await send(current, { ...read, host: "example.com" })).status, 403);
+  for (const path of ["api/projects", manage, "api/projects/stylos/history", "api/projects/stylos",
+    "api/projects/stylos/publications/1/tokens.css", "api/connect/" + project.id + "/manifest.json",
+    base + "../projects", base + "1/../../projects", current + "?token=" + token]) {
+    assert.equal((await send(path, read)).status, 401);
+  }
+  for (const method of ["PUT", "DELETE", "POST"]) assert.equal((await send(current, read, method)).status, 401);
+  assert.equal((await send(current + "?token=" + token)).status, 401);
+  const result = await send(current, read);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers["cache-control"], "no-store");
+  assert.equal(result.headers["content-type"], "application/json");
+  const manifest = result.json();
+  assert.equal(manifest.projectId, "stylos");
+  assert.equal(manifest.revision, 1);
+  for (const file of ["manifest.json", "stylos.lock.json", "figma-library.json", "tokens.css"]) {
+    const response = await send(base + manifest.revision + "/" + file, read);
+    assert.equal(response.status, 200);
+    assert.ok(response.body.equals(store.download("stylos", 1, file)));
+  }
+  for (const file of ["1/draft", "1/studio.sqlite", "2/manifest.json", "9007199254740993/tokens.css"]) {
+    assert.equal((await send(base + file, read)).status, 404);
+  }
+  const revoke = manage + "/" + connection.id;
+  assert.equal((await send(revoke, owner, "DELETE")).status, 403);
+  assert.equal((await send(revoke.replace("stylos", project.id), write, "DELETE")).status, 404);
+  assert.equal((await send(revoke, write, "DELETE")).status, 200);
+  assert.equal((await send(current, read)).status, 401);
+  const other = { authorization: "Bearer " + next.token };
+  assert.equal((await send(current, other)).status, 200);
+  assert.equal(store.get("stylos").version, 0);
+  const db = new DatabaseSync(join(temp, "studio.sqlite"), { readOnly: true });
+  const { directory } = db.prepare("SELECT directory FROM publications WHERE projectId='stylos'").get();
+  const row = db.prepare("SELECT * FROM connections").get();
+  db.close();
+  assert.ok(!JSON.stringify(row).includes(next.token));
+  writeFileSync(join(temp, directory, "tokens.css"), "damaged");
+  assert.equal((await send(current, other)).status, 503);
+  assert.equal((await send(base + "1/stylos.lock.json", other)).status, 503);
 });

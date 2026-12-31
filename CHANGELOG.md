@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Connect products to published Studio revisions.** Create and revoke
+  read tokens per project. Download a verified manifest, lock, CSS and
+  Figma data for the same revision even when Published changes.
+
 - **Keep older Studio builds visible in History.** Download their original
   published files without interrupting the current preview or comparison.
 

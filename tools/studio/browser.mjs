@@ -11,6 +11,7 @@ import { measure } from "./measure.mjs";
 import { checkGeometry } from "./geometry.mjs";
 import { checkColors } from "./colors.mjs";
 import { checkHistory } from "./history.mjs";
+import { checkConnect } from "./connect.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const directory = mkdtempSync(join(tmpdir(), "studio-preview-"));
@@ -111,6 +112,7 @@ try {
   assert.equal(await email.inputValue(), "other@example.org");
   assert.equal(store.get("stylos").version, 1);
   assert.equal(store.get(copy.id).version, 0);
+  await checkConnect(page, url, store);
   await checkGeometry(page, frame);
   await checkColors(page, store);
   await checkHistory(page, url, store, copy.id);
