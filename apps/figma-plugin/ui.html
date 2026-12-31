@@ -56,6 +56,9 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
 #plugin-root fig-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
 #plugin-root fig-footer:not(:has(> :not([hidden]))) { display: none; }
 #plugin-root #hint { margin-right: auto; }
+#plugin-root #connect { display: grid; gap: 10px; }
+#plugin-root #connect label { display: grid; gap: 4px; }
+#plugin-root #connect :is(input, select) { padding: 8px; border: 1px solid var(--line); color: inherit; background: var(--bg); font: inherit; border-radius: 6px; width: 100%; }
 </style>
 </head>
 <body>
@@ -65,7 +68,16 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     <h1>Stylos in this file</h1>
     <p id="now" class="muted">Reading the file…</p>
   </section>
-  <label class="file"><input id="file" type="file" accept=".json,application/json" disabled><span id="choose">Choose figma-library.json</span></label>
+  <section id="connect" hidden>
+    <h2 id="role"></h2>
+    <p id="guide" class="muted"></p>
+    <label>Studio Connect URL<input id="address" type="url" autocomplete="off"></label>
+    <label>Read token<input id="token" autocomplete="off" type="password"></label>
+    <label>Revision<input id="revision" inputmode="numeric" placeholder="Latest published"></label>
+    <label id="dependency">Published Foundations<select id="installation"></select></label>
+    <button id="compare" type="button" class="main">Preview changes</button>
+  </section>
+  <label class="file" id="offline"><input id="file" type="file" accept=".json,application/json" disabled><span id="choose">Choose figma-library.json</span></label>
   <div id="work" hidden><p id="doing"></p><progress id="bar" max="1" value="0" aria-labelledby="doing"></progress></div>
   <p id="wrong" class="note wrong" role="alert" hidden></p>
   <section id="plan" hidden>
@@ -81,6 +93,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
 <script>
 (function () {
   "use strict";
+  /* Connect */
+  let connection;
   const one = (id) => document.getElementById(id);
   const post = (type, message) => parent.postMessage({ pluginMessage: { type, ...message } }, "*");
   const show = (id, on) => { one(id).hidden = !on; };
@@ -109,6 +123,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   const isDue = () => Boolean(plan && plan.due);
 
   function buttons(working) {
+    for (const id of ["compare", "address", "token", "installation", "revision"]) one(id).disabled = working;
     one("file").disabled = working || !ready;
     one("take-over").disabled = working;
     show("apply", isDue());
@@ -151,7 +166,24 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   const showNow = (now) => { one("now").textContent = now ? describe(now) : "There is no library made by this plugin yet."; };
 
   const ON = {
-    file({ now }) {
+    file(message) {
+      connection = message;
+      const { now, role, choices = [], installation } = message;
+      show("offline", !role);
+      show("connect", !!role);
+      show("dependency", role === "Components");
+      one("role").textContent = role || "";
+      one("guide").textContent = role === "Components"
+        ? "Choose your published Foundations copy. Use the same project and revision."
+        : "Use the project URL and token from Studio Connect. Publish this file before connecting Components.";
+      const list = one("installation");
+      list.replaceChildren(new Option("Choose a copy", ""));
+      for (const item of choices.filter(c => !c.template && (!installation || c.id === installation))) {
+        list.add(new Option(item.name + " · " + item.id.slice(-8), item.id));
+      }
+      if (list.options.length === 2) list.selectedIndex = 1;
+      if (role === "Components" && list.options.length === 1) list.options[0].text = "Compare Foundations first";
+      if (role && now?.project) one("address").value = "https://stylos.arturtrifonov.com/app/api/connect/" + now.project.projectId + "/";
       ready = true;
       showNow(now);
     },
@@ -170,7 +202,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       show("plan", false);
       show("take", false);
       one("done").replaceChildren(
-        make("p", "The library is ready."),
+        make("p", connection.role ? connection.role + " is ready." : "The library is ready."),
         make("p", "To give it to other files, open Assets, then Libraries, and publish this file. A plugin cannot do that."),
         make("p", "The state before is in the version history: “" + version + "”.", { className: "muted" }));
       show("done", true);
@@ -191,6 +223,35 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     post(type, message);
   }
 
+  function discard() {
+    plan = null;
+    show("plan", false);
+    show("take", false);
+    show("hint", false);
+    buttons(false);
+    fit();
+  }
+  one("connect").addEventListener("input", discard);
+  one("compare").addEventListener("click", async () => {
+    discard();
+    const { role, build, release } = connection;
+    const token = one("token").value.trim();
+    one("token").value = "";
+    buttons(true);
+    show("wrong", false);
+    show("done", false);
+    try {
+      const installation = role === "Components" ? one("installation").value : undefined;
+      if (role === "Components" && !installation) throw new Error("Compare and publish the Foundations copy first.");
+      const text = await publishedLibrary(one("address").value.trim(), token, one("revision").value.trim(), build, release);
+      start("check", { role, text, installation }, "Checking the publication…");
+    } catch (error) {
+      ON.error({ text: error.message });
+      buttons(false);
+      fit();
+    }
+  });
+
   one("file").addEventListener("change", async ({ target }) => {
     const [file] = target.files;
     if (!file) return;
@@ -198,7 +259,19 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     show("plan", false);
     show("take", false);
     one("choose").textContent = "Choose another file";
-    start("check", { text: await file.text() }, "Comparing with this file…");
+    const text = await file.text();
+    if (file.name.endsWith(".template.json")) {
+      try {
+        const { role, library, build } = JSON.parse(text);
+        const sources = connection.choices.filter(item => item.template);
+        const installation = role === "Components" ? sources[0]?.id : undefined;
+        if (role === "Components" && sources.length !== 1) throw new Error("Prepare and publish one Foundations template first.");
+        start("check", { text: JSON.stringify(library), role, template: true, build, installation }, "Checking template…");
+      } catch (error) {
+        ON.error({ text: error.message });
+        fit();
+      }
+    } else start("check", { text }, "Comparing with this file…");
     // The same file can be chosen again after it was made anew.
     target.value = "";
   });

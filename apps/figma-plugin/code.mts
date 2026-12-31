@@ -5,13 +5,16 @@
 //
 // A person chooses a library, sees what would change, and only then applies it.
 
+import { bindingOf, catalogs, fileIdentity, prepareInstallation, recordInstallation, sections, type Installation, type Role } from "../../tools/figma/installation.mts";
 import { applyLibrary, type Library, type Outcome, type Step } from "../../tools/figma/apply.mts";
 
 /** The release of Stylos that the plugin was built from. */
 declare const RELEASE: string;
+/** Published generator identity. */
+declare const BUILD: string;
 
 /** What the panel sends. */
-type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string } | { type: "apply" };
+type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string; role?: Role; installation?: string; template?: boolean; build?: string } | { type: "apply" };
 type Mark = Pick<Library, "release" | "settings" | "project" | "version">;
 function markOf({ release, settings, project, version }: Library): Mark {
   return project ? { release, settings, project, version } : { release, settings, version };
@@ -97,21 +100,38 @@ function planOf(library: Library, { made, changes, same, unknown, linked, retain
   };
 }
 
-let library: Library | undefined;
-let comparedMark = "";
+let pending: { library: Library; setup?: Installation; mark: string; binding: string } | undefined;
 
-async function check(text: string) {
-  library = undefined;
-  const chosen = readLibrary(text);
-  comparedMark = figma.root.getPluginData(MARK);
-  const report = await applyLibrary(figma, chosen, { write: false, adopt: readMark()?.version !== 2, step: progress("Comparing") });
-  library = chosen;
-  send("plan", planOf(chosen, report));
+async function check(message: Extract<Message, { type: "check" }>) {
+  pending = undefined;
+  const library = readLibrary(message.text);
+  const mark = figma.root.getPluginData(MARK);
+  const current = bindingOf(figma);
+  const binding = JSON.stringify(current);
+  const { role, installation, template } = message;
+  if (!role && (current || template)) throw new Error("Use Studio Connect in this file.");
+  if (role && (library.release !== RELEASE || (template ? library.project || message.build !== BUILD :
+      !current || library.project?.build !== BUILD))) throw new Error("Incompatible template or Studio build.");
+  const setup = role ? await prepareInstallation(figma, library, role, installation) : undefined;
+  const input = setup ? sections(library, setup) : library;
+  const report = await applyLibrary(figma, input, {
+    adopt: readMark()?.version !== 2, ...setup?.options, write: false, step: progress("Comparing"),
+  });
+  const plan = planOf(input, report);
+  if (setup && !current) plan.due = true;
+  if (setup && !plan.due && setup.options.capture) await recordInstallation(figma, library, setup);
+  pending = plan.due ? { library, setup, mark, binding } : undefined;
+  send("plan", { ...plan, role });
 }
 
 async function apply() {
-  if (!library) throw new Error("Choose a library first.");
-  if (figma.root.getPluginData(MARK) !== comparedMark) throw new Error("The applied revision has changed. Compare the library again.");
+  if (!pending) throw new Error("Choose a library first.");
+  const { library, setup, mark, binding } = pending;
+  if (figma.root.getPluginData(MARK) !== mark || JSON.stringify(bindingOf(figma)) !== binding) {
+    throw new Error("The applied revision has changed. Compare the library again.");
+  }
+  const fresh = setup && await prepareInstallation(figma, library, setup.role, setup.installation);
+  const input = fresh ? sections(library, fresh) : library;
   const { release, settings } = library;
   const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.tones.primary}`;
   try {
@@ -122,12 +142,18 @@ async function apply() {
   // One step back in Figma then undoes the whole run.
   figma.commitUndo();
   try {
-    await applyLibrary(figma, library, { adopt: readMark()?.version !== 2, step: progress("Drawing") });
-    const remaining = await applyLibrary(figma, library, { write: false, adopt: false });
+    const verification = { ...fresh?.options, copy: false, write: false, adopt: false };
+    const previous = fresh?.options.remote && !fresh.options.copy && await applyLibrary(figma, input, verification);
+    const unchanged = previous && !previous.made.length && !previous.linked.length && !previous.changes.length;
+    if (!unchanged) {
+      await applyLibrary(figma, input, { adopt: readMark()?.version !== 2, ...fresh?.options, step: progress("Drawing") });
+    }
+    const remaining = unchanged ? previous : await applyLibrary(figma, input, verification);
     if (remaining.linked.length || remaining.changes.length || remaining.made.length) throw new Error("Verification found unapplied changes.");
+    if (fresh) await recordInstallation(figma, library, fresh);
     figma.root.setPluginData(MARK, JSON.stringify(markOf(library)));
     try {
-      if (figma.pluginId) figma.root.setRelaunchData({ [figma.pluginId]: "Update the Stylos library" });
+      if (figma.pluginId) figma.root.setRelaunchData({ update: "Update the Stylos library" });
     } catch {
       // Without the button in the properties panel the plugin still opens from the menu.
     }
@@ -155,8 +181,22 @@ async function alone(work: () => Promise<void>) {
 
 figma.showUI(__html__, { width: WIDTH, height: 240, themeColors: true });
 figma.ui.onmessage = async (message: Message) => {
-  if (message.type === "ready") send("file", { now: readMark(), release: RELEASE });
+  if (message.type === "ready") await alone(async () => {
+    const current = bindingOf(figma);
+    const copy = current && !current.project && current.file !== await fileIdentity(figma, current.role);
+    const connected = current && (current.project || copy);
+    const choices: { id: string; name: string; template: boolean }[] = [];
+    if (figma.clientStorage && current?.role !== "Foundations") {
+      for (const [id, catalog] of Object.entries(await catalogs(figma))) {
+        choices.push({ id, name: catalog.name, template: catalog.publication.startsWith("template ") });
+      }
+    }
+    send("file", { now: readMark(), release: RELEASE, ...(figma.clientStorage ? {
+      role: connected ? current?.role : undefined, installation: current?.project ? current.installation : undefined,
+      choices, build: BUILD,
+    } : {}) });
+  });
   if (message.type === "resize") figma.ui.resize(WIDTH, Math.max(200, Math.min(640, Math.round(message.height))));
-  if (message.type === "check") await alone(() => check(message.text));
+  if (message.type === "check") await alone(() => check(message));
   if (message.type === "apply") await alone(apply);
 };

@@ -93,6 +93,12 @@
         </div>
       {:else}
         {@render field("Project URL", address)}
+        {#if address.startsWith("https://stylos.arturtrifonov.com/")}
+          <details>
+            <summary>Connect a Figma library</summary>
+            <p>Duplicate the Foundations and Components templates. Use the project URL and a read token in the Stylos plugin. Preview and publish Foundations first, then select that copy in Components and apply the same revision.</p>
+          </details>
+        {/if}
         {#if issued}
           {@render field("Token", issued.token)}
           <p>Save the token for <strong>{issued.connection.name}</strong> ({issued.connection.id.slice(0, 8)}) now. It appears only once. Keep it out of git and Figma files.</p>

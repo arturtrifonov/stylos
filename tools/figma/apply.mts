@@ -89,11 +89,23 @@ function there<T>(thing: T | null | undefined, what: string): T {
   return thing;
 }
 
+export type Assets = {
+  variables: Record<string, Variable>;
+  styles: Record<string, EffectStyle>;
+  collections: Map<string, VariableCollection>;
+  sourceModes?: Record<string, VariableCollection>;
+};
+export type ApplyOptions = {
+  write?: boolean; adopt?: boolean; step?: Step; copy?: boolean;
+  remote?: Assets; capture?: Assets;
+};
+
 export async function applyLibrary(
-  figma: PluginAPI, library: Library, { write = true, adopt = true, step = async () => {} }: { write?: boolean; adopt?: boolean; step?: Step } = {},
+  figma: PluginAPI, library: Library, options: ApplyOptions = {},
 ): Promise<Outcome> {
+  const { write = true, adopt = true, step = async () => {}, copy, remote, capture } = options;
   // Check again after preview. A late conflict must precede even the first variable edit.
-  if (write) await applyLibrary(figma, library, { write: false, adopt });
+  if (write) await applyLibrary(figma, library, { ...options, write: false });
   // Figma leaves hidden parts out by default, and a second run would not find the icons.
   figma.skipInvisibleInstanceChildren = false;
   const report: Outcome = { linked: [], retained: [], made: [], changes: [], same: 0, unknown: [], sets: [] };
@@ -135,13 +147,13 @@ export async function applyLibrary(
 
   // -- variables ------------------------------------------------------------------------
 
-  const { index, members } = identities(write, adopt, report, keep);
-  const collectionIndex = index(await figma.variables.getLocalVariableCollectionsAsync(), "collection");
+  const { index, members } = identities(write, adopt, report, keep, copy);
+  const collectionIndex = index(remote ? [] : await figma.variables.getLocalVariableCollectionsAsync(), "collection");
   const collections = new Map<string, VariableCollection>();
-  const local = await figma.variables.getLocalVariablesAsync();
+  const local = remote ? [] : await figma.variables.getLocalVariablesAsync();
   // The old size can disappear from the new scale while existing modes still reference it.
   const localNames = new Map(local.map(variable => [variable.id, variable.name]));
-  const variables: Record<string, Variable> = {};
+  const variables: Record<string, Variable> = remote?.variables ?? {};
   const variableIndex = (collection: VariableCollection, name: string) =>
     index(local.filter(item => item.variableCollectionId === collection.id), name, token => `${name}:${token}`);
   const byCollection = new Map<string, ReturnType<typeof variableIndex>>();
@@ -272,8 +284,8 @@ export async function applyLibrary(
 
   // -- shadows --------------------------------------------------------------------------
 
-  const styles: Record<string, EffectStyle> = {};
-  const styleIndex = index(await figma.getLocalEffectStylesAsync(), "shadow");
+  const styles: Record<string, EffectStyle> = remote?.styles ?? {};
+  const styleIndex = index(remote ? [] : await figma.getLocalEffectStylesAsync(), "shadow");
   for (const [name, layers] of Object.entries(library.shadows)) {
     // CSS paints its first shadow on top and Figma its last one. CSS does not paint a shadow
     // under the element itself.
@@ -309,9 +321,15 @@ export async function applyLibrary(
   // -- one node -------------------------------------------------------------------------
 
   styleIndex.finish();
+  if (capture) Object.assign(capture, { variables, styles, collections });
+  if (options.capture && !library.sets.length) return report;
+  if (remote) for (const [name, collection] of remote.collections) {
+    collections.set(name, collection);
+    modes[name] = collection.modes.map(mode => ({ name: mode.name, id: mode.modeId, isNew: false }));
+  }
   const points = (alias: VariableAlias | undefined, name: string) => Boolean(alias) && alias?.id === variables[name]?.id;
   const bind = (node: Frame | TextNode | RectangleNode | InstanceNode, key: Bound, name: string) => {
-    if (!wanted[name]) throw new Error(`${node.name}: there is no variable ${name}`);
+    if (!wanted[name] && !variables[name]) throw new Error(`${node.name}: there is no variable ${name}`);
     const bound = node.boundVariables;
     // Figma keeps a border as four sides, and the size of a text as a list of runs.
     const found = bound?.[key] ?? (key === "strokeWeight" ? bound?.strokeTopWeight : undefined);
@@ -440,19 +458,27 @@ export async function applyLibrary(
 
   // -- icons ----------------------------------------------------------------------------
 
-  const iconPage = await pageOf("Icon");
+  // Private marks live next to the sets. They are never a library of swappable icons.
+  const iconPage = await pageOf(remote ? there(library.sets[0], "first set").page : "Icon");
   const icons = () => (iconPage?.children ?? []).filter((node): node is ComponentNode => node.type === "COMPONENT");
-  const iconIndex = index(iconPage?.children ?? [], "Icon");
+  const iconIndex = index(remote ? icons() : iconPage?.children ?? [], "Icon");
   const byIcon = new Map<string, ComponentNode>();
   for (const [name, path] of Object.entries(library.icons)) {
-    const old = iconIndex.find(name, name, "COMPONENT") as ComponentNode | undefined;
+    const label = remote ? ".Stylos/" + name : name;
+    const old = iconIndex.find(name, label, "COMPONENT") as ComponentNode | undefined;
     if (old) {
+      if (remote) {
+        const shape = old.children[0];
+        if (shape?.type !== "VECTOR") conflict(label);
+        paint(shape, "fills", "color:text/base");
+      }
       byIcon.set(name, old);
       continue;
     }
     await fresh(`icon ${name}`, () => figma.createComponent(), (icon) => {
       const right = Math.max(0, ...icons().map(({ x }) => x + 64));
-      icon.name = name;
+      icon.name = label;
+      if (remote) icon.y = -80;
       icon.resize(24, 24);
       icon.fills = [];
       const drawing = figma.createNodeFromSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 -960 960 960"><path fill="#000" d="${path}"/></svg>`);
@@ -729,6 +755,10 @@ export async function applyLibrary(
           const { collection: name, axis } = made.mode;
           const collection = collections.get(name);
           const mode = modes[name]?.find((item) => item.name === one[axis])?.id;
+          const source = remote?.sourceModes?.[name];
+          if (source && source.id !== collection?.id && variant.explicitVariableModes[source.id]) {
+            keep(false, variant.name + ": source mode", () => variant.clearExplicitVariableModeForCollection(source));
+          }
           keep(Boolean(collection && mode) && variant.explicitVariableModes[collection?.id ?? ""] === mode, `${variant.name}: size`, () =>
             variant.setExplicitVariableModeForCollection(there(collection, name), there(mode, `mode ${one[axis]}`)));
         }
@@ -784,7 +814,7 @@ export async function applyLibrary(
       }
       if (!id) newIds.add(name);
       const actual = id ?? await fresh(label, () => whole.addComponentProperty(label, type, slot ? there(firstIcon, "icon").id : value,
-        slot ? { preferredValues: icons().map(({ key }) => ({ type: "COMPONENT" as const, key })) } : undefined));
+        slot && !remote ? { preferredValues: icons().map(({ key }) => ({ type: "COMPONENT" as const, key })) } : undefined));
       ids[name] = actual;
       if (actual) properties.save(name, actual.slice(actual.lastIndexOf("#")));
       // The icon that a slot starts with is the choice of whoever keeps the file.
@@ -839,7 +869,7 @@ export async function applyLibrary(
     report.sets.push({ page: made.page, name: made.name, id: whole.id, variants: whole.children.length, right: whole.x + whole.width });
   };
 
-  const pageSets = (page: PageNode) => index(page.children, page.name);
+  const pageSets = (page: PageNode) => index(remote ? page.children.filter(node => node.type !== "COMPONENT") : page.children, page.name);
   const setIndexes = new Map<string, ReturnType<typeof pageSets>>();
   const setsOn = (page: PageNode) => {
     const lookup = setIndexes.get(page.id) ?? pageSets(page);

@@ -379,6 +379,22 @@ a numbered publication. Switching one product back leaves Studio and other
 consumers alone. Commit the lock for offline use. The CLI checks the exact
 build and both lock and CSS digests before replacing it.
 
+### Connect a Figma library
+
+Use [the plugin](../apps/figma-plugin/README.md#connect-a-pair-of-template-copies)
+in two copies of the default templates. Apply and publish Foundations before
+Components. The plugin uses a Studio read token and verifies the numbered
+publication before preview. It maps destination keys on this device. A copy
+of Components pins its Foundations installation, including when a second
+installation uses the same Studio project. Reopen Foundations to refresh the
+index. Each file keeps its role, installation and revision in plugin data.
+
+During the initial copy, rebind even the template sizes omitted by the project.
+Keep the existing IDs for later use. A palette-only publication updates the
+values in Foundations. Components can record the revision without laying out
+the sets again. The designer publishes each library and accepts updates in
+the consuming design. No separate icon file or icon page is involved.
+
 ### Figma template experiment
 
 On 31 December 2026 we used Duplicate on each of two published files in

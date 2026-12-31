@@ -18,7 +18,7 @@ export function distinct(keys: string[], where: string) {
 const STAMP = "stylosKey";
 
 /** One namespace per parent. An instance's descendants belong to its main component. */
-export function identities(write: boolean, adopt: boolean, report: IdentityReport, keep: (same: boolean, what: string, fix: () => void) => unknown) {
+export function identities(write: boolean, adopt: boolean, report: IdentityReport, keep: (same: boolean, what: string, fix: () => void) => unknown, copy = false) {
   function index<T extends IdentityTarget>(items: readonly T[], where: string, describe = (name: string) => `${where} / ${name}`) {
     const known = new Map<string, T>();
     const names = new Map<string, T[]>();
@@ -27,7 +27,8 @@ export function identities(write: boolean, adopt: boolean, report: IdentityRepor
       const raw = item.getPluginData(STAMP);
       if (raw) {
         const stamp = JSON.parse(raw);
-        if (!stamp?.key || stamp.id !== item.id || known.has(stamp.key)) conflict(`${where} / ${item.name} (copied key)`);
+        if (!stamp?.key || (!copy && stamp.id !== item.id) || known.has(stamp.key)) conflict(`${where} / ${item.name} (copied key)`);
+        if (copy && write && stamp.id !== item.id) item.setPluginData(STAMP, JSON.stringify({ key: stamp.key, id: item.id }));
         known.set(stamp.key, item);
       }
       names.set(item.name, [...(names.get(item.name) ?? []), item]);
@@ -64,7 +65,14 @@ export function identities(write: boolean, adopt: boolean, report: IdentityRepor
   // Modes and properties have no plugin data of their own. The suffix survives a property rename.
   function members(owner: IdentityTarget, field: string, entries: { name: string; id: string }[]) {
     const raw = owner.getPluginData(field);
-    const saved = new Map<string, string>(raw ? JSON.parse(raw) : []);
+    const original = new Map<string, string>(raw ? JSON.parse(raw) : []);
+    const saved = copy ? new Map<string, string>() : original;
+    // A project may omit a template mode now and restore it in a later revision.
+    if (copy && field === "stylosModes") {
+      distinct(entries.map(entry => entry.name), owner.name);
+      for (const entry of entries) if (original.has(entry.name)) saved.set(entry.name, entry.id);
+      if (write) owner.setPluginData(field, JSON.stringify([...saved]));
+    }
     const used = new Set<string>();
     const find = (key: string, name: string) => {
       const id = saved.get(key);
@@ -72,7 +80,7 @@ export function identities(write: boolean, adopt: boolean, report: IdentityRepor
       const entry = id ? entries.find(entry => entry.id === id) : matches[0];
       if (matches.some(other => other !== entry) || (entry && !id && [...saved.values()].includes(entry.id))) conflict(`${owner.name} / ${name}`);
       used.add(key);
-      if (entry && !id && !adopt) conflict(`${owner.name} / ${name}`);
+      if (entry && !id && !adopt && !copy) conflict(`${owner.name} / ${name}`);
       if (entry && !id) report.linked.push(`${owner.name} / ${name}`);
       return entry;
     };

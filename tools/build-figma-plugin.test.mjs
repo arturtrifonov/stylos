@@ -45,7 +45,8 @@ const linesOf = (plan) => Object.fromEntries(plan.groups.map(({ name, lines }) =
 
 test("Figma takes one file of code and one of the panel, and neither needs anything else", () => {
   assert.doesNotMatch(code, /^(import|export) /m);
-  assert.doesNotMatch(ui, /(src|href)=|https?:/);
+  assert.doesNotMatch(ui, /(src|href)=/);
+  assert.doesNotThrow(() => new Function(ui.split("<script>")[1].split("</script>")[0]));
   assert.equal(open().figma.shown, ui);
 });
 
@@ -77,7 +78,7 @@ test("a person sees what would change, applies it, and the file knows what it ha
   const version = `Before Stylos ${today.release}, 40 px, indigo`;
   assert.deepEqual(await plugin.ask("apply"), { type: "done", version, now });
   assert.deepEqual(figma.versions, [version]);
-  assert.deepEqual(Object.keys(figma.root.relaunch), [figma.pluginId]);
+  assert.deepEqual(Object.keys(figma.root.relaunch), ["update"]);
   plugin = open(figma);
   assert.deepEqual((await plugin.ask("ready")).now, now, "the next person sees it too");
 
@@ -231,4 +232,134 @@ test("a v1 file previews adoption once, preserves IDs and refuses later unmarked
   main.setPluginData("stylosKey", "");
   assert.match((await plugin.check(data)).text, /identity conflict/);
   assert.equal((await plugin.ask("apply")).type, "error");
+});
+
+test("copied templates install in order, keep overrides and roll back without swapping libraries", async () => {
+  const local = new Map(), published = new Map();
+  const clientStorage = {
+    async getAsync(key) { return structuredClone(local.get(key)); },
+    async setAsync(key, value) { local.set(key, structuredClone(value)); },
+  };
+  function source(role) {
+    const api = fakeFigma();
+    api.clientStorage = clientStorage;
+    api.root.children[0].name = "Overview";
+    api.root.name = role;
+    api.variables.importVariableByKeyAsync = api.importStyleByKeyAsync = async key => published.get(key);
+    api.variables.getVariableCollectionByIdAsync = async id => published.get(id);
+    return open(api);
+  }
+  async function publish(api) {
+    for (const asset of [...await api.variables.getLocalVariablesAsync(), ...await api.variables.getLocalVariableCollectionsAsync(),
+      ...await api.getLocalEffectStylesAsync()]) {
+      published.set(asset.key, { ...asset, remote: true, valuesByMode: structuredClone(asset.valuesByMode) });
+    }
+  }
+  const main = source("Foundations");
+  const components = source("Components");
+  const build = (await main.ask("ready")).build;
+  const binding = plugin => JSON.parse(plugin.figma.root.getPluginData("stylosInstallation"));
+  const preview = (plugin, role, data, installation) => plugin.ask("check", {
+    role, installation, build, template: !data.project, text: JSON.stringify(data),
+  });
+  const apply = async (plugin, role, data, installation) => {
+    const plan = await preview(plugin, role, data, installation);
+    assert.equal(plan.type, "plan", plan.text);
+    assert.ok(plan.due);
+    const result = await plugin.ask("apply");
+    assert.equal(result.type, "done", result.text);
+    const repeat = await preview(plugin, role, data, installation);
+    assert.equal(repeat.due, false, repeat.text);
+  };
+  await apply(main, "Foundations", today);
+  const original = binding(main).installation;
+  assert.equal(binding(main).project, undefined);
+  assert.equal(main.figma.root.children.length, 1);
+  assert.equal((await preview(components, "Components", today, original)).type, "error");
+  await publish(main.figma);
+  await apply(components, "Components", today, original);
+  assert.equal(components.figma.root.children.some(p => p.name === "Icon"), false);
+  assert.deepEqual(await components.figma.variables.getLocalVariablesAsync(), []);
+  const sets = components.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
+  assert.equal(sets.length, today.sets.length);
+  const variant = sets[0].children[0];
+  const example = variant.createInstance();
+  const text = Object.keys(example.componentProperties).find(key => example.componentProperties[key].type === "TEXT");
+  const slot = Object.keys(example.componentProperties).find(key => example.componentProperties[key].type === "INSTANCE_SWAP");
+  example.setProperties({ [text]: "Custom text", [slot]: "other-icon" });
+  const narrow = structuredClone(today);
+  for (const set of narrow.sets) {
+    if (set.axes.size) set.axes.size = ["medium"];
+    if (set.colorsBy.includes("size")) set.colors = { medium: set.colors.medium };
+  }
+  narrow.collections.size.modes = ["medium"];
+  for (const variable of Object.values(narrow.collections.size.variables)) variable.values = variable.values.slice(0, 1);
+  const r1 = { ...narrow, project: { projectId: "brand", revision: 1, build } };
+  const r2 = { ...other, project: { ...r1.project, revision: 2 } };
+  assert.equal((await preview(main, "Foundations", r1)).type, "error", "protect template source");
+  // Duplicate keeps private stamps. Simulate new publishing keys, remapped IDs and external links to the old file.
+  async function duplicate(foundations, prefix) {
+    for (const asset of [...await foundations.variables.getLocalVariablesAsync(),
+      ...await foundations.variables.getLocalVariableCollectionsAsync(), ...await foundations.getLocalEffectStylesAsync()]) {
+      asset.key = asset.id = prefix + asset.id;
+      if (asset.variableCollectionId) asset.variableCollectionId = prefix + asset.variableCollectionId;
+    }
+  }
+  const foundations = main.figma;
+  await duplicate(foundations, "copy-");
+  for (const set of sets) set.publishedKey = "copy-" + set.id;
+  variant.id = "copy-" + variant.id;
+  assert.equal((await components.ask("ready")).role, "Components");
+  assert.equal((await preview(main, "Components", r1)).type, "error");
+  assert.equal((await preview(components, "Components", r1, original)).type, "error");
+  await apply(main, "Foundations", r1);
+  const destination = binding(main).installation;
+  assert.notEqual(destination, original);
+  assert.equal((await preview(components, "Components", r1, destination)).type, "error");
+  await publish(foundations);
+  const map = local.get("stylosFoundations")[destination];
+  const before = map.variables["color:text/base"].key;
+  map.variables["color:text/base"].key = destination;
+  assert.equal((await preview(components, "Components", r1, destination)).type, "error");
+  map.variables["color:text/base"].key = before;
+  await apply(components, "Components", r1, destination);
+  assert.equal(binding(components).installation, destination);
+  const id = variant.id;
+  assert.ok(Object.keys(variant.explicitVariableModes).every(key => key.startsWith("copy-")));
+  for (const button of sets[0].children) {
+    assert.ok(button.fills[0].boundVariables.color.id.startsWith("copy-"), button.name);
+    assert.equal(Object.keys(button.explicitVariableModes).length, 1);
+    assert.ok(Object.keys(button.explicitVariableModes)[0].startsWith("copy-"));
+  }
+  assert.equal((await preview(components, "Components", r1, original)).type, "error");
+  const second = source("Foundations");
+  await apply(second, "Foundations", today);
+  await duplicate(second.figma, "second-");
+  await apply(second, "Foundations", r1);
+  await publish(second.figma);
+  assert.notEqual(binding(second).installation, destination);
+  assert.equal((await preview(components, "Components", r1, binding(second).installation)).type, "error");
+  assert.equal((await components.check(r2)).type, "error");
+  assert.equal((await preview(main, "Foundations", { ...r1, project: { ...r1.project, build: "f".repeat(64) } })).type, "error");
+  for (const data of [r2, r1]) {
+    await apply(main, "Foundations", data);
+    assert.equal((await preview(components, "Components", data, destination)).type, "error", "old publication");
+    await publish(foundations);
+    await apply(components, "Components", data, destination);
+    assert.equal((await example.getMainComponentAsync()).id, id);
+    assert.equal(example.componentProperties[text].value, "Custom text");
+    assert.equal(example.componentProperties[slot].value, "other-icon");
+  }
+  const palette = structuredClone(r1);
+  palette.project.revision = 3;
+  palette.collections["palette.light"].variables[Object.keys(palette.collections["palette.light"].variables)[0]].values = ["#123456"];
+  await apply(main, "Foundations", palette);
+  await publish(foundations);
+  const change = await preview(components, "Components", palette, destination);
+  assert.equal(change.due, true);
+  assert.equal(linesOf(change)["Components that change"], undefined);
+  await apply(components, "Components", palette, destination);
+  local.clear();
+  assert.equal((await preview(main, "Foundations", palette)).due, false);
+  assert.equal((await preview(components, "Components", palette, destination)).due, false);
 });

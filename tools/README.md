@@ -598,10 +598,10 @@ narrower.
 npm run plugin:build   # build/figma-plugin/
 ```
 
-Joins `figma/apply.mts` and `apps/figma-plugin/code.mts` into the one file of code that Figma
-takes, with the release of Stylos in it, and copies the panel beside it. It also writes
-`preview.html`: the panel in a browser, with the stand-in for Figma behind it. What the plugin
-does is in [its guide](../apps/figma-plugin/README.md).
+Bundles the Figma installer, drawing code and Studio Connect panel with the
+release and build ID. Writes two maintainer inputs from the pinned Studio
+revision, desktop plugin files and an offline `preview.html` with a Plugin API
+stand-in. See [the plugin guide](../apps/figma-plugin/README.md).
 
 ## `build-ui-types.mjs` and `build-ui-stories.mjs`
 

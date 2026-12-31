@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Connect copied Figma libraries to Studio.** Preview a published revision
+  in Foundations, then link Components to the published copy. Apply later
+  revisions to the same files.
+
 - **Build Studio from a published Stylos revision.** The editor keeps its
   installed appearance while you edit, publish or roll back a project.
   See the installed revision on the Projects page.

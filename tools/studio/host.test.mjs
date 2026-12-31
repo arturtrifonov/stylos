@@ -191,6 +191,20 @@ test("owner manages independent read tokens and products can only fetch verified
   const next = (await send(manage, write, "POST", { name: "Figma" })).json();
   assert.notEqual(next.token, token);
   const read = { authorization: "Bearer " + token };
+  const cors = { origin: "null", "access-control-request-method": "GET", "access-control-request-headers": "authorization" };
+  for (const path of [current, base + "1/manifest.json", base + "1/figma-library.json"]) {
+    const preflight = await send(path, cors, "OPTIONS");
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers["access-control-allow-headers"], "Authorization");
+    assert.equal(preflight.headers["access-control-allow-credentials"], undefined);
+    assert.equal((await send(path, { ...owner, origin: "null" })).status, 401);
+    const file = await send(path, { ...read, origin: "null" });
+    assert.equal(file.status, 200);
+    assert.equal(file.headers["access-control-allow-origin"], "*");
+  }
+  for (const path of [manage, "api/projects", base + "1/tokens.css", base + "1/stylos.lock.json", current + "?a"]) {
+    assert.equal((await send(path, cors, "OPTIONS")).headers["access-control-allow-origin"], undefined);
+  }
   const info = (await send(manage, owner)).json();
   assert.equal(info.publishedRevision, 1);
   assert.deepEqual(Object.keys(info.connections[0]).sort(), ["createdAt", "id", "name"]);

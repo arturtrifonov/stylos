@@ -147,13 +147,16 @@ Keep publication, adoption by each product and Figma library updates independent
 | 6.1 Connect | Issue and revoke project tokens. Expose the current manifest and verified numbered publications from Studio. | Check two projects, unpublished saves, r1 → r2 → r1, a restart, damaged files and revocation. A token cannot reach the editor. |
 | 6.2 Frontend | Ship init, read-only status (including JSON) and latest or numbered pull in the UI archive. Bind secrets outside git. | Run the packed example against Studio, compare lock and CSS hashes, roll back and build twice offline. Fail closed on revocation, tampering and build mismatch. Verify existing CSS and Figma after isolating CLI changes from build identity. |
 | 6.3 Studio | Pin the editor to hosted Stylos r2 through the CLI files and Vite. Use the published roles, geometry and controls. Prepare incompatible updates offline before the editor build. | Change the draft and publish without restyling the editor. Adopt a visibly different publication in the example, then Studio. Roll back only the example. Reject a mismatched lock and build without credentials. |
-| 6.4 Figma | Ship default templates. Connect the copied Foundations and Components through the plugin, then publish to a separate design file. | Verify real duplicate identities, cross-account access and imports, preserved overrides, repeated application and updates without manual library swaps. |
+| 6.4 Figma | Duplicate the two default templates. Preview a verified Studio publication. Apply and publish Foundations, then rebind Components by destination key and publish it. | Verify real duplicate identities, cross-account access and imports, preserved overrides, repeated application and updates without manual library swaps. |
 | 6.5 Catalogue and agents | Share workshop examples and expose project-aware queries as CLI JSON. | An agent finds supported composition and builds the form with the installed API. |
 | 6.6 End-to-end | Exercise one real product and a separate Figma consumer. | Publish twice and return to the first compatible revision. Verify each consumer independently and show mismatches. |
 
 Use the [Figma experiment](docs/studio.md#figma-template-experiment) as the
-baseline for 6.4. Extend the same dependency order to additional libraries
-when required. The remaining foundation controls follow their contracts.
+baseline for 6.4. Keep functional marks and swappable slots private to
+the components that use them. Defer the icon library entirely. Exercise two
+installations of one project, an unavailable or stale publication, rollback
+and a second comparison. Before distribution repeat with another account
+and a separate design file with edited text and instance swaps.
 
 ### Component families
 

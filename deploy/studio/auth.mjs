@@ -35,7 +35,7 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
       throw new RequestError(403, "Use the configured Studio address.");
     }
     if (!url.pathname.startsWith("/app/")) throw new RequestError(404, "Not found.");
-    // The exact product GET handler validates a project token instead of a cookie.
+    // Only the token-checked GET and its empty Figma preflight bypass the owner session.
     if (productRead) return false;
     prune(sessions);
     prune(pending);

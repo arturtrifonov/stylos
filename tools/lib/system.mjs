@@ -24,13 +24,14 @@ export function systemOf(root) {
         && !file.endsWith(".test.mjs") && !file.endsWith("/props.ts") && !file.endsWith("/icon/icons.ts")) include(file);
     }
   }
+  // The Figma installer consumes the generated library. Its recipes and serializer stay hashed.
   for (const file of ["package-lock.json", "packages/ui/package.json", "packages/engine/package.json", "figma/text-styles.yaml",
     "tools/build-components.mjs", "tools/build-ui-types.mjs", "tools/build-css.mjs", "tools/build-colors-data.mjs",
-    "tools/build-figma-plugin.mjs", "tools/check-tokens.mjs", "tools/build-ui-components.mjs",
+    "tools/check-tokens.mjs", "tools/build-ui-components.mjs",
     "tools/build-ui-generator.mjs", "tools/build-ui-icons.mjs", "tools/build-ui-css.mjs", "tools/build-ui-fonts.mjs",
     "tools/build-text-css.mjs", "tools/build-prose-css.mjs"]) include(file);
-  for (const directory of ["tokens", "docs/components/registry", "docs/components/families", "tools/lib", "tools/recipes", "tools/figma",
-    "packages/engine/src", "packages/ui/src", "packages/ui/product", "apps/figma-plugin", "assets/fonts"]) visit(directory);
+  for (const directory of ["tokens", "docs/components/registry", "docs/components/families", "tools/lib", "tools/recipes",
+    "packages/engine/src", "packages/ui/src", "packages/ui/product", "assets/fonts"]) visit(directory);
   include("assets/icons/manifest.yaml");
   // A single baseline preserves the published identity across the fingerprint scope change.
   const inputs = hash.digest("hex");

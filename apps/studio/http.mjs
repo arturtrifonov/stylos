@@ -40,11 +40,26 @@ export function studioServer(store, authorize) {
       const port = req.socket.localPort;
       // Match the exact raw target once. A product token must never reach an editor route.
       const prefix = authorize ? "/app/api/connect/" : "/api/connect/";
-      const product = req.method === "GET" && req.url.startsWith(prefix) &&
+      const target = req.url.startsWith(prefix) &&
         /^([a-z0-9-]+)\/(?:([1-9]\d*)\/([a-z.-]+)|manifest\.json)$/.exec(req.url.slice(prefix.length));
+      // Figma's iframe has an opaque origin. No cookies or editor routes.
+      const panel = authorize && origin === "null" && target &&
+        [undefined, "manifest.json", "figma-library.json"].includes(target[3]);
+      const preflight = panel && req.method === "OPTIONS" && !req.headers.authorization &&
+        req.headers["access-control-request-method"] === "GET" &&
+        req.headers["access-control-request-headers"]?.toLowerCase() === "authorization";
+      const product = req.method === "GET" && target;
       if (!product && req.headers.authorization) throw new RequestError(401, "Use a token only for published files.");
       if (authorize) {
-        if (await authorize(req, res, !!product)) return;
+        if (await authorize(req, res, !!(product || preflight))) return;
+        if (panel && (product || preflight)) {
+          res.setHeader("Access-Control-Allow-Origin", "*");
+          if (preflight) {
+            res.setHeader("Access-Control-Allow-Methods", "GET");
+            res.setHeader("Access-Control-Allow-Headers", "Authorization");
+            return res.writeHead(204).end();
+          }
+        }
       } else if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(host) || (origin && origin !== "http://" + host)) {
         throw new RequestError(403, "Use the local Studio address.");
       }

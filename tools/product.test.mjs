@@ -269,7 +269,7 @@ test("offline Vite rejects a conflicting build, missing lock or damaged file", a
   assert.throws(() => build(), /There is no stylos\.lock\.json/);
 });
 
-test("the generator fingerprint ignores the CLI but includes offline build code", t => {
+test("the generator fingerprint ignores the CLI and Figma installer but includes offline build code", t => {
   const checkout = mkdtempSync(path.join(place, "inputs-"));
   t.after(() => rmSync(checkout, { recursive: true, force: true }));
   for (const name of ["package.json", "package-lock.json", "tokens", "docs/components/registry", "docs/components/families",
@@ -283,6 +283,10 @@ test("the generator fingerprint ignores the CLI but includes offline build code"
   const expected = systemOf(root);
   assert.deepEqual(systemOf(checkout), expected);
   for (const name of ["cli.mjs", "cli/connect.mjs"]) writeFileSync(path.join(checkout, "packages/ui/product", name), "// different CLI");
+  assert.deepEqual(systemOf(checkout), expected);
+  for (const name of ["apps/figma-plugin/code.mts", "tools/build-figma-plugin.mjs", "tools/figma/apply.mts"]) {
+    writeFileSync(path.join(checkout, name), "// different installer");
+  }
   assert.deepEqual(systemOf(checkout), expected);
   writeFileSync(path.join(checkout, "packages/ui/product/vite.mjs"), "// different plugin");
   assert.notEqual(systemOf(checkout).build, expected.build);
