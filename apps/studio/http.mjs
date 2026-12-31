@@ -38,14 +38,33 @@ export function studioServer(store, authorize) {
     try {
       const { host, origin } = req.headers;
       const port = req.socket.localPort;
+      // Match the exact raw target once. A product token must never reach an editor route.
+      const prefix = authorize ? "/app/api/connect/" : "/api/connect/";
+      const product = req.method === "GET" && req.url.startsWith(prefix) &&
+        /^([a-z0-9-]+)\/(?:([1-9]\d*)\/([a-z.-]+)|manifest\.json)$/.exec(req.url.slice(prefix.length));
+      if (!product && req.headers.authorization) throw new RequestError(401, "Use a token only for published files.");
       if (authorize) {
-        if (await authorize(req, res)) return;
+        if (await authorize(req, res, !!product)) return;
       } else if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(host) || (origin && origin !== "http://" + host)) {
         throw new RequestError(403, "Use the local Studio address.");
+      }
+      if (product) {
+        const [, id, revision, file = "manifest.json"] = product;
+        const bytes = store.connections.read(id, req.headers.authorization, revision && Number(revision), file);
+        res.writeHead(200, { "Content-Type": file === "tokens.css" ? "text/css" : "application/json" });
+        return res.end(bytes);
       }
       // Keep the entire callback URL until the provider has verified it.
       const pathname = new URL(req.url, "http://" + host).pathname;
       const path = authorize ? pathname.slice("/app".length) : pathname;
+      const connection = /^\/api\/projects\/([a-z0-9-]+)\/connections(?:\/([a-f0-9-]+))?$/.exec(path);
+      if (connection) {
+        const [, id, key] = connection;
+        if (!key && req.method === "GET") return json(store.connections.info(id));
+        if (req.headers["x-studio-write"] !== "1") throw new RequestError(403, "Manage connections from Studio.");
+        if (!key && req.method === "POST") return json(store.connections.issue(id, await readJson(req)), 201);
+        if (key && req.method === "DELETE") return json(store.connections.revoke(id, key));
+      }
       const match = /^\/api\/projects\/([a-z0-9-]+)(\/draft)?$/.exec(path);
       if (req.method === "GET") {
         if (path === "/api/system") return json({ definition: store.definition, cssMetadata: store.cssMetadata, hosted: !!authorize });

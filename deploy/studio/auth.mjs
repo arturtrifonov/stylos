@@ -18,7 +18,7 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
     for (const [id, entry] of map) if (entry.expires <= now()) map.delete(id);
   }
 
-  return async (req, res) => {
+  return async (req, res, productRead = false) => {
     const get = req.method === "GET";
     const url = new URL(req.url, origin);
     const redirect = (location, cookies = []) => {
@@ -35,6 +35,8 @@ export function ownerAccess({ origin, subject, provider, now = Date.now }) {
       throw new RequestError(403, "Use the configured Studio address.");
     }
     if (!url.pathname.startsWith("/app/")) throw new RequestError(404, "Not found.");
+    // The exact product GET handler validates a project token instead of a cookie.
+    if (productRead) return false;
     prune(sessions);
     prune(pending);
     const session = read(req, SESSION);

@@ -37,6 +37,8 @@ grep -qi '^location: https://id.arturtrifonov.com/.*redirect_uri=https%3A%2F%2Fs
 get /app/auth/callback 400
 get /app/preview.html 401
 get /app/api/projects 401
+get /app/api/projects/stylos/connections 401
+get /app/api/connect/stylos/manifest.json 401
 get /app/api/system 401
 get /app/assets/private.js 401
 get /app/signed-out 200

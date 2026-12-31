@@ -407,7 +407,8 @@ The [shared host](deploy/studio/README.md) serves one HTTPS origin,
 `stylos.arturtrifonov.com`. Caddy redirects `/app` to `/app/` and passes
 the entire subtree to Studio, including `/app/api/`, the preview, assets and
 `/app/auth/callback`. The Node service authenticates the owner with Pocket ID,
-checks the subject and protects every project request. The local command
+checks the subject and protects every editor request. Product downloads use
+[project tokens](#project-connections). The local command
 continues to serve the editor at the root on loopback.
 
 Other paths go to a separate static container with the public home page,
@@ -416,8 +417,7 @@ headers before forwarding to that container. Deploy and roll back the two
 packages independently. The public image has no Studio storage or credentials.
 Both applications share browser origin and storage, so restrict public scripts
 to trusted build output, including Storybook. A path alone provides no access
-control. Future public revision downloads under `/projects/` must expose only
-explicitly published output. This step exposes no project files.
+control. The public site serves no project files.
 
 Build the application, engine inputs and verified initial publication together.
 Keep deployment dependencies outside the engine fingerprint. Store SQLite and
@@ -428,6 +428,57 @@ independently. A new engine identity requires an explicit upgrade even when
 settings still validate. Leave the working deployment in place on mismatch.
 Keep the previous bundle available for rollback. Never rewrite a publication
 or reset a project to make a deployment succeed.
+
+#### Project connections
+
+**Step 6.1, 2026-12-31.** Connect issues independent read tokens for one
+project. On the host, only the Pocket ID owner manages them. The local
+workspace keeps its loopback boundary. Both require a bearer token even
+when a browser session is present on a download request. Each token grants
+access to all past and future publications of that project. Exclude draft
+state, private history, project management and writes. Keep the public site
+and its routing unchanged.
+
+Store a digest of a random 256-bit secret in SQLite with a separate connection
+ID, label, creation time and project ID. Show the secret once. Revocation
+removes its entry. Access management leaves draft versions, undo, publication
+events and build identity alone. Keep secrets out of addresses, locks, Figma
+documents and repository files.
+
+The [read protocol](apps/studio/README.md#connect) follows the Published
+pointer for discovery only. Fetch the manifest once, then use its exact
+project and revision to fetch immutable files. Serve the original bytes
+after checking the entire publication against its record and checksums.
+A publication or rollback between requests cannot mix two revisions.
+Compatibility with the installed build remains a consumer check. A saved
+revision without a successful publication has no product URL.
+
+#### Installing a Figma library
+
+**Agreed 2026-12-31 for step 6.4.** Maintain ready-to-duplicate Figma
+templates generated from the default Stylos project. A template carries
+stable Stylos identities and a file role. Keep it free of a customer project
+binding. Separate generated objects from hand-authored pages and examples.
+The user duplicates the files into their workspace. The plugin binds each
+copy to one Studio project and applies a selected publication in place.
+Later revisions update those same files. No native file encoder, empty
+starter file or user-side MCP session is needed.
+
+Install dependencies first. In Foundations, reconcile the local identities
+and record the destination keys by Stylos identity. Publish the library in
+Figma. In Components, import the published destination assets by key,
+rebind variables and styles and swap nested instances on the main components.
+Check project, role, revision and compatible build, resolve missing or
+ambiguous keys before writing, and verify the resulting references and
+overrides before recording success. Keep installation-specific mappings out
+of Studio revisions. Publishing a Figma file and accepting changes in
+consumer files remain explicit actions.
+
+The [two-file experiment](docs/studio.md#figma-template-experiment)
+confirmed that adding a library and changing existing references are
+separate operations. The current generator still applies a single file.
+Cross-account installation and complete contract coverage require further
+verification.
 
 #### Shared calculations
 

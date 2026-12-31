@@ -156,7 +156,8 @@ The full form, remaining settings and revision actions follow in 5.2–5.5.
 
 [Step 5.1.1](../deploy/studio/README.md) shares one domain. Documentation and
 Storybook stay public. Open Studio at `/app/` and sign in with Pocket ID.
-The editor and `/app/api/` share an owner session. Static pages never receive
+The editor and its management API share an owner session. [Connect](#connect)
+uses project tokens for product reads. Static pages never receive
 the Studio database or server credentials.
 The browser still resolves edits locally. The server validates and saves the
 draft. Keep the account, storage and backups separate from Colors. Local and
@@ -352,6 +353,36 @@ The revision's `configuration.colors` holds the editable palette by mode, author
 4. The plugin checks the data format, previews the changes and updates the project's library in place. Record the applied revision only after verification. A second run should find no changes. Report an interrupted update as incomplete.
 5. Applying to a file, publishing a Figma library and accepting updates in design files are separate actions. Show when the file was last checked. Where no report exists, show its state as unknown.
 6. Keep earlier revisions available. Check compatibility and instance preservation before applying an earlier revision, especially after renames or removals.
+
+### Connect
+
+Open [Connect](../apps/studio/README.md#connect) in a project. Give each
+consumer its own revocable token and the same project URL. The manifest
+identifies the current publication. Clients fetch the numbered files,
+check the identity and hashes, and decide when to apply them. Studio can
+tell which credentials exist. A download alone says nothing about which
+revision a product or design file has adopted.
+
+### Figma template experiment
+
+On 31 December 2026 we used Duplicate on each of two published files in
+one Figma team. The local instance stayed linked to its copied main component.
+The added Foundations library disappeared from the copy's enabled libraries.
+All four external references kept their original keys, including after Add
+to file enabled the new Foundations. The duplicated assets had new keys.
+
+| File | Result |
+| --- | --- |
+| Original | Blue button, 8 px radius, blue stroke and yellow dot. |
+| First copy | Plugin API rebound the fill and all four corners, assigned the new stroke style and swapped the nested indicator. The existing instance became green with a 20 px radius and a white square. |
+| Control copy | Rebinding also worked with the original library unpublished and the replacement absent from enabled libraries. Figma offered a subsequent variable update. Accepting it changed the radius to 12 px. |
+
+The instance kept its ID and custom text in both copies. New imports by
+original key failed during the control test. We restored the original
+publication afterwards. The same account owned both files. This leaves
+access from another account, Community copies, private plugin metadata,
+mode mappings and the full Stylos library to verify in step 6.4. See the
+[installation design](../ARCHITECTURE.md#installing-a-figma-library).
 
 ## Agents
 

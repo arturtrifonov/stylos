@@ -41,6 +41,8 @@ interactive examples with Storybook and measures the real form before
 [Step 5.4](ARCHITECTURE.md#studio-colours) adds the colour editor.
 [Step 5.5](ARCHITECTURE.md#studio-history-and-publication) brings comparison,
 named revisions and verified publication to the same workspace.
+[Step 6.1](#first-connected-product) opens verified publications to a
+product through a project URL and a revocable read token.
 
 The [Team measurements](apps/studio/README.md#preview-checks-and-measurements)
 favour full CSS replacement over scanning and patching declarations. Keep
@@ -131,9 +133,24 @@ failed generation, damaged files and a cancelled confirmation. Compare
 the standalone host outputs with the offline generator. Test History
 at 1360 and 1024 px. Keep existing projects on their pinned build.
 
-Connecting a second application and checking published updates across real
-Figma files remain in step 6. The wider catalogue and remaining foundation
-controls follow their contracts.
+### First connected product
+
+**Agreed 2026-12-31.** Follow [project connections](ARCHITECTURE.md#project-connections)
+and [Figma installation](ARCHITECTURE.md#installing-a-figma-library).
+Keep publication, adoption by each product and Figma library updates independent.
+
+| Step | Work | Acceptance |
+| --- | --- | --- |
+| 6.1 Connect | Issue and revoke project tokens. Expose the current manifest and verified numbered publications from Studio. | Check two projects, unpublished saves, r1 → r2 → r1, a restart, damaged files and revocation. A token cannot reach the editor. |
+| 6.2 Frontend | Connect CLI init, status and pull to Studio. Keep credentials outside git and generate styles locally with Vite. | Use the example against Studio. A mismatched build or failed verification leaves the previous lock intact. Build offline. |
+| 6.3 Studio | Pin the editor itself to a published Stylos revision. | Change the draft in the preview without restyling the editor. Update a second app independently. |
+| 6.4 Figma | Ship default templates. Connect the copied Foundations and Components through the plugin, then publish to a separate design file. | Verify real duplicate identities, cross-account access and imports, preserved overrides, repeated application and updates without manual library swaps. |
+| 6.5 Catalogue and agents | Share workshop examples and expose project-aware queries as CLI JSON. | An agent finds supported composition and builds the form with the installed API. |
+| 6.6 End-to-end | Exercise one real product and a separate Figma consumer. | Publish twice and return to the first compatible revision. Verify each consumer independently and show mismatches. |
+
+Use the [Figma experiment](docs/studio.md#figma-template-experiment) as the
+baseline for 6.4. Extend the same dependency order to additional libraries
+when required. The remaining foundation controls follow their contracts.
 
 ### Component families
 

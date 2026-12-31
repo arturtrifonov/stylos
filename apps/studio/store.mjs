@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { copyProject, DEFAULT_PROJECT, publishedRevision } from "../../tools/lib/project.mjs";
 import { publishFiles } from "../../tools/publication.mjs";
+import { connections } from "./connections.mjs";
 import { historyService } from "./history.mjs";
 
 export class RequestError extends Error {
@@ -25,6 +26,11 @@ const schema = `
     createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL, contrast TEXT NOT NULL,
     latestRevision INTEGER, publishedRevision INTEGER
   );
+  CREATE TABLE IF NOT EXISTS connections (
+    id TEXT PRIMARY KEY, projectId TEXT NOT NULL REFERENCES projects(id),
+    name TEXT NOT NULL, createdAt TEXT NOT NULL, digest TEXT NOT NULL UNIQUE
+  );
+  CREATE INDEX IF NOT EXISTS project_connections ON connections(projectId);
   CREATE TABLE IF NOT EXISTS drafts (
     projectId TEXT PRIMARY KEY REFERENCES projects(id), version INTEGER NOT NULL,
     baseRevision INTEGER, system TEXT NOT NULL, configuration TEXT NOT NULL
@@ -182,5 +188,6 @@ export async function openWorkspace(directory, { definition, engine, cssMetadata
   }
   const history = historyService({ directory, db, engine, cssMetadata, figma, get, publication,
     transaction: work => transaction(db, work), checkBuild, RequestError });
-  return { ...history, list, create, get, save, publication, definition, cssMetadata, close: () => db.close() };
+  return { ...history, connections: connections(db, history.download, RequestError),
+    list, create, get, save, publication, definition, cssMetadata, close: () => db.close() };
 }
