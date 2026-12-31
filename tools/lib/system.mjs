@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 export function systemOf(root) {
-  const { version, stylosBuild } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+  const { version, stylosBuild, generatorBaseline } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
   if (stylosBuild) return { version, build: stylosBuild };
 
   const hash = createHash("sha256");
@@ -17,6 +17,8 @@ export function systemOf(root) {
   function visit(directory) {
     for (const item of readdirSync(path.join(root, directory), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
       const file = `${directory}/${item.name}`;
+      // The product CLI transports a publication. Keep the offline reader and Vite hashed.
+      if (file === "packages/ui/product/cli" || file === "packages/ui/product/cli.mjs") continue;
       if (item.isDirectory()) visit(file);
       else if (/\.(yaml|mjs|mts|svelte|ts|css|svg|woff2|html)$/.test(file)
         && !file.endsWith(".test.mjs") && !file.endsWith("/props.ts") && !file.endsWith("/icon/icons.ts")) include(file);
@@ -30,5 +32,7 @@ export function systemOf(root) {
   for (const directory of ["tokens", "docs/components/registry", "docs/components/families", "tools/lib", "tools/recipes", "tools/figma",
     "packages/engine/src", "packages/ui/src", "packages/ui/product", "apps/figma-plugin", "assets/fonts"]) visit(directory);
   include("assets/icons/manifest.yaml");
-  return { version, build: hash.digest("hex") };
+  // A single baseline preserves the published identity across the fingerprint scope change.
+  const inputs = hash.digest("hex");
+  return { version, build: inputs === generatorBaseline?.inputs ? generatorBaseline.build : inputs };
 }

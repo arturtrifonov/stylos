@@ -10,15 +10,15 @@
 
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cpSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { build } from "vite";
 
-import { PROJECT, published, service } from "../apps/example/service.mjs";
+import { exampleStudio } from "../apps/example/service.mjs";
 import { resolveRevision } from "./lib/revision.mjs";
-import { packageUi } from "./package-ui-branch.mjs";
+import { packProduct } from "./pack-product.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PRODUCT = path.join(root, "build/product");
@@ -40,40 +40,58 @@ const ROWS = ["--stylos-object-height-medium", "--stylos-object-icon-medium", "-
 rmSync(PRODUCT, { recursive: true, force: true });
 cpSync(path.join(root, "apps/example"), PRODUCT, { recursive: true, filter: (file) => !HERE.includes(path.relative(path.join(root, "apps/example"), file)) });
 const installed = path.join(PRODUCT, "node_modules/@stylos/ui");
-const { bin } = packageUi(root, installed);
-const stylos = async (...words) => (await promisify(execFile)(process.execPath, [path.join(installed, bin.stylos), ...words], { cwd: PRODUCT })).stdout.trim();
+const { archive, bin } = packProduct();
+mkdirSync(installed, { recursive: true });
+await promisify(execFile)("tar", ["-xzf", archive, "-C", installed, "--strip-components=1"]);
+const app = await exampleStudio();
+const { server, store, id } = app;
+const { connection, token } = store.connections.issue(id, { name: "Website" });
+const start = port => new Promise((ready, fail) => server.once("error", fail).listen(port, "127.0.0.1", ready));
+const stop = () => new Promise(done => server.close(done));
+const records = [];
+const builds = [];
+const lock = () => readFileSync(path.join(PRODUCT, "stylos.lock.json"));
 
-const records = [await published(1), await published(2), await published(3)];
-let record = records[0];
-assert.equal(readFileSync(path.join(installed, "dist/tokens.css"), "utf8"), resolveRevision(root, record).css,
-  "the published standard look differs from the package default");
-const start = async (port) => {
-  const server = service(() => record).listen(port, "127.0.0.1");
-  await new Promise((ready, fail) => server.once("listening", ready).once("error", fail));
-  return server;
-};
-const stop = (server) => new Promise((done) => server.close(done));
+try {
+  await start(0);
+  const { port } = server.address();
+  const address = `http://127.0.0.1:${port}/api/connect/${id}/`;
+  const stylos = async (...words) => (await promisify(execFile)(process.execPath, [path.join(installed, bin.stylos), ...words], {
+    cwd: PRODUCT, env: { ...process.env, STYLOS_TOKEN: token, STYLOS_PROJECT_URL: address },
+  })).stdout.trim();
 
-let server = await start(0);
-const { port } = server.address();
-console.log(await stylos("init", `http://127.0.0.1:${port}${PROJECT}`));
-await stop(server);
+  for (const number of [1, 2, 3]) {
+    const record = app.publish(number);
+    records.push(record);
+    if (number === 1) {
+      assert.equal(readFileSync(path.join(installed, "dist/tokens.css"), "utf8"), resolveRevision(root, record).css);
+      console.log(await stylos("init", address));
+    } else {
+      const before = lock();
+      const status = JSON.parse(await stylos("status", "--json"));
+      assert.deepEqual([status.installed, status.published, status.compatible], [number - 1, number, true]);
+      assert.deepEqual(lock(), before);
+      console.log(await stylos("pull"));
+    }
+    assert.deepEqual(lock(), store.download(id, number, "stylos.lock.json"));
+    await stop();
+    await assert.rejects(stylos("pull"), /does not answer/);
+    builds.push(await built());
+    if (number === 1) assert.deepEqual(builds[0], await built(), "two builds of one revision differ");
+    await start(port);
+  }
 
-await assert.rejects(stylos("pull"), /does not answer/, "the service has to be off for this check");
-const [first, again] = [await built(), await built()];
-assert.deepEqual(first, again, "two builds of one revision differ");
-
-record = records[1];
-server = await start(port);
-console.log(`\n${await stylos("pull")}`);
-await stop(server);
-const second = await built();
-
-record = records[2];
-server = await start(port);
-console.log(`\n${await stylos("pull")}`);
-await stop(server);
-const third = await built();
+  await stylos("pull", "--revision", "1");
+  assert.deepEqual(lock(), store.download(id, 1, "stylos.lock.json"));
+  store.connections.revoke(id, connection.id);
+  await assert.rejects(stylos("pull"), /refused the token/);
+  assert.deepEqual(lock(), store.download(id, 1, "stylos.lock.json"));
+} finally {
+  if (server.listening) await stop();
+  app.close();
+}
+const [first, second, third] = builds;
+assert.deepEqual(first, await built(), "rollback restores the original product offline");
 assert.notDeepEqual(second, third, "the palette edit must reach the built page");
 
 for (const [files, revision] of [[first, 1], [second, 2], [third, 3]]) {

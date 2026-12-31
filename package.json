@@ -2,6 +2,10 @@
   "name": "stylos-design-system",
   "version": "0.4.0",
   "private": true,
+  "generatorBaseline": {
+    "inputs": "1e63ec259351f40018a819ad623bfb1a5ab9308a29a3fc68a272b265cdabdaa8",
+    "build": "6dc341c2d1fb450c2571ae7132caad51af16b2788d46758bcc1db609c0861d8b"
+  },
   "description": "Stylos Design System — documentation, canonical design tokens, and Figma Agent skill sources.",
   "repository": {
     "type": "git",
@@ -45,6 +49,7 @@
     "ui:check": "npm run ui:generate && npm run check -w @stylos/ui",
     "ui:verify": "node tools/check-ui-release.mjs",
     "project": "node tools/project.mjs",
+    "product:pack": "node tools/pack-product.mjs",
     "product:check": "node tools/check-product.mjs",
     "engine:check": "node tools/engine/run.mjs",
     "engine:bench": "node tools/engine/run.mjs --bench",

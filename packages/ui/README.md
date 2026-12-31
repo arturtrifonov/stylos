@@ -9,27 +9,38 @@ not a general accessibility or visual-parity claim. The package stays private.
 
 ## Connect a product to its project
 
-A product chooses its look in a project: the height of a medium object, a Small or Large
-size step, the densities, and a hue for each tone. The package is the same for everyone, and the
-product makes its own styles from the project when it is built. The product needs Vite.
-
-**1. Install the package.** It is not on npm, so a product takes it from the `ui-package`
-branch of the repository, pinned to a commit.
-
-**2. Connect the project, once,** in the root directory of the product. The service shows the
-address.
+**1. Install the matching build.** For the Studio branch, download the
+`stylos-ui` artifact from the pull request checks and extract its npm archive.
+Or run `npm run ui:build && npm run product:pack` in the matching Stylos checkout.
+Keep the archive accessible to other developers and CI, for example in
+`vendor/` in your product. Install it before using `npx` because an unrelated
+package owns the name `stylos` on npm.
 
 ```bash
-npx stylos init https://stylos.arturtrifonov.com/projects/acme.json
+npm install ./vendor/stylos-ui-0.4.0.tgz
 ```
 
-Install the package first: without it `npx stylos` finds another package on npm that has this
-name and nothing to do with Stylos. The command writes two files. Keep both in git:
+**2. Connect from the directory with package.json.** In Studio, open Connect,
+create a token for the product and copy its project URL. Replace the sample
+URL below. Paste the token at the hidden prompt. Keep it out of command lines.
 
-| File | What it holds |
+```bash
+npx stylos init https://stylos.arturtrifonov.com/app/api/connect/stylos/
+```
+
+The CLI saves the token in a private file under `~/.stylos` for this exact
+URL. Run init again to replace it, including on another developer's machine.
+Reconnecting keeps an existing lock. Revoke a lost token in Studio.
+For automation set `STYLOS_TOKEN` in secret storage and `STYLOS_PROJECT_URL`
+to the trusted Connect URL outside the checkout. The CLI never saves an
+environment token. Ordinary builds need neither value.
+
+Commit both files to git.
+
+| File | Contents |
 | --- | --- |
-| `stylos.json` | the project address and ID for full revisions |
-| `stylos.lock.json` | the published revision, system build and complete configuration |
+| `stylos.json` | Connect URL and project ID |
+| `stylos.lock.json` | Published revision, exact system build and configuration |
 
 **3. Add the plugin to the config of Vite, and import the styles once:**
 
@@ -45,14 +56,19 @@ export default defineConfig({ plugins: [stylos(), svelte()] });
 import "@stylos/ui/tokens.css";
 ```
 
-**To get a new revision,** after somebody published it:
+**4. Check and adopt a publication.** Run these commands separately.
 
 ```bash
-npx stylos pull
+npx stylos status             # compare without writing
+npx stylos status --json      # include installed and required builds
+npx stylos pull               # adopt current Published
+npx stylos pull --revision 2  # select a specific publication
 ```
 
-The command lists changes to scale and density and counts the changed palette steps and bindings. An open page of the
-development server takes the new styles at once.
+Status and pull verify the numbered lock and locally generated CSS against
+the manifest. An error exits with a nonzero code and preserves the lock.
+Review the changes in git. The Vite development server updates the open page.
+Changing Published in Studio alone leaves the product unchanged.
 
 - **The build does not go to the network.** It reads `stylos.lock.json`, so it works when the
   service is off, and a colleague who takes the product from git gets the same look.
@@ -69,8 +85,7 @@ development server takes the new styles at once.
 - **`tokens.json` and the independent CSS stay the ones of Stylos.** The plugin replaces only
   `tokens.css`. The other sheets hold no values, so they follow it.
 
-The service does not exist yet. [`apps/example`](../../apps/example/README.md) is a product
-that goes this whole way with a small stand-in for it.
+[The example](../../apps/example/README.md) runs these commands against local Studio.
 
 ### Density
 

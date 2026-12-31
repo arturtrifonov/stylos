@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Connect frontend projects with the Stylos CLI.** Check Published with
+  `stylos status`, pull a verified revision or return to an earlier one.
+  Build offline with Vite using the revision committed to git.
+
 - **Connect products to published Studio revisions.** Create and revoke
   read tokens per project. Download a verified manifest, lock, CSS and
   Figma data for the same revision even when Published changes.

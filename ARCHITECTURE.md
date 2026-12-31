@@ -224,8 +224,8 @@ project ──npx stylos pull──▶ stylos.lock.json ──the build of the p
   old revision, and the build stops and says what to update.
 - **A product without a project** does not add the plugin and gets the styles of Stylos.
 
-The trial product in [`apps/example`](apps/example/README.md) goes this way with a small
-stand-in for the service. How to connect a product is in the
+The trial product in [`apps/example`](apps/example/README.md) uses a temporary
+Studio workspace and the packaged CLI. How to connect a product is in the
 [package guide](packages/ui/README.md#connect-a-product-to-its-project).
 
 **Amended 2026-12-26 — local project revisions.** The [local commands](tools/README.md#local-project-revisions)
@@ -452,6 +452,28 @@ after checking the entire publication against its record and checksums.
 A publication or rollback between requests cannot mix two revisions.
 Compatibility with the installed build remains a consumer check. A saved
 revision without a successful publication has no product URL.
+
+**Step 6.2, 2026-12-31.** Ship the CLI, Vite plugin and generator together
+in `@stylos/ui`. Use a tested npm archive from this branch until release.
+Keep the [product files](packages/ui/README.md#connect-a-product-to-its-project)
+in git. Bind a local credential to the exact Connect URL outside the checkout.
+Automation supplies its own token and trusted destination. Never follow redirects.
+
+- `init` verifies Published before connecting. Reconnecting an existing checkout
+  can replace a credential without silently changing the selected revision.
+- `status` compares the local lock with Published without writing. Report exact
+  installed and required builds and offer the same information as JSON.
+- `pull` adopts Published or an explicitly numbered publication, including
+  an earlier one. Check identity, version, build, lock bytes and the digest
+  of locally generated CSS before atomically replacing the lock. A failure
+  leaves the installed revision alone. Vite reads the lock offline.
+
+Exclude command transport, prompts and reporting from the generator fingerprint.
+Keep the generator, contracts and Vite integration in it. Bind the exact
+unchanged generator inputs at this transition to their existing published
+build ID once. Every other input digest identifies its own build. Consumers
+still compare one exact ID. Verify CSS and Figma against the live publication
+before accepting the transition.
 
 #### Installing a Figma library
 

@@ -363,6 +363,15 @@ check the identity and hashes, and decide when to apply them. Studio can
 tell which credentials exist. A download alone says nothing about which
 revision a product or design file has adopted.
 
+### Frontend adoption
+
+Follow the [package guide](../packages/ui/README.md#connect-a-product-to-its-project).
+A product chooses its own update time. Check the installed revision and
+Published with `npx stylos status`, then use `npx stylos pull` or select
+a numbered publication. Switching one product back leaves Studio and other
+consumers alone. Commit the lock for offline use. The CLI checks the exact
+build and both lock and CSS digests before replacing it.
+
 ### Figma template experiment
 
 On 31 December 2026 we used Duplicate on each of two published files in
