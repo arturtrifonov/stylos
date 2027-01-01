@@ -46,8 +46,8 @@ product through a project URL and a revocable read token.
 [Step 6.2](ARCHITECTURE.md#project-connections) connects the packaged CLI
 and Vite to those publications. [Step 6.3](ARCHITECTURE.md#studio-as-a-connected-product)
 pins Studio to a published Stylos revision independently of its live preview.
-[Step 6.4](ARCHITECTURE.md#installing-a-figma-library) connects the two
-Figma files. [Step 6.5](#first-connected-product) verifies the complete
+[Step 6.4](ARCHITECTURE.md#installing-a-figma-library) connects one
+Figma library. [Step 6.5](#first-connected-product) verifies the complete
 publication and update cycle before the remaining families migrate.
 
 The [Team measurements](apps/studio/README.md#preview-checks-and-measurements)
@@ -73,7 +73,7 @@ In step 5, make the account's project list the Studio home page. Show Stylos alo
 | 3. Corner radii | Take the first new setting through both libraries, from the project scale to the roles on Button, Select, Dropdown and its items. | Nested components retain their own steps, focus follows the resolved shape, circles stay round and the component API stays the same. |
 | 4. Component families | Use Select and Button Icon to separate shared decisions from web behaviour and Figma layout. Introduce stable IDs and a mapping to the project's Figma nodes. | One change to a shared decision reaches both outputs. A rename preserves existing instances in a test file and a repeat run makes no changes. |
 | 5. First Studio project | Implement the [colour editor](docs/studio.md#colour-editing) with the Colors layout, Huetone controls, live contrast and semantic role editing. Expose separate AA and AAA controls in project settings. Connect colour and geometry to one Studio draft, history and publication flow. | Moving a slider updates contrast and the live form immediately. One undo reverses the drag. Colour and geometry changes save together. Import reports unsupported themes and preserves the original. Failed publication keeps the previous revision available. |
-| 6. First connected product | Connect Studio, a frontend and the project's Figma libraries through published revisions. | A product and a separate Figma design can independently adopt two publications and return to the earlier one. Version mismatches are visible. |
+| 6. First connected product | Connect Studio, a frontend and the project's Figma library through published revisions. | A product and a separate Figma design can independently adopt two publications and return to the earlier one. Version mismatches are visible. |
 | 7. Family migration | Convert the remaining components with their dependencies. Extend the [foundation settings](docs/studio.md#foundations) and replace separate HTML previews family by family. | Each migrated family has recorded coverage for supported settings, browser behaviour and the real Figma library. |
 | 8. Complete Studio and retire old paths | Finish the Studio workflows that replace manual imports, duplicate editors, older plugins and preview templates. | Each path has a tested migration, a way back and no active consumers before it is retired. |
 | 9. Agent access | Support [authoring a project from a reference and using the installed library](docs/studio.md#agents). | An agent can produce a reviewable revision with documented differences from the reference, and build a form against the installed API. |
@@ -151,8 +151,17 @@ Keep publication, adoption by each product and Figma library updates independent
 | 6.1 Connect | Issue and revoke project tokens. Expose the current manifest and verified numbered publications from Studio. | Check two projects, unpublished saves, r1 → r2 → r1, a restart, damaged files and revocation. A token cannot reach the editor. |
 | 6.2 Frontend | Ship init, read-only status (including JSON) and latest or numbered pull in the UI archive. Bind secrets outside git. | Run the packed example against Studio, compare lock and CSS hashes, roll back and build twice offline. Fail closed on revocation, tampering and build mismatch. Verify existing CSS and Figma after isolating CLI changes from build identity. |
 | 6.3 Studio | Pin the editor to hosted Stylos r2 through the CLI files and Vite. Use the published roles, geometry and controls. Prepare incompatible updates offline before the editor build. | Change the draft and publish without restyling the editor. Adopt a visibly different publication in the example, then Studio. Roll back only the example. Reject a mismatched lock and build without credentials. |
-| 6.4 Figma | Duplicate the two default templates. Preview a verified Studio publication. Apply and publish Foundations, then rebind Components by destination key and publish it. | Verify real duplicate identities, cross-account access and imports, preserved overrides, repeated application and updates without manual library swaps. |
-| 6.5 End-to-end | Run the [invitation form](tools/studio/e2e/README.md) through Studio, the packaged frontend and the two Figma files on one build. | Publish A and B, update web first, republish A with Draft B intact and return Figma first. Check each installation against its own revision. Verify overrides in a separate design and reproduce A offline. |
+| 6.4 Figma | Duplicate one self-contained Stylos template. Preview and apply one verified publication to local variables, styles and components. | Verify copy identity, independent installations, retained modes, preserved overrides and repeat application without external imports. |
+| 6.5 End-to-end | Run the [invitation form](tools/studio/e2e/README.md) through Studio, the packaged frontend and the Figma library on one build. | Publish A and B, update web first, republish A with Draft B intact and return Figma first. Check each installation against its own revision. Verify overrides in a separate design and reproduce A offline. |
+
+**Amended 2027-01-01.** Replace the two-file installation with a single
+template and one plugin run per revision. Before moving to step 7, prepare
+the permanent Stylos source file from the default revision. Keep hand-made
+examples and guidance outside generated components. Record the file link
+and revision actually applied. Check a manual duplicate from a second
+account without access to the original team libraries. Verify the default
+appearance before connecting Studio, then update and roll back in place.
+Defer Community publication and check that distribution path separately.
 
 **6.5 acceptance, agreed 2027-01-01.** Automate the [publication cycle](ARCHITECTURE.md#end-to-end-verification)
 in Chrome and the Plugin API model. Check stale or mismatched inputs and
@@ -161,10 +170,10 @@ publication, another account and a consuming file open until observed.
 Record any unverified steps separately. A green CI run covers only
 the automated portion.
 
-The [single-account Figma check](docs/studio.md#figma-template-experiment)
+The earlier two-file [single-account Figma check](docs/studio.md#figma-template-experiment)
 covered pending updates on other pages, the swapped icon colour in Light
-and Dark, and the spacing comparison in both directions. Repeat those
-checks with the hosted installation.
+and Dark, and the spacing comparison in both directions. Repeat the appearance and rollback
+checks with the single-file hosted installation.
 
 **Reordered 2027-01-01.** Close step 6 with this check. Defer the
 agent catalogue, shared usage examples and project queries to step 9,

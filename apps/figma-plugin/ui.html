@@ -58,7 +58,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
 #plugin-root #hint { margin-right: auto; }
 #plugin-root #connect { display: grid; gap: 10px; }
 #plugin-root #connect label { display: grid; gap: 4px; }
-#plugin-root #connect :is(input, select) { padding: 8px; border: 1px solid var(--line); color: inherit; background: var(--bg); font: inherit; border-radius: 6px; width: 100%; }
+#plugin-root #connect input { padding: 8px; border: 1px solid var(--line); color: inherit; background: var(--bg); font: inherit; border-radius: 6px; width: 100%; }
 </style>
 </head>
 <body>
@@ -69,12 +69,11 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     <p id="now" class="muted">Reading the file…</p>
   </section>
   <section id="connect" hidden>
-    <h2 id="role"></h2>
-    <p id="guide" class="muted"></p>
+    <h2>Studio Connect</h2>
+    <p class="muted">Preview the published variables, styles and components together in this file.</p>
     <label>Studio Connect URL<input id="address" type="url" autocomplete="off"></label>
     <label>Read token<input id="token" autocomplete="off" type="password"></label>
     <label>Revision<input id="revision" inputmode="numeric" placeholder="Latest published"></label>
-    <label id="dependency">Published Foundations<select id="installation"></select></label>
     <button id="compare" type="button" class="main">Preview changes</button>
   </section>
   <label class="file" id="offline"><input id="file" type="file" accept=".json,application/json" disabled><span id="choose">Choose figma-library.json</span></label>
@@ -133,7 +132,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   const isDue = () => Boolean(plan && plan.due);
 
   function buttons(working) {
-    for (const id of ["compare", "address", "token", "installation", "revision"]) one(id).disabled = working;
+    for (const id of ["compare", "address", "token", "revision"]) one(id).disabled = working;
     one("file").disabled = working || !ready;
     one("take-over").disabled = working;
     show("apply", isDue());
@@ -173,29 +172,21 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     one("title").focus();
   }
 
-  const showNow = (now) => { one("now").textContent = now ? describe(now) : "There is no library made by this plugin yet."; };
+  function showNow(now, source) {
+    const origin = source && !now?.project ? "Stylos template r" + source.revision + " · " : "";
+    one("now").textContent = now ? origin + describe(now) : "There is no library made by this plugin yet.";
+  }
 
   const ON = {
     file(message) {
       connection = message;
-      const { now, role, choices = [], installation } = message;
-      show("offline", !role);
-      show("connect", !!role);
-      show("dependency", role === "Components");
-      one("role").textContent = role || "";
-      one("guide").textContent = role === "Components"
-        ? "Choose the matching Foundations copy. Before updating, open Assets → Libraries → Updates, select Show updates for all pages and accept updates from that copy."
-        : "Use the project URL and token from Studio Connect. Publish this file before connecting Components.";
-      const list = one("installation");
-      list.replaceChildren(new Option("Choose a copy", ""));
-      for (const item of choices.filter(c => !c.template && (!installation || c.id === installation))) {
-        list.add(new Option(item.name + " · " + item.id.slice(-8), item.id));
-      }
-      if (list.options.length === 2) list.selectedIndex = 1;
-      if (role === "Components" && list.options.length === 1) list.options[0].text = "Compare Foundations first";
-      if (role && now?.project) one("address").value = "https://stylos.arturtrifonov.com/app/api/connect/" + now.project.projectId + "/";
+      const { now, connect, source } = message;
+      show("offline", !connect);
+      show("connect", connect);
+      if (source && !connect) one("choose").textContent = "Choose Stylos.template.json";
+      if (connect && now?.project) one("address").value = "https://stylos.arturtrifonov.com/app/api/connect/" + now.project.projectId + "/";
       ready = true;
-      showNow(now);
+      showNow(now, source);
     },
     progress({ doing, name, done, of }) {
       one("doing").textContent = doing + " " + name + ", " + done + " of " + of + " variants";
@@ -206,15 +197,14 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       plan = message;
       showPlan();
     },
-    done({ version, now }) {
+    done({ version, now, source }) {
       plan = null;
-      showNow(now);
+      showNow(now, source);
       show("plan", false);
       show("take", false);
       one("done").replaceChildren(
-        make("p", connection.role ? connection.role + " is ready." : "The library is ready."),
+        make("p", "The library is ready."),
         make("p", "To give it to other files, open Assets, then Libraries, and publish this file. A plugin cannot do that."),
-        ...(connection.role === "Foundations" ? [make("p", "Then open Components → Assets → Libraries → Updates. Select Show updates for all pages and accept updates from this Foundations copy before previewing.")] : []),
         make("p", "The state before is in the version history: “" + version + "”.", { className: "muted" }));
       show("done", true);
     },
@@ -245,17 +235,15 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   one("connect").addEventListener("input", discard);
   one("compare").addEventListener("click", async () => {
     discard();
-    const { role, build, release } = connection;
+    const { build, release } = connection;
     const token = one("token").value.trim();
     one("token").value = "";
     buttons(true);
     show("wrong", false);
     show("done", false);
     try {
-      const installation = role === "Components" ? one("installation").value : undefined;
-      if (role === "Components" && !installation) throw new Error("Compare and publish the Foundations copy first.");
       const text = await publishedLibrary(one("address").value.trim(), token, one("revision").value.trim(), build, release);
-      start("check", { role, text, installation }, "Checking the publication…");
+      start("check", { kind: "connect", text }, "Checking the publication…");
     } catch (error) {
       ON.error({ text: error.message });
       buttons(false);
@@ -273,11 +261,9 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     const text = await file.text();
     if (file.name.endsWith(".template.json")) {
       try {
-        const { role, library, build } = JSON.parse(text);
-        const sources = connection.choices.filter(item => item.template);
-        const installation = role === "Components" ? sources[0]?.id : undefined;
-        if (role === "Components" && sources.length !== 1) throw new Error("Prepare and publish one Foundations template first.");
-        start("check", { text: JSON.stringify(library), role, template: true, build, installation }, "Checking template…");
+        const { format, library, source } = JSON.parse(text);
+        if (format !== "stylos-figma-template") throw new Error("Choose the single-file Stylos.template.json.");
+        start("check", { text: JSON.stringify(library), kind: "template", source }, "Checking template…");
       } catch (error) {
         ON.error({ text: error.message });
         fit();

@@ -14,7 +14,7 @@
 //   code.ts, ui.html   what is put in Figma (apps/figma-plugin/README.md)
 //   preview.html       the panel with a stand-in for Figma behind it, to look at without a file
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -110,7 +110,7 @@ export function pluginManifest(id) {
   if (id && !/^[1-9]\d+$/.test(id)) throw new Error("Use the plugin ID assigned by Figma.");
   return {
     name: "Stylos Studio", id: id || "YOUR_FIGMA_PLUGIN_ID", api: "1.0.0", editorType: ["figma"],
-    main: "code.js", ui: "ui.html", documentAccess: "dynamic-page", permissions: ["teamlibrary"],
+    main: "code.js", ui: "ui.html", documentAccess: "dynamic-page",
     networkAccess: { allowedDomains: ["https://stylos.arturtrifonov.com/app/api/connect/"] },
     relaunchButtons: [{ command: "update", name: "Update the Stylos library" }],
   };
@@ -122,6 +122,7 @@ if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
   const { generateRevision } = await import("./lib/generator.mjs");
   const { library } = await generateRevision(root, JSON.parse(readFileSync(path.join(root, "apps/studio/stylos.lock.json"))));
+  const source = library.project;
   delete library.project;
   const { settingWith } = await import("./lib/setting.mjs");
   const { generate } = await import("./lib/generator.mjs");
@@ -141,10 +142,12 @@ if (isMain) {
   writeFileSync(path.join(out, "code.js"), ts.transpileModule(code, {
     compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.ESNext },
   }).outputText);
-  for (const role of ["Foundations", "Components"]) {
-    const template = { role, build: systemOf(root).build, library };
-    writeFileSync(path.join(out, role + ".template.json"), JSON.stringify(template));
+  // A rebuild can reuse a directory that still has the two generated inputs.
+  for (const obsolete of ["Foundations.template.json", "Components.template.json"]) {
+    rmSync(path.join(out, obsolete), { force: true });
   }
+  const template = { format: "stylos-figma-template", source, library };
+  writeFileSync(path.join(out, "Stylos.template.json"), JSON.stringify(template));
   for (const [name, text] of Object.entries({ "code.ts": code, "ui.html": ui, "preview.html": renderPreview(root, samples) })) writeFileSync(path.join(out, name), text);
   console.log(`OK: the plugin is in ${OUT_DIR}/, and preview.html shows its panel`);
 }

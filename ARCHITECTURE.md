@@ -505,43 +505,37 @@ a replacement revision, rewrite a build ID or fall back to package defaults.
 
 #### Installing a Figma library
 
-**Agreed 2026-12-31 for step 6.4.** Maintain ready-to-duplicate Figma
-templates generated from the default Stylos project. A template carries
-stable Stylos identities and a file role. Keep it free of a customer project
-binding. Separate generated objects from hand-authored pages and examples.
-The user duplicates the files into their workspace. The plugin binds each
-copy to one Studio project and applies a selected publication in place.
-Later revisions update those same files. No native file encoder, empty
-starter file or user-side MCP session is needed.
+**Amended 2027-01-01 for steps 6.4 and 6.5.** Distribute a single
+self-contained Figma file for each installation. The generator keeps
+foundations and component recipes separate. Both belong to one revision
+and have one consumer in Figma today. Local bindings let a designer use
+a duplicate immediately, without access to our team or an intermediate
+library publication. Revisit a shared foundation file when independently
+released libraries actually need it, for example web and native mobile.
 
-Install dependencies first. In Foundations, reconcile the local identities
-and record the destination keys by Stylos identity. Publish the library in
-Figma. In Components, import the published destination assets by key,
-rebind variables and styles and swap nested instances on the main components.
-Check project, role, revision and compatible build, resolve missing or
-ambiguous keys before writing, and verify the resulting references and
-overrides before recording success. Keep installation-specific mappings out
-of Studio revisions. Publishing a Figma file and accepting changes in
-consumer files remain explicit actions.
+Maintain a permanent source file generated from a pinned default Stylos
+revision. Record the source project, revision and generator build separately
+from a customer's project binding. Generate every main component through
+the tool. The existing hand-built library is a visual reference. Keep
+the cover, guidance and example instances outside generated content.
+Track distribution links and verification separately from immutable project
+revisions. Preparing a template does not publish it to Community.
 
-**Step 6.4 boundary.** Ship two files. Foundations owns local variables,
-modes and shadow styles. Components owns the sets, their nested instances
-and private functional marks. Keep swap slots and their size bindings.
-Exclude an icon catalogue, public icon assets and a dedicated icon page.
+The source contains local variable collections, aliases, modes, effects,
+component sets, nested instances and the private marks needed by the recipes.
+Keep swap slots and their size bindings. Exclude an icon catalogue, public
+icon assets and a dedicated icon page. No team library lookup, shared
+device index or cross-file rebinding is needed.
 
-Only a marked template copy may start an installation. Refresh copied
-Figma IDs once by stable identity, then enforce the destination IDs.
-The Foundations publication key identifies an installation independently
-of the project. Remember its asset map in plugin client storage and pin
-Components to that installation. Reopen Foundations to rebuild a lost map.
-Check the published marker and destination modes before rebinding.
-A colour-only update keeps the component bindings, even on rollback.
-
-**Update check, 2027-01-01.** Accept published Foundations updates on all
-pages in Components before updating the recipes. An existing remote binding
-with the same key and a different variable ID can indicate a pending update.
-Stop before rewriting that binding and direct the designer to Figma's Updates
-panel. Initial copies still rebind to their destination library.
+Only a marked template copy may start an installation. Identify it by the
+new key on the local component collection. Reject missing or ambiguous
+identities. Refresh copied IDs once by stable identity, including variants
+omitted by the project. Verify local bindings and objects before recording
+the destination and project revision. Later updates and rollbacks reuse
+that file and its IDs. Keep instances and edits intact. Each installation
+belongs to one project. Several copies can use the same project.
+Publishing the library to a team and accepting changes in consumer files
+are separate, explicit actions.
 
 Keep the instance swap on the original icon node. Figma resets the mask flag
 when swapping an instance, so use its transparent parent as the alpha mask
@@ -562,15 +556,15 @@ Track cross-account verification separately from the automated checks.
 
 **Step 6.5, agreed 2027-01-01.** Exercise one invitation form in a separate
 project with two compatible revisions on one generator build. Published,
-the product lock, the two Figma files and a design using their instances
+the product lock, the Figma library and a design using its instances
 can advance independently. A newer publication is information. A different
-project, wrong build or stale Foundations is a reason to stop the update.
+project, wrong build or conflicting local identity is a reason to stop the update.
 Read each installation's actual state. A successful download says nothing
 about whether a designer accepted library updates.
 
 Use the [same sequence](tools/studio/e2e/README.md) in automation and
 native acceptance. Observe Draft B while A remains published. Publish B,
-update the product first, then Foundations and Components. Republish A
+update the product first, then the Figma library. Republish A
 without restoring the draft. Return Figma first, then the product. Compare
 rendered geometry, colours and states against the resolved Figma bindings
 at each installation's own revision. Verify instance identity, local edits,

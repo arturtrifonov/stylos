@@ -101,8 +101,9 @@ through two publications, independent updates and rollback. It lists the
 automated checks and the separate steps to verify in a real Figma design.
 
 For Figma, use the hosted URL and a read token in the
-[plugin](../figma-plugin/README.md#connect-a-pair-of-template-copies).
-Publish the Foundations copy before connecting Components to that revision.
+[plugin](../figma-plugin/README.md#connect-a-template-copy).
+Apply the publication in one copy of the Stylos template. Publish that
+file in Figma to use it in other designs.
 The panel requests only the manifest and numbered Figma file.
 
 Open **Connect** in a project. Copy the project URL. Name a connection,

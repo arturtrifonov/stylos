@@ -96,7 +96,7 @@
         {#if address.startsWith("https://stylos.arturtrifonov.com/")}
           <details>
             <summary>Connect a Figma library</summary>
-            <p>Duplicate the Foundations and Components templates. Use the project URL and a read token in the Stylos plugin. Preview and publish Foundations first, then select that copy in Components and apply the same revision.</p>
+            <p>Duplicate the Stylos template. Open the copy and enter the project URL and read token in the Stylos plugin. Preview and apply one revision to the whole file. Publish the library in Figma to use it in other designs.</p>
           </details>
         {/if}
         {#if issued}

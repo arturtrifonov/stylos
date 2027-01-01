@@ -382,28 +382,25 @@ build and both lock and CSS digests before replacing it.
 
 ### Connect a Figma library
 
-Use [the plugin](../apps/figma-plugin/README.md#connect-a-pair-of-template-copies)
-in two copies of the default templates. Apply and publish Foundations before
-Components. The plugin uses a Studio read token and verifies the numbered
-publication before preview. It maps destination keys on this device. A copy
-of Components pins its Foundations installation, including when a second
-installation uses the same Studio project. Reopen Foundations to refresh the
-index. Each file keeps its role, installation and revision in plugin data.
+Duplicate the default Stylos library. The copy contains its own variables,
+aliases, modes, styles and components. Use it as supplied or run
+[the plugin](../apps/figma-plugin/README.md#connect-a-template-copy)
+with a Studio project URL and read token to preview a verified publication.
+A single apply updates the entire copy. Publish that library to use it
+in other files and accept later updates in the consuming designs.
 
-During the initial copy, rebind even the template sizes omitted by the project.
-Keep the existing IDs for later use. A palette-only publication updates the
-values in Foundations. Components can record the revision without laying out
-the sets again. The designer publishes each library and accepts updates in
-the consuming design. No separate icon file or icon page is involved.
-
-On updates and rollbacks, wait for Foundations to finish publishing. In
-Components open **Assets → Libraries → Updates**, select **Show updates for
-all pages** and accept the matching Foundations updates before preview.
-The first page can be empty even while the component pages need updates.
-Swappable monochrome icons supply the silhouette. Their containing frame
-masks a layer bound to the component colour.
+The source revision identifies the template. The copy records its project
+and installed revision independently. The initial connection refreshes
+local IDs even for sizes omitted by the project. Later changes keep
+instance overrides and retained variants. Swappable monochrome icons
+supply the silhouette. Their containing frame masks a layer bound to
+the component colour. No separate icon file or icon page is involved.
 
 ### Figma template experiment
+
+These results cover the earlier two-file installation. The
+[single-file native check](../tools/studio/e2e/README.md#native-run)
+is tracked separately.
 
 On 31 December 2026 we used Duplicate on each of two published files in
 one Figma team. The local instance stayed linked to its copied main component.

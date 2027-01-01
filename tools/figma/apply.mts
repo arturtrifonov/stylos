@@ -89,23 +89,17 @@ function there<T>(thing: T | null | undefined, what: string): T {
   return thing;
 }
 
-export type Assets = {
-  variables: Record<string, Variable>;
-  styles: Record<string, EffectStyle>;
-  collections: Map<string, VariableCollection>;
-  sourceModes?: Record<string, VariableCollection>;
-};
 export type ApplyOptions = {
   write?: boolean; adopt?: boolean; step?: Step; copy?: boolean;
-  remote?: Assets; capture?: Assets;
+  privateMarks?: boolean;
 };
 
 export async function applyLibrary(
   figma: PluginAPI, library: Library, options: ApplyOptions = {},
 ): Promise<Outcome> {
-  const { write = true, adopt = true, step = async () => {}, copy, remote, capture } = options;
+  const { write = true, adopt = true, step = async () => {}, copy, privateMarks } = options;
   // Check again after preview. A late conflict must precede even the first variable edit.
-  if (write) await applyLibrary(figma, library, { ...options, write: false });
+  const preview = write ? await applyLibrary(figma, library, { ...options, write: false }) : undefined;
   // Figma leaves hidden parts out by default, and a second run would not find the icons.
   figma.skipInvisibleInstanceChildren = false;
   const report: Outcome = { linked: [], retained: [], made: [], changes: [], same: 0, unknown: [], sets: [] };
@@ -148,12 +142,12 @@ export async function applyLibrary(
   // -- variables ------------------------------------------------------------------------
 
   const { index, members } = identities(write, adopt, report, keep, copy);
-  const collectionIndex = index(remote ? [] : await figma.variables.getLocalVariableCollectionsAsync(), "collection");
+  const collectionIndex = index(await figma.variables.getLocalVariableCollectionsAsync(), "collection");
   const collections = new Map<string, VariableCollection>();
-  const local = remote ? [] : await figma.variables.getLocalVariablesAsync();
+  const local = await figma.variables.getLocalVariablesAsync();
   // The old size can disappear from the new scale while existing modes still reference it.
   const localNames = new Map(local.map(variable => [variable.id, variable.name]));
-  const variables: Record<string, Variable> = remote?.variables ?? {};
+  const variables: Record<string, Variable> = {};
   const variableIndex = (collection: VariableCollection, name: string) =>
     index(local.filter(item => item.variableCollectionId === collection.id), name, token => `${name}:${token}`);
   const byCollection = new Map<string, ReturnType<typeof variableIndex>>();
@@ -244,6 +238,7 @@ export async function applyLibrary(
   for (const [name, collection] of collections) for (const item of local) {
     if (item.variableCollectionId === collection.id && !managed.has(item.id)) report.unknown.push(`${name}:${item.name}`);
   }
+  let colorWrites = 0;
   for (const [key, { values, scopes, code, about = "" }] of Object.entries(wanted)) {
     const variable = variables[key];
     if (!variable) continue;
@@ -268,7 +263,10 @@ export async function applyLibrary(
       const right = equal(now, next);
       const to = right ? "" : wanted[value] ? String(value).split(":").pop() : textOf(next);
       const of = inModes.length > 1 ? ` in ${mode.name}` : "";
-      keep(right, right ? "" : `${key}${of}: ${textOf(now)} → ${to}`, () => variable.setValueForMode(there(mode.id, mode.name), next));
+      keep(right, right ? "" : `${key}${of}: ${textOf(now)} → ${to}`, () => {
+        variable.setValueForMode(there(mode.id, mode.name), next);
+        if (variable.resolvedType === "COLOR") colorWrites++;
+      });
     });
     if (newVariables.has(key)) await quietly(() => { put(); putValues(false); });
     else {
@@ -284,8 +282,8 @@ export async function applyLibrary(
 
   // -- shadows --------------------------------------------------------------------------
 
-  const styles: Record<string, EffectStyle> = remote?.styles ?? {};
-  const styleIndex = index(remote ? [] : await figma.getLocalEffectStylesAsync(), "shadow");
+  const styles: Record<string, EffectStyle> = {};
+  const styleIndex = index(await figma.getLocalEffectStylesAsync(), "shadow");
   for (const [name, layers] of Object.entries(library.shadows)) {
     // CSS paints its first shadow on top and Figma its last one. CSS does not paint a shadow
     // under the element itself.
@@ -321,26 +319,13 @@ export async function applyLibrary(
   // -- one node -------------------------------------------------------------------------
 
   styleIndex.finish();
-  if (capture) Object.assign(capture, { variables, styles, collections });
-  if (options.capture && !library.sets.length) return report;
-  if (remote) for (const [name, collection] of remote.collections) {
-    collections.set(name, collection);
-    modes[name] = collection.modes.map(mode => ({ name: mode.name, id: mode.modeId, isNew: false }));
-  }
-  // Figma can import a newer version while the page still binds the previous
-  // version of the same key. Check each distinct mismatch once, before writing.
-  const mismatches = new Map<string, Set<string>>();
-  const points = (alias: VariableAlias | undefined, name: string) => {
-    if (!alias) return false;
-    const target = variables[name];
-    if (alias.id === target?.id) return true;
-    if (!write && !copy && remote && target?.remote) {
-      const keys = mismatches.get(alias.id) ?? new Set<string>();
-      keys.add(target.key);
-      mismatches.set(alias.id, keys);
-    }
-    return false;
-  };
+  // Local colour bindings propagate by themselves. A colour-only publication
+  // (or a new revision with identical values) must leave set positions alone.
+  if (preview && privateMarks && !copy && !preview.made.length && !preview.linked.length &&
+      preview.changes.length === colorWrites && report.changes.length === colorWrites) return report;
+
+  const points = (alias: VariableAlias | undefined, name: string) =>
+    !!alias && alias.id === variables[name]?.id;
   const bind = (node: Frame | TextNode | RectangleNode | InstanceNode, key: Bound, name: string) => {
     if (!wanted[name] && !variables[name]) throw new Error(`${node.name}: there is no variable ${name}`);
     const bound = node.boundVariables;
@@ -472,16 +457,16 @@ export async function applyLibrary(
   // -- icons ----------------------------------------------------------------------------
 
   // Private marks live next to the sets. They are never a library of swappable icons.
-  const iconPage = await pageOf(remote ? there(library.sets[0], "first set").page : "Icon");
+  const iconPage = await pageOf(privateMarks ? there(library.sets[0], "first set").page : "Icon");
   const icons = () => (iconPage?.children ?? []).filter((node): node is ComponentNode => node.type === "COMPONENT");
-  const iconIndex = index(remote ? icons() : iconPage?.children ?? [], "Icon");
+  const iconIndex = index(privateMarks ? icons() : iconPage?.children ?? [], "Icon");
   const byIcon = new Map<string, ComponentNode>();
   const markY = -80;
   for (const [name, path] of Object.entries(library.icons)) {
-    const label = remote ? ".Stylos/" + name : name;
+    const label = privateMarks ? ".Stylos/" + name : name;
     const old = iconIndex.find(name, label, "COMPONENT") as ComponentNode | undefined;
     if (old) {
-      if (remote) {
+      if (privateMarks) {
         const shape = old.children[0];
         if (shape?.type !== "VECTOR") conflict(label);
         // Earlier templates flattened at page zero into a frame already at -80.
@@ -506,7 +491,7 @@ export async function applyLibrary(
       paint(shape, "fills", "color:text/base");
       there(iconPage, "page Icon").appendChild(icon);
       icon.x = right;
-      if (remote) icon.y = markY;
+      if (privateMarks) icon.y = markY;
       iconIndex.remember(icon, name);
       byIcon.set(name, icon);
     });
@@ -806,11 +791,8 @@ export async function applyLibrary(
         if (made.mode) {
           const { collection: name, axis } = made.mode;
           const collection = collections.get(name);
-          const mode = modes[name]?.find((item) => item.name === one[axis])?.id;
-          const source = remote?.sourceModes?.[name];
-          if (source && source.id !== collection?.id && variant.explicitVariableModes[source.id]) {
-            keep(false, variant.name + ": source mode", () => variant.clearExplicitVariableModeForCollection(source));
-          }
+          const mode = modes[name]?.find(item => item.name === one[axis])?.id ??
+            kept[name]?.find(item => item.name === one[axis])?.modeId;
           keep(Boolean(collection && mode) && variant.explicitVariableModes[collection?.id ?? ""] === mode, `${variant.name}: size`, () =>
             variant.setExplicitVariableModeForCollection(there(collection, name), there(mode, `mode ${one[axis]}`)));
         }
@@ -866,7 +848,7 @@ export async function applyLibrary(
       }
       if (!id) newIds.add(name);
       const actual = id ?? await fresh(label, () => whole.addComponentProperty(label, type, slot ? there(firstIcon, "icon").id : value,
-        slot && !remote ? { preferredValues: icons().map(({ key }) => ({ type: "COMPONENT" as const, key })) } : undefined));
+        slot && !privateMarks ? { preferredValues: icons().map(({ key }) => ({ type: "COMPONENT" as const, key })) } : undefined));
       ids[name] = actual;
       if (actual) properties.save(name, actual.slice(actual.lastIndexOf("#")));
       // The icon that a slot starts with is the choice of whoever keeps the file.
@@ -926,7 +908,7 @@ export async function applyLibrary(
     report.sets.push({ page: made.page, name: made.name, id: whole.id, variants: whole.children.length, right: whole.x + whole.width });
   };
 
-  const pageSets = (page: PageNode) => index(remote ? page.children.filter(node => node.type !== "COMPONENT") : page.children, page.name);
+  const pageSets = (page: PageNode) => index(privateMarks ? page.children.filter(node => node.type !== "COMPONENT") : page.children, page.name);
   const setIndexes = new Map<string, ReturnType<typeof pageSets>>();
   const setsOn = (page: PageNode) => {
     const lookup = setIndexes.get(page.id) ?? pageSets(page);
@@ -943,13 +925,6 @@ export async function applyLibrary(
     }
     place.set = made.name;
     await drawSet(made, page, found);
-    for (const [id, keys] of mismatches) {
-      const current = await figma.variables.getVariableByIdAsync(id);
-      if (current?.remote && keys.has(current.key)) {
-        throw new Error("Components still uses an older version of Foundations. Open Assets → Libraries → Updates, select Show updates for all pages, accept the matching Foundations updates and preview again.");
-      }
-    }
-    mismatches.clear();
     place.set = "";
   }
   // A retired page can contain multiple independently published sets.
