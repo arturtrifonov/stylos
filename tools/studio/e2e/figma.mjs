@@ -132,10 +132,15 @@ export async function figmaPair(address, token) {
       assert.equal(a ?? 1, 1);
       return "rgb(" + [r, g, b].map(channel => Math.round(channel * 255)).join(", ") + ")";
     };
+    const square = button.children.find(node => node.name === "leading icon").children[0];
+    const [mask, ink] = square.children;
+    assert.equal(mask.children[0].type, "INSTANCE");
+    assert.deepEqual([mask.type, mask.isMask, mask.maskType], ["FRAME", true, "ALPHA"]);
+    assert.equal(fill(ink), fill(button.children.find(node => node.name === "label text")));
     return {
       button: shape(button), padding: resolve(button.boundVariables.paddingRight),
       // The slot accommodates optical overhang. Measure the icon square itself.
-      icon: resolve(button.children.find(node => node.name === "leading icon").children[0].boundVariables.width),
+      icon: resolve(square.boundVariables.width),
       background: fill(button), hover: fill(variant("Button Base", "hover")),
       input: shape(field(controls[1])), select: shape(field(controls[2])),
       dropdown: resolve(controls[3].boundVariables.topLeftRadius),

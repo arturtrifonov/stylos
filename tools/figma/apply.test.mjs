@@ -86,7 +86,17 @@ test("a variant binds what the library says, and the properties reach its parts"
   const nameOf = (id) => id.split("#")[0];
   const linked = (node) => Object.fromEntries(Object.entries(node.componentPropertyReferences).map(([key, id]) => [key, nameOf(id)]));
   assert.deepEqual(linked(leading), { visible: "has leading icon" });
-  assert.deepEqual(linked(leading.children[0].children[0]), { mainComponent: "leading icon" });
+  assert.deepEqual(linked(leading.children[0].children[0].children[0]), { mainComponent: "leading icon" });
+  const [mask, ink] = leading.children[0].children;
+  assert.deepEqual([mask.isMask, mask.maskType, ink.layoutPositioning], [true, "ALPHA", "ABSOLUTE"]);
+  assert.deepEqual(ink.constraints, { horizontal: "STRETCH", vertical: "STRETCH" });
+  assert.equal((await boundTo(figma, ink)).fills, text.fills);
+  const external = figma.createComponent();
+  const [slot] = mask.children;
+  slot.swapComponent(external);
+  assert.deepEqual((await applyLibrary(figma, library, { write: false })).changes, []);
+  assert.equal(await slot.getMainComponentAsync(), external);
+  assert.equal((await boundTo(figma, ink)).fills, text.fills);
   assert.deepEqual(linked(label), { characters: "label text" });
   assert.deepEqual(linked(ring), { visible: "is focused" });
 
@@ -104,7 +114,7 @@ test("a variant binds what the library says, and the properties reach its parts"
   assert.deepEqual(square.children.map(node => node.name), ["icon", "focus"]);
   const [icon, outline] = square.children;
   assert.equal((await boundTo(figma, icon)).width, "component:button icon/icon");
-  assert.deepEqual(linked(icon.children[0].children[0]), { mainComponent: "icon" });
+  assert.deepEqual(linked(icon.children[0].children[0].children[0]), { mainComponent: "icon" });
   assert.deepEqual(linked(outline), { visible: "is focused" });
   assert.equal((await boundTo(figma, outline)).topLeftRadius, "radius:focus/button icon");
   assert.equal(square.effectStyleId, variant.effectStyleId);
@@ -527,6 +537,35 @@ const sample = () => {
   for (const set of data.sets) set.axes = { tone: ["base"], size: ["medium"], state: ["default", "hover"] };
   return data;
 };
+
+test("an existing icon moves into its mask without losing its identity or swap", async () => {
+  const figma = fakeFigma();
+  const data = sample();
+  await applyLibrary(figma, data);
+  const square = setOf(figma, "Button Base").children[0].children[0].children[0];
+  const [mask] = square.children;
+  const [original] = mask.children;
+  const swap = original.componentPropertyReferences.mainComponent;
+  const external = figma.createComponent();
+  original.swapComponent(external);
+  // Recreate the previous layout, with the icon directly in the size frame.
+  square.appendChild(original);
+  square.children.splice(0, 2);
+  const preview = await applyLibrary(figma, data, { write: false, adopt: false });
+  assert.equal(preview.made.length, 2);
+  assert.equal(original.parent, square);
+  await applyLibrary(figma, data, { adopt: false });
+  const [wrapper, ink] = square.children;
+  assert.equal(wrapper.children[0], original);
+  assert.equal(original.componentPropertyReferences.mainComponent, swap);
+  assert.equal(await original.getMainComponentAsync(), external);
+  assert.equal(ink.name, "icon color");
+  original.swapComponent(figma.createComponent());
+  assert.equal(wrapper.isMask, true);
+  assert.equal(original.isMask, false);
+  const repeat = await applyLibrary(figma, data, { write: false, adopt: false });
+  assert.deepEqual([...repeat.made, ...repeat.changes, ...repeat.retained], []);
+});
 
 test("a registry rename, property rename, layer move and reordered axes preserve instance overrides", async () => {
   const figma = fakeFigma();

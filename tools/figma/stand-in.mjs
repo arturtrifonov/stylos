@@ -90,6 +90,7 @@ export function fakeFigma() {
       return instance;
     }
     swapComponent(main) {
+      this.isMask = false;
       this.main = main;
       this.children = [];
       for (const { name, fills } of main.children) this.appendChild(Object.assign(new Node("VECTOR"), { name, fills }));

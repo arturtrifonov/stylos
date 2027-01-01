@@ -79,12 +79,18 @@ test("a person sees what would change, applies it, and the file knows what it ha
 
 test("the panel shows every choice of the product on a line of its own", () => {
   const [, source] = /(const NAMES = [\s\S]*?)\n\n/.exec(ui);
-  const { describe, differences } = new Function(`${source}\nreturn { describe, differences };`)();
+  const { describe, differences, NAMES } = new Function(`${source}\nreturn { describe, differences, NAMES };`)();
   assert.equal(describe(today), `Stylos ${today.release}, 40 px, large step, compact, regular, spacious, primary indigo, info blue, success green, warning amber, danger red, base slate`);
   const again = JSON.parse(JSON.stringify(today));
   assert.deepEqual(differences(again, today), []);
   assert.deepEqual(differences(again, other), [["anchor", "40 px", "34 px"], ["sizeStep", "large step", "small step"], ["primary", "indigo", "teal"]]);
   assert.deepEqual(differences(null, today)[1], ["anchor", "–", "40 px"]);
+  again.settings.spacing = 2;
+  assert.equal(NAMES.spacing, "Spacing");
+  assert.deepEqual(differences(today, again), [["spacing", "0", "+2"]]);
+  assert.deepEqual(differences(again, today), [["spacing", "+2", "0"]]);
+  again.settings.spacing = -1;
+  assert.deepEqual(differences(again, today), [["spacing", "-1", "0"]]);
 });
 
 test("a choice that changes nothing in the file is applied too, so the file knows its setting", async () => {
@@ -311,6 +317,19 @@ test("copied templates install in order, keep overrides and roll back without sw
   map.variables["color:text/base"].key = before;
   await apply(components, "Components", r1, destination);
   assert.equal(binding(components).installation, destination);
+  // Importing the latest variable does not update bindings on other pages.
+  const activeButton = sets[0].children.find(node => node.variantProperties.size === "medium");
+  const alias = activeButton.boundVariables.height;
+  const earlier = { id: "previous", key: alias.id, remote: true };
+  components.figma.variables.getVariableByIdAsync = async id => id === earlier.id ? earlier : null;
+  activeButton.setBoundVariable("height", earlier);
+  const stale = await preview(components, "Components", r1, destination);
+  assert.equal(stale.type, "error");
+  assert.match(stale.text, /Show updates for all pages/);
+  assert.equal((await components.ask("apply")).type, "error");
+  assert.equal(activeButton.boundVariables.height.id, earlier.id);
+  activeButton.setBoundVariable("height", alias);
+  assert.equal((await preview(components, "Components", r1, destination)).due, false);
   const id = variant.id;
   assert.ok(Object.keys(variant.explicitVariableModes).every(key => key.startsWith("copy-")));
   for (const button of sets[0].children) {
