@@ -547,6 +547,20 @@ The [two-file experiment](docs/studio.md#figma-template-experiment)
 confirmed that enabling a library leaves existing references intact.
 Track cross-account verification separately from the automated checks.
 
+#### Project access for agents
+
+**Boundary agreed 2027-01-01.** [Step 6.5](PLAN.md#first-connected-product)
+checks that Studio, a frontend and a Figma design work together through
+publication, independent updates and rollback. This flow has no dependency
+on an agent, an agent catalogue or an MCP server.
+
+The [two agent workflows](docs/studio.md#agents) are planned for step 9.
+Authoring uses the same editable project settings, engine diagnostics,
+preview and revision history as Studio. Consuming a library uses the API
+of the installed release and the project's pinned revision. Keep both
+workflows outside the engine. Connect tokens remain read-only and grant
+no authority to edit a draft or publish a revision.
+
 #### Shared calculations
 
 **Agreed 2026-12-27.** The private TypeScript workspace [`@stylos/engine`](packages/engine/README.md)

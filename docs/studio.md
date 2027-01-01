@@ -39,7 +39,8 @@ Publish the change once. The developer can pull it into the product, the designe
 | Core | Holds the component contracts, foundations, rules, assets and behaviour of a Stylos release. |
 | Engine | Checks the inputs, resolves references and calculates the shared component model and the values for each mode and density. |
 | Studio | Lets the owner edit, preview, compare and publish projects. Its server keeps drafts, revisions and published results. |
-| Frontend, Figma and agents | Use the same release and project revision through the package, the Figma plugin and the component catalogue. |
+| Frontend and Figma | Adopt published project revisions through the package and the Figma plugin on independent schedules. |
+| Agents (planned) | Use Studio's authoring operations to configure a project or consult the installed library to build a product. |
 
 These are boundaries within one system. One repository, one web application and one server process are enough. Keep file access, storage, network requests and Figma operations outside the calculations so the editor, server and local build can use the same engine.
 
@@ -430,6 +431,28 @@ remain separate checks. See the
 
 ## Agents
 
-Ship a machine-readable catalogue with the release. Combine it with the installed project's lock file and, when available, the mapping from its Figma library. Let agents check versions, find components, inspect allowed properties and composition, read examples and validate a screen. Start with a CLI that can return JSON. An MCP adapter can expose the same operations.
+**Planned for [step 9](../PLAN.md#transition-to-stylos-studio), agreed
+1 January 2027.** Agents provide another way to work with Studio once the
+editor and both libraries work independently. Keep the project contract,
+calculations and diagnostics usable without a particular interface.
+
+### Configure a project from a reference
+
+Given a design, screenshot or brand guide, identify the palette, semantic
+roles, typography, geometry and family treatments. Fit these observations
+to the choices the release supports. Apply a candidate configuration to
+a draft, inspect diagnostics, render representative components and compare
+them with the reference. Refine the settings and explain remaining
+differences, including unsupported details. Preserve the result as a
+reviewable revision. Publication remains a separate action.
+
+### Build a product with the installed library
+
+Ship a machine-readable catalogue with the release. Combine it with the
+installed project's lock file and, when available, its Figma mapping.
+Expose supported properties, composition rules and examples shared with
+Workshop. An agent should be able to build and check a form without the
+Stylos source repository. Start with CLI queries returning JSON. An MCP
+adapter can later expose the same operations.
 
 Skills explain the workflow. The catalogue supplies version-specific facts. An agent building a product uses the published components. An agent maintaining Stylos changes the source contract, recipe or platform behaviour and runs the corresponding checks.
