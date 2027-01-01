@@ -8,10 +8,11 @@ import { publishedLibrary } from "../../../apps/figma-plugin/connect.mjs";
 const read = file => readFileSync(new URL("../../../build/figma-plugin/" + file, import.meta.url), "utf8");
 const binding = plugin => JSON.parse(plugin.figma.root.getPluginData("stylosInstallation"));
 
-export async function figmaPair(address, token) {
-  const { source, duplicate, publish, published } = pluginFiles(read("code.js"), read("ui.html"));
-  const foundations = source("Foundations"), components = source("Components");
-  const { build, release } = await foundations.ask("ready");
+export async function figmaLibrary(address, token) {
+  const { source, duplicate } = pluginFiles(read("code.js"), read("ui.html"));
+  const file = source();
+  const local = new Map();
+  const { build, release } = await file.ask("ready");
   // Only substitute the transport destination. Keep the panel's URL checks,
   // authenticated HTTP requests, numbered download and integrity checks.
   const hosted = address.replace(/^http:\/\/127\.0\.0\.1:\d+/, "https://stylos.arturtrifonov.com/app");
@@ -48,16 +49,14 @@ export async function figmaPair(address, token) {
     const repeat = await plugin.ask("check", request);
     assert.equal(repeat.due, false, repeat.text);
   }
-  for (const [role, plugin] of [["Foundations", foundations], ["Components", components]]) {
-    const template = JSON.parse(read(role + ".template.json"));
-    assert.equal(template.role, role);
-    await apply(plugin, { role, template: true, text: JSON.stringify(template.library), build: template.build,
-      installation: role === "Components" ? binding(foundations).installation : undefined });
-    if (role === "Foundations") await publish(foundations.figma);
-  }
-  await duplicate(foundations.figma, "copy-");
-  const sets = components.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
-  for (const set of sets) set.publishedKey = "copy-" + set.id;
+  const template = JSON.parse(read("Stylos.template.json"));
+  assert.equal(template.format, "stylos-figma-template");
+  assert.equal(template.source.projectId, "stylos");
+  assert.equal(template.library.project, undefined);
+  await apply(file, { kind: "template", text: JSON.stringify(template.library), source: template.source });
+  await duplicate(file.figma, "copy-");
+  assert.equal((await file.ask("ready")).connect, true);
+  const sets = file.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
   const variant = (name, state = "default") => sets.find(set => set.name === name).children.find(node => {
     const axes = node.variantProperties;
     return axes.size === "medium" && (!axes.tone || axes.tone === "primary") && (!axes.state || axes.state === state)
@@ -86,20 +85,17 @@ export async function figmaPair(address, token) {
     const text = await download();
     const library = JSON.parse(text);
     assert.equal(library.project.revision, revision);
-    const first = { text, role: "Foundations" };
-    const next = { text, role: "Components", installation: binding(foundations).installation };
-    if (binding(components).project) {
-      await reject(components, next, /publish it first/);
+    const request = { text, kind: "connect" };
+    if (binding(file).project) {
       const other = { ...library, project: { ...library.project, projectId: "another" } };
-      await reject(foundations, { ...first, text: JSON.stringify(other) }, /belongs to project/);
+      await reject(file, { ...request, text: JSON.stringify(other) }, /belongs to project/);
     }
-    await apply(foundations, first, revision === 2);
-    next.installation = binding(foundations).installation;
-    await reject(components, next, /Cannot verify published Foundations/);
-    await publish(foundations.figma);
-    await apply(components, next);
-    for (const plugin of [foundations, components]) assert.deepEqual(binding(plugin).project, library.project);
-    const size = [...published.values()].find(asset => asset.name === "size" && asset.id.startsWith("copy-") && asset.modes);
+    await apply(file, request, revision === 2);
+    assert.deepEqual(binding(file).project, library.project);
+    local.clear();
+    for (const item of [...await file.figma.variables.getLocalVariablesAsync(),
+      ...await file.figma.variables.getLocalVariableCollectionsAsync()]) local.set(item.id, item);
+    const size = [...local.values()].find(asset => asset.name === "size" && asset.modes);
     const medium = size.modes.find(mode => mode.name === "medium").modeId;
     for (const [index, node] of form().entries()) {
       assert.equal(node, controls[index]);
@@ -109,14 +105,14 @@ export async function figmaPair(address, token) {
     for (const [key, value] of Object.entries(edits)) assert.equal(instances[0].componentProperties[key].value, value);
   }
 
-  // Resolve the actual remote variable on the drawn node, following aliases
+  // Resolve the actual local variable on the drawn node, following aliases
   // through the selected size, density and theme, independently of CSS.
   function inspect(theme) {
     function resolve(alias, seen = new Set()) {
-      const variable = published.get(alias.id);
+      const variable = local.get(alias.id);
       assert.ok(variable && !seen.has(alias.id), "missing or cyclic binding " + alias.id);
       seen.add(alias.id);
-      const collection = published.get(variable.variableCollectionId);
+      const collection = local.get(variable.variableCollectionId);
       // New scale steps can be created after Duplicate. Their collection
       // still has to belong to the destination, even with a fresh variable ID.
       assert.ok(collection.id.startsWith("copy-"), "binding to template " + variable.name);
@@ -146,5 +142,5 @@ export async function figmaPair(address, token) {
       dropdown: resolve(controls[3].boundVariables.topLeftRadius),
     };
   }
-  return { update, inspect, download, revision: () => binding(components).project.revision };
+  return { update, inspect, download, revision: () => binding(file).project.revision };
 }

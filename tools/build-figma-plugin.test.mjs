@@ -1,3 +1,4 @@
+import { systemOf } from "./lib/system.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -29,7 +30,9 @@ const sizeOf = async (figma) => (await figma.variables.getLocalVariablesAsync())
 const linesOf = (plan) => Object.fromEntries(plan.groups.map(({ name, lines }) => [name, lines.length]));
 
 test("Figma takes one file of code and one of the panel, and neither needs anything else", () => {
-  assert.deepEqual(pluginManifest("123").permissions, ["teamlibrary"]);
+  assert.equal(pluginManifest("123").permissions, undefined);
+  assert.doesNotMatch(ui, /Published Foundations|Choose a copy/);
+  assert.doesNotMatch(code, /teamLibrary|importVariableByKeyAsync|importStyleByKeyAsync|clientStorage/);
   assert.doesNotMatch(code, /^(import|export) /m);
   assert.doesNotMatch(ui, /(src|href)=/);
   assert.doesNotThrow(() => new Function(ui.split("<script>")[1].split("</script>")[0]));
@@ -53,7 +56,7 @@ test("the code passes the strict check of types that Figma builds it with", () =
 test("a person sees what would change, applies it, and the file knows what it has", async () => {
   let plugin = open();
   const { figma } = plugin;
-  assert.deepEqual(await plugin.ask("ready"), { type: "file", now: null, release: today.release });
+  assert.deepEqual(await plugin.ask("ready"), { type: "file", now: null, release: today.release, build: systemOf(root).build, connect: false, source: undefined });
 
   const first = await plugin.check(today);
   assert.deepEqual([first.type, first.now, first.next.settings, first.foreign], ["plan", null, today.settings, false]);
@@ -226,32 +229,32 @@ test("a v1 file previews adoption once, preserves IDs and refuses later unmarked
   assert.equal((await plugin.ask("apply")).type, "error");
 });
 
-test("copied templates install in order, keep overrides and roll back without swapping libraries", async () => {
-  const { local, source, publish, duplicate } = pluginFiles(runnable(code), ui);
-  const main = source("Foundations");
-  const components = source("Components");
+test("one template copy owns all bindings, keeps overrides and rolls back without external libraries", async () => {
+  const { source, duplicate } = pluginFiles(runnable(code), ui);
+  const main = source();
   const build = (await main.ask("ready")).build;
+  const origin = { projectId: "stylos", revision: 2, build };
   const binding = plugin => JSON.parse(plugin.figma.root.getPluginData("stylosInstallation"));
-  const preview = (plugin, role, data, installation) => plugin.ask("check", {
-    role, installation, build, template: !data.project, text: JSON.stringify(data),
+  const preview = (plugin, data, from = origin) => plugin.ask("check", {
+    kind: data.project ? "connect" : "template", source: data.project ? undefined : from, text: JSON.stringify(data),
   });
-  const apply = async (plugin, role, data, installation) => {
-    const plan = await preview(plugin, role, data, installation);
+  const apply = async (plugin, data) => {
+    const plan = await preview(plugin, data);
     assert.equal(plan.type, "plan", plan.text);
     assert.ok(plan.due);
     const result = await plugin.ask("apply");
     assert.equal(result.type, "done", result.text);
-    const repeat = await preview(plugin, role, data, installation);
+    const repeat = await preview(plugin, data);
     assert.equal(repeat.due, false, repeat.text);
   };
-  await apply(main, "Foundations", today);
-  const original = binding(main).installation;
+  assert.equal((await preview(main, today, { ...origin, build: "wrong" })).type, "error");
+  await apply(main, today);
+  const original = binding(main).file;
   assert.equal(binding(main).project, undefined);
-  assert.equal(main.figma.root.children.length, 1);
-  assert.equal((await preview(components, "Components", today, original)).type, "error");
-  await publish(main.figma);
-  await apply(components, "Components", today, original);
-  const marks = components.figma.root.children.flatMap(page => page.children).filter(node => node.name.startsWith(".Stylos/"));
+  assert.deepEqual(binding(main).source, origin);
+  assert.equal((await main.ask("ready")).connect, false);
+  assert.equal((await main.check(today)).type, "error");
+  const marks = main.figma.root.children.flatMap(page => page.children).filter(node => node.name.startsWith(".Stylos/"));
   assert.equal(marks.length, 7);
   for (const mark of marks) {
     assert.equal(mark.y, -80);
@@ -260,14 +263,17 @@ test("copied templates install in order, keep overrides and roll back without sw
   const shape = marks[0].children[0];
   shape.resize(12, 12);
   shape.y = 86;
-  assert.ok((await preview(components, "Components", today, original)).due);
+  assert.ok((await preview(main, today)).due);
   assert.equal(shape.y, 86);
-  await apply(components, "Components", today, original);
+  await apply(main, today);
   assert.equal(shape.y, 6);
   assert.equal(marks[0].children[0], shape);
-  assert.equal(components.figma.root.children.some(p => p.name === "Icon"), false);
-  assert.deepEqual(await components.figma.variables.getLocalVariablesAsync(), []);
-  const sets = components.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
+  assert.equal(main.figma.root.children.some(p => p.name === "Icon"), false);
+  const variables = await main.figma.variables.getLocalVariablesAsync();
+  assert.ok(variables.length > 0);
+  assert.ok(variables.every(item => !item.remote && item.name !== "stylos/publication"));
+  assert.ok((await main.figma.getLocalEffectStylesAsync()).length > 0);
+  const sets = main.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
   assert.equal(sets.length, today.sets.length);
   const variant = sets[0].children[0];
   const example = variant.createInstance();
@@ -283,75 +289,41 @@ test("copied templates install in order, keep overrides and roll back without sw
   for (const variable of Object.values(narrow.collections.size.variables)) variable.values = variable.values.slice(0, 1);
   const r1 = { ...narrow, project: { projectId: "brand", revision: 1, build } };
   const r2 = { ...other, project: { ...r1.project, revision: 2 } };
-  assert.equal((await preview(main, "Foundations", r1)).type, "error", "protect template source");
-  // Duplicate keeps private stamps. Simulate new publishing keys, remapped IDs and external links to the old file.
-  const foundations = main.figma;
-  await duplicate(foundations, "copy-");
-  foundations.root.name = "Foundations (Copy)";
-  await main.ask("ready");
-  assert.equal(local.get("stylosFoundations")[original].name, "Foundations");
-  for (const set of sets) set.publishedKey = "copy-" + set.id;
+  assert.equal((await preview(main, r1)).type, "error", "protect template source");
+  assert.equal((await preview(source(), r1)).type, "error", "protect unmarked files");
+  const cover = main.figma.root.children[0];
+  const note = main.figma.createFrame();
+  note.name = "Getting started";
+  cover.appendChild(note);
+  await duplicate(main.figma, "copy-");
   variant.id = "copy-" + variant.id;
-  assert.equal((await components.ask("ready")).role, "Components");
-  assert.equal((await preview(main, "Components", r1)).type, "error");
-  assert.equal((await preview(components, "Components", r1, original)).type, "error");
-  await apply(main, "Foundations", r1);
-  const destination = binding(main).installation;
-  assert.notEqual(destination, original);
-  assert.equal((await preview(components, "Components", r1, destination)).type, "error");
-  await publish(foundations);
-  const choice = async () => (await components.ask("ready")).choices.find(item => item.id === destination);
-  foundations.root.name = "Renamed";
-  await main.ask("ready");
-  components.figma.teamLibrary = { async getAvailableLibraryVariableCollectionsAsync() { throw new Error("offline"); } };
-  assert.equal((await choice()).name, "Renamed (last seen)");
-  components.figma.teamLibrary.getAvailableLibraryVariableCollectionsAsync = async () => [
-    { key: "another", name: "component", libraryName: "Unrelated" },
-    { key: local.get("stylosFoundations")[destination].collections.component, name: "component", libraryName: "Live name" },
-  ];
-  assert.equal((await choice()).name, "Live name");
-  const map = local.get("stylosFoundations")[destination];
-  const before = map.variables["color:text/base"].key;
-  map.variables["color:text/base"].key = destination;
-  assert.equal((await preview(components, "Components", r1, destination)).type, "error");
-  map.variables["color:text/base"].key = before;
-  await apply(components, "Components", r1, destination);
-  assert.equal(binding(components).installation, destination);
-  // Importing the latest variable does not update bindings on other pages.
-  const activeButton = sets[0].children.find(node => node.variantProperties.size === "medium");
-  const alias = activeButton.boundVariables.height;
-  const earlier = { id: "previous", key: alias.id, remote: true };
-  components.figma.variables.getVariableByIdAsync = async id => id === earlier.id ? earlier : null;
-  activeButton.setBoundVariable("height", earlier);
-  const stale = await preview(components, "Components", r1, destination);
-  assert.equal(stale.type, "error");
-  assert.match(stale.text, /Show updates for all pages/);
-  assert.equal((await components.ask("apply")).type, "error");
-  assert.equal(activeButton.boundVariables.height.id, earlier.id);
-  activeButton.setBoundVariable("height", alias);
-  assert.equal((await preview(components, "Components", r1, destination)).due, false);
+  variant.children[0].id = "copy-" + variant.children[0].id;
+  main.figma.root.name = "Renamed";
+  assert.equal((await main.ask("ready")).connect, true);
+  assert.equal((await preview(main, today)).type, "error");
+  const before = binding(main);
+  assert.equal((await preview(main, r1)).due, true);
+  assert.deepEqual(binding(main), before);
+  await apply(main, r1);
   const id = variant.id;
-  assert.ok(Object.keys(variant.explicitVariableModes).every(key => key.startsWith("copy-")));
+  assert.notEqual(binding(main).file, original);
+  assert.deepEqual(binding(main).source, origin);
+  assert.equal((await main.check(r2)).type, "error");
+  assert.equal((await preview(main, { ...r1, project: { ...r1.project, build: "f".repeat(64) } })).type, "error");
   for (const button of sets[0].children) {
     assert.ok(button.fills[0].boundVariables.color.id.startsWith("copy-"), button.name);
     assert.equal(Object.keys(button.explicitVariableModes).length, 1);
     assert.ok(Object.keys(button.explicitVariableModes)[0].startsWith("copy-"));
   }
-  assert.equal((await preview(components, "Components", r1, original)).type, "error");
-  const second = source("Foundations");
-  await apply(second, "Foundations", today);
+  const second = source();
+  await apply(second, today);
   await duplicate(second.figma, "second-");
-  await apply(second, "Foundations", r1);
-  await publish(second.figma);
-  assert.notEqual(binding(second).installation, destination);
-  assert.equal((await preview(components, "Components", r1, binding(second).installation)).type, "error");
-  assert.equal((await components.check(r2)).type, "error");
-  assert.equal((await preview(main, "Foundations", { ...r1, project: { ...r1.project, build: "f".repeat(64) } })).type, "error");
+  await apply(second, r1);
+  assert.notEqual(binding(second).file, binding(main).file);
   for (const data of [r2, r1]) {
-    await apply(main, "Foundations", data);
-    assert.equal((await preview(components, "Components", data, destination)).type, "error", "old publication");
-    await publish(foundations);
-    await apply(components, "Components", data, destination);
+    await apply(main, data);
+    assert.equal((await preview(second, r1)).due, false);
+    assert.equal(cover.children[0], note);
     assert.equal((await example.getMainComponentAsync()).id, id);
     assert.equal(example.componentProperties[text].value, "Custom text");
     assert.equal(example.componentProperties[slot].value, "other-icon");
@@ -359,13 +331,16 @@ test("copied templates install in order, keep overrides and roll back without sw
   const palette = structuredClone(r1);
   palette.project.revision = 3;
   palette.collections["palette.light"].variables[Object.keys(palette.collections["palette.light"].variables)[0]].values = ["#123456"];
-  await apply(main, "Foundations", palette);
-  await publish(foundations);
-  const change = await preview(components, "Components", palette, destination);
+  sets[0].x = 321;
+  const change = await preview(main, palette);
   assert.equal(change.due, true);
   assert.equal(linesOf(change)["Components that change"], undefined);
-  await apply(components, "Components", palette, destination);
-  local.clear();
-  assert.equal((await preview(main, "Foundations", palette)).due, false);
-  assert.equal((await preview(components, "Components", palette, destination)).due, false);
+  await apply(main, palette);
+  assert.equal(sets[0].x, 321, "a palette update leaves layout alone");
+  const collision = second.figma.variables.createVariableCollection("Conflict");
+  collision.setPluginData("stylosKey", JSON.stringify({ key: "component", id: collision.id }));
+  assert.match((await preview(second, r1)).text, /local component collection/);
+  await duplicate(main.figma, "again-");
+  assert.equal((await main.ask("ready")).type, "error");
+  assert.equal((await preview(main, palette)).type, "error", "never adopt a copy of an installed project");
 });

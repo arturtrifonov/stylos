@@ -5,7 +5,8 @@
 //
 // A person chooses a library, sees what would change, and only then applies it.
 
-import { bindingOf, fileIdentity, foundationsChoices, prepareInstallation, recordInstallation, refreshFoundationsName, sections, type Installation, type Role } from "../../tools/figma/installation.mts";
+import { conflict } from "../../tools/figma/identity.mts";
+import { bindingOf, fileIdentity, installedLibrary, prepareInstallation, recordInstallation, type Installation } from "../../tools/figma/installation.mts";
 import { applyLibrary, type Library, type Outcome, type Step } from "../../tools/figma/apply.mts";
 
 /** The release of Stylos that the plugin was built from. */
@@ -14,7 +15,7 @@ declare const RELEASE: string;
 declare const BUILD: string;
 
 /** What the panel sends. */
-type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string; role?: Role; installation?: string; template?: boolean; build?: string } | { type: "apply" };
+type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string; kind?: "template" | "connect"; source?: Installation["source"] } | { type: "apply" };
 type Mark = Pick<Library, "release" | "settings" | "project" | "version">;
 function markOf({ release, settings, project, version }: Library): Mark {
   return project ? { release, settings, project, version } : { release, settings, version };
@@ -108,20 +109,23 @@ async function check(message: Extract<Message, { type: "check" }>) {
   const mark = figma.root.getPluginData(MARK);
   const current = bindingOf(figma);
   const binding = JSON.stringify(current);
-  const { role, installation, template } = message;
-  if (!role && (current || template)) throw new Error("Use Studio Connect in this file.");
-  if (role && (library.release !== RELEASE || (template ? library.project || message.build !== BUILD :
-      !current || library.project?.build !== BUILD))) throw new Error("Incompatible template or Studio build.");
-  const setup = role ? await prepareInstallation(figma, library, role, installation) : undefined;
-  const input = setup ? sections(library, setup) : library;
+  const { kind, source } = message;
+  if (!kind && current) throw new Error("Use Studio Connect in this file.");
+  if (kind) {
+    const compatible = kind === "template"
+      ? !library.project && source?.build === BUILD
+      : kind === "connect" && current && library.project?.build === BUILD;
+    if (!compatible || library.release !== RELEASE) throw new Error("Incompatible template or Studio build.");
+  }
+  const setup = kind ? await prepareInstallation(figma, library, source) : undefined;
+  const input = setup ? installedLibrary(library, setup) : library;
   const report = await applyLibrary(figma, input, {
-    adopt: readMark()?.version !== 2, ...setup?.options, write: false, step: progress("Comparing"),
+    adopt: !setup && readMark()?.version !== 2, privateMarks: !!setup, copy: setup?.copy, write: false, step: progress("Comparing"),
   });
   const plan = planOf(input, report);
-  if (setup && !current) plan.due = true;
-  if (setup && !plan.due && setup.options.capture) await recordInstallation(figma, library, setup);
+  if (setup && (setup.copy || JSON.stringify(current?.source) !== JSON.stringify(setup.source))) plan.due = true;
   pending = plan.due ? { library, setup, mark, binding } : undefined;
-  send("plan", { ...plan, role });
+  send("plan", plan);
 }
 
 async function apply() {
@@ -130,8 +134,9 @@ async function apply() {
   if (figma.root.getPluginData(MARK) !== mark || JSON.stringify(bindingOf(figma)) !== binding) {
     throw new Error("The applied revision has changed. Compare the library again.");
   }
-  const fresh = setup && await prepareInstallation(figma, library, setup.role, setup.installation);
-  const input = fresh ? sections(library, fresh) : library;
+  const fresh = setup && await prepareInstallation(figma, library, setup.source);
+  if (fresh?.copy !== setup?.copy) throw new Error("The installation has changed. Compare the library again.");
+  const input = fresh ? installedLibrary(library, fresh) : library;
   const { release, settings } = library;
   const version = `Before Stylos ${release}, ${settings.anchor} px, ${settings.tones.primary}`;
   try {
@@ -142,14 +147,12 @@ async function apply() {
   // One step back in Figma then undoes the whole run.
   figma.commitUndo();
   try {
-    const verification = { ...fresh?.options, copy: false, write: false, adopt: false };
-    const previous = fresh?.options.remote && !fresh.options.copy && await applyLibrary(figma, input, verification);
-    const unchanged = previous && !previous.made.length && !previous.linked.length && !previous.changes.length;
-    if (!unchanged) {
-      await applyLibrary(figma, input, { adopt: readMark()?.version !== 2, ...fresh?.options, step: progress("Drawing") });
-    }
-    const remaining = unchanged ? previous : await applyLibrary(figma, input, verification);
-    if (remaining.linked.length || remaining.changes.length || remaining.made.length) throw new Error("Verification found unapplied changes.");
+    await applyLibrary(figma, input, {
+      adopt: !fresh && readMark()?.version !== 2, privateMarks: !!fresh, copy: fresh?.copy, step: progress("Drawing"),
+    });
+    const remaining = await applyLibrary(figma, input, { privateMarks: !!fresh, write: false, adopt: false });
+    const missed = remaining.linked[0] ?? remaining.changes[0] ?? remaining.made[0];
+    if (missed !== undefined) throw new Error("Verification found unapplied changes at " + missed);
     if (fresh) await recordInstallation(figma, library, fresh);
     figma.root.setPluginData(MARK, JSON.stringify(markOf(library)));
     try {
@@ -157,7 +160,7 @@ async function apply() {
     } catch {
       // Without the button in the properties panel the plugin still opens from the menu.
     }
-    send("done", { version, now: readMark() });
+    send("done", { version, now: readMark(), ...(fresh ? { source: fresh.source } : {}) });
   } catch (error) {
     throw new Error(`The library is drawn only in part. Apply it again to finish, or go back to “${version}” in the version history. ${reasonOf(error)}`);
   } finally {
@@ -183,14 +186,9 @@ figma.showUI(__html__, { width: WIDTH, height: 240, themeColors: true });
 figma.ui.onmessage = async (message: Message) => {
   if (message.type === "ready") await alone(async () => {
     const current = bindingOf(figma);
-    const copy = current && !current.project && current.file !== await fileIdentity(figma, current.role);
-    const connected = current && (current.project || copy);
-    if (figma.clientStorage && current?.role === "Foundations") await refreshFoundationsName(figma, current);
-    const choices = figma.clientStorage && current?.role !== "Foundations" ? await foundationsChoices(figma) : [];
-    send("file", { now: readMark(), release: RELEASE, ...(figma.clientStorage ? {
-      role: connected ? current?.role : undefined, installation: current?.project ? current.installation : undefined,
-      choices, build: BUILD,
-    } : {}) });
+    const copy = current && current.file !== await fileIdentity(figma);
+    if (copy && current?.project) conflict("copied installation");
+    send("file", { now: readMark(), release: RELEASE, build: BUILD, connect: !!(current?.project || copy), source: current?.source });
   });
   if (message.type === "resize") figma.ui.resize(WIDTH, Math.max(200, Math.min(640, Math.round(message.height))));
   if (message.type === "check") await alone(() => check(message));

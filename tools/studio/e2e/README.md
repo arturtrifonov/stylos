@@ -1,4 +1,4 @@
-# Studio, a product and two Figma libraries
+# Studio, a product and one Figma library
 
 Step 6.5 follows one invitation form through two publications on one
 generator build. Use a fresh project copied from the current Stylos
@@ -17,16 +17,16 @@ Keep all sizes and densities available. Compare Medium at Regular density
 in Light and Dark. On B the button radius is 23 px. The input and select
 keep 10 px.
 
-| Action | Published | Product | Figma pair after sync | Separate design after acceptance |
+| Action | Published | Product | Figma library after sync | Separate design after acceptance |
 | --- | --- | --- | --- | --- |
 | Install A | A | A | A | A |
 | Edit Draft B | A | A | A | A |
 | Publish B | B | A | A | A |
 | Pull in the product | B | B | A | A |
-| Update and publish the library pair | B | B | B | A |
+| Update and publish the library | B | B | B | A |
 | Accept in the design | B | B | B | B |
 | Republish A, leave Draft B | A | B | B | B |
-| Return the library pair to A | A | B | A | B |
+| Return the library to A | A | B | A | B |
 | Accept in the design | A | B | A | A |
 | Pull in the product and rebuild offline | A | A | A | A |
 
@@ -51,10 +51,10 @@ first and final product builds must match byte for byte.
 The panel downloader routes Connect to the local HTTP server. The built
 plugin runs in the [Plugin API model](../../figma/stand-in.mjs). The check
 reads the bound variables on the drawn controls, follows aliases in the
-copied Foundations and compares the two themes with Chrome. It checks
+copied library and compares the two themes with Chrome. It checks
 button size, radius, icon size, right padding, default and hover colours,
 field sizes and radii, and the open Dropdown radius. It also checks
-revocation, a wrong project or build, stale Foundations, retry after
+revocation, a wrong project or build, retry after
 partial writes, instance links, text and swap overrides and repeat preview.
 Native document layout and the final design column require the next run.
 
@@ -67,28 +67,25 @@ used local exports in a private plugin. Record native results separately from CI
    project. Use the same build of the [plugin](../../../apps/figma-plugin/README.md)
    with its assigned ID and the [frontend package](../../../packages/ui/README.md#connect-a-product-to-its-project).
    Issue separate Connect tokens. Keep credentials out of the report.
-2. With a second Figma account, duplicate both published source templates
-   into a workspace where that account can publish. Verify the plugin
-   recognizes each copy. Use the hosted project URL and read token to
-   preview and apply A in Foundations. Publish all changes. Choose that
-   copy in Components, apply A and publish.
+2. With a second Figma account, duplicate the source into a workspace
+   where that account can publish. Verify the default appearance, five size
+   modes, themes, local aliases, shadows and nested instances without
+   access to the original team libraries. Check that the plugin recognizes
+   the copy. Use the hosted project URL and read token to preview and
+   apply A. Publish the entire library once.
 3. In a separate design, insert Input Text, Select, Dropdown and Button
-   Base from the copies. Give the button a custom label and swap the
+   Base from the copy. Give the button a custom label and swap the
    leading icon. Record links to these instances and their main components,
    the chosen swap, text and the two appearances.
-4. Follow the table. At each update, check Components refuses the new
-   revision before Foundations is published. Apply and publish Foundations,
-   then preview Components before accepting the new variables. Check for
-   guidance about stale bindings. In **Assets → Libraries → Updates** select
-   **Show updates for all pages** and accept the matching Foundations changes.
-   Compare and apply Components. Check Spacing goes from 0 to +2 and back to 0.
-   Publish any component changes. Wait for publication to finish.
-   Compare again in both files. Expect no pending changes. Record the
+4. Follow the table. At each update, preview and apply the revision in
+   the same library. Check Spacing goes from 0 to +2 and back to 0.
+   Check the manual examples. Compare again and expect no pending changes.
+   Publish the file and wait for publication to finish. Record the
    observed appearance in the design before and after accepting updates.
    Check the same instances still link to the same mains and keep both edits.
    Verify that the swapped icon matches the button label in both themes.
-5. For each row record the observed CLI status, plugin revision in each
-   file, design evidence and any disagreement with the preview. Report
+5. For each row record the observed CLI status, installed Figma
+   revision, design evidence and any disagreement with the preview. Report
    unavailable observations as unverified. Revoke the test tokens when done.
    If a check fails, record the last successful step and the diagnostic.
 

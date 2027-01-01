@@ -8,7 +8,7 @@ import { openStudio, root } from "../../../apps/studio/local.mjs";
 import { studioServer } from "../../../apps/studio/http.mjs";
 import { buildProduct, installProduct } from "../../product-fixture.mjs";
 import { editor, inspectProduct } from "./browser.mjs";
-import { figmaPair } from "./figma.mjs";
+import { figmaLibrary } from "./figma.mjs";
 
 mkdirSync(join(root, "build"), { recursive: true });
 const folder = mkdtempSync(join(root, "build/studio-e2e-"));
@@ -34,7 +34,7 @@ try {
   page.setDefaultTimeout(8000);
   await page.goto(origin + "/#/" + id);
   const studio = editor(page);
-  const figma = await figmaPair(address, figmaToken);
+  const figma = await figmaLibrary(address, figmaToken);
   const revisions = new Map();
 
   async function check(step, published, installed, drawn) {

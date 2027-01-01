@@ -1,69 +1,45 @@
 # The Stylos plugin
 
-## Connect a pair of template copies
+## Connect a template copy
 
-1. Duplicate Foundations and Components into your workspace. Open **Connect**
-   in the hosted Studio project and create a read token. Keep it in a password
-   manager. The plugin uses it for the download and clears the input.
-2. Run Stylos Studio in the Foundations copy. Paste the project URL and token.
-   Leave Revision empty for the latest publication or enter a revision number.
-   Preview and apply. Publish the entire library in Figma, including the
-   `component` collection and its `stylos/publication` variable.
-3. Open the Components copy on the same device. On updates and rollbacks,
-   open **Assets → Libraries → Updates**. Select **Show updates for all pages**
-   even when the current page shows no updates. Accept changes from your
-   Foundations copy. Wait for the publication to finish before comparing.
-4. Run the same plugin in Components. Select your
-   published Foundations by file name and key suffix. Use the same URL, token
-   and revision number. Review the proposed changes, apply and publish.
-5. Insert a component in a separate design. Accept subsequent library updates
-   there. To update or roll back the pair, repeat steps 2–4 in the same files.
-
-A file stays with one project. Different pairs can use the same project.
-For enabled libraries the picker reads the current name from Figma by
-collection key. Otherwise it labels the saved name **last seen**. After
-renaming a file, open the plugin in Foundations and reopen it in Components
-to refresh that label. The key suffix stays the same.
-The local index stores destination asset keys. To rebuild it, compare the
-installed Foundations publication again, then reopen Components. A wrong or
-stale publication stops the comparison. Verify access, publish all pending
-changes and accept any pending library update in Components before retrying.
-Only the private marks needed by the recipes and the swap placeholder are
-included. No icon library is installed.
+1. Duplicate the Stylos template into your workspace. Its variables, modes,
+   styles, components and private functional marks are local to the copy.
+2. Open **Connect** in the hosted Studio project. Create a read token and
+   save it in a password manager. Run Stylos Studio in your Figma copy.
+   Enter the project URL and token. Leave Revision empty for the latest
+   publication or enter a revision number. The panel clears the token.
+3. Preview and apply. The plugin verifies the resulting library before
+   recording the project and revision. Reopen this same file to update or
+   roll back. Each installation belongs to one project.
+4. To use the library elsewhere, publish the file in Figma and insert
+   instances in another design. Accept subsequent updates there.
 
 Use monochrome icons with a transparent background for swaps. The instance
 provides the alpha mask. The component supplies the colour, even when the
 replacement has its own paint bindings. A solid background would mask the
 entire square.
 
-## Prepare the templates (maintainer)
+## Prepare the template (maintainer)
 
 Build with `FIGMA_PLUGIN_ID=<assigned numeric ID> npm run plugin:build`.
 Use the ID assigned by Figma for this plugin across all files and updates.
 The build reuses an existing manifest ID. Without one it emits
 `manifest.example.json` for configuration. Import the generated
-`build/figma-plugin/manifest.json` in the desktop app. The
-[manifest](https://developers.figma.com/docs/plugins/manifest/) requests
-`teamlibrary` to look up names of enabled libraries. Network requests are
+`build/figma-plugin/manifest.json` in the desktop app. Network requests are
 restricted to the hosted Studio Connect path.
 
-Run the same plugin in two empty source files. Choose
-`Foundations.template.json` first, apply and publish. Then choose
-`Components.template.json` in the second file, apply and publish. The build
-derives both inputs from Studio's pinned default Stylos revision and removes
-the project binding. Only maintainers need these inputs. Distribute links to
-the two prefilled Figma files after the native acceptance check. Update
-original templates with the same role and keep one source pair per plugin.
+Run the plugin in an empty source file. Choose `Stylos.template.json`,
+preview and apply. The build records the default Stylos revision pinned
+by Studio as the template source and leaves the destination project unset.
+Update the original file with subsequent template builds. Keep hand-authored
+pages separate. The source and a copy linked to a project have different
+purposes. A new installation always starts with a copy of the source.
 
-**Verification status.** The automated Plugin API model covers duplicate
-identities, installation, a stale publication, restoring disabled sizes,
-multiple installations, edits to instances, rollback and repeat comparison.
-The [Figma checks](../../docs/studio.md#figma-template-experiment) covered
-the full library with bundled r2 data in one account. Before distribution, duplicate both
-full templates from another account, check plugin metadata and permissions,
-publish the copies and verify size modes, appearance and overrides in a
-separate design through two revisions and a rollback. Follow the
-[native acceptance sequence](../../tools/studio/e2e/README.md#native-run).
+**Verification status.** Automated coverage uses a Plugin API model.
+The [earlier Figma checks](../../docs/studio.md#figma-template-experiment)
+covered two files in one account. Before distribution follow the
+[native acceptance sequence](../../tools/studio/e2e/README.md#native-run)
+with a second account and a consuming design.
 
 ## Offline single-file tests
 
@@ -122,7 +98,7 @@ which belongs to Colors ([`figma/README.md`](../../figma/README.md)).
 | --- | --- |
 | `code.mts` | the half that runs in the sandbox of Figma: reading the file, the plan, the run, the mark |
 | `connect.mjs` | verified Studio download in the panel |
-| `../../tools/figma/installation.mts` | roles, destination keys and dependency checks |
+| `../../tools/figma/installation.mts` | template origin, local identity and project binding |
 | `ui.html` | the panel, with the colours of Figma's own theme |
 | `../../tools/figma/identity.mts` | stable keys, local IDs and collision checks |
 | `../../tools/figma/apply.mts` | the code that draws, the same for the plugin and for a session |

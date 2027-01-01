@@ -4,17 +4,11 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
-- **Fix Figma library updates.** Flag pending Foundations bindings across
-  pages. Keep the component colour when swapping monochrome icons and
-  show spacing changes in both directions, including a return to zero.
-
-- **Fix Figma library installation.** Keep private marks inside their frames,
-  restore displaced marks in existing templates and preserve Dropdown labels
-  on the first run. Refresh renamed Foundations in the library picker.
-
-- **Connect copied Figma libraries to Studio.** Preview a published revision
-  in Foundations, then link Components to the published copy. Apply later
-  revisions to the same files.
+- **Connect one self-contained Figma library to Studio.** Duplicate the
+  Stylos template and apply a published revision to local variables,
+  styles and components together. Update or roll back in the same file.
+  Keep private marks, Dropdown labels, custom text and icon swaps.
+  Show spacing changes in both directions, including a return to zero.
 
 - **Build Studio from a published Stylos revision.** The editor keeps its
   installed appearance while you edit, publish or roll back a project.
