@@ -463,6 +463,7 @@ export async function applyLibrary(
   const icons = () => (iconPage?.children ?? []).filter((node): node is ComponentNode => node.type === "COMPONENT");
   const iconIndex = index(remote ? icons() : iconPage?.children ?? [], "Icon");
   const byIcon = new Map<string, ComponentNode>();
+  const markY = -80;
   for (const [name, path] of Object.entries(library.icons)) {
     const label = remote ? ".Stylos/" + name : name;
     const old = iconIndex.find(name, label, "COMPONENT") as ComponentNode | undefined;
@@ -470,6 +471,11 @@ export async function applyLibrary(
       if (remote) {
         const shape = old.children[0];
         if (shape?.type !== "VECTOR") conflict(label);
+        // Earlier templates flattened at page zero into a frame already at -80.
+        // Only repair a drawing wholly inside that displaced 24 px view box.
+        if (shape.y >= -markY && shape.y + shape.height <= 24 - markY) {
+          set(shape, "y", shape.y + markY);
+        }
         paint(shape, "fills", "color:text/base");
       }
       byIcon.set(name, old);
@@ -478,7 +484,6 @@ export async function applyLibrary(
     await fresh(`icon ${name}`, () => figma.createComponent(), (icon) => {
       const right = Math.max(0, ...icons().map(({ x }) => x + 64));
       icon.name = label;
-      if (remote) icon.y = -80;
       icon.resize(24, 24);
       icon.fills = [];
       const drawing = figma.createNodeFromSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 -960 960 960"><path fill="#000" d="${path}"/></svg>`);
@@ -488,6 +493,7 @@ export async function applyLibrary(
       paint(shape, "fills", "color:text/base");
       there(iconPage, "page Icon").appendChild(icon);
       icon.x = right;
+      if (remote) icon.y = markY;
       iconIndex.remember(icon, name);
       byIcon.set(name, icon);
     });
@@ -596,6 +602,7 @@ export async function applyLibrary(
 
   // Recipes put dependencies first. Resolve nested references by contract, even during a rename preview.
   const resolved = new Map<string, { variants: Map<string, ComponentNode>; properties: Record<string, string | undefined> }>();
+  const overrides = new Map<InstanceNode, Record<string, string>>();
   /** Another component of the library, with its own properties open to a designer. */
   const drawInner = async (parent: Frame, at: number, part: InnerPart, it: At) => {
     if (part.set !== part.page) conflict(here(part.name));
@@ -622,7 +629,11 @@ export async function applyLibrary(
       for (const [name, value] of wanted) {
         const key = innerSet?.properties[name];
         const now = key && inner.componentProperties[key]?.value;
-        keep(now === value, `${inner.name}: ${name}`, () => inner.setProperties({ [there(key, `property ${name} of ${part.set}`)]: value }));
+        keep(now === value, `${inner.name}: ${name}`, () => {
+          const values = overrides.get(inner) ?? {};
+          values[there(key, `property ${name} of ${part.set}`)] = value;
+          overrides.set(inner, values);
+        });
       }
     });
   };
@@ -842,6 +853,11 @@ export async function applyLibrary(
     }
     place.variant = "";
     if (!write) return;
+
+    // Combining variants can reset overrides on instances inside slots.
+    // Set them together once the parent set and its property links exist.
+    for (const [instance, values] of overrides) instance.setProperties(values);
+    overrides.clear();
 
     // Some axes go to the right, the last one if the set does not say, and the others down.
     // Figma takes the variant in the corner as the one to start with.

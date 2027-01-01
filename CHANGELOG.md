@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Fix Figma library installation.** Keep private marks inside their frames,
+  restore displaced marks in existing templates and preserve Dropdown labels
+  on the first run. Refresh renamed Foundations in the library picker.
+
 - **Connect copied Figma libraries to Studio.** Preview a published revision
   in Foundations, then link Components to the published copy. Apply later
   revisions to the same files.

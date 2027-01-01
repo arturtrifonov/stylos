@@ -16,6 +16,10 @@
    there. To update or roll back the pair, repeat steps 2 and 3 in the same files.
 
 A file stays with one project. Different pairs can use the same project.
+For enabled libraries the picker reads the current name from Figma by
+collection key. Otherwise it labels the saved name **last seen**. After
+renaming a file, open the plugin in Foundations and reopen it in Components
+to refresh that label. The key suffix stays the same.
 The local index stores destination asset keys. To rebuild it, compare the
 installed Foundations publication again, then reopen Components. A wrong or
 stale publication stops the comparison. Verify access, publish all pending
@@ -30,8 +34,9 @@ Use the ID assigned by Figma for this plugin across all files and updates.
 The build reuses an existing manifest ID. Without one it emits
 `manifest.example.json` for configuration. Import the generated
 `build/figma-plugin/manifest.json` in the desktop app. The
-[manifest](https://developers.figma.com/docs/plugins/manifest/) allows
-network requests only to the hosted Studio Connect path.
+[manifest](https://developers.figma.com/docs/plugins/manifest/) requests
+`teamlibrary` to look up names of enabled libraries. Network requests are
+restricted to the hosted Studio Connect path.
 
 Run the same plugin in two empty source files. Choose
 `Foundations.template.json` first, apply and publish. Then choose
@@ -44,8 +49,8 @@ original templates with the same role and keep one source pair per plugin.
 **Verification status.** The automated Plugin API model covers duplicate
 identities, installation, a stale publication, restoring disabled sizes,
 multiple installations, edits to instances, rollback and repeat comparison.
-The earlier [native experiment](../../docs/studio.md#figma-template-experiment)
-covered a small example in one account. Before distribution, duplicate both
+The [Figma checks](../../docs/studio.md#figma-template-experiment) covered
+the full library with bundled r2 data in one account. Before distribution, duplicate both
 full templates from another account, check plugin metadata and permissions,
 publish the copies and verify size modes, appearance and overrides in a
 separate design through two revisions and a rollback.
