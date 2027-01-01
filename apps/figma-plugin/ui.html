@@ -102,16 +102,26 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   /** A long list would only slow the panel down. */
   const LINES = 200;
 
-  const NAMES = { projectId: "Project", revision: "Revision", build: "Build", release: "Release of Stylos", anchor: "Height of a medium object", sizeStep: "Size step", densities: "Densities" };
-  const valueOf = (name, value) => (value === undefined ? "–" : name === "build" ? value.slice(0, 12) : name === "anchor" ? value + " px" : name === "sizeStep" ? value + " step" : [value].flat().join(", "));
+  const NAMES = { projectId: "Project", revision: "Revision", build: "Build", release: "Release of Stylos", anchor: "Height of a medium object", sizeStep: "Size step", densities: "Densities", spacing: "Spacing", sizes: "Sizes", iconScale: "Icon scale" };
+  const valueOf = (name, value) => {
+    if (value === undefined) return "–";
+    if (name === "build") return value.slice(0, 12);
+    if (name === "anchor") return value + " px";
+    if (name === "sizeStep") return value + " step";
+    if (name === "spacing" && value > 0) return "+" + value;
+    return [value].flat().join(", ");
+  };
   /** Every choice of the product in one list, a tone beside the height. */
   const choicesOf = ({ tones, ...others }) => ({ ...others, ...tones });
   const describe = ({ release, settings, project }) => [...(project ? [project.projectId + ", revision " + project.revision] : []), "Stylos " + release, ...Object.entries(choicesOf(settings)).map(([name, value]) =>
-    (NAMES[name] ? valueOf(name, value) : name + " " + value))].join(", ");
+    (["anchor", "sizeStep", "densities"].includes(name) ? valueOf(name, value) : (NAMES[name] || name) + " " + valueOf(name, value)))].join(", ");
   /** What a person reads about each choice that differs, before and after. */
   const differences = (now, next) => {
-    const [was, is] = [now, next].map((mark) => (mark ? { ...mark.project, release: mark.release, ...choicesOf(mark.settings) } : {}));
-    return Object.keys(is).map((name) => [name, valueOf(name, was[name]), valueOf(name, is[name])]).filter(([, before, after]) => before !== after);
+    const [was, is] = [now, next].map((mark) => (mark ? {
+      ...mark.project, release: mark.release, ...choicesOf(mark.settings),
+      spacing: mark.settings.spacing ?? 0, iconScale: mark.settings.iconScale ?? 100, sizes: mark.settings.sizes ?? "All",
+    } : {}));
+    return Object.keys({ ...was, ...is }).map((name) => [name, valueOf(name, was[name]), valueOf(name, is[name])]).filter(([, before, after]) => before !== after);
   };
 
   let plan = null;
@@ -174,7 +184,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       show("dependency", role === "Components");
       one("role").textContent = role || "";
       one("guide").textContent = role === "Components"
-        ? "Choose your published Foundations copy. Use the same project and revision."
+        ? "Choose the matching Foundations copy. Before updating, open Assets → Libraries → Updates, select Show updates for all pages and accept updates from that copy."
         : "Use the project URL and token from Studio Connect. Publish this file before connecting Components.";
       const list = one("installation");
       list.replaceChildren(new Option("Choose a copy", ""));
@@ -204,6 +214,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       one("done").replaceChildren(
         make("p", connection.role ? connection.role + " is ready." : "The library is ready."),
         make("p", "To give it to other files, open Assets, then Libraries, and publish this file. A plugin cannot do that."),
+        ...(connection.role === "Foundations" ? [make("p", "Then open Components → Assets → Libraries → Updates. Select Show updates for all pages and accept updates from this Foundations copy before previewing.")] : []),
         make("p", "The state before is in the version history: “" + version + "”.", { className: "muted" }));
       show("done", true);
     },

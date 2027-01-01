@@ -161,6 +161,11 @@ publication, another account and a consuming file open until observed.
 Record any unverified steps separately. A green CI run covers only
 the automated portion.
 
+The [single-account Figma check](docs/studio.md#figma-template-experiment)
+covered pending updates on other pages, the swapped icon colour in Light
+and Dark, and the spacing comparison in both directions. Repeat those
+checks with the hosted installation.
+
 **Reordered 2027-01-01.** Close step 6 with this check. Defer the
 agent catalogue, shared usage examples and project queries to step 9,
 after family migration and Studio completion. Keep the existing product

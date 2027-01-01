@@ -396,6 +396,13 @@ values in Foundations. Components can record the revision without laying out
 the sets again. The designer publishes each library and accepts updates in
 the consuming design. No separate icon file or icon page is involved.
 
+On updates and rollbacks, wait for Foundations to finish publishing. In
+Components open **Assets → Libraries → Updates**, select **Show updates for
+all pages** and accept the matching Foundations updates before preview.
+The first page can be empty even while the component pages need updates.
+Swappable monochrome icons supply the silhouette. Their containing frame
+masks a layer bound to the component colour.
+
 ### Figma template experiment
 
 On 31 December 2026 we used Duplicate on each of two published files in
@@ -428,6 +435,22 @@ the plugin in the renamed Foundations copy refreshed its saved name in
 Components. Cross-account access, Community copies and the hosted download
 remain separate checks. See the
 [installation design](../ARCHITECTURE.md#installing-a-figma-library).
+
+The invitation check on 1 January 2027 used the same account and two
+published exports from a local Studio project. On the first page Figma
+reported no updates. Comparing against the new publication before accepting
+the other pages originally offered 20,041 property changes. The plugin now
+stops on the stale variable references in both directions. After acceptance
+it records the revision without redrawing the components. Figma still
+requires publication of the updated sets.
+
+An external person_add swap reset the mask flag on the icon instance.
+Moving the mask to the containing frame preserved the silhouette. In the
+separate design the icon matched the label in Light and Dark at 22 px
+and 26 px. The panel showed Spacing from 0 to +2 and back to 0.
+In both directions the design changed only after acceptance. The same
+eight instances kept their main keys, edited labels and icon swaps after
+the return to A, including after both test libraries were unpublished.
 
 ## Agents
 

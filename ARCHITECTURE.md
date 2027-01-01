@@ -537,6 +537,17 @@ Components to that installation. Reopen Foundations to rebuild a lost map.
 Check the published marker and destination modes before rebinding.
 A colour-only update keeps the component bindings, even on rollback.
 
+**Update check, 2027-01-01.** Accept published Foundations updates on all
+pages in Components before updating the recipes. An existing remote binding
+with the same key and a different variable ID can indicate a pending update.
+Stop before rewriting that binding and direct the designer to Figma's Updates
+panel. Initial copies still rebind to their destination library.
+
+Keep the instance swap on the original icon node. Figma resets the mask flag
+when swapping an instance, so use its transparent parent as the alpha mask
+for a sibling rectangle inside the icon square. Bind it to the recipe colour
+so changing the source icon preserves the component's state and theme.
+
 Read only the manifest and numbered Figma file through Studio Connect.
 Verify the release, generator build, project, revision and file checksum
 before preview. Keep the token in memory for the request. The plugin

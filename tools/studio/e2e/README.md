@@ -60,7 +60,8 @@ Native document layout and the final design column require the next run.
 
 ## Native run
 
-**Pending.** Record the results of this run separately from CI.
+**Hosted, second-account run pending.** The [single-account check](../../../docs/studio.md#figma-template-experiment)
+used local exports in a private plugin. Record native results separately from CI.
 
 1. Record the build and the two revision numbers in a disposable hosted
    project. Use the same build of the [plugin](../../../apps/figma-plugin/README.md)
@@ -77,10 +78,15 @@ Native document layout and the final design column require the next run.
    the chosen swap, text and the two appearances.
 4. Follow the table. At each update, check Components refuses the new
    revision before Foundations is published. Apply and publish Foundations,
-   then compare and apply Components. Publish any component changes.
+   then preview Components before accepting the new variables. Check for
+   guidance about stale bindings. In **Assets → Libraries → Updates** select
+   **Show updates for all pages** and accept the matching Foundations changes.
+   Compare and apply Components. Check Spacing goes from 0 to +2 and back to 0.
+   Publish any component changes. Wait for publication to finish.
    Compare again in both files. Expect no pending changes. Record the
    observed appearance in the design before and after accepting updates.
    Check the same instances still link to the same mains and keep both edits.
+   Verify that the swapped icon matches the button label in both themes.
 5. For each row record the observed CLI status, plugin revision in each
    file, design evidence and any disagreement with the preview. Report
    unavailable observations as unverified. Revoke the test tokens when done.

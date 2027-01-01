@@ -9,11 +9,15 @@
    Leave Revision empty for the latest publication or enter a revision number.
    Preview and apply. Publish the entire library in Figma, including the
    `component` collection and its `stylos/publication` variable.
-3. Open the Components copy on the same device with the same plugin. Select your
+3. Open the Components copy on the same device. On updates and rollbacks,
+   open **Assets → Libraries → Updates**. Select **Show updates for all pages**
+   even when the current page shows no updates. Accept changes from your
+   Foundations copy. Wait for the publication to finish before comparing.
+4. Run the same plugin in Components. Select your
    published Foundations by file name and key suffix. Use the same URL, token
    and revision number. Review the proposed changes, apply and publish.
-4. Insert a component in a separate design. Accept subsequent library updates
-   there. To update or roll back the pair, repeat steps 2 and 3 in the same files.
+5. Insert a component in a separate design. Accept subsequent library updates
+   there. To update or roll back the pair, repeat steps 2–4 in the same files.
 
 A file stays with one project. Different pairs can use the same project.
 For enabled libraries the picker reads the current name from Figma by
@@ -26,6 +30,11 @@ stale publication stops the comparison. Verify access, publish all pending
 changes and accept any pending library update in Components before retrying.
 Only the private marks needed by the recipes and the swap placeholder are
 included. No icon library is installed.
+
+Use monochrome icons with a transparent background for swaps. The instance
+provides the alpha mask. The component supplies the colour, even when the
+replacement has its own paint bindings. A solid background would mask the
+entire square.
 
 ## Prepare the templates (maintainer)
 

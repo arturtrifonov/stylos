@@ -327,7 +327,20 @@ export async function applyLibrary(
     collections.set(name, collection);
     modes[name] = collection.modes.map(mode => ({ name: mode.name, id: mode.modeId, isNew: false }));
   }
-  const points = (alias: VariableAlias | undefined, name: string) => Boolean(alias) && alias?.id === variables[name]?.id;
+  // Figma can import a newer version while the page still binds the previous
+  // version of the same key. Check each distinct mismatch once, before writing.
+  const mismatches = new Map<string, Set<string>>();
+  const points = (alias: VariableAlias | undefined, name: string) => {
+    if (!alias) return false;
+    const target = variables[name];
+    if (alias.id === target?.id) return true;
+    if (!write && !copy && remote && target?.remote) {
+      const keys = mismatches.get(alias.id) ?? new Set<string>();
+      keys.add(target.key);
+      mismatches.set(alias.id, keys);
+    }
+    return false;
+  };
   const bind = (node: Frame | TextNode | RectangleNode | InstanceNode, key: Bound, name: string) => {
     if (!wanted[name] && !variables[name]) throw new Error(`${node.name}: there is no variable ${name}`);
     const bound = node.boundVariables;
@@ -525,6 +538,10 @@ export async function applyLibrary(
     const right = chosen || await swap(icon, main);
     set(icon, "layoutSizingHorizontal", "FILL");
     set(icon, "layoutSizingVertical", "FILL");
+    if (chosen) {
+      if (icon.isMask) set(icon, "isMask", false);
+      return;
+    }
     // Another icon comes with its own colour, and the report has the icon already.
     const [shape] = icon.children;
     if (!shape || !("fills" in shape && "strokes" in shape)) return;
@@ -556,8 +573,32 @@ export async function applyLibrary(
     await box(node, { width: part.width, height: part.size, align: part.align });
     await child(node, { name: "icon size" }, 0, "FRAME", frame, async (square) => {
       await box(square, { width: part.size, height: part.size, across: "start" });
-      const icon = await iconIn(square, part.icon ? iconNamed(part.icon) : firstIcon, color(part.color), !part.icon);
-      if (part.property) link(icon, { mainComponent: part.property });
+      const ink = color(part.color);
+      if (part.icon) {
+        await iconIn(square, iconNamed(part.icon), ink);
+        return;
+      }
+      // Figma resets isMask on a swapped instance. Its transparent parent
+      // stays in place, so the component still owns the colour after a swap.
+      const lookup = layerIndex(square);
+      layers.set(square.id, lookup);
+      const original = lookup.find("icon", "icon", "INSTANCE");
+      await child(square, { name: "icon mask" }, 0, "FRAME", frame, async (mask) => {
+        await box(mask, { width: "fill", height: "fill" });
+        set(mask, "isMask", true);
+        set(mask, "maskType", "ALPHA");
+        if (original) {
+          if (mask.children.length) conflict("two icons in the same slot");
+          keep(false, "icon: move inside mask", () => mask.appendChild(original));
+          lookup.order.splice(lookup.order.indexOf(original.id), 1);
+        }
+        const icon = await iconIn(mask, firstIcon, ink, true);
+        if (part.property) link(icon, { mainComponent: part.property });
+      });
+      await child(square, { name: "icon color" }, 1, "RECTANGLE", shape, (tint) => {
+        around(tint, square, { offset: 0 });
+        paint(tint, "fills", ink);
+      });
     });
   });
 
@@ -902,6 +943,13 @@ export async function applyLibrary(
     }
     place.set = made.name;
     await drawSet(made, page, found);
+    for (const [id, keys] of mismatches) {
+      const current = await figma.variables.getVariableByIdAsync(id);
+      if (current?.remote && keys.has(current.key)) {
+        throw new Error("Components still uses an older version of Foundations. Open Assets → Libraries → Updates, select Show updates for all pages, accept the matching Foundations updates and preview again.");
+      }
+    }
+    mismatches.clear();
     place.set = "";
   }
   // A retired page can contain multiple independently published sets.

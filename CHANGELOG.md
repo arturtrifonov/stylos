@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Fix Figma library updates.** Flag pending Foundations bindings across
+  pages. Keep the component colour when swapping monochrome icons and
+  show spacing changes in both directions, including a return to zero.
+
 - **Fix Figma library installation.** Keep private marks inside their frames,
   restore displaced marks in existing templates and preserve Dropdown labels
   on the first run. Refresh renamed Foundations in the library picker.
