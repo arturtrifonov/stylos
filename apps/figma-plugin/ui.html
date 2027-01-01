@@ -70,7 +70,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
   </section>
   <section id="connect" hidden>
     <h2>Studio Connect</h2>
-    <p class="muted">Preview the published variables, styles and components together in this file.</p>
+    <p id="guide" class="muted"></p>
     <label>Studio Connect URL<input id="address" type="url" autocomplete="off"></label>
     <label>Read token<input id="token" autocomplete="off" type="password"></label>
     <label>Revision<input id="revision" inputmode="numeric" placeholder="Latest published"></label>
@@ -172,8 +172,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     one("title").focus();
   }
 
-  function showNow(now, source) {
-    const origin = source && !now?.project ? "Stylos template r" + source.revision + " · " : "";
+  function showNow(now, source, original) {
+    const origin = original ? "Original · " : source && !now?.project ? "Copy of Stylos r" + source.revision + " · " : "";
     one("now").textContent = now ? origin + describe(now) : "There is no library made by this plugin yet.";
   }
 
@@ -182,11 +182,14 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       connection = message;
       const { now, connect, source } = message;
       show("offline", !connect);
-      show("connect", connect);
-      if (source && !connect) one("choose").textContent = "Choose Stylos.template.json";
+      show("connect", connect || !now);
+      one("guide").textContent = message.copy ? "Connect this copy to your Studio project." :
+        message.original ? "Update the original from the Stylos project." :
+        connect ? "Preview a publication of this project." : "Maintainers can create the original from the Stylos project in an empty file.";
+      if (message.original) one("address").value = "https://stylos.arturtrifonov.com/app/api/connect/stylos/";
       if (connect && now?.project) one("address").value = "https://stylos.arturtrifonov.com/app/api/connect/" + now.project.projectId + "/";
       ready = true;
-      showNow(now, source);
+      showNow(now, source, message.original);
     },
     progress({ doing, name, done, of }) {
       one("doing").textContent = doing + " " + name + ", " + done + " of " + of + " variants";
@@ -197,9 +200,11 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
       plan = message;
       showPlan();
     },
-    done({ version, now, source }) {
+    done({ version, now, source, original }) {
       plan = null;
-      showNow(now, source);
+      showNow(now, source, original);
+      one("guide").textContent = original ? "Update the original from the Stylos project." : "Preview a publication of this project.";
+      if (source) show("offline", false);
       show("plan", false);
       show("take", false);
       one("done").replaceChildren(
@@ -259,16 +264,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); }
     show("take", false);
     one("choose").textContent = "Choose another file";
     const text = await file.text();
-    if (file.name.endsWith(".template.json")) {
-      try {
-        const { format, library, source } = JSON.parse(text);
-        if (format !== "stylos-figma-template") throw new Error("Choose the single-file Stylos.template.json.");
-        start("check", { text: JSON.stringify(library), kind: "template", source }, "Checking template…");
-      } catch (error) {
-        ON.error({ text: error.message });
-        fit();
-      }
-    } else start("check", { text }, "Comparing with this file…");
+    start("check", { text }, "Comparing with this file…");
     // The same file can be chosen again after it was made anew.
     target.value = "";
   });

@@ -7,11 +7,13 @@ type Binding = {
   file: string;
   source: NonNullable<Library["project"]>;
   project?: Library["project"];
+  original?: true;
   templateSizes?: TemplateSizes;
 };
 export type Installation = {
   source: Binding["source"];
   copy: boolean;
+  original: boolean;
   templateSizes?: TemplateSizes;
 };
 
@@ -75,26 +77,40 @@ async function hasContent(api: PluginAPI) {
   return false;
 }
 
-export async function prepareInstallation(api: PluginAPI, library: Library, source?: Binding["source"]): Promise<Installation> {
+// The first source file already has a verified source but no project binding.
+// A copy installed against stylos itself must still be a regular installation.
+export async function installationState(api: PluginAPI, current: Binding) {
+  const copy = current.file !== await fileIdentity(api);
+  const original = current.original === true || !current.project;
+  if (original && current.project && current.project.projectId !== "stylos") conflict("source project");
+  if (copy && !original) conflict("copied installation");
+  return { copy, original: original && !copy };
+}
+
+export async function prepareInstallation(api: PluginAPI, library: Library): Promise<Installation> {
   const current = bindingOf(api);
-  const copy = !!current && current.file !== await fileIdentity(api);
-  if (library.project) {
-    if (!current || (!current.project && !copy)) throw new Error("Duplicate the default template and open its copy.");
-    if (current.project && (copy || current.project.projectId !== library.project.projectId)) conflict("project or installation");
-    return { source: current.source, copy, templateSizes: copy ? current.templateSizes : undefined };
+  const project = library.project;
+  if (!project) throw new Error("Choose a published Studio revision.");
+  if (!current) {
+    if (project.projectId !== "stylos" || api.root.getPluginData("stylos") || await hasContent(api) ||
+        (await api.variables.getLocalVariableCollectionsAsync()).length || (await api.getLocalEffectStylesAsync()).length) {
+      throw new Error("Duplicate the original Stylos library and open its copy.");
+    }
+    return { source: project, copy: false, original: true };
   }
-  if (!source || source.projectId !== "stylos" || !Number.isSafeInteger(source.revision) || source.revision < 1) {
-    conflict("template source");
+  const { copy, original } = await installationState(api, current);
+  const owner = current.project ?? current.source;
+  if (!copy && owner.projectId !== project.projectId) {
+    throw new Error(`This file belongs to project ${owner.projectId}. Choose a revision of that project.`);
   }
-  if (current?.project || copy || (!current && (await hasContent(api) ||
-      (await api.variables.getLocalVariableCollectionsAsync()).length || (await api.getLocalEffectStylesAsync()).length))) {
-    throw new Error("Prepare a template only in an empty source file or its original.");
-  }
-  return { source, copy: false };
+  return { source: original ? project : current.source, original, copy, templateSizes: current.templateSizes };
 }
 
 export async function recordInstallation(api: PluginAPI, library: Library, setup: Installation) {
   const binding: Binding = { file: await fileIdentity(api), source: setup.source, project: library.project };
-  if (!library.project) binding.templateSizes = sizesOf(library);
+  if (setup.original) {
+    binding.original = true;
+    binding.templateSizes = sizesOf(installedLibrary(library, setup));
+  }
   api.root.setPluginData(BINDING, JSON.stringify(binding));
 }

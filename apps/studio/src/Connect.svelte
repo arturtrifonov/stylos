@@ -5,6 +5,8 @@
   let { project } = $props();
   const url = $derived("projects/" + project.id + "/connections");
   const address = $derived(new URL("./api/connect/" + project.id + "/", location.href).href);
+  const original = "https://www.figma.com/design/SerCLX6cI7yzAO9Pt6Qurh";
+  const plugin = "?try-tool-resource-content-id=e3cd76b5-cdaa-4962-856e-5e4108e326ea&try-tool-resource-type=gen_tool";
   let dialog = $state();
   let name = $state("");
   let data = $state.raw();
@@ -95,8 +97,20 @@
         {@render field("Project URL", address)}
         {#if address.startsWith("https://stylos.arturtrifonov.com/")}
           <details>
-            <summary>Connect a Figma library</summary>
-            <p>Duplicate the Stylos template. Open the copy and enter the project URL and read token in the Stylos plugin. Preview and apply one revision to the whole file. Publish the library in Figma to use it in other designs.</p>
+            <summary>{project.id === "stylos" ? "Update the original Figma library" : "Connect a Figma library"}</summary>
+            {#if project.id === "stylos"}
+              <p><a class="link" href={original + plugin} target="_blank" rel="noreferrer">Open the original in Figma</a> and run Stylos Studio.</p>
+            {:else}
+              <p><a class="link" href={original} target="_blank" rel="noreferrer">Open Stylos in Figma</a>, duplicate the file and run Stylos Studio in your copy.</p>
+            {/if}
+            {#if data.publishedRevision}
+              <p>Download <a class="link" download="figma-library.json"
+                href={"./api/projects/" + project.id + "/publications/" + data.publishedRevision + "/figma-library.json"}>figma-library.json (r{data.publishedRevision})</a>.
+                Choose it in the plugin, preview and apply. Use the same file for future updates.</p>
+            {:else}
+              <p>Publish a revision in Studio to download the library for the plugin.</p>
+            {/if}
+            <p>Publish the library in Figma to use it in other designs.</p>
           </details>
         {/if}
         {#if issued}

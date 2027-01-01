@@ -151,14 +151,15 @@ Keep publication, adoption by each product and Figma library updates independent
 | 6.1 Connect | Issue and revoke project tokens. Expose the current manifest and verified numbered publications from Studio. | Check two projects, unpublished saves, r1 → r2 → r1, a restart, damaged files and revocation. A token cannot reach the editor. |
 | 6.2 Frontend | Ship init, read-only status (including JSON) and latest or numbered pull in the UI archive. Bind secrets outside git. | Run the packed example against Studio, compare lock and CSS hashes, roll back and build twice offline. Fail closed on revocation, tampering and build mismatch. Verify existing CSS and Figma after isolating CLI changes from build identity. |
 | 6.3 Studio | Pin the editor to hosted Stylos r2 through the CLI files and Vite. Use the published roles, geometry and controls. Prepare incompatible updates offline before the editor build. | Change the draft and publish without restyling the editor. Adopt a visibly different publication in the example, then Studio. Roll back only the example. Reject a mismatched lock and build without credentials. |
-| 6.4 Figma | Duplicate one self-contained Stylos template. Preview and apply one verified publication to local variables, styles and components. | Verify copy identity, independent installations, retained modes, preserved overrides and repeat application without external imports. |
+| 6.4 Figma | Update the permanent original from Published in Stylos. Duplicate that file. Preview and apply one verified publication to local variables, styles and components. | Verify copy identity, independent installations, retained modes, preserved overrides and repeat application without external imports. |
 | 6.5 End-to-end | Run the [invitation form](tools/studio/e2e/README.md) through Studio, the packaged frontend and the Figma library on one build. | Publish A and B, update web first, republish A with Draft B intact and return Figma first. Check each installation against its own revision. Verify overrides in a separate design and reproduce A offline. |
 
-**Amended 2027-01-01.** Replace the two-file installation with a single
-template and one plugin run per revision. Before moving to step 7, prepare
-the permanent Stylos source file from the default revision. Keep hand-made
-examples and guidance outside generated components. Record the file link
-and revision actually applied. Check a manual duplicate from a second
+**Amended 2027-01-01.** The developer account maintains one
+[original Figma library](docs/studio.md#connect-a-figma-library) through
+the same publications that supply new projects with defaults. The original
+is connected to `stylos` r2. A native duplicate connected independently to
+r2 in the same account. Recheck the original after each publication.
+Before moving to step 7, check a manual duplicate from a second
 account without access to the original team libraries. Verify the default
 appearance before connecting Studio, then update and roll back in place.
 Defer Community publication and check that distribution path separately.

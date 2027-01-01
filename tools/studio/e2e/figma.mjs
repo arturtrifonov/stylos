@@ -8,19 +8,20 @@ import { publishedLibrary } from "../../../apps/figma-plugin/connect.mjs";
 const read = file => readFileSync(new URL("../../../build/figma-plugin/" + file, import.meta.url), "utf8");
 const binding = plugin => JSON.parse(plugin.figma.root.getPluginData("stylosInstallation"));
 
-export async function figmaLibrary(address, token) {
+export async function figmaLibrary(address, token, sourceToken) {
   const { source, duplicate } = pluginFiles(read("code.js"), read("ui.html"));
   const file = source();
   const local = new Map();
   const { build, release } = await file.ask("ready");
   // Only substitute the transport destination. Keep the panel's URL checks,
   // authenticated HTTP requests, numbered download and integrity checks.
-  const hosted = address.replace(/^http:\/\/127\.0\.0\.1:\d+/, "https://stylos.arturtrifonov.com/app");
-  const download = (credential = token, expected = build) =>
-    publishedLibrary(hosted, credential, "", expected, release, (url, options) => {
+  function download(credential = token, expected = build, localAddress = address) {
+    const hosted = localAddress.replace(/^http:\/\/127\.0\.0\.1:\d+/, "https://stylos.arturtrifonov.com/app");
+    return publishedLibrary(hosted, credential, "", expected, release, (url, options) => {
       assert.ok(url.startsWith(hosted));
-      return fetch(address + url.slice(hosted.length), options);
+      return fetch(localAddress + url.slice(hosted.length), options);
     });
+  }
 
   async function apply(plugin, request, interrupt = false) {
     const plan = await plugin.ask("check", request);
@@ -49,11 +50,11 @@ export async function figmaLibrary(address, token) {
     const repeat = await plugin.ask("check", request);
     assert.equal(repeat.due, false, repeat.text);
   }
-  const template = JSON.parse(read("Stylos.template.json"));
-  assert.equal(template.format, "stylos-figma-template");
-  assert.equal(template.source.projectId, "stylos");
-  assert.equal(template.library.project, undefined);
-  await apply(file, { kind: "template", text: JSON.stringify(template.library), source: template.source });
+  const original = new URL("../stylos/", address).href;
+  const text = await download(sourceToken, build, original);
+  await apply(file, { kind: "connect", text });
+  assert.equal(binding(file).original, true);
+  assert.deepEqual(binding(file).project, JSON.parse(text).project);
   await duplicate(file.figma, "copy-");
   assert.equal((await file.ask("ready")).connect, true);
   const sets = file.figma.root.children.flatMap(page => page.children).filter(node => node.type === "COMPONENT_SET");
@@ -86,7 +87,7 @@ export async function figmaLibrary(address, token) {
     const library = JSON.parse(text);
     assert.equal(library.project.revision, revision);
     const request = { text, kind: "connect" };
-    if (binding(file).project) {
+    if (!binding(file).original) {
       const other = { ...library, project: { ...library.project, projectId: "another" } };
       await reject(file, { ...request, text: JSON.stringify(other) }, /belongs to project/);
     }
