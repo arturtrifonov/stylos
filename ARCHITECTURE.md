@@ -513,13 +513,18 @@ a duplicate immediately, without access to our team or an intermediate
 library publication. Revisit a shared foundation file when independently
 released libraries actually need it, for example web and native mobile.
 
-Maintain a permanent source file generated from a pinned default Stylos
-revision. Record the source project, revision and generator build separately
-from a customer's project binding. Generate every main component through
-the tool. The existing hand-built library is a visual reference. Keep
-the cover, guidance and example instances outside generated content.
-Track distribution links and verification separately from immutable project
-revisions. Preparing a template does not publish it to Community.
+The published revision of the developer account's `stylos` project supplies
+the defaults for new projects and the permanent Figma original. A new
+project copies that configuration once. Apply the same publication to
+the original through the plugin, retaining the file URL and component IDs.
+The original records its project, revision and generator build. A publication
+does not update Figma automatically. Check the original against Published
+before distributing it. The editor's own lock controls only the Studio UI.
+
+Generate every main component through the tool. The existing hand-built
+library is a visual reference. Keep the cover, guidance and example instances
+outside generated content. Track the link and [verification](docs/studio.md#connect-a-figma-library)
+separately from immutable project revisions. Community publication is explicit.
 
 The source contains local variable collections, aliases, modes, effects,
 component sets, nested instances and the private marks needed by the recipes.
@@ -527,9 +532,11 @@ Keep swap slots and their size bindings. Exclude an icon catalogue, public
 icon assets and a dedicated icon page. No team library lookup, shared
 device index or cross-file rebinding is needed.
 
-Only a marked template copy may start an installation. Identify it by the
-new key on the local component collection. Reject missing or ambiguous
-identities. Refresh copied IDs once by stable identity, including variants
+Only a duplicate of the original may choose its own project. Detect a
+duplicate by the new key on the local component collection. Ignore the
+inherited project binding during this first choice. Retain the source
+revision as provenance. A copy connected to `stylos` itself is still an
+ordinary installation. Reject missing or ambiguous identities. Refresh copied IDs once by stable identity, including variants
 omitted by the project. Verify local bindings and objects before recording
 the destination and project revision. Later updates and rollbacks reuse
 that file and its IDs. Keep instances and edits intact. Each installation
@@ -1180,7 +1187,7 @@ This is the only closed loop in the system, and the only automated step anywhere
 | `apps/workshop/stories/generated/` | `docs/components/registry/*.yaml` | `tools/build-ui-stories.mjs` | no — derived, rebuilt on demand |
 | `packages/ui/dist/package/` | `packages/ui/src/` | `svelte-package` | no — derived, rebuilt on demand |
 | `build/generated/` — the components made from their contracts, `tokens.css` for the setting of a product, and `figma-library.json`, the data of the Figma library | the `look` blocks of `docs/components/registry/*.yaml`, `tokens/`, `assets/icons/manifest.yaml` | `tools/build-components.mjs` | no — derived, rebuilt on demand |
-| `build/figma-plugin/` — Figma plugin, template inputs and browser preview | `apps/figma-plugin/`, `tools/figma/`, `apps/studio/stylos.lock.json`, the generator and release | `tools/build-figma-plugin.mjs` | no — derived, rebuilt on demand |
+| `build/figma-plugin/` — Figma plugin and browser preview | `apps/figma-plugin/`, `tools/figma/`, the generator and release | `tools/build-figma-plugin.mjs` | no — derived, rebuilt on demand |
 | `apps/workshop/storybook-static/` — the workshop | registry-generated stories and authored compositions | Storybook | no — derived, rebuilt on demand |
 | `build/colors/stylos.json` — the Stylos snapshot Colors reads | canonical palette/color and special scale | every `npm run build` | no — derived, rebuilt on demand |
 | `build/ui-release/` — Stage 5 build/browser evidence and CSS-only smoke page | the core membership in `PLAN.md`, registry APIs and implemented wrappers/CSS | `tools/check-ui-release.mjs`; browser checks record their own results | no — evidence is rebuilt, with a source fingerprint |

@@ -4,6 +4,10 @@ All notable changes to the Stylos Design System project (foundations, components
 
 ## [Unreleased]
 
+- **Use the published Stylos project for the original Figma library.**
+  Update the same file through the plugin. Each duplicate can connect to
+  its own project, even when it starts with the same revision.
+
 - **Connect one self-contained Figma library to Studio.** Duplicate the
   Stylos template and apply a published revision to local variables,
   styles and components together. Update or roll back in the same file.

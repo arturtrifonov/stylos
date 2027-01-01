@@ -235,9 +235,8 @@ test("one template copy owns all bindings, keeps overrides and rolls back withou
   const build = (await main.ask("ready")).build;
   const origin = { projectId: "stylos", revision: 2, build };
   const binding = plugin => JSON.parse(plugin.figma.root.getPluginData("stylosInstallation"));
-  const preview = (plugin, data, from = origin) => plugin.ask("check", {
-    kind: data.project ? "connect" : "template", source: data.project ? undefined : from, text: JSON.stringify(data),
-  });
+  const publication = { ...today, project: origin };
+  const preview = (plugin, data) => plugin.ask("check", { kind: "connect", text: JSON.stringify(data) });
   const apply = async (plugin, data) => {
     const plan = await preview(plugin, data);
     assert.equal(plan.type, "plan", plan.text);
@@ -247,12 +246,12 @@ test("one template copy owns all bindings, keeps overrides and rolls back withou
     const repeat = await preview(plugin, data);
     assert.equal(repeat.due, false, repeat.text);
   };
-  assert.equal((await preview(main, today, { ...origin, build: "wrong" })).type, "error");
-  await apply(main, today);
+  assert.equal((await preview(main, { ...today, project: { ...origin, build: "f".repeat(64) } })).type, "error");
+  await apply(main, publication);
   const original = binding(main).file;
-  assert.equal(binding(main).project, undefined);
+  assert.deepEqual(binding(main).project, origin);
   assert.deepEqual(binding(main).source, origin);
-  assert.equal((await main.ask("ready")).connect, false);
+  assert.equal((await main.ask("ready")).original, true);
   assert.equal((await main.check(today)).type, "error");
   const marks = main.figma.root.children.flatMap(page => page.children).filter(node => node.name.startsWith(".Stylos/"));
   assert.equal(marks.length, 7);
@@ -263,9 +262,9 @@ test("one template copy owns all bindings, keeps overrides and rolls back withou
   const shape = marks[0].children[0];
   shape.resize(12, 12);
   shape.y = 86;
-  assert.ok((await preview(main, today)).due);
+  assert.ok((await preview(main, publication)).due);
   assert.equal(shape.y, 86);
-  await apply(main, today);
+  await apply(main, publication);
   assert.equal(shape.y, 6);
   assert.equal(marks[0].children[0], shape);
   assert.equal(main.figma.root.children.some(p => p.name === "Icon"), false);
@@ -316,9 +315,19 @@ test("one template copy owns all bindings, keeps overrides and rolls back withou
     assert.ok(Object.keys(button.explicitVariableModes)[0].startsWith("copy-"));
   }
   const second = source();
-  await apply(second, today);
+  await apply(second, publication);
+  const updated = { ...publication, project: { ...origin, revision: 3 } };
+  const key = binding(second).file;
+  await apply(second, updated);
+  assert.equal(binding(second).file, key);
+  assert.deepEqual(binding(second).source, updated.project);
+  assert.deepEqual(binding(second).project, updated.project);
   await duplicate(second.figma, "second-");
+  const copied = await second.ask("ready");
+  assert.equal(copied.copy, true);
+  assert.equal(copied.now.project, undefined);
   await apply(second, r1);
+  assert.deepEqual(binding(second).source, updated.project);
   assert.notEqual(binding(second).file, binding(main).file);
   for (const data of [r2, r1]) {
     await apply(main, data);
@@ -343,4 +352,34 @@ test("one template copy owns all bindings, keeps overrides and rolls back withou
   await duplicate(main.figma, "again-");
   assert.equal((await main.ask("ready")).type, "error");
   assert.equal((await preview(main, palette)).type, "error", "never adopt a copy of an installed project");
+});
+
+test("connect the original in place, then install the same revision in an independent copy", async () => {
+  const { source, duplicate } = pluginFiles(runnable(code), ui);
+  const file = source();
+  const project = { projectId: "stylos", revision: 2, build: (await file.ask("ready")).build };
+  const check = () => file.ask("check", { kind: "connect", text: JSON.stringify({ ...today, project }) });
+  const install = async () => {
+    assert.equal((await check()).due, true);
+    assert.equal((await file.ask("apply")).type, "done");
+    assert.equal((await check()).due, false);
+  };
+  await install();
+  const root = file.figma.root;
+  const binding = () => JSON.parse(root.getPluginData("stylosInstallation"));
+  const { file: originalKey, source: origin, templateSizes } = binding();
+  root.setPluginData("stylosInstallation", JSON.stringify({ file: originalKey, source: origin, templateSizes }));
+  const mark = JSON.parse(root.getPluginData("stylos"));
+  delete mark.project;
+  root.setPluginData("stylos", JSON.stringify(mark));
+  await install();
+  assert.equal(binding().file, originalKey);
+  assert.deepEqual(binding().project, project);
+  assert.equal(binding().original, true);
+  await duplicate(file.figma, "duplicate-");
+  await install();
+  assert.notEqual(binding().file, originalKey);
+  assert.equal((await file.ask("ready")).original, false);
+  await duplicate(file.figma, "again-");
+  assert.equal((await check()).type, "error");
 });

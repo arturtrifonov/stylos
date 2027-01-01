@@ -382,12 +382,26 @@ build and both lock and CSS digests before replacing it.
 
 ### Connect a Figma library
 
-Duplicate the default Stylos library. The copy contains its own variables,
-aliases, modes, styles and components. Use it as supplied or run
-[the plugin](../apps/figma-plugin/README.md#connect-a-template-copy)
-with a Studio project URL and read token to preview a verified publication.
-A single apply updates the entire copy. Publish that library to use it
-in other files and accept later updates in the consuming designs.
+The developer account maintains [Stylos — Design System](https://www.figma.com/design/SerCLX6cI7yzAO9Pt6Qurh?node-id=7-2).
+The published `stylos` project supplies its settings and the initial settings
+of every new Studio project. After publishing, open the original, run
+[Stylos Studio](https://www.figma.com/design/SerCLX6cI7yzAO9Pt6Qurh?try-tool-resource-content-id=e3cd76b5-cdaa-4962-856e-5e4108e326ea&try-tool-resource-type=gen_tool)
+and apply the new `figma-library.json` from Connect or History. Preview
+again and record the applied revision. Keep using the same plugin ID.
+
+For a new project, duplicate that file. The copy contains its own variables,
+aliases, modes, styles and components. Use it as supplied or run the same
+plugin in the duplicate with your own project's published file. For a
+library created with the [desktop plugin](../apps/figma-plugin/README.md#connect-a-template-copy),
+use a project URL and read token. A single apply updates the entire copy.
+Publish that library to use it in other files and accept later updates
+in the consuming designs.
+
+On 1 January 2027 we connected the original to `stylos` r2 using a download
+verified against Studio Connect. A fresh preview found no changes across
+954 variants. The eight cover examples kept their instance and main
+component IDs and text. A new duplicate offered project selection and
+accepted r2 as an independent installation in the same account.
 
 The source revision identifies the template. The copy records its project
 and installed revision independently. The initial connection refreshes

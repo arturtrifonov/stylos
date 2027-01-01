@@ -18,7 +18,8 @@ const store = await openStudio(join(folder, "data"));
 const server = studioServer(store);
 let browser;
 try {
-  const { id } = store.create({ name: "Invitation" });
+  const { id, draft: initialDraft } = store.create({ name: "Invitation" });
+  assert.deepEqual(initialDraft.configuration, store.publication(store.get("stylos")).configuration);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const origin = "http://127.0.0.1:" + server.address().port;
@@ -34,7 +35,8 @@ try {
   page.setDefaultTimeout(8000);
   await page.goto(origin + "/#/" + id);
   const studio = editor(page);
-  const figma = await figmaLibrary(address, figmaToken);
+  const { token: sourceToken } = store.connections.issue("stylos", { name: "Original" });
+  const figma = await figmaLibrary(address, figmaToken, sourceToken);
   const revisions = new Map();
 
   async function check(step, published, installed, drawn) {

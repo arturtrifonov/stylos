@@ -120,10 +120,6 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 
 if (isMain) {
   const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-  const { generateRevision } = await import("./lib/generator.mjs");
-  const { library } = await generateRevision(root, JSON.parse(readFileSync(path.join(root, "apps/studio/stylos.lock.json"))));
-  const source = library.project;
-  delete library.project;
   const { settingWith } = await import("./lib/setting.mjs");
   const { generate } = await import("./lib/generator.mjs");
   const nameOf = ({ anchor, sizeStep, densities, tones }) => `${anchor} px, ${sizeStep} step, ${densities.join(", ")}, ${tones.primary}`;
@@ -142,12 +138,10 @@ if (isMain) {
   writeFileSync(path.join(out, "code.js"), ts.transpileModule(code, {
     compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.ESNext },
   }).outputText);
-  // A rebuild can reuse a directory that still has the two generated inputs.
-  for (const obsolete of ["Foundations.template.json", "Components.template.json"]) {
+  // A rebuild can reuse a directory that still has obsolete generated templates.
+  for (const obsolete of ["Foundations.template.json", "Components.template.json", "Stylos.template.json"]) {
     rmSync(path.join(out, obsolete), { force: true });
   }
-  const template = { format: "stylos-figma-template", source, library };
-  writeFileSync(path.join(out, "Stylos.template.json"), JSON.stringify(template));
   for (const [name, text] of Object.entries({ "code.ts": code, "ui.html": ui, "preview.html": renderPreview(root, samples) })) writeFileSync(path.join(out, name), text);
   console.log(`OK: the plugin is in ${OUT_DIR}/, and preview.html shows its panel`);
 }

@@ -2,9 +2,11 @@
 
 ## Connect a template copy
 
-1. Duplicate the Stylos template into your workspace. Its variables, modes,
+1. Duplicate the [original Stylos library](../../docs/studio.md#connect-a-figma-library) into your workspace. Its variables, modes,
    styles, components and private functional marks are local to the copy.
-2. Open **Connect** in the hosted Studio project. Create a read token and
+2. Use the same plugin identity as the original. For the developer account
+   plugin, download the published `figma-library.json` in Studio and choose
+   it in Stylos Studio. For a desktop plugin with Studio Connect, create a read token and
    save it in a password manager. Run Stylos Studio in your Figma copy.
    Enter the project URL and token. Leave Revision empty for the latest
    publication or enter a revision number. The panel clears the token.
@@ -19,7 +21,7 @@ provides the alpha mask. The component supplies the colour, even when the
 replacement has its own paint bindings. A solid background would mask the
 entire square.
 
-## Prepare the template (maintainer)
+## Update the original (maintainer)
 
 Build with `FIGMA_PLUGIN_ID=<assigned numeric ID> npm run plugin:build`.
 Use the ID assigned by Figma for this plugin across all files and updates.
@@ -28,12 +30,15 @@ The build reuses an existing manifest ID. Without one it emits
 `build/figma-plugin/manifest.json` in the desktop app. Network requests are
 restricted to the hosted Studio Connect path.
 
-Run the plugin in an empty source file. Choose `Stylos.template.json`,
-preview and apply. The build records the default Stylos revision pinned
-by Studio as the template source and leaves the destination project unset.
-Update the original file with subsequent template builds. Keep hand-authored
-pages separate. The source and a copy linked to a project have different
-purposes. A new installation always starts with a copy of the source.
+Open the permanent original and apply a publication from project `stylos`.
+Preview again to confirm there are no pending changes. Save a named version
+and keep the same file for the next release. Its project binding stays in
+the original. A duplicate receives an independent binding on first apply.
+
+Only bootstrap a new original in an empty file from a published `stylos`
+revision. A plugin with another ID cannot read the private identity marks
+of this file. Keep examples and guidance outside the generated content.
+Building the plugin does not generate a template or read the editor's lock.
 
 **Verification status.** Automated coverage uses a Plugin API model.
 The [earlier Figma checks](../../docs/studio.md#figma-template-experiment)

@@ -5,8 +5,7 @@
 //
 // A person chooses a library, sees what would change, and only then applies it.
 
-import { conflict } from "../../tools/figma/identity.mts";
-import { bindingOf, fileIdentity, installedLibrary, prepareInstallation, recordInstallation, type Installation } from "../../tools/figma/installation.mts";
+import { bindingOf, installationState, installedLibrary, prepareInstallation, recordInstallation, type Installation } from "../../tools/figma/installation.mts";
 import { applyLibrary, type Library, type Outcome, type Step } from "../../tools/figma/apply.mts";
 
 /** The release of Stylos that the plugin was built from. */
@@ -15,7 +14,7 @@ declare const RELEASE: string;
 declare const BUILD: string;
 
 /** What the panel sends. */
-type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string; kind?: "template" | "connect"; source?: Installation["source"] } | { type: "apply" };
+type Message = { type: "ready" } | { type: "resize"; height: number } | { type: "check"; text: string; kind?: "connect" } | { type: "apply" };
 type Mark = Pick<Library, "release" | "settings" | "project" | "version">;
 function markOf({ release, settings, project, version }: Library): Mark {
   return project ? { release, settings, project, version } : { release, settings, version };
@@ -54,7 +53,7 @@ const newer = (one: string, other: string) => {
   return difference > 0;
 };
 
-function readLibrary(text: string): Library {
+function readLibrary(text: string, connect: boolean): Library {
   let library: Library | null;
   try {
     library = JSON.parse(text);
@@ -68,7 +67,7 @@ function readLibrary(text: string): Library {
     !Number.isSafeInteger(project.revision) || project.revision < 1 || typeof project.build !== "string" ||
     !/^[0-9a-f]{64}$/.test(project.build))) throw new Error("Invalid project revision.");
   const current = readMark()?.project;
-  if (current && current.projectId !== project?.projectId) {
+  if (!connect && current && current.projectId !== project?.projectId) {
     throw new Error(`This file belongs to project ${current.projectId}. Choose a revision of that project.`);
   }
   if (newer(library.release, RELEASE)) {
@@ -105,25 +104,25 @@ let pending: { library: Library; setup?: Installation; mark: string; binding: st
 
 async function check(message: Extract<Message, { type: "check" }>) {
   pending = undefined;
-  const library = readLibrary(message.text);
+  const library = readLibrary(message.text, message.kind === "connect");
   const mark = figma.root.getPluginData(MARK);
   const current = bindingOf(figma);
   const binding = JSON.stringify(current);
-  const { kind, source } = message;
+  const { kind } = message;
   if (!kind && current) throw new Error("Use Studio Connect in this file.");
-  if (kind) {
-    const compatible = kind === "template"
-      ? !library.project && source?.build === BUILD
-      : kind === "connect" && current && library.project?.build === BUILD;
-    if (!compatible || library.release !== RELEASE) throw new Error("Incompatible template or Studio build.");
+  if (kind && (kind !== "connect" || library.project?.build !== BUILD || library.release !== RELEASE)) {
+    throw new Error("Incompatible Studio build.");
   }
-  const setup = kind ? await prepareInstallation(figma, library, source) : undefined;
+  const setup = kind ? await prepareInstallation(figma, library) : undefined;
   const input = setup ? installedLibrary(library, setup) : library;
   const report = await applyLibrary(figma, input, {
     adopt: !setup && readMark()?.version !== 2, privateMarks: !!setup, copy: setup?.copy, write: false, step: progress("Comparing"),
   });
   const plan = planOf(input, report);
-  if (setup && (setup.copy || JSON.stringify(current?.source) !== JSON.stringify(setup.source))) plan.due = true;
+  if (setup?.copy) {
+    plan.due = true;
+    if (plan.now) delete plan.now.project;
+  }
   pending = plan.due ? { library, setup, mark, binding } : undefined;
   send("plan", plan);
 }
@@ -134,7 +133,7 @@ async function apply() {
   if (figma.root.getPluginData(MARK) !== mark || JSON.stringify(bindingOf(figma)) !== binding) {
     throw new Error("The applied revision has changed. Compare the library again.");
   }
-  const fresh = setup && await prepareInstallation(figma, library, setup.source);
+  const fresh = setup && await prepareInstallation(figma, library);
   if (fresh?.copy !== setup?.copy) throw new Error("The installation has changed. Compare the library again.");
   const input = fresh ? installedLibrary(library, fresh) : library;
   const { release, settings } = library;
@@ -160,7 +159,7 @@ async function apply() {
     } catch {
       // Without the button in the properties panel the plugin still opens from the menu.
     }
-    send("done", { version, now: readMark(), ...(fresh ? { source: fresh.source } : {}) });
+    send("done", { version, now: readMark(), ...(fresh ? { source: fresh.source, original: fresh.original } : {}) });
   } catch (error) {
     throw new Error(`The library is drawn only in part. Apply it again to finish, or go back to “${version}” in the version history. ${reasonOf(error)}`);
   } finally {
@@ -186,9 +185,10 @@ figma.showUI(__html__, { width: WIDTH, height: 240, themeColors: true });
 figma.ui.onmessage = async (message: Message) => {
   if (message.type === "ready") await alone(async () => {
     const current = bindingOf(figma);
-    const copy = current && current.file !== await fileIdentity(figma);
-    if (copy && current?.project) conflict("copied installation");
-    send("file", { now: readMark(), release: RELEASE, build: BUILD, connect: !!(current?.project || copy), source: current?.source });
+    const state = current && await installationState(figma, current);
+    const now = readMark();
+    if (state?.copy && now) delete now.project;
+    send("file", { now, release: RELEASE, build: BUILD, connect: !!current, source: current?.source, ...state });
   });
   if (message.type === "resize") figma.ui.resize(WIDTH, Math.max(200, Math.min(640, Math.round(message.height))));
   if (message.type === "check") await alone(() => check(message));
