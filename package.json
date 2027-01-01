@@ -23,6 +23,7 @@
     "studio": "npm run studio:build && npm run start -w stylos-studio",
     "studio:build": "npm run ui:generate && npm run build -w stylos-studio",
     "studio:adoption": "node tools/studio/adoption.mjs",
+    "studio:e2e": "npm run plugin:build && node tools/studio/e2e/run.mjs",
     "studio:package": "npm run studio:build && npm ci --prefix deploy/studio && node deploy/studio/build.mjs",
     "build": "node tools/build-site.mjs",
     "build:publish": "npm run workshop:build && npm run build",

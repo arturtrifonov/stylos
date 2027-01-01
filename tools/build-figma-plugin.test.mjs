@@ -9,6 +9,7 @@ import { examples } from "../apps/example/fixtures.mjs";
 import { generateRevision } from "./lib/generator.mjs";
 import { pluginManifest, renderPlugin, renderPreview, runnable } from "./build-figma-plugin.mjs";
 import { applyLibrary } from "./figma/apply.mts";
+import { pluginFiles } from "./figma/plugin-files.mjs";
 import { fakeFigma } from "./figma/stand-in.mjs";
 import { renderLibrary } from "./lib/figma-library.mjs";
 import { loadRegistry } from "./lib/registry.mjs";
@@ -22,24 +23,8 @@ const libraryOf = (choices) => renderLibrary(root, entries, applySetting(root, s
 const today = libraryOf({});
 const other = libraryOf({ anchor: 34, sizeStep: "small", tones: { primary: "teal" } });
 const { code, ui } = renderPlugin(root);
-const run = new Function("figma", "__html__", runnable(code));
+const { open } = pluginFiles(runnable(code), ui);
 
-/** The built plugin, opened in a stand-in file. `ask` sends what the panel sends, and gives the answer. */
-function open(figma = fakeFigma()) {
-  const answers = [];
-  figma.ui = { postMessage: (message) => answers.push(message), resize() {} };
-  figma.showUI = (html) => { figma.shown = html; };
-  run(figma, ui);
-  return {
-    figma,
-    async ask(type, message) {
-      answers.length = 0;
-      await figma.ui.onmessage({ type, ...message });
-      return answers.filter((answer) => answer.type !== "progress").pop();
-    },
-    check(library) { return this.ask("check", { text: JSON.stringify(library) }); },
-  };
-}
 const sizeOf = async (figma) => (await figma.variables.getLocalVariablesAsync()).length + figma.root.children.flatMap((page) => page.children).length;
 const linesOf = (plan) => Object.fromEntries(plan.groups.map(({ name, lines }) => [name, lines.length]));
 
@@ -236,26 +221,7 @@ test("a v1 file previews adoption once, preserves IDs and refuses later unmarked
 });
 
 test("copied templates install in order, keep overrides and roll back without swapping libraries", async () => {
-  const local = new Map(), published = new Map();
-  const clientStorage = {
-    async getAsync(key) { return structuredClone(local.get(key)); },
-    async setAsync(key, value) { local.set(key, structuredClone(value)); },
-  };
-  function source(role) {
-    const api = fakeFigma();
-    api.clientStorage = clientStorage;
-    api.root.children[0].name = "Overview";
-    api.root.name = role;
-    api.variables.importVariableByKeyAsync = api.importStyleByKeyAsync = async key => published.get(key);
-    api.variables.getVariableCollectionByIdAsync = async id => published.get(id);
-    return open(api);
-  }
-  async function publish(api) {
-    for (const asset of [...await api.variables.getLocalVariablesAsync(), ...await api.variables.getLocalVariableCollectionsAsync(),
-      ...await api.getLocalEffectStylesAsync()]) {
-      published.set(asset.key, { ...asset, remote: true, valuesByMode: structuredClone(asset.valuesByMode) });
-    }
-  }
+  const { local, source, publish, duplicate } = pluginFiles(runnable(code), ui);
   const main = source("Foundations");
   const components = source("Components");
   const build = (await main.ask("ready")).build;
@@ -313,13 +279,6 @@ test("copied templates install in order, keep overrides and roll back without sw
   const r2 = { ...other, project: { ...r1.project, revision: 2 } };
   assert.equal((await preview(main, "Foundations", r1)).type, "error", "protect template source");
   // Duplicate keeps private stamps. Simulate new publishing keys, remapped IDs and external links to the old file.
-  async function duplicate(foundations, prefix) {
-    for (const asset of [...await foundations.variables.getLocalVariablesAsync(),
-      ...await foundations.variables.getLocalVariableCollectionsAsync(), ...await foundations.getLocalEffectStylesAsync()]) {
-      asset.key = asset.id = prefix + asset.id;
-      if (asset.variableCollectionId) asset.variableCollectionId = prefix + asset.variableCollectionId;
-    }
-  }
   const foundations = main.figma;
   await duplicate(foundations, "copy-");
   foundations.root.name = "Foundations (Copy)";
