@@ -199,6 +199,12 @@ the `stylos-ui` CI artifact.
 npm run ui:build && npm run product:check
 ```
 
+## Studio end-to-end check
+
+Run [`npm run studio:e2e`](studio/e2e/README.md) to compare the packed
+product with the Studio preview in Chrome and the plugin's Figma bindings.
+The same guide covers acceptance in a separate Figma document.
+
 ## `build-skills.mjs`
 
 Compiles `skills/src/*/SKILL.md` into `skills/dist/stylos-figma-agent.md`, in the order declared by `skills/targets/figma-agent.md`. No dependencies — plain Node, run via:

@@ -547,6 +547,28 @@ The [two-file experiment](docs/studio.md#figma-template-experiment)
 confirmed that enabling a library leaves existing references intact.
 Track cross-account verification separately from the automated checks.
 
+#### End-to-end verification
+
+**Step 6.5, agreed 2027-01-01.** Exercise one invitation form in a separate
+project with two compatible revisions on one generator build. Published,
+the product lock, the two Figma files and a design using their instances
+can advance independently. A newer publication is information. A different
+project, wrong build or stale Foundations is a reason to stop the update.
+Read each installation's actual state. A successful download says nothing
+about whether a designer accepted library updates.
+
+Use the [same sequence](tools/studio/e2e/README.md) in automation and
+native acceptance. Observe Draft B while A remains published. Publish B,
+update the product first, then Foundations and Components. Republish A
+without restoring the draft. Return Figma first, then the product. Compare
+rendered geometry, colours and states against the resolved Figma bindings
+at each installation's own revision. Verify instance identity, local edits,
+an empty second comparison and a reproducible offline build.
+
+CI runs the delivered plugin code against a model of the Plugin API.
+Record native publishing, cross-account access and acceptance of library
+updates in a separate Figma design independently of that result.
+
 #### Project access for agents
 
 **Boundary agreed 2027-01-01.** [Step 6.5](PLAN.md#first-connected-product)

@@ -1,0 +1,7 @@
+{
+  "name": "stylos-studio-e2e",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

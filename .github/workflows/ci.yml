@@ -32,6 +32,8 @@ jobs:
       - run: node deploy/studio/build.mjs
       - run: npm run product:check
       - run: npm run studio:adoption
+      - run: npm ci --prefix tools/studio/e2e
+      - run: npm run studio:e2e
       - uses: actions/upload-artifact@v4
         if: github.base_ref == 'stylos-from-contract'
         with:

@@ -96,6 +96,10 @@ them. The next revision continues from the latest saved number.
 
 ## Connect
 
+The [end-to-end check](../../tools/studio/e2e/README.md) follows one form
+through two publications, independent updates and rollback. It lists the
+automated checks and the separate steps to verify in a real Figma design.
+
 For Figma, use the hosted URL and a read token in the
 [plugin](../figma-plugin/README.md#connect-a-pair-of-template-copies).
 Publish the Foundations copy before connecting Components to that revision.

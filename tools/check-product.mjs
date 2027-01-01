@@ -9,40 +9,24 @@
 //   npm run product:check          (after `npm run ui:build`)
 
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
-import { build } from "vite";
 
 import { exampleStudio } from "../apps/example/service.mjs";
 import { resolveRevision } from "./lib/revision.mjs";
-import { packProduct } from "./pack-product.mjs";
+import { buildProduct, installProduct } from "./product-fixture.mjs";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PRODUCT = path.join(root, "build/product");
-const HERE = ["node_modules", "dist", "stylos.json", "stylos.lock.json"];
-
-/** Everything that the build of the product made, by the name of the file. */
-async function built() {
-  await build({ root: PRODUCT, logLevel: "warn" });
-  const dist = path.join(PRODUCT, "dist");
-  const files = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-  return new Map(files.map((entry) => path.join(entry.parentPath, entry.name)).sort()
-    .map((file) => [path.relative(dist, file), readFileSync(file)]));
-}
+const built = () => buildProduct(PRODUCT);
 
 /** The values of these rows in the styles, by the first time that each stands there. */
 const rows = (css, names) => names.map((name) => css.match(new RegExp(`${name}:\\s*([^;}]+)`))?.[1]);
 const ROWS = ["--stylos-object-height-medium", "--stylos-object-icon-medium", "--stylos-color-background-primary", "--stylos-color-background-danger"];
 
 rmSync(PRODUCT, { recursive: true, force: true });
-cpSync(path.join(root, "apps/example"), PRODUCT, { recursive: true, filter: (file) => !HERE.includes(path.relative(path.join(root, "apps/example"), file)) });
-const installed = path.join(PRODUCT, "node_modules/@stylos/ui");
-const { archive, bin } = packProduct();
-mkdirSync(installed, { recursive: true });
-await promisify(execFile)("tar", ["-xzf", archive, "-C", installed, "--strip-components=1"]);
+const cli = await installProduct(PRODUCT);
 const app = await exampleStudio();
 const { server, store, id } = app;
 const { connection, token } = store.connections.issue(id, { name: "Website" });
@@ -56,15 +40,13 @@ try {
   await start(0);
   const { port } = server.address();
   const address = `http://127.0.0.1:${port}/api/connect/${id}/`;
-  const stylos = async (...words) => (await promisify(execFile)(process.execPath, [path.join(installed, bin.stylos), ...words], {
-    cwd: PRODUCT, env: { ...process.env, STYLOS_TOKEN: token, STYLOS_PROJECT_URL: address },
-  })).stdout.trim();
+  const stylos = (...words) => cli(address, token, ...words);
 
   for (const number of [1, 2, 3]) {
     const record = app.publish(number);
     records.push(record);
     if (number === 1) {
-      assert.equal(readFileSync(path.join(installed, "dist/tokens.css"), "utf8"), resolveRevision(root, record).css);
+      assert.equal(readFileSync(path.join(PRODUCT, "node_modules/@stylos/ui/dist/tokens.css"), "utf8"), resolveRevision(root, record).css);
       console.log(await stylos("init", address));
     } else {
       const before = lock();

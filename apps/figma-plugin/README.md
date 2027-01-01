@@ -53,7 +53,8 @@ The [Figma checks](../../docs/studio.md#figma-template-experiment) covered
 the full library with bundled r2 data in one account. Before distribution, duplicate both
 full templates from another account, check plugin metadata and permissions,
 publish the copies and verify size modes, appearance and overrides in a
-separate design through two revisions and a rollback.
+separate design through two revisions and a rollback. Follow the
+[native acceptance sequence](../../tools/studio/e2e/README.md#native-run).
 
 ## Offline single-file tests
 

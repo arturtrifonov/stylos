@@ -152,7 +152,14 @@ Keep publication, adoption by each product and Figma library updates independent
 | 6.2 Frontend | Ship init, read-only status (including JSON) and latest or numbered pull in the UI archive. Bind secrets outside git. | Run the packed example against Studio, compare lock and CSS hashes, roll back and build twice offline. Fail closed on revocation, tampering and build mismatch. Verify existing CSS and Figma after isolating CLI changes from build identity. |
 | 6.3 Studio | Pin the editor to hosted Stylos r2 through the CLI files and Vite. Use the published roles, geometry and controls. Prepare incompatible updates offline before the editor build. | Change the draft and publish without restyling the editor. Adopt a visibly different publication in the example, then Studio. Roll back only the example. Reject a mismatched lock and build without credentials. |
 | 6.4 Figma | Duplicate the two default templates. Preview a verified Studio publication. Apply and publish Foundations, then rebind Components by destination key and publish it. | Verify real duplicate identities, cross-account access and imports, preserved overrides, repeated application and updates without manual library swaps. |
-| 6.5 End-to-end | Exercise Studio, a frontend, copied Foundations and Components, and a separate design using their instances. | Publish twice and return to the first compatible revision. Verify each consumer independently, preserve overrides and show mismatches. |
+| 6.5 End-to-end | Run the [invitation form](tools/studio/e2e/README.md) through Studio, the packaged frontend and the two Figma files on one build. | Publish A and B, update web first, republish A with Draft B intact and return Figma first. Check each installation against its own revision. Verify overrides in a separate design and reproduce A offline. |
+
+**6.5 acceptance, agreed 2027-01-01.** Automate the [publication cycle](ARCHITECTURE.md#end-to-end-verification)
+in Chrome and the Plugin API model. Check stale or mismatched inputs and
+retry after interruption. Keep the hosted Connect run with real Figma
+publication, another account and a consuming file open until observed.
+Record any unverified steps separately. A green CI run covers only
+the automated portion.
 
 **Reordered 2027-01-01.** Close step 6 with this check. Defer the
 agent catalogue, shared usage examples and project queries to step 9,
